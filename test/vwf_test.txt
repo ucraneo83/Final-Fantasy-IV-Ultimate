@@ -1,0 +1,11 @@
+{16D}{158}: This is the GBA dialogue font,{156}
+drawn by the SNES one pixel at a time.{16C}{156}
+{16E}{159}: Names come from the GBA:{156}
+{15A}, {15B}, {15C}, {15D}, {15E}, {15F},{156}
+{160}, {161}, {162} and {163}.{16C}{156}
+{182}Four lines fit in the window:{156}
+two,{156}
+three,{156}
+and four. The widest GBA lines are about 214 px.{16C}{156}
+{17A}Soldier: WWWWWWWWWWWWWWWWWWWWWWWW{156}
+iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii

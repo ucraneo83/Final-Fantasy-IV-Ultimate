@@ -11,7 +11,12 @@
 ; | (tools/gba_font.py -> build/gba); none of it is in the repository.         |
 ; +----------------------------------------------------------------------------+
 
+.p816
+
 .include "const.inc"
+.include "hardware.inc"
+.include "macros.inc"
+.include "vwf.inc"
 
 ; ------------------------------------------------------------------------------
 
@@ -57,10 +62,6 @@ FontBoldGfx:
 ; 224, so the page that scrolls out keeps its tiles while the next is drawn.
 ; Tile of (half h, line l, row k, column c) = $100 + h*224 + l*56 + k*28 + c.
 
-VWF_TILE0 = $0100
-VWF_COLS = 28
-VWF_HALF = 4 * 2 * VWF_COLS
-
 .segment "ex_vwf"
 
 ; bg3 right screen, 32x32 (2 KB): frame sides from the font (tiles $19,
@@ -74,19 +75,14 @@ DlgVwfMap:
         .word   $201a, $2000
 .endrepeat
 
-; D2 test pattern for the 448 VWF tiles, on the window background (colour 1):
-; white stripes (colour 3) in the first half, grey (colour 2) in the second;
-; the direction alternates by line
-VwfTestGfx:
-.repeat 2 * VWF_HALF, tile
-    .repeat 8, line
-        vwf_down .set (((tile .mod VWF_HALF) / (2 * VWF_COLS)) .mod 2) = 0
-        vwf_mask .set vwf_down * ($80 >> ((line + tile) .mod 8)) + (1 - vwf_down) * ($01 << ((line + tile) .mod 8))
-        .byte   $ff ^ (((tile / VWF_HALF) = 1) * vwf_mask)
-        .byte   vwf_mask
-    .endrepeat
+; blank VWF tiles (window colour 1), sent at map load: 448 tiles
+VwfBlankGfx:
+.repeat 2 * VWF_HALF * 8
+        .byte   $ff, $00
 .endrepeat
 
-.export DlgVwfMap, VwfTestGfx
+.export DlgVwfMap, VwfBlankGfx
+
+.include "vwf.asm"
 
 ; ------------------------------------------------------------------------------

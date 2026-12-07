@@ -18,7 +18,7 @@ MODULES = field menu btlgfx battle sound cutscene
 # FF4 Ultimate: the ex module (new code and data) is linked into ff4u only
 MODULES_U = $(MODULES) ex
 
-.PHONY: all rip check gba-text gba-fonts ex encode-jp encode-en clean $(VERSIONS) $(MODULES)
+.PHONY: all rip check gba-text gba-fonts gba-dlg ex encode-jp encode-en clean $(VERSIONS) $(MODULES)
 
 # disable default suffix rules
 .SUFFIXES:
@@ -47,6 +47,12 @@ GBA_FONTS = $(foreach F, font_dlg font_thin font_bold, \
 gba-fonts: $(GBA_FONTS)
 $(GBA_FONTS) &: $(GBA_ROM) tools/gba_font.py
 	$(PYTHON) -I tools/gba_font.py $(GBA_ROM) $(GBA_BUILD)
+
+# GBA names and the dialogue VWF test text, in GBA codes
+GBA_DLG = $(GBA_BUILD)/names.bin $(GBA_BUILD)/vwf_test.bin
+gba-dlg: $(GBA_DLG)
+$(GBA_DLG) &: $(GBA_ROM) tools/gba_dlg.py tools/gba_text.py test/vwf_test.txt
+	$(PYTHON) -I tools/gba_dlg.py $(GBA_ROM) $(GBA_BUILD) test/vwf_test.txt
 
 # build FF4 1.1 (J), the base of FF4 Ultimate, and check it against the
 # original ROM (regression base)
@@ -152,7 +158,7 @@ $(OBJ_FILES_EN): $(MODULES)
 $(OBJ_FILES_EN1): $(MODULES)
 $(OBJ_FILES_JPEZ): $(MODULES)
 $(OBJ_FILES_U): $(MODULES_U)
-ex: gba-fonts
+ex: gba-fonts gba-dlg
 
 # rules for making modules in subdirectories
 define MAKE_MODULE

@@ -23,7 +23,9 @@
 ; data imports
 .import WindowGfx, WindowPal, SpellListInit
 .if ULTIMATE
-.import DlgVwfMap, VwfTestGfx
+.include "vwf.inc"
+.import DlgVwfMap, VwfBlankGfx
+.import VwfStartText, VwfDecodePage, VwfTfrText
 .endif
 
 ; function imports
@@ -721,9 +723,9 @@ ReloadSubMap:
         stx     $47
         ldx     #$1c00
         stx     $45
-        lda     #.bankbyte(VwfTestGfx)
+        lda     #.bankbyte(VwfBlankGfx)
         sta     $3c
-        ldx     #.loword(VwfTestGfx)
+        ldx     #.loword(VwfBlankGfx)
         stx     $3d
         jsl     TfrVRAM
 .endif

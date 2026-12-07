@@ -1048,6 +1048,9 @@ OpenDlgWindow:
         sta     $bb
         stz     $ba
         jsr     DecodeDlgText
+.if ULTIMATE
+        jsr     VwfWaitTfr
+.endif
         lda     #$01
         sta     $df
         sta     $eb
@@ -1076,6 +1079,9 @@ OpenDlgWindow:
 @b367:  lda     $de
         bne     @b39d
         jsr     DecodeDlgText
+.if ULTIMATE
+        jsr     VwfWaitTfr
+.endif
         lda     #$10
         sta     $07
 @b372:  jsr     WaitVblankLong
@@ -1121,6 +1127,26 @@ CloseDlgWindow:
 
 ; ------------------------------------------------------------------------------
 
+; [ wait for the vwf page upload ] (FF4 Ultimate)
+
+; at most 12 frames, so a dialogue where the nmi does not upload text (no
+; sub-map) cannot hang
+.if ULTIMATE
+VwfWaitTfr:
+        lda     #12
+        sta     f:VWF_WAIT
+:       lda     $ed
+        beq     :+
+        jsr     WaitVblankLong
+        lda     f:VWF_WAIT
+        dec
+        sta     f:VWF_WAIT
+        bne     :-
+:       rts
+.endif
+
+; ------------------------------------------------------------------------------
+
 ; [ get pointer to map dialogue (bank 0) ]
 
 GetDlgPtr0:
@@ -1156,6 +1182,9 @@ GetDlgPtr0:
         inx
 @b3fc:  stx     $0772
         stz     $dd
+        .if ULTIMATE
+        jsl     VwfStartText
+.endif
         rts
 
 ; ------------------------------------------------------------------------------
@@ -1172,6 +1201,9 @@ GetDlgPtr1L:
         stx     $0772
         lda     #1
         sta     $dd
+        .if ULTIMATE
+        jsl     VwfStartText
+.endif
         rts
 
 ; ------------------------------------------------------------------------------
@@ -1190,6 +1222,9 @@ GetDlgPtr1H:
         stx     $0772
         lda     #1
         sta     $dd
+        .if ULTIMATE
+        jsl     VwfStartText
+.endif
         rts
 
 ; ------------------------------------------------------------------------------
@@ -1206,6 +1241,9 @@ GetDlgPtr2:
         stx     $0772
         lda     #2
         sta     $dd
+        .if ULTIMATE
+        jsl     VwfStartText
+.endif
         rts
 
 ; ------------------------------------------------------------------------------
@@ -1226,6 +1264,10 @@ GetDlgID:
 ; [ decode dialogue text (one line) ]
 
 DecodeDlgText:
+.if ULTIMATE
+        jsl     VwfDecodePage           ; FF4 Ultimate: GBA text, VWF
+        rts
+.endif
 .if LANG_EN
 
 @b21f:  ldy     #0
@@ -1951,6 +1993,8 @@ TfrDlgWindow:
         ldx     #$0800
         stx     $4305
         jsr     ExecDMA
+        lda     #1                      ; no text upload in this nmi
+        sta     f:VWF_NMI_BUSY
         rts
 .else
         ldy     #$0020
@@ -2006,13 +2050,12 @@ HideDlgWindow:
 TfrDlgText:
 .if ULTIMATE
 
-; FF4 Ultimate: the tilemap is fixed (DlgVwfMap); the vwf tiles of the page
-; go to vram here (D3). For now only the page counter advances.
+; FF4 Ultimate: the tilemap is fixed (DlgVwfMap); the page's vwf tiles go to
+; vram, 2 lines a frame; VwfTfrText clears $ed and advances $ba when done
         lda     $ed
         bne     :+
         rts
-:       stz     $ed
-        inc     $ba
+:       jsl     VwfTfrText
         rts
 
 .elseif LANG_EN

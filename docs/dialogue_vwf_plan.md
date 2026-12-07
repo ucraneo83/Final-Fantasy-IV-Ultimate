@@ -51,6 +51,26 @@ Lunar/underground maps; D2 re-checks them (battle never draws field dialogue).
   the prophecy scene (`Special_32`) draws dialogue without the IRQ, so it
   needs BG3 tiles at `$6000` for the whole screen.
 
+## D3 result (2026-12-07)
+
+- `ex/vwf.asm`: `VwfDecodePage` (in place of `DecodeDlgText`) reads GBA codes
+  and draws a page into the buffer at `$7FA000` (tile order, 3584 bytes);
+  `VwfTfrText` (from `TfrDlgText` in the nmi) sends 2 lines a frame and
+  skips the frame the window tilemap is sent; `OpenDlgWindow` waits for the
+  upload (12 frames at most) before showing or scrolling a page;
+  `VwfStartText` (end of each `GetDlgPtr`) points at the text.
+- Codes: glyphs, `156` newline (a 5th line starts a new page), `16C` page
+  end (a newline right after it is skipped), `158-163` the default GBA
+  names (`build/gba/names.bin`, `tools/gba_dlg.py`), `00C` end; portraits
+  and other codes draw nothing. Glyphs that would pass 224 px are dropped.
+- Test (`test/vwf_test.txt`, shown for every dialogue): four pages in the
+  opening, names, four lines, clipping, page turns without stale lines, the
+  game going on to the next event. Screenshots in build/test/d3*.
+- Notes: the field's direct page is `$0600` (`field_dp`), so the ex code
+  keeps the caller's D. Bank `$00` has 34 bytes left: new field hooks must be
+  `jsl`s into ex. Drawing is slow on full pages (up to ~4 frames before the
+  page appears): the per-row bit shifts can be replaced by a table later.
+
 ## What the GBA text needs (measured, tools/gba_text.py + font widths)
 
 - Line width: median 108 px, 99.9% at most 212 px, 3 lines over 216 px
@@ -88,6 +108,6 @@ Lunar/underground maps; D2 re-checks them (battle never draws field dialogue).
 |---|---|---|---|
 | D1 ✓ | VRAM survey (libretro video RAM) in town, world, battle, menus: confirm the free BG3 tile area | dumps at 10 places show `$3800-$3FFF` unused, or name the free area | Sonnet · medium |
 | D2 ✓ | Wider window frame (27 text tiles), tilemap slots pointing at fixed VWF tile ids, test pattern drawn from ex code | screenshot: frame and a pattern in all 4 lines, map split still right | Opus · high |
-| D3 | VWF renderer in ex (glyph to tile buffer, DMA per line), GBA codes, newline, page end, names | the opening dialogue in English from a hand-made test string | Opus · high |
+| D3 ✓ | VWF renderer in ex (glyph to tile buffer, DMA per line), GBA codes, newline, page end, names | the opening dialogue in English from a hand-made test string | Opus · high |
 | D4 | Import the GBA field dialogue (map and event banks) into the ff4u build; map each SNES dialogue id to its GBA string | every SNES dialogue id points at a GBA string; first hour plays in English | Opus · high |
 | D5 | Commands kept from the SNES side (song, wait, item name, gil, yes/no, auto-scroll) | event sweep of the commands, screenshots | Sonnet · high |
