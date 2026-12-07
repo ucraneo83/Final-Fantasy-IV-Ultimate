@@ -1,0 +1,198 @@
+"""Headless libretro runner for tests (SNES via snes9x, GBA via mGBA).
+
+Needs the Debian/Ubuntu cores: apt-get install libretro-snes9x libretro-mgba
+
+Usage:
+  python3 -I test/retro.py <rom> [options]
+    --frames N          run N frames (default 600)
+    --press F:BTN,...   hold BTN for 6 frames from frame F
+                        (BTN: a b x y l r start select up down left right)
+    --shot F,...        save a PNG of frame F as <out>/f<F>.png
+    --wram ADDR:LEN     after the last frame, print work RAM bytes (hex)
+    --out DIR           output directory (default build/test)
+    --core PATH         libretro core (default by extension: .sfc -> snes9x,
+                        .gba -> mgba)
+
+As a module: Retro(core, rom) with run(n), press(btn), frame_png(path),
+wram() and sram().
+"""
+import argparse
+import ctypes as C
+import os
+import struct
+import sys
+import zlib
+
+CORES = {
+    ".sfc": "/usr/lib/x86_64-linux-gnu/libretro/snes9x_libretro.so",
+    ".smc": "/usr/lib/x86_64-linux-gnu/libretro/snes9x_libretro.so",
+    ".gba": "/usr/lib/x86_64-linux-gnu/libretro/mgba_libretro.so",
+}
+
+BUTTONS = {"b": 0, "y": 1, "select": 2, "start": 3, "up": 4, "down": 5,
+           "left": 6, "right": 7, "a": 8, "x": 9, "l": 10, "r": 11}
+
+ENV_GET_CAN_DUPE = 3
+ENV_GET_SYSTEM_DIRECTORY = 9
+ENV_SET_PIXEL_FORMAT = 10
+ENV_GET_SAVE_DIRECTORY = 31
+PIX_0RGB1555, PIX_XRGB8888, PIX_RGB565 = 0, 1, 2
+MEM_SAVE_RAM, MEM_SYSTEM_RAM = 0, 2
+
+
+class GameInfo(C.Structure):
+    _fields_ = [("path", C.c_char_p), ("data", C.c_void_p),
+                ("size", C.c_size_t), ("meta", C.c_char_p)]
+
+
+ENV_CB = C.CFUNCTYPE(C.c_bool, C.c_uint, C.c_void_p)
+VIDEO_CB = C.CFUNCTYPE(None, C.c_void_p, C.c_uint, C.c_uint, C.c_size_t)
+AUDIO_CB = C.CFUNCTYPE(None, C.c_int16, C.c_int16)
+AUDIO_BATCH_CB = C.CFUNCTYPE(C.c_size_t, C.c_void_p, C.c_size_t)
+POLL_CB = C.CFUNCTYPE(None)
+STATE_CB = C.CFUNCTYPE(C.c_int16, C.c_uint, C.c_uint, C.c_uint, C.c_uint)
+
+
+class Retro:
+    def __init__(self, core, rom, sysdir="build/test"):
+        os.makedirs(sysdir, exist_ok=True)
+        self._sysdir = C.c_char_p(os.path.abspath(sysdir).encode())
+        self.lib = C.CDLL(core)
+        self.fmt = PIX_0RGB1555
+        self.frame = None
+        self.held = set()
+        self.count = 0
+        self._cbs = [ENV_CB(self._env), VIDEO_CB(self._video),
+                     AUDIO_CB(lambda l, r: None),
+                     AUDIO_BATCH_CB(lambda d, n: n), POLL_CB(lambda: None),
+                     STATE_CB(self._state)]
+        lib = self.lib
+        lib.retro_set_environment(self._cbs[0])
+        lib.retro_init()
+        lib.retro_set_video_refresh(self._cbs[1])
+        lib.retro_set_audio_sample(self._cbs[2])
+        lib.retro_set_audio_sample_batch(self._cbs[3])
+        lib.retro_set_input_poll(self._cbs[4])
+        lib.retro_set_input_state(self._cbs[5])
+        self._data = open(rom, "rb").read()
+        self._buf = C.create_string_buffer(self._data, len(self._data))
+        info = GameInfo(os.path.abspath(rom).encode(),
+                        C.cast(self._buf, C.c_void_p), len(self._data), None)
+        if not lib.retro_load_game(C.byref(info)):
+            raise RuntimeError("the core refused the ROM")
+        lib.retro_get_memory_data.restype = C.c_void_p
+        lib.retro_get_memory_size.restype = C.c_size_t
+
+    def _env(self, cmd, data):
+        cmd &= 0xFFFF
+        if cmd == ENV_GET_CAN_DUPE:
+            C.cast(data, C.POINTER(C.c_bool))[0] = True
+            return True
+        if cmd == ENV_SET_PIXEL_FORMAT:
+            self.fmt = C.cast(data, C.POINTER(C.c_int))[0]
+            return True
+        if cmd in (ENV_GET_SYSTEM_DIRECTORY, ENV_GET_SAVE_DIRECTORY):
+            C.cast(data, C.POINTER(C.c_char_p))[0] = self._sysdir.value
+            return True
+        return False
+
+    def _video(self, data, w, h, pitch):
+        if data:
+            self.frame = (C.string_at(data, pitch * h), w, h, pitch)
+
+    def _state(self, port, device, index, id_):
+        return 1 if port == 0 and device == 1 and id_ in self.held else 0
+
+    def run(self, n=1):
+        for _ in range(n):
+            self.lib.retro_run()
+            self.count += 1
+
+    def press(self, btn, frames=6):
+        self.held.add(BUTTONS[btn])
+        self.run(frames)
+        self.held.discard(BUTTONS[btn])
+
+    def _mem(self, kind):
+        p = self.lib.retro_get_memory_data(kind)
+        n = self.lib.retro_get_memory_size(kind)
+        return C.string_at(p, n) if p and n else b""
+
+    def wram(self):
+        return self._mem(MEM_SYSTEM_RAM)
+
+    def sram(self):
+        return self._mem(MEM_SAVE_RAM)
+
+    def rgb(self):
+        """The last frame as (width, height, RGB bytes)."""
+        data, w, h, pitch = self.frame
+        out = bytearray()
+        for y in range(h):
+            row = data[y * pitch:]
+            for x in range(w):
+                if self.fmt == PIX_XRGB8888:
+                    b, g, r = row[4 * x], row[4 * x + 1], row[4 * x + 2]
+                else:
+                    v = row[2 * x] | row[2 * x + 1] << 8
+                    if self.fmt == PIX_RGB565:
+                        r, g, b = v >> 11, (v >> 5) & 0x3F, v & 0x1F
+                        r, g, b = r << 3 | r >> 2, g << 2 | g >> 4, b << 3 | b >> 2
+                    else:
+                        r, g, b = (v >> 10) & 0x1F, (v >> 5) & 0x1F, v & 0x1F
+                        r, g, b = r << 3 | r >> 2, g << 3 | g >> 2, b << 3 | b >> 2
+                out += bytes((r, g, b))
+        return w, h, bytes(out)
+
+    def frame_png(self, path):
+        w, h, px = self.rgb()
+        write_png(path, w, h, px)
+
+
+def write_png(path, w, h, px):
+    raw = b"".join(b"\0" + px[y * w * 3:(y + 1) * w * 3] for y in range(h))
+
+    def chunk(tag, body):
+        c = struct.pack(">I", len(body)) + tag + body
+        return c + struct.pack(">I", zlib.crc32(tag + body))
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n")
+        f.write(chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)))
+        f.write(chunk(b"IDAT", zlib.compress(raw, 6)))
+        f.write(chunk(b"IEND", b""))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("rom")
+    ap.add_argument("--frames", type=int, default=600)
+    ap.add_argument("--press", default="")
+    ap.add_argument("--shot", default="")
+    ap.add_argument("--wram", default="")
+    ap.add_argument("--out", default="build/test")
+    ap.add_argument("--core")
+    a = ap.parse_args()
+    core = a.core or CORES[os.path.splitext(a.rom)[1].lower()]
+    os.makedirs(a.out, exist_ok=True)
+    presses = {}
+    for item in filter(None, a.press.split(",")):
+        f, b = item.split(":")
+        presses.setdefault(int(f), []).append(b)
+    shots = {int(f) for f in filter(None, a.shot.split(","))}
+    emu = Retro(core, a.rom, a.out)
+    held = {}
+    for f in range(a.frames):
+        for b in presses.get(f, []):
+            held[BUTTONS[b]] = f + 6
+        emu.held = {k for k, end in held.items() if f < end}
+        emu.run()
+        if f in shots:
+            emu.frame_png(os.path.join(a.out, f"f{f}.png"))
+    if a.wram:
+        addr, n = (int(x, 16) for x in a.wram.split(":"))
+        print(emu.wram()[addr:addr + n].hex())
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

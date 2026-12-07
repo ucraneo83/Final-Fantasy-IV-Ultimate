@@ -26,7 +26,11 @@ SnesHeader:
 .endif
         .byte   $20                     ; LoROM, SlowROM
         .byte   $02                     ; rom + ram + sram
+.if ULTIMATE
+        .byte   $0c                     ; rom size: 32 Mbit (4 MB)
+.else
         .byte   $0a                     ; rom size: 16 Mbit
+.endif
         .byte   $03                     ; sram size: 64 kbit
 .if LANG_EN
         .byte   $01                     ; destination: north america

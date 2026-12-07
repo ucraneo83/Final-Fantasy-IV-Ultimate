@@ -8,6 +8,18 @@ Plan: docs/plan.md.
 | Base (P0) | everything8215/ff4 disassembly with its history; `make rip` from the Japanese 1.1 ROM (needs `npm ci` once), `make check` builds `ff4-jp1` and matches it byte for byte (CRC32 `CAA15E97`). Ripped data, ROMs and build output are ignored by git. |
 | GBA script (P0) | `make gba-text` decodes the whole FF4 Advance script (6287 strings, no errors) from `vanilla_gba/ff4a.gba` to `build/gba/text.en.txt` (untracked). Same format as FF5/FF6 Advance: `TEXT` bank at `0x2E3670`, dialogue font at `0x3D37C4` (two more at `0x3D69D4`, `0x3D8660`); strings end with code `0x0C`. |
 
+## P1 English game
+| Step | State |
+|---|---|
+| ROM expansion | **Done.** `make ff4u` builds `rom/ff4u.sfc`: the 1.1 (J) game in a 4 MB LoROM (header size `$0C`, banks `$A0-$FF` added, `ff4u.lnk`), plus the `ex` module for new code and data. The first 1 MB equals the original except the header's size and checksum; 4000 frames into the opening are identical to the original (frames and work RAM). |
+| GBA fonts | **Read.** `make gba-fonts` (`tools/gba_font.py`) writes the dialogue font (12 px) and two 8 px fonts (thin, bold) to `build/gba/`: a width per glyph and the glyphs as SNES-ready bitplane rows. They are in the ROM at `$A08000` (widths), `$A08400` (dialogue), `$A18000` (8 px). Glyph codes are the GBA text codes. Not drawn yet. |
+| Test harness | `test/retro.py`: headless SNES (snes9x) and GBA (mGBA) runs with button presses, screenshots and RAM dumps. |
+| VWF, script import | Next. |
+
+FONT format: the block starts 4 bytes before its tag (like `TEXT`); glyph
+offsets count from the block start; a glyph is width, bytes per row, then
+2bpp rows (leftmost pixel in the low bits; 1 ink, 2 shadow, 3 icon colour).
+
 ## GBA ROM survey (first pass)
 - Control codes (from context, to be confirmed by tracing): `156` newline,
   `16C` wait for a key, `158`-`163` character names in party order (Cecil,
@@ -22,6 +34,6 @@ Plan: docs/plan.md.
   does not cover: another glyph set, to be identified.
 
 ## Next
-- P1: ROM expansion to 4 MB (LoROM), then fonts and VWF, then the script
-  import.
+- P1: the dialogue VWF with the GBA font, then menus and battle, then the
+  script import.
 - P6 can start as soon as the PSP image is uploaded (`vanilla_psp/`).

@@ -9,14 +9,16 @@ LINK = ld65
 LINKFLAGS =
 
 # list of ROM versions
-VERSIONS = ff4-jp ff4-jp1 ff4-en ff4-en1 #ff4-jpez
+VERSIONS = ff4-jp ff4-jp1 ff4-en ff4-en1 ff4u #ff4-jpez
 ROM_DIR = rom
 ROMS = $(foreach V, $(VERSIONS), $(ROM_DIR)/$(V).sfc)
 
 # list of modules
 MODULES = field menu btlgfx battle sound cutscene
+# FF4 Ultimate: the ex module (new code and data) is linked into ff4u only
+MODULES_U = $(MODULES) ex
 
-.PHONY: all rip check gba-text encode-jp encode-en clean $(VERSIONS) $(MODULES)
+.PHONY: all rip check gba-text gba-fonts ex encode-jp encode-en clean $(VERSIONS) $(MODULES)
 
 # disable default suffix rules
 .SUFFIXES:
@@ -39,6 +41,13 @@ $(GBA_BUILD)/text.en.txt: $(GBA_ROM) tools/gba_text.py
 	mkdir -p $(GBA_BUILD)
 	$(PYTHON) -I tools/gba_text.py $(GBA_ROM) > $@
 
+# read the three GBA fonts (copyrighted data: build/ is untracked)
+GBA_FONTS = $(foreach F, font_dlg font_thin font_bold, \
+	$(GBA_BUILD)/$(F).wid $(GBA_BUILD)/$(F).gly)
+gba-fonts: $(GBA_FONTS)
+$(GBA_FONTS) &: $(GBA_ROM) tools/gba_font.py
+	$(PYTHON) -I tools/gba_font.py $(GBA_ROM) $(GBA_BUILD)
+
 # build FF4 1.1 (J), the base of FF4 Ultimate, and check it against the
 # original ROM (regression base)
 check: ff4-jp1
@@ -51,7 +60,7 @@ encode-en: ff4-en-data.json
 	node tools/encode-ff4.js ff4-en-data.json
 
 # clean module subdirectories
-MODULES_CLEAN = $(foreach M, $(MODULES), $(M)_clean)
+MODULES_CLEAN = $(foreach M, $(MODULES_U), $(M)_clean)
 
 %_clean:
 	$(MAKE) -C $* clean
@@ -65,12 +74,14 @@ FF4_JP1_PATH = $(ROM_DIR)/ff4-jp1.sfc
 FF4_EN_PATH = $(ROM_DIR)/ff4-en.sfc
 FF4_EN1_PATH = $(ROM_DIR)/ff4-en1.sfc
 FF4_JPEZ_PATH = $(ROM_DIR)/ff4-jpez.sfc
+FF4U_PATH = $(ROM_DIR)/ff4u.sfc
 
 ff4-jp: $(FF4_JP_PATH)
 ff4-jp1: $(FF4_JP1_PATH)
 ff4-en: $(FF4_EN_PATH)
 ff4-en1: $(FF4_EN1_PATH)
 ff4-jpez: $(FF4_JPEZ_PATH)
+ff4u: $(FF4U_PATH)
 
 # set up target-specific variables
 ff4-jp: VERSION_EXT = jp
@@ -91,12 +102,17 @@ ff4-jpez: VERSION_EXT = jpez
 ff4-jpez: ASMFLAGS += -D ROM_VERSION=0 -D BUGFIX_WORLD_BATTLE=1 \
 	-D EASY_VERSION=1 -D BUGFIX_REV1=1
 
+# FF4 Ultimate: 1.1 (J) code and data, 4 MB, with the ex module
+ff4u: VERSION_EXT = jpu
+ff4u: ASMFLAGS += -D BUGFIX_WORLD_BATTLE=1 -D ROM_VERSION=1 -D ULTIMATE=1
+
 # target-specific object filenames
 OBJ_FILES_JP = $(foreach M, $(MODULES), $(M)/obj/$(M)_jp.o)
 OBJ_FILES_JP1 = $(foreach M, $(MODULES), $(M)/obj/$(M)_jp1.o)
 OBJ_FILES_EN = $(foreach M, $(MODULES), $(M)/obj/$(M)_en.o)
 OBJ_FILES_EN1 = $(foreach M, $(MODULES), $(M)/obj/$(M)_en1.o)
 OBJ_FILES_JPEZ = $(foreach M, $(MODULES), $(M)/obj/$(M)_jpez.o)
+OBJ_FILES_U = $(foreach M, $(MODULES_U), $(M)/obj/$(M)_jpu.o)
 
 # rules for making ROM files
 $(FF4_JP_PATH): ff4-jp.lnk encode-jp $(OBJ_FILES_JP)
@@ -124,12 +140,19 @@ $(FF4_JPEZ_PATH): ff4-jp.lnk encode-jp $(OBJ_FILES_JPEZ)
 	$(LINK) $(LINKFLAGS) -m $(@:sfc=map) -o $@ -C $< $(OBJ_FILES_JPEZ)
 	node tools/calc-checksum.js $@
 
+$(FF4U_PATH): ff4u.lnk encode-jp $(OBJ_FILES_U)
+	@mkdir -p rom
+	$(LINK) $(LINKFLAGS) -m $(@:sfc=map) -o $@ -C $< $(OBJ_FILES_U)
+	node tools/calc-checksum.js $@
+
 # run sub-make to create object files for each module
 $(OBJ_FILES_JP): $(MODULES)
 $(OBJ_FILES_JP1): $(MODULES)
 $(OBJ_FILES_EN): $(MODULES)
 $(OBJ_FILES_EN1): $(MODULES)
 $(OBJ_FILES_JPEZ): $(MODULES)
+$(OBJ_FILES_U): $(MODULES_U)
+ex: gba-fonts
 
 # rules for making modules in subdirectories
 define MAKE_MODULE
@@ -137,4 +160,4 @@ $1/obj/$1_%.o:
 	$$(MAKE) -C $1
 endef
 
-$(foreach M, $(MODULES), $(eval $(call MAKE_MODULE,$(M))))
+$(foreach M, $(MODULES_U), $(eval $(call MAKE_MODULE,$(M))))

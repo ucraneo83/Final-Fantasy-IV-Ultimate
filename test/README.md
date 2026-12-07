@@ -1,0 +1,25 @@
+# Test harness
+
+`test/retro.py` runs a ROM headless through a libretro core and can press
+buttons, save screenshots and dump work RAM. It needs the Debian/Ubuntu cores:
+
+    apt-get install libretro-snes9x libretro-mgba
+
+Examples:
+
+    # title screen and the opening, screenshots at frames 700 and 3000
+    python3 -I test/retro.py rom/ff4u.sfc --frames 3001 --shot 700,3000 \
+        --press 900:start,1100:start --out build/test/boot
+
+    # the GBA reference (same script, .gba picks the mGBA core)
+    python3 -I test/retro.py vanilla_gba/ff4a.gba --frames 1200 --shot 1199
+
+As a module, `Retro(core, rom)` gives `run(n)`, `press(btn)`, `rgb()`,
+`frame_png(path)`, `wram()` and `sram()` for scripted tests.
+
+## Checks so far
+
+- `make check`: the 1.1 (J) build matches the original ROM.
+- ff4u (4 MB) against ff4-jp1, 4000 frames with Start/A presses into the
+  opening: every sampled frame and the final work RAM are identical
+  (2026-12-07).
