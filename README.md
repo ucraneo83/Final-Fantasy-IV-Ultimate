@@ -1,3 +1,22 @@
+# Final Fantasy IV Ultimate
+
+The SNES Final Fantasy IV, rebuilt from the disassembly below, with the
+content and look of Final Fantasy IV Advance, the PSP movies through MSU-1,
+and the PSP content that is not in the GBA version. Plan: `docs/plan.md`;
+progress: `docs/status.md`.
+
+No copyrighted data is in this repository. You need your own copies:
+
+- Final Fantasy IV 1.1 (J), CRC32 `0xCAA15E97`, in `vanilla/`
+- Final Fantasy IV Advance (USA), in `vanilla_gba/ff4a.gba`
+- Final Fantasy IV: The Complete Collection (PSP), in `vanilla_psp/` (later
+  phases)
+
+Quick start: `npm ci`, `make rip`, `make check` (rebuilds the Japanese 1.1 ROM
+byte for byte), `make gba-text` (decodes the GBA script to `build/gba/`).
+
+---
+
 # Final Fantasy IV Disassembly
 
 This is a disassembly of Final Fantasy IV for the Super Famicom (i.e. Final

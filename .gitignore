@@ -5,3 +5,33 @@
 *.map
 node_modules/*
 ff4-*-data.json
+
+# FF4 Ultimate: data ripped from the user's ROM (make rip), never committed
+battle/data/
+battle/text/
+btlgfx/data/
+btlgfx/gfx/
+btlgfx/text/
+cutscene/data/
+cutscene/gfx/
+cutscene/text/
+field/data/
+field/gfx/
+field/text/
+menu/data/
+menu/gfx/
+menu/text/
+sound/data/
+*/obj/
+rom/
+vanilla/*
+!vanilla/README.md
+!vanilla/*-rip.json
+
+# the user's GBA (and later PSP) images and everything made from them
+vanilla_gba/*
+!vanilla_gba/README.md
+vanilla_psp/*
+!vanilla_psp/README.md
+build/
+__pycache__/

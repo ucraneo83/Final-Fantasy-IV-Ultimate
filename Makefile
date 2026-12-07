@@ -16,7 +16,7 @@ ROMS = $(foreach V, $(VERSIONS), $(ROM_DIR)/$(V).sfc)
 # list of modules
 MODULES = field menu btlgfx battle sound cutscene
 
-.PHONY: all rip encode-jp encode-en clean $(VERSIONS) $(MODULES)
+.PHONY: all rip check gba-text encode-jp encode-en clean $(VERSIONS) $(MODULES)
 
 # disable default suffix rules
 .SUFFIXES:
@@ -27,6 +27,22 @@ all: $(VERSIONS)
 # rip data from ROMs
 rip:
 	node tools/decode-ff4.js
+
+# FF4 Ultimate: the user's FF4 Advance (USA) ROM, never committed
+PYTHON := python3
+GBA_ROM ?= vanilla_gba/ff4a.gba
+GBA_BUILD = build/gba
+
+# dump the whole GBA script (copyrighted text: build/ is untracked)
+gba-text: $(GBA_BUILD)/text.en.txt
+$(GBA_BUILD)/text.en.txt: $(GBA_ROM) tools/gba_text.py
+	mkdir -p $(GBA_BUILD)
+	$(PYTHON) -I tools/gba_text.py $(GBA_ROM) > $@
+
+# build FF4 1.1 (J), the base of FF4 Ultimate, and check it against the
+# original ROM (regression base)
+check: ff4-jp1
+	$(PYTHON) -I tools/check_rom.py $(FF4_JP1_PATH) caa15e97
 
 encode-jp: ff4-jp-data.json
 	node tools/encode-ff4.js ff4-jp-data.json
