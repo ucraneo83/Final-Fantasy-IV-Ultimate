@@ -1879,6 +1879,10 @@ update_dlg_irq:
         lda     $bb                     ; dialogue window scroll position
         sta     hBG3VOFS                ; bg3 v-scroll
         stz     hBG3VOFS
+.if ULTIMATE
+        lda     #$06                    ; bg3 tiles at $6000 (vwf)
+        sta     hBG34NBA
+.endif
         rts
 ; 2nd irq
 @b73d:  ldx     #8                      ; wait a few cycles
@@ -1893,6 +1897,10 @@ update_dlg_irq:
         adc     #5
         sta     hBG3VOFS                ; bg3 v-scroll
         stz     hBG3VOFS
+.if ULTIMATE
+        lda     #$02                    ; bg3 tiles back at $2000
+        sta     hBG34NBA
+.endif
         lda     #$81
         sta     hNMITIMEN               ; enable nmi (disable irq)
         rts
@@ -1931,6 +1939,20 @@ TfrDlgWindow:
         ldx     #$0040
         stx     $4305
         jsr     ExecDMA
+.if ULTIMATE
+; FF4 Ultimate: 4 page slots, each line pointing at its own vwf tiles
+        ldx     #$2c00
+        stx     $2116
+        stz     hMDMAEN
+        ldx     #.loword(DlgVwfMap)
+        stx     $4302
+        lda     #.bankbyte(DlgVwfMap)
+        sta     $4304
+        ldx     #$0800
+        stx     $4305
+        jsr     ExecDMA
+        rts
+.else
         ldy     #$0020
         ldx     #$2c00
         stx     $2116
@@ -1943,6 +1965,7 @@ TfrDlgWindow:
         dey
         bne     @b7b3
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1981,7 +2004,18 @@ HideDlgWindow:
 ; [ transfer dialogue text to vram ]
 
 TfrDlgText:
-.if LANG_EN
+.if ULTIMATE
+
+; FF4 Ultimate: the tilemap is fixed (DlgVwfMap); the vwf tiles of the page
+; go to vram here (D3). For now only the page counter advances.
+        lda     $ed
+        bne     :+
+        rts
+:       stz     $ed
+        inc     $ba
+        rts
+
+.elseif LANG_EN
 
 
 @b55f:  lda     $ed

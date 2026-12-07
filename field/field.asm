@@ -22,6 +22,9 @@
 
 ; data imports
 .import WindowGfx, WindowPal, SpellListInit
+.if ULTIMATE
+.import DlgVwfMap, VwfTestGfx
+.endif
 
 ; function imports
 .import MainMenu_ext, GameLoadMenu_ext, TreasureMenu_ext
@@ -702,6 +705,28 @@ ReloadSubMap:
         ldx     #.loword(WindowGfx)
         stx     $3d
         jsl     TfrVRAM
+.if ULTIMATE
+; FF4 Ultimate: the dialogue window uses BG3 tiles at $6000 (see the
+; dialogue irq): a copy of the font, then the VWF tiles (ids $100-$2BF)
+        ldx     #$6000
+        stx     $47
+        ldx     #$1000
+        stx     $45
+        lda     #.bankbyte(WindowGfx)
+        sta     $3c
+        ldx     #.loword(WindowGfx)
+        stx     $3d
+        jsl     TfrVRAM
+        ldx     #$6800
+        stx     $47
+        ldx     #$1c00
+        stx     $45
+        lda     #.bankbyte(VwfTestGfx)
+        sta     $3c
+        ldx     #.loword(VwfTestGfx)
+        stx     $3d
+        jsl     TfrVRAM
+.endif
         ldx     #$2800
         stx     $47
         ldx     #$1000

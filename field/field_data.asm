@@ -227,7 +227,7 @@ YesNoTilesHide:
 
 ; dialogue window tile data
 
-.if LANG_EN
+.if LANG_EN .or ULTIMATE
 
 DlgTilesTop:
 @f6d6:  .byte   $00,$20,$16,$20,$17,$20,$17,$20,$17,$20,$17,$20,$17,$20,$17,$20

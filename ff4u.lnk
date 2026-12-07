@@ -235,4 +235,5 @@ segments {
     # FF4 Ultimate (ex module)
     ex_font: load = bank_a0, type = ro, align = $100;
     ex_font2: load = bank_a1, type = ro, align = $100;
+    ex_vwf: load = bank_a2, type = ro, align = $100;
 }

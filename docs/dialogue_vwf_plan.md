@@ -33,6 +33,24 @@ chars are 2bpp, 8 words a tile, so `$6000-$7FFF` holds 1024 tiles, enough for
 two 216-tile pages). Not yet sampled: the world map, field menus and the
 Lunar/underground maps; D2 re-checks them (battle never draws field dialogue).
 
+## D2 result (2026-12-07)
+
+- `ReloadSubMap` (every sub-map load and every return from battle or menu)
+  uploads a copy of the font to `$6000` and the VWF tiles to `$6800`; the
+  dialogue IRQ sets BG3 tiles to `$6000` at the top of the window and back
+  to `$2000` at the bottom; `TfrDlgWindow` writes `DlgVwfMap` (ex) to the
+  right screen; the frame is the English (wider) one: text area columns 2-29.
+- Window colours (BG3 palette 0): 0 transparent, 1 window blue (the blank
+  tile is all colour 1), 2 grey, 3 white; the font draws white on blue. So a
+  VWF tile starts as colour 1 (plane 0 = `$FF`, plane 1 = 0); a GBA ink
+  pixel becomes 3 (set plane 1), a GBA shadow pixel 2 (set plane 1, clear
+  plane 0).
+- Tested on the opening (test pattern): window, both page halves, the slide
+  between pages, after two battles and after the world map (screenshots).
+- Left for D3: `TfrDlgText` is a stub, so ff4u shows no dialogue text yet;
+  the prophecy scene (`Special_32`) draws dialogue without the IRQ, so it
+  needs BG3 tiles at `$6000` for the whole screen.
+
 ## What the GBA text needs (measured, tools/gba_text.py + font widths)
 
 - Line width: median 108 px, 99.9% at most 212 px, 3 lines over 216 px
@@ -69,7 +87,7 @@ Lunar/underground maps; D2 re-checks them (battle never draws field dialogue).
 | Step | Work | Test | Model |
 |---|---|---|---|
 | D1 ✓ | VRAM survey (libretro video RAM) in town, world, battle, menus: confirm the free BG3 tile area | dumps at 10 places show `$3800-$3FFF` unused, or name the free area | Sonnet · medium |
-| D2 | Wider window frame (27 text tiles), tilemap slots pointing at fixed VWF tile ids, test pattern drawn from ex code | screenshot: frame and a pattern in all 4 lines, map split still right | Opus · high |
+| D2 ✓ | Wider window frame (27 text tiles), tilemap slots pointing at fixed VWF tile ids, test pattern drawn from ex code | screenshot: frame and a pattern in all 4 lines, map split still right | Opus · high |
 | D3 | VWF renderer in ex (glyph to tile buffer, DMA per line), GBA codes, newline, page end, names | the opening dialogue in English from a hand-made test string | Opus · high |
 | D4 | Import the GBA field dialogue (map and event banks) into the ff4u build; map each SNES dialogue id to its GBA string | every SNES dialogue id points at a GBA string; first hour plays in English | Opus · high |
 | D5 | Commands kept from the SNES side (song, wait, item name, gil, yes/no, auto-scroll) | event sweep of the commands, screenshots | Sonnet · high |
