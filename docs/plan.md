@@ -53,19 +53,24 @@ and the movies and PSP content are made from the user's PSP image
   colours, 15 fps) is reused; `tools/movie_convert.py` gets a PMF input
   step (ffmpeg decodes both streams).
 
-## Phases
+## Phases (suggested model · effort)
 
-| Phase | Content |
-|---|---|
-| P0 Foundation | Disassembly (everything8215/ff4) building FF4 1.1 (J) byte for byte; GBA script decoder; plan. **Done.** |
-| P1 English game | ROM expanded (LoROM, 4 MB); GBA fonts (dialogue, menu, 8x8) read at build; VWF for dialogue, field menus and battle; the whole GBA script imported (names, menu labels, dialogue, battle messages, descriptions, map titles). Result: the SNES game, fully in Advance's English. |
-| P2 GBA data and fixes | Advance's changes to characters, spells, items, monsters, shops and formations (table diffs against the GBA ROM); the SNES bugs Advance fixed. |
-| P3 New items, spells, monsters | Advance's new equipment (the characters' best weapons and armour), new monsters and bosses (stats, AI, graphics). |
-| P4 New content | Cave of Trials (B1-B8) and the party changes of the late game; Lunar Ruins and its trials and bosses; maps, events, dialogue, formations, chests, as in the GBA. |
-| P5 Extras and menus | Bestiary, the Music Room (if the GBA has one: its title is in the script), dash, Advance's Config options, the GBA menu look, cleared-game flag. Quick save not ported (as in FF3 Ultimate). |
-| P6 PSP movies | The PSP movies through MSU-1, when the PSP image is uploaded (can start any time after that; it does not depend on P1-P5). |
-| P7 Regression and play-tests | Vanilla build kept byte-exact (`make check`); data tables against both ROMs; event sweeps; full play-through. |
-| P8 PSP extra content (final) | Survey the PSP image for content that is not in the GBA version, decide the scope with the user, port it, and test it. Candidates: *Interlude* (a short chapter between FF4 and *The After Years*), *The After Years* (a full sequel in several tales), the gallery. |
+| Phase | Content | Model |
+|---|---|---|
+| P0 Foundation | Disassembly (everything8215/ff4) building FF4 1.1 (J) byte for byte; GBA script decoder; plan. **Done.** | Opus · high |
+| P1 English game | ROM expanded (LoROM, 4 MB); GBA fonts (dialogue, menu, 8x8) read at build; VWF for dialogue, field menus and battle; the whole GBA script imported (names, menu labels, dialogue, battle messages, descriptions, map titles). Result: the SNES game, fully in Advance's English. | Opus · high |
+| P2 GBA data and fixes | Advance's changes to characters, spells, items, monsters, shops and formations (table diffs against the GBA ROM); the SNES bugs Advance fixed. | Sonnet · high |
+| P3 New items, spells, monsters | Advance's new equipment (the characters' best weapons and armour), new monsters and bosses (stats, AI, graphics). | Opus · high |
+| P4 New content | Cave of Trials (B1-B8) and the party changes of the late game; Lunar Ruins and its trials and bosses; maps, events, dialogue, formations, chests, as in the GBA. | Opus · high |
+| P5 Extras and menus | Bestiary, the Music Room (if the GBA has one: its title is in the script), dash, Advance's Config options, the GBA menu look, cleared-game flag. Quick save not ported (as in FF3 Ultimate). | Opus · high (Music Room: Sonnet · medium) |
+| P6 PSP movies | The PSP movies through MSU-1, when the PSP image is uploaded (can start any time after that; it does not depend on P1-P5). | Sonnet · high |
+| P7 Regression and play-tests | Vanilla build kept byte-exact (`make check`); data tables against both ROMs; event sweeps; full play-through. | Sonnet · medium |
+| P8 PSP extra content (final) | Survey the PSP image for content that is not in the GBA version, decide the scope with the user, port it, and test it. Candidates: *Interlude* (a short chapter between FF4 and *The After Years*), *The After Years* (a full sequel in several tales), the gallery. | Opus · high (survey and scope); per-tale split later |
+
+Model and effort follow FF3 Ultimate: reverse engineering, engine code and
+events on Opus · high; table imports and porting existing tools on Sonnet ·
+high; regression sweeps on Sonnet · medium. A phase is split, and its rows
+get their own model, when its own plan is written.
 
 Each phase keeps the vanilla Japanese build available (`make check`), so every
 engine change can be compared against the original game, as in FF3 and FF5
