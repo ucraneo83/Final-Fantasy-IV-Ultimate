@@ -14,6 +14,10 @@ Examples:
     # the GBA reference (same script, .gba picks the mGBA core)
     python3 -I test/retro.py vanilla_gba/ff4a.gba --frames 1200 --shot 1199
 
+GBA runs boot through the real BIOS when `vanilla_gba/gba_bios.bin` is
+there (the GBA BIOS, 16384 bytes, MD5 `a860e8c0b6d573d191e4ec7db1b1e4f6`;
+never committed): `--system` defaults to `vanilla_gba` for `.gba` files.
+
 As a module, `Retro(core, rom)` gives `run(n)`, `press(btn)`, `rgb()`,
 `frame_png(path)`, `wram()` and `sram()` for scripted tests.
 

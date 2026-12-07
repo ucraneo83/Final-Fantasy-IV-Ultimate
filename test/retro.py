@@ -10,6 +10,8 @@ Usage:
     --shot F,...        save a PNG of frame F as <out>/f<F>.png
     --wram ADDR:LEN     after the last frame, print work RAM bytes (hex)
     --out DIR           output directory (default build/test)
+    --system DIR        libretro system directory (default: vanilla_gba for
+                        .gba, so mGBA boots through your gba_bios.bin)
     --core PATH         libretro core (default by extension: .sfc -> snes9x,
                         .gba -> mgba)
 
@@ -54,9 +56,12 @@ STATE_CB = C.CFUNCTYPE(C.c_int16, C.c_uint, C.c_uint, C.c_uint, C.c_uint)
 
 
 class Retro:
-    def __init__(self, core, rom, sysdir="build/test"):
+    def __init__(self, core, rom, sysdir="build/test", system=None):
         os.makedirs(sysdir, exist_ok=True)
+        if system is None:
+            system = "vanilla_gba" if rom.lower().endswith(".gba") else sysdir
         self._sysdir = C.c_char_p(os.path.abspath(sysdir).encode())
+        self._system = C.c_char_p(os.path.abspath(system).encode())
         self.lib = C.CDLL(core)
         self.fmt = PIX_0RGB1555
         self.frame = None
@@ -91,7 +96,10 @@ class Retro:
         if cmd == ENV_SET_PIXEL_FORMAT:
             self.fmt = C.cast(data, C.POINTER(C.c_int))[0]
             return True
-        if cmd in (ENV_GET_SYSTEM_DIRECTORY, ENV_GET_SAVE_DIRECTORY):
+        if cmd == ENV_GET_SYSTEM_DIRECTORY:
+            C.cast(data, C.POINTER(C.c_char_p))[0] = self._system.value
+            return True
+        if cmd == ENV_GET_SAVE_DIRECTORY:
             C.cast(data, C.POINTER(C.c_char_p))[0] = self._sysdir.value
             return True
         return False
@@ -174,6 +182,7 @@ def main():
     ap.add_argument("--wram", default="")
     ap.add_argument("--out", default="build/test")
     ap.add_argument("--core")
+    ap.add_argument("--system")
     a = ap.parse_args()
     core = a.core or CORES[os.path.splitext(a.rom)[1].lower()]
     os.makedirs(a.out, exist_ok=True)
@@ -182,7 +191,7 @@ def main():
         f, b = item.split(":")
         presses.setdefault(int(f), []).append(b)
     shots = {int(f) for f in filter(None, a.shot.split(","))}
-    emu = Retro(core, a.rom, a.out)
+    emu = Retro(core, a.rom, a.out, a.system)
     held = {}
     for f in range(a.frames):
         for b in presses.get(f, []):
