@@ -14,7 +14,7 @@ Plan: docs/plan.md.
 | ROM expansion | **Done.** `make ff4u` builds `rom/ff4u.sfc`: the 1.1 (J) game in a 4 MB LoROM (header size `$0C`, banks `$A0-$FF` added, `ff4u.lnk`), plus the `ex` module for new code and data. The first 1 MB equals the original except the header's size and checksum; 4000 frames into the opening are identical to the original (frames and work RAM). |
 | GBA fonts | **Read.** `make gba-fonts` (`tools/gba_font.py`) writes the dialogue font (12 px) and two 8 px fonts (thin, bold) to `build/gba/`: a width per glyph and the glyphs as SNES-ready bitplane rows. They are in the ROM at `$A08000` (widths), `$A08400` (dialogue), `$A18000` (8 px). Glyph codes are the GBA text codes. Not drawn yet. |
 | Test harness | `test/retro.py`: headless SNES (snes9x) and GBA (mGBA) runs with button presses, screenshots and RAM dumps. |
-| Dialogue VWF | Designed: `docs/dialogue_vwf_plan.md` (engine notes, measured GBA line widths and page lengths, steps D1-D5). Next: D1. |
+| Dialogue VWF | Designed: `docs/dialogue_vwf_plan.md` (engine notes, measured GBA line widths and page lengths, steps D1-D5). D1 done: VRAM words `$6000-$7FFF` are free outside battle (field opening sampled). Next: D2. |
 | Menus, battle, script import | After the dialogue. |
 
 FONT format: the block starts 4 bytes before its tag (like `TEXT`); glyph

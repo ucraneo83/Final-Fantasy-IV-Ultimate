@@ -37,7 +37,7 @@ ENV_GET_SYSTEM_DIRECTORY = 9
 ENV_SET_PIXEL_FORMAT = 10
 ENV_GET_SAVE_DIRECTORY = 31
 PIX_0RGB1555, PIX_XRGB8888, PIX_RGB565 = 0, 1, 2
-MEM_SAVE_RAM, MEM_SYSTEM_RAM = 0, 2
+MEM_SAVE_RAM, MEM_SYSTEM_RAM, MEM_VIDEO_RAM = 0, 2, 3
 
 
 class GameInfo(C.Structure):
@@ -123,6 +123,9 @@ class Retro:
 
     def sram(self):
         return self._mem(MEM_SAVE_RAM)
+
+    def vram(self):
+        return self._mem(MEM_VIDEO_RAM)
 
     def rgb(self):
         """The last frame as (width, height, RGB bytes)."""

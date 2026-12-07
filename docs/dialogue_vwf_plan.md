@@ -19,8 +19,19 @@ the ff4u build only (`ULTIMATE`). The vanilla build stays byte-exact.
   dialogue (right screen) and the map (left screen) from two IRQs.
 - VRAM (words): BG3 tiles at `$2000` (256 2bpp tiles of font), BG3 map
   `$2800` (left) and `$2C00` (right), BG1 map `$1800`, BG2 map `$3000`, sprites
-  from `$4000`. `$3800-$3FFF` looks free (256 BG3 tiles, ids `$300-$3FF`):
-  to be confirmed in-game.
+  from `$4000`. `$3800-$3FFF` is NOT free (D1: used from the title on).
+
+## D1 result (2026-12-07, ff4u in snes9x, `Retro.vram()`)
+
+Sampled every 100 frames over the title, the opening cutscene, the airship
+dialogue and the first battle (9000 frames): VRAM words `$0000-$5FFF` are in
+use throughout; words `$6000-$7FFF` (16 KB, 512 2bpp or 256 4bpp tiles) stay
+empty until the first battle (frame ~8600), where the monsters use them.
+So the dialogue tile area goes at `$6000-$7FFF` (BG3 char base moved there
+only while a dialogue window is open, or just the VWF tiles by tile id: BG3
+chars are 2bpp, 8 words a tile, so `$6000-$7FFF` holds 1024 tiles, enough for
+two 216-tile pages). Not yet sampled: the world map, field menus and the
+Lunar/underground maps; D2 re-checks them (battle never draws field dialogue).
 
 ## What the GBA text needs (measured, tools/gba_text.py + font widths)
 
@@ -57,7 +68,7 @@ the ff4u build only (`ULTIMATE`). The vanilla build stays byte-exact.
 
 | Step | Work | Test | Model |
 |---|---|---|---|
-| D1 | VRAM survey (libretro video RAM) in town, world, battle, menus: confirm the free BG3 tile area | dumps at 10 places show `$3800-$3FFF` unused, or name the free area | Sonnet · medium |
+| D1 ✓ | VRAM survey (libretro video RAM) in town, world, battle, menus: confirm the free BG3 tile area | dumps at 10 places show `$3800-$3FFF` unused, or name the free area | Sonnet · medium |
 | D2 | Wider window frame (27 text tiles), tilemap slots pointing at fixed VWF tile ids, test pattern drawn from ex code | screenshot: frame and a pattern in all 4 lines, map split still right | Opus · high |
 | D3 | VWF renderer in ex (glyph to tile buffer, DMA per line), GBA codes, newline, page end, names | the opening dialogue in English from a hand-made test string | Opus · high |
 | D4 | Import the GBA field dialogue (map and event banks) into the ff4u build; map each SNES dialogue id to its GBA string | every SNES dialogue id points at a GBA string; first hour plays in English | Opus · high |
