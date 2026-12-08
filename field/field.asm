@@ -1088,11 +1088,19 @@ ExecBattle:
         ora     #$80
         sta     $1801
 @8993:  jsr     ScreenOff
+.if ULTIMATE
+        lda     f:EVT9_BANK             ; an extended event goes on after the
+        pha                             ; battle: keep its bank (bank $7f is
+.endif                                  ; not safe from the battle)
         php
         sei
         jsl     Battle_ext
         jsr     InitInterrupts
         plp
+.if ULTIMATE
+        pla
+        sta     f:EVT9_BANK
+.endif
         lda     $1803
         bpl     @89b0
         jsl     ClearRAM
