@@ -719,6 +719,9 @@ LoadEquipProp:
         sta     $32df,x     ; right hand item
         lda     $b3
         sta     $32e0,x     ; right hand quantity
+.if ULTIMATE
+        jsl     BtlEquipGather          ; 9-bit ids: bit 8, kinds (ex/items.asm)
+.endif
         lda     $b2
         sta     $b1
         stz     $b7
@@ -757,7 +760,11 @@ LoadEquipProp:
         stz     $b0         ; treat as unarmed
         stz     $b1
 ; start of equipment slot loop
-@8f5b:  ldx     $ab
+@8f5b:
+.if ULTIMATE
+        jsl     BtlEquipProp            ; EquipProp or EquipProp9 -> $289c
+.else
+        ldx     $ab
         lda     $ad,x       ; item id
         tax
         stx     $e5
@@ -767,6 +774,7 @@ LoadEquipProp:
         sta     $82
         lda     #$08
         jsr     LoadArrayItem
+.endif
         clr_axy
 @8f73:  lda     $289c,x     ; copy to equipment data
         sta     ($84),y

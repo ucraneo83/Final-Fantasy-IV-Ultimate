@@ -52,6 +52,12 @@ table entries are the new items' effects.
   merge, and sorting are 9-bit (tested: Lightbringer x1 merged onto x2 gives
   x3 with bit 8 kept; Mythril Staff ($11) and Lightbringer ($111) swap, not
   merge). Ids $100+ cannot be used from the menu yet (their effects: I4).
+- Equipment: `EquipProp9` (interim: the proxy's record with the GBA
+  attack/defense, hit/evasion and stat bonuses); battle LoadEquipProp reads
+  bit 8 of each slot (hands: quantity bit 7; head/body/arms: $103A bits
+  0-2) through BtlEquipGather / BtlEquipProp. Tested: Lightbringer poked in
+  Cecil's hand gives record c0 ff 63.., strength/agility/vitality +15 in
+  battle, a 60-damage hit.
 
 ## Steps (suggested model · effort)
 

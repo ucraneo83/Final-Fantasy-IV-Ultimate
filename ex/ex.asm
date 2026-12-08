@@ -18,7 +18,7 @@
 .include "macros.inc"
 .include "vwf.inc"
 
-.import ExecSound_ext, ItemName
+.import ExecSound_ext, ItemName, EquipProp
 
 ; ------------------------------------------------------------------------------
 

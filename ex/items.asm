@@ -188,3 +188,153 @@ No:     clc
 .endproc
 
 .export ItemProxy, MenuIdProxy, MergeQty, MenuSlotProxy, SameItemXY, MergeQtyXY
+
+; ------------------------------------------------------------------------------
+
+; [ battle: the 5 equipment slots of a character ] (LoadEquipProp, battle dp)
+
+; dp $86 = its record + $30; $ad-$af head, body, arms; $b0/$b1 hand A id
+; and quantity, $b2/$b3 hand B. Keeps each slot's bit 8 and low id, and
+; puts the kind (proxy) in $ad-$b0/$b2 for the range checks that follow.
+
+bq_hi           = $ca90                 ; bank $7f: 5 x bit 8
+bq_lo           = $ca98                 ; 5 x low id
+
+.proc BtlEquipGather
+        php
+        shorta
+        longi
+        phx
+        phy
+        ldy     #$000a                  ; $3A: bit 8 of head, body, arms
+        lda     ($86),y
+        pha
+        and     #$01
+        sta     f:$7f0000+bq_hi+0
+        pla
+        pha
+        lsr
+        and     #$01
+        sta     f:$7f0000+bq_hi+1
+        pla
+        lsr
+        lsr
+        and     #$01
+        sta     f:$7f0000+bq_hi+2
+        lda     $b1                     ; hands: quantity bit 7
+        rol
+        lda     #0
+        rol
+        sta     f:$7f0000+bq_hi+3
+        lda     $b3
+        rol
+        lda     #0
+        rol
+        sta     f:$7f0000+bq_hi+4
+        lda     $ad
+        sta     f:$7f0000+bq_lo+0
+        lda     $ae
+        sta     f:$7f0000+bq_lo+1
+        lda     $af
+        sta     f:$7f0000+bq_lo+2
+        lda     $b0
+        sta     f:$7f0000+bq_lo+3
+        lda     $b2
+        sta     f:$7f0000+bq_lo+4
+        lda     f:$7f0000+bq_hi+0
+        beq     :+
+        xba
+        lda     $ad
+        jsl     ItemProxy
+        sta     $ad
+:
+        lda     f:$7f0000+bq_hi+1
+        beq     :+
+        xba
+        lda     $ae
+        jsl     ItemProxy
+        sta     $ae
+:
+        lda     f:$7f0000+bq_hi+2
+        beq     :+
+        xba
+        lda     $af
+        jsl     ItemProxy
+        sta     $af
+:
+        lda     f:$7f0000+bq_hi+3
+        beq     :+
+        xba
+        lda     $b0
+        jsl     ItemProxy
+        sta     $b0
+:
+        lda     f:$7f0000+bq_hi+4
+        beq     :+
+        xba
+        lda     $b2
+        jsl     ItemProxy
+        sta     $b2
+:
+        ply
+        plx
+        plp
+        rtl
+.endproc
+
+; [ battle: equipment record of slot $ab -> $289c (8 bytes) ]
+
+.proc BtlEquipProp
+        php
+        shorta
+        longi
+        phx
+        phy
+        lda     $ab
+        xba
+        lda     #0
+        xba
+        tax                             ; slot
+        phb
+        lda     #$7e
+        pha
+        plb
+        lda     f:$7f0000+bq_hi,x
+        bne     Hi
+        lda     $ad,x                   ; SNES id: EquipProp
+        jsr     Index
+:       lda     f:EquipProp,x
+        sta     a:$289c,y
+        inx
+        iny
+        cpy     #8
+        bne     :-
+        bra     Done
+Hi:     lda     f:$7f0000+bq_lo,x       ; id $1xx: EquipProp9
+        jsr     Index
+:       lda     f:EquipProp9,x
+        sta     a:$289c,y
+        inx
+        iny
+        cpy     #8
+        bne     :-
+Done:   plb
+        ply
+        plx
+        plp
+        rtl
+; x = a * 8, y = 0
+Index:  longa
+        and     #$00ff
+        asl
+        asl
+        asl
+        tax
+        ldy     #0
+        shorta
+        rts
+.endproc
+
+        .include "../build/u/equip_prop9.asm"
+
+.export BtlEquipGather, BtlEquipProp

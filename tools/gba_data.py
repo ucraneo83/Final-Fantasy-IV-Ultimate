@@ -73,7 +73,11 @@ def main():
         b[0] = enc
     patch_table("menu/data/item_price_jp.asm", "ItemPrice", price,
                 os.path.join(outdir, "item_price.asm"))
-    item_proxy(g, outdir)
+    proxies = item_proxy(g, outdir)
+    eq = [bytes(int(x, 16) for x in re.findall(r"\$([0-9a-f]{2})", m))
+          for m in re.findall(r"^EquipProp_[0-9a-f]{4}:\n(?:[A-Za-z_]\w*:\n)*((?:\s+\.byte[^\n]*\n)+)",
+                              open("battle/data/equip_prop_jp.asm").read(), flags=re.M)]
+    equip_prop9(g, outdir, proxies, eq)
 
 
 def item_proxy(g, outdir):
@@ -98,6 +102,56 @@ def item_proxy(g, outdir):
     lines += ["        .byte   " + ",".join("$%02x" % x for x in out[k:k + 16]) for k in range(0, 256, 16)]
     lines.append(".export ItemProxy9")
     open(os.path.join(outdir, "item_proxy.asm"), "w").write("\n".join(lines) + "\n")
+    return out
+
+
+EQUIP = 0x0E5A0F                                 # 12-byte equipment records
+STAT_MODS = [(3, 0), (5, 0), (10, 0), (15, 0), (5, -5), (10, -10), (15, -15), (5, -10)]
+
+
+def stat_byte(bonus):
+    """SNES stat modifier byte (bits 7-3: str, agi, vit, int, spi; 0-2: the
+    EquipStatTbl pair) for the five GBA bonuses, or None."""
+    if not any(bonus):
+        return 0
+    for k, (on, off) in enumerate(STAT_MODS):
+        mask = 0
+        for i, v in enumerate(bonus):
+            if v == on:
+                mask |= 0x80 >> i
+            elif v != off:
+                break
+        else:
+            if mask or off:
+                return mask | k
+    return None
+
+
+def equip_prop9(g, outdir, proxies, eq):
+    """EquipProp9: 8-byte SNES equipment records for ids $100-$1FF (interim:
+    the proxy's record with the GBA attack/defense, hit/evasion and stat
+    bonuses; element, status, race and who-can-equip follow in P3 I4)."""
+    rec = lambda i, o: g[PRICE + i * 20 - 4 + o]     # noqa: E731
+    out, n = [], 176
+    for i in range(0x100, 0x200):
+        gi = i - NEW_ITEM_SHIFT
+        if NEW_ITEM_FIRST <= gi <= NEW_ITEM_LAST and rec(gi, 0) and gi != 0x143:
+            r = bytearray(eq[proxies[i - 0x100]])
+            q = g[EQUIP + n * 12:EQUIP + n * 12 + 12]
+            n += 1
+            r[1] = q[1]
+            r[2] = (r[2] & 0x80) | (q[3] & 0x7F)
+            sb = stat_byte([v - 256 if v > 127 else v for v in q[6:11]])
+            if sb is not None:
+                r[7] = sb
+            out.append(bytes(r))
+        else:
+            out.append(bytes(8))
+    assert n == 230, n
+    lines = ["; equipment records of ids $100-$1FF (tools/gba_data.py)", "", "EquipProp9:"]
+    lines += ["        .byte   " + ",".join("$%02x" % x for x in r) for r in out]
+    lines.append(".export EquipProp9")
+    open(os.path.join(outdir, "equip_prop9.asm"), "w").write("\n".join(lines) + "\n")
 
 
 if __name__ == "__main__":

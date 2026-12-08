@@ -20,6 +20,9 @@
 
 .import ExecBtlGfx_ext
 .import ExecSound_ext
+.if ULTIMATE
+.import BtlEquipGather, BtlEquipProp
+.endif
 
 .export Battle_ext, Battle_ext2, UpdateEquip_ext
 
