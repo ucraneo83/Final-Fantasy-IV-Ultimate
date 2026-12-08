@@ -61,7 +61,10 @@ table entries are the new items' effects.
 - Equip menu: slots drawn with bit 8 (EquipIdHi); armour slots move items
   with bit 8 (EquipArmor9: equip, unequip, swap, stash; $103A bits).
   Tested: Tabby Suit ($142) unequipped from the body into the inventory as
-  42 81 with $103A cleared. Hands next; who can equip a new item waits for
+  42 81 with $103A cleared. Hands: EquipHand9 (equip one or all arrows,
+  unequip, arrow merge to 99, swap, stash with quantity). Tested:
+  Lightbringer unequipped into the inventory as 11 81; Dark Sword equipped
+  into an empty hand. who can equip a new item waits for
   its class data (I4: the interim class is the proxy's).
 
 ## Steps (suggested model · effort)

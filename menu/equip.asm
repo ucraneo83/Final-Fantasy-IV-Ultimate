@@ -700,7 +700,14 @@ EquipItem:
 @c153:  plx
 @c154:  jmp     ErrorSfx
 ; weapon slot
-@c157:  lda     ($60),y
+@c157:
+.if ULTIMATE
+        jsl     EquipHand9              ; 9-bit ids (ex/items.asm)
+        bcc     :+
+        jmp     @c154
+:       rts
+.endif
+        lda     ($60),y
         bne     @c188
         lda     $1440,x
         bne     @c161

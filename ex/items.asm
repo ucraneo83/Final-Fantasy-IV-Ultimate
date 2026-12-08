@@ -596,3 +596,220 @@ Bits:   .byte   $01, $02, $04
 .endproc
 
 .export EquipArmor9
+
+; ------------------------------------------------------------------------------
+
+; [ equip menu: inventory slot x <-> hand slot y ($33/$35) of ($60) ]
+
+; As EquipItem's weapon part, with 9-bit ids (bit 8: quantity bit 7 in
+; both places). Carry set: no room in the inventory.
+
+.proc EquipHand9
+        php
+        phb
+        shorta
+        longi
+        lda     #$7e
+        pha
+        plb
+        longa
+        txa
+        sta     f:EQ_X
+        tya
+        sta     f:EQ_Y
+        lda     ($60),y                 ; slot: id, quantity
+        jsr     Id9
+        sta     f:EQ_SID
+        lda     $1440,x                 ; inventory: id, quantity
+        jsr     Id9
+        sta     f:EQ_IID
+        lda     f:EQ_SID
+        and     #$00ff
+        bne     Full
+; empty hand: equip
+        lda     f:EQ_IID
+        and     #$00ff
+        bne     :+
+        jmp     Done
+:       jsr     IsArrows
+        bcc     One
+        lda     $1440,x                 ; arrows: all of them
+        sta     ($60),y
+        stz     $1440,x
+        jmp     Done
+One:    lda     $1440,x                 ; one of them
+        and     #$80ff
+        ora     #$0100
+        sta     ($60),y
+        jsr     DecInv
+        jmp     Done
+Full:   lda     f:EQ_IID
+        and     #$00ff
+        bne     :+
+        lda     ($60),y                 ; empty inventory slot: unequip
+        sta     $1440,x
+        lda     #0
+        sta     ($60),y
+        jmp     Done
+:       lda     f:EQ_IID
+        cmp     f:EQ_SID
+        bne     Other
+        jsr     IsArrows                ; the same item: arrows merge
+        bcs     :+
+        jmp     Done
+:       lda     $1441,x
+        and     #$007f
+        sta     f:EQ_T
+        iny
+        lda     ($60),y
+        dey
+        and     #$007f
+        clc
+        adc     f:EQ_T
+        cmp     #100
+        bcs     :+
+        sta     f:EQ_T                  ; all in the hand
+        jsr     SetSlotQty
+        stz     $1440,x
+        jmp     Done
+:       sec                             ; 99 in the hand, the rest stays
+        sbc     #99
+        sta     f:EQ_T
+        jsr     SetInvQty
+        lda     #99
+        sta     f:EQ_T
+        jsr     SetSlotQty
+        jmp     Done
+Other:  jsr     IsArrows
+        bcs     Swap
+        lda     $1441,x
+        and     #$007f
+        cmp     #1
+        bne     Many
+Swap:   lda     ($60),y                 ; swap id and quantity (bit 8 too)
+        pha
+        lda     $1440,x
+        sta     ($60),y
+        pla
+        sta     $1440,x
+        jmp     Done
+Many:   lda     f:EQ_SID                ; the hand's item goes elsewhere
+        sta     f:EQ_T+4
+        iny
+        lda     ($60),y
+        and     #$007f
+        sta     f:EQ_T+2                ; with its quantity
+        jsr     StashN
+        bcs     Fail
+        lda     f:EQ_X                  ; then one of the inventory's
+        tax
+        lda     f:EQ_Y
+        tay
+        lda     $1440,x
+        and     #$80ff
+        ora     #$0100
+        sta     ($60),y
+        jsr     DecInv
+Done:   jsr     Restore
+        plb
+        plp
+        clc
+        rtl
+Fail:   jsr     Restore
+        plb
+        plp
+        sec
+        rtl
+
+Restore = EquipArmor9::Restore
+DecInv = EquipArmor9::DecInv
+Pair = EquipArmor9::Pair
+
+; a16 = id | quantity << 8 -> 9-bit id
+Id9:    and     #$80ff
+        bpl     :+
+        and     #$00ff
+        ora     #$0100
+:       rts
+
+; carry set if the inventory's item is arrows (its kind $54-$5F)
+IsArrows:
+        lda     f:EQ_IID
+        jsl     ItemProxy
+        and     #$00ff
+        cmp     #$0054
+        bcc     :+
+        cmp     #$0060
+        bcs     :++
+        sec
+        rts
+:       clc
+        rts
+:       clc
+        rts
+
+; the hand's quantity := EQ_T (bit 8 kept)
+SetSlotQty:
+        iny
+        shorta
+        lda     ($60),y
+        and     #$80
+        ora     f:EQ_T
+        sta     ($60),y
+        longa
+        dey
+        rts
+
+; the inventory slot's quantity := EQ_T (bit 8 kept)
+SetInvQty:
+        shorta
+        lda     $1441,x
+        and     #$80
+        ora     f:EQ_T
+        sta     $1441,x
+        longa
+        rts
+
+; EQ_T+4 (9-bit id) x EQ_T+2 into the inventory: onto the same item if the
+; sum stays under 100, else an empty slot; carry set if neither
+StashN: lda     f:EQ_T+4
+        jsr     Pair
+        sta     f:EQ_T+4
+        ldx     #0
+:       lda     $1440,x
+        eor     f:EQ_T+4
+        and     #$80ff
+        bne     :+
+        lda     $1441,x
+        and     #$007f
+        clc
+        adc     f:EQ_T+2
+        cmp     #100
+        bcs     :+
+        sta     f:EQ_T
+        jsr     SetInvQty
+        clc
+        rts
+:       inx
+        inx
+        cpx     #$005c
+        bcc     :--
+        ldx     #0
+:       lda     $1440,x
+        and     #$00ff
+        beq     :+
+        inx
+        inx
+        cpx     #$005c
+        bcc     :-
+        sec
+        rts
+:       lda     f:EQ_T+2
+        xba
+        ora     f:EQ_T+4
+        sta     $1440,x
+        clc
+        rts
+.endproc
+
+.export EquipHand9
