@@ -191,10 +191,10 @@ Loop:   jsr     GetCode                 ; a16 on return
         adc     #.loword(VwfNames)
         tax
         lda     #.bankbyte(VwfNames)
-        bra     Insert
+        brl     Insert
 
 ; $7f0-$7f2: SNES text commands (tools/gba_dlg.py); $180: item name
-; ($08fb); $17e: number ($08f8-$08fa); others draw nothing
+; ($08fb); $17e, $181: number ($08f8-$08fa); others draw nothing
 Other:  cmp     #$07f0
         beq     Song
         cmp     #$07f1
@@ -203,9 +203,11 @@ Other:  cmp     #$07f0
         beq     NoKey
         cmp     #$0180
         beq     Item
+        cmp     #$0181                  ; (an inn's price)
+        beq     :+
         cmp     #$017e
         bne     Loop
-        jsr     MakeNumber
+:       jsr     MakeNumber
         ldx     #.loword(VWF_NUMBER)
         lda     #.bankbyte(VWF_NUMBER)
         bra     Insert

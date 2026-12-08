@@ -186,7 +186,7 @@ GilWindowTiles1:
 
 GilWindowTiles2:
 @f60e:  .byte   $19,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20
-.if LANG_EN
+.if LANG_EN .or ULTIMATE
         .byte   $ff,$20,$ff,$20,$ff,$20,$1a,$20
 .else
         .byte   $ff,$20,$c0,$20,$ff,$20,$1a,$20  ; dakuten for "gil"
@@ -194,7 +194,9 @@ GilWindowTiles2:
 
 GilWindowTiles3:
 @f626:  .byte   $19,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20
-.if LANG_EN
+.if ULTIMATE
+        .byte   $ff,$20,$ec,$20,$ed,$20,$1a,$20  ; "Gil" (GBA font, gba_names.py)
+.elseif LANG_EN
         .byte   $ff,$20,$48,$20,$51,$20,$1a,$20  ; "GP"
 .else
         .byte   $ff,$20,$d0,$20,$f2,$20,$1a,$20  ; "gil"
@@ -208,7 +210,11 @@ GilWindowTiles4:
 YesNoTilesTop:
 @f656:  .byte   $16,$20,$17,$20,$17,$20,$17,$20,$17,$20,$17,$20,$17,$20,$18,$20
         .byte   $19,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20,$1a,$20
-.if LANG_EN
+.if ULTIMATE
+        .byte   $19,$20,$ff,$20,$14,$20,$e8,$20,$e9,$20,$ff,$20,$ff,$20,$1a,$20
+        .byte   $19,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20,$1a,$20
+        .byte   $19,$20,$ff,$20,$ff,$20,$ea,$20,$eb,$20,$ff,$20,$ff,$20,$1a,$20
+.elseif LANG_EN
         .byte   $19,$20,$ff,$20,$14,$20,$5a,$20,$60,$20,$6e,$20,$ff,$20,$1a,$20
         .byte   $19,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20,$ff,$20,$1a,$20
         .byte   $19,$20,$ff,$20,$ff,$20,$4f,$20,$6a,$20,$ff,$20,$ff,$20,$1a,$20

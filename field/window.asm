@@ -656,13 +656,16 @@ DrawItemCursor:
 ; [ transfer item selection window to vram ]
 
 TfrItemWindow:
-.if LANG_EN
+.if LANG_EN .or ULTIMATE
 
 @af56:  lda     $e6
         bne     @af5e
         jsr     DrawItemCursor
         rts
 @af5e:  stz     $e6
+.if ULTIMATE
+        jsl     FldItemTiles            ; their tiles first
+.endif
         lda     $ba
         and     #$0f
         sta     $13
@@ -832,7 +835,7 @@ TfrItemWindow:
 ; [ update item selection window text ]
 
 UpdateItemText:
-.if LANG_EN
+.if LANG_EN .or ULTIMATE
 
 @affa:  ldx     #0
         lda     #$ff
@@ -907,7 +910,11 @@ UpdateItemText:
         dec     $07
         beq     @b094
         jmp     @b018
-@b094:  lda     #$01        ;
+@b094:
+.if ULTIMATE
+        jsl     FldItemText             ; GBA names (ex/fld_vwf.asm)
+.endif
+        lda     #$01        ;
         sta     $e6
         rts
 
@@ -2236,7 +2243,10 @@ HideMapTitle:
 ; [ load map title ]
 
 LoadMapTitle:
-.if LANG_EN
+.if ULTIMATE
+        jsl     FldMapTitleLoad         ; GBA font (ex/fld_vwf.asm)
+        rts
+.elseif LANG_EN
 
 @b618:  lda     $c5
         beq     @b61f
@@ -2356,7 +2366,10 @@ LoadMapTitle:
 ; [ transfer map title window to vram ]
 
 TfrMapTitle:
-.if LANG_EN
+.if ULTIMATE
+        jsl     FldMapTitleTfr
+        rts
+.elseif LANG_EN
 
 @b67d:  lda     $e9
         bne     @b682       ; return if map name window is not shown

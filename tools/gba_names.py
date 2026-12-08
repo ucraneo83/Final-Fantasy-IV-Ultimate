@@ -143,6 +143,31 @@ def font(g, outdir):
                     p1 |= bit
             rows += [p0 & 0xFF, p1]
         wgfx[tile * 16:tile * 16 + 16] = bytes(rows)
+    # words of the field's yes/no and gil windows, drawn once in the GBA font
+    # (proportional) on kana tiles English does not use
+    for word, tile0, cells in (("Yes", 0xE8, 2), ("No", 0xEA, 2), ("Gil", 0xEC, 2)):
+        rows = [[1] * (cells * 8) for _ in range(8)]
+        x = 0
+        for ch in word:
+            p = base + offs[enc[ord(ch)]]
+            w, rb = g[p], g[p + 1]
+            for r in range(8):
+                row = g[p + 2 + r * rb:p + 2 + (r + 1) * rb]
+                for i in range(rb * 4):
+                    v = (row[i // 4] >> (2 * (i % 4))) & 3
+                    if v and x + i < cells * 8:
+                        rows[r][x + i] = 3 if v == 1 else 2
+            x += w
+        for c in range(cells):
+            t = bytearray()
+            for r in range(8):
+                p0 = p1 = 0
+                for i in range(8):
+                    v = rows[r][c * 8 + i]
+                    p0 |= (v & 1) << (7 - i)
+                    p1 |= (v >> 1) << (7 - i)
+                t += bytes((p0, p1))
+            wgfx[(tile0 + c) * 16:(tile0 + c + 1) * 16] = t
     lines = [".list off", "", ".define WindowGfxSize $1000", "", "WindowGfx:", ""]
     for k in range(0, len(wgfx), 16):
         lines.append("        .byte   " + ",".join("$%02x" % x for x in wgfx[k:k + 16]))
@@ -339,6 +364,21 @@ def main():
             out.append(0)
             lines.append("%s_%d:\n        .byte   %s" % (label, i, ",".join("$%02X" % x for x in out)))
     open(os.path.join(outdir, "battle_text.asm"), "w").write("\n".join(lines) + "\n")
+    # map titles (text_map: GBA index or our English), SNES codes / $04
+    lines = ["; map titles (tools/gba_names.py)", "", "FldMapTitleTbl:"]
+    lines += ["        .faraddr FldMapTitle_%d" % i for i in range(121)]
+    for i in range(121):
+        v = tm["map_title"].get(str(i), {"en": ""})
+        text = v["en"] if "en" in v else name(v["gba"][0])
+        out = bytearray()
+        for ch in text:
+            if ch in SNES_CODE:
+                out.append(SNES_CODE[ch])
+            elif ord(ch) in enc:
+                out += bytes((0x04, enc[ord(ch)] & 0xFF, enc[ord(ch)] >> 8))
+        out.append(0)
+        lines.append("FldMapTitle_%d:\n        .byte   %s" % (i, ",".join("$%02X" % x for x in out)))
+    open(os.path.join(outdir, "map_title.asm"), "w").write("\n".join(lines) + "\n")
     # SNES code -> GBA glyph code for the menu VWF
     enc = {ch: code for code, ch in gba_text.load_table(g).items()}
     glyph = [0] * 256

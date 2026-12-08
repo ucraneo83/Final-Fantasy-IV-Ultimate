@@ -26,6 +26,7 @@
 .include "vwf.inc"
 .import DlgVwfMap, VwfBlankGfx
 .import VwfStartMap, VwfStartE1L, VwfStartE1H, VwfStartE2
+.import FldMapTitleLoad, FldMapTitleTfr, FldItemText, FldItemTiles
 .import VwfDecodePage, VwfTfrText
 .import PlayMovie_ext, VwfProphecy, MovieSpecial, VwfReloadVram
 .endif

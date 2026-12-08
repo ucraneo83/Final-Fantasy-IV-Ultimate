@@ -120,6 +120,7 @@ VwfBlankGfx:
 
 .include "menu_vwf.asm"
 .include "btl_vwf.asm"
+.include "fld_vwf.asm"
 
 ; ------------------------------------------------------------------------------
 
