@@ -1708,7 +1708,16 @@ EventCmd_e9:
 EventCmd_f8:
 @ed71:  jsr     GetNextEventByte
         sta     $b2
+.if ULTIMATE
+        lda     f:F9_ON                 ; new maps: the map's own strings
+        beq     :+
+        jsr     GetDlgPtr0
+        bra     :++
+:       jsr     GetDlgPtr1H
+:
+.else
         jsr     GetDlgPtr1H
+.endif
         jsr     OpenDlgWindow
         jsr     ShowYesNoWindow
         jsr     CloseDlgWindow

@@ -17,6 +17,8 @@ Event commands (SNES event bytes, field/event.asm):
   ("warp", snes_map, x, y, dir, half)   FE map x|dir<<6 y flags
   ("wait", frames8)           E9 n (n x 8 frames)
   ("song", n)                 FA n
+  ("yesno", gba_string, yes_cmds, no_cmds)   F8 n, yes, FF, no (new maps:
+                              the question is a map string; ends the event)
 Trigger script: list of (conditions, event): conditions are switch ids
 (switch clear), ("set", sw) or ("party", job class); the first block whose
 conditions hold runs.
@@ -69,8 +71,8 @@ for role, (x, y), msg, form, item, got in COT_GATES:
 
 # B8 pads: the left one is a save point, the right one warps to the surface
 # (GBA: map 423 (14, 12), the Mt. Ordeals entry; SNES $84, overworld half).
-# TODO A5: the yes/no prompt (GBA string 0x13B8) and the SNES position.
-EVENTS["cot_warp"] = [("warp", 0x84, 13, 11, 2, 0)]
+# TODO A5 / G2: the SNES position on $84.
+EVENTS["cot_warp"] = [("yesno", 0x13B8, [("warp", 0x84, 13, 11, 2, 0)], [])]
 TRIGGERS["cot_warp"] = [([], "cot_warp")]
 MAP_TILES[432].append((20, 16, "cot_warp"))
 MAP_PROPS[432] = {(18, 16): (0x0B, 0x00)}       # save point (SNES event $76)
@@ -82,8 +84,16 @@ def compile_events(strings_of_map):
     in the table of the map it runs on (EVENT_MAP)."""
     out = {}
     for name, cmds in EVENTS.items():
-        b = bytearray()
         gmap = EVENT_MAP[name]
+        b = bytearray(cmd_bytes(cmds, gmap, strings_of_map))
+        b.append(0xFF)
+        out[name] = bytes(b)
+    return out
+
+
+def cmd_bytes(cmds, gmap, strings_of_map):
+    b = bytearray()
+    if True:
         for c in cmds:
             op = c[0]
             if op == "text":
@@ -107,11 +117,14 @@ def compile_events(strings_of_map):
                 b += bytes((0xE9, c[1]))
             elif op == "song":
                 b += bytes((0xFA, c[1]))
+            elif op == "yesno":
+                _, q, yes, no = c
+                b += bytes((0xF8, strings_of_map(gmap, q)))
+                b += cmd_bytes(yes, gmap, strings_of_map) + b"\xff"
+                b += cmd_bytes(no, gmap, strings_of_map)
             else:
                 raise ValueError(op)
-        b.append(0xFF)
-        out[name] = bytes(b)
-    return out
+    return bytes(b)
 
 
 def trigger_bytes(name, event_index):
