@@ -8,13 +8,19 @@ SNES byte most often). Offsets are file offsets in the USA ROM.
 |---|---|---|---|---|
 | Monsters (224 + GBA-only) | 0x0F9114 | 28 bytes, by monster id | +0 HP u32, +4 XP u16, +6 gil u16, +8 attack (multiplier, power, hit%), +11 defense (multiplier, power), +14 magic defense (multiplier, power), +17 agility (min, max) | HP, XP, gil and attack identical for all 223 SNES monsters; records 224 and up are new (P3) |
 | Weapons and armour (176) | 0x0E5A0F | 12 bytes, by item id | +1 attack/defense, +3 hit%/evasion (SNES +2 & $7F); the SNES index fields (+0, +3-+7: element/status sets, equip class, stat bonus) are stored differently | attack and hit identical for all 175 real items |
-| Items (48) | about 0x0E6FF5 | 16 bytes | SNES +1 at +1 | to diff |
-| Spells and attacks | to locate | | | |
-| Formations, shops, characters, level-up | to locate | | | |
+| Items (48) | 0x0E6FF4 | 16 bytes (part of the attack table below, from entry $B0) | +1 power, +3 hit% | identical except the last two (Siren, Golden Apple: GBA effects) |
+| Spells and attacks (256) | 0x0E64F4 | 16 bytes | +0 MP (SNES +5 & $7F), +1 power, +3 hit% | identical for every SNES entry except **$5E Meteor power 200 -> 250**; entries $AD and up are GBA-only (P3) |
+| Characters (14) | 0x0F2ACF | 32 bytes, GBA party order (Cecil, Kain, Rosa, Rydia, Cid, Tellah, Edward, Yang, Palom, Porom, Edge, FuSoYa, child Rydia, Golbez) | +9 level, +11 HP, +13 MP, +15 stats x5 | identical |
+| Item prices (256) | 0x0ECBE8 | 20 bytes per item, u32 price at +0 | | **Holy Lance 74000 -> 37000**; Sword of Legend, Assassin Dagger, Hand Axe, item $46 -> 0 (not sold); $FC-$FF are GBA-only |
+| Shops | 0x0F0EEC | lists of u16: type (0 weapons, 1 armour, 2 items), items, $FF | | GBA shops 0-35 follow the SNES 0-32 with changes (Yoichi Arrow added to the shuriken shop; one item shop's stock differs); 36-42 are new and sell GBA-only items (Bestiary, Gysahl Whistle, Megalixir): after P3. SNES 33-47 are unused placeholders |
+| Formations, level-up, spell learning | to locate | | | |
 
 Notes
 - No SNES table was found verbatim (24-byte runs): the GBA stores its own
   record layouts, so imports go field by field.
-- The first diffs show Advance kept the SNES numbers for the base game; its
-  changes are expected in bug fixes, a few items and spells, and the new
-  content (P3, P4).
+- Advance kept the SNES (J 1.1) numbers for the base game almost
+  everywhere: the changes found so far are Meteor's power, the Holy Lance's
+  price, items made unsellable, and shop stock. The rest of Advance's
+  gameplay differences are new content (P3, P4) and code fixes (D4).
+- tcrf.net (version differences) is not reachable from this environment;
+  the ROM diff is the source.
