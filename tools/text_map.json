@@ -1969,7 +1969,7 @@
 "gba": 2719
 },
 "AGILITY_STR": {
-"cells": 4,
+"cells": 5,
 "gba": 2721
 },
 "ARMOR_SHOP_STR": {
@@ -2078,7 +2078,7 @@
 "from_gba": 2711
 },
 "EQUIP_SLOT1_STR": {
-"cells": 3,
+"cells": 4,
 "gba": 2712
 },
 "EQUIP_SLOT2_STR": {
@@ -2086,15 +2086,15 @@
 "gba": 2713
 },
 "EQUIP_SLOT3_STR": {
-"cells": 3,
+"cells": 4,
 "gba": 2714
 },
 "EQUIP_SLOT4_STR": {
-"cells": 3,
+"cells": 4,
 "gba": 2715
 },
 "EQUIP_SLOT5_STR": {
-"cells": 2,
+"cells": 4,
 "gba": 2716
 },
 "EQUIP_STR": {
@@ -2221,7 +2221,7 @@
 "gba": 2696
 },
 "INTELLECT_STR": {
-"cells": 3,
+"cells": 5,
 "gba": 2723
 },
 "INVENTORY_FULL_STR": {
@@ -2399,7 +2399,7 @@
 },
 "NORMAL_CUSTOM_STR": {
 "cells": 11,
-"en": "Normal Custom"
+"en": "Normal\\t7Custom"
 },
 "NOTHING_HERE_STR": {
 "cells": 8,
@@ -2515,7 +2515,7 @@
 },
 "SINGLE_MULTI_STR": {
 "cells": 10,
-"en": "Single Multi"
+"en": "Single\\t7Multi"
 },
 "SLOW_STR": {
 "cells": 3,
@@ -2526,7 +2526,7 @@
 "en": "Sound"
 },
 "SPIRIT_STR": {
-"cells": 4,
+"cells": 5,
 "gba": 2724
 },
 "STAMINA_STR": {
@@ -2547,10 +2547,10 @@
 },
 "STEREO_MONO_STR": {
 "cells": 11,
-"en": "Stereo Mono"
+"en": "Stereo\\t7Mono"
 },
 "STRENGTH_STR": {
-"cells": 3,
+"cells": 5,
 "gba": 2720
 },
 "SUMMON_MSG_STR1": {

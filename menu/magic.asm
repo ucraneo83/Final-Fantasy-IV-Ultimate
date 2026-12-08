@@ -258,11 +258,13 @@ _01b0bb:
         ldx     #$020a
         ldy     #.loword(MPNeededPosText)+2
         jsr     CopyText
+.if !ULTIMATE
         lda     #$c3
 .if LANG_EN
         sta     $c818
 .else
         sta     $c816
+.endif
 .endif
         jsr     TfrSpritesVblank
         jsr     TfrBG4Tiles
@@ -410,7 +412,19 @@ _01b211:
 @b211:  .byte   $10,$58,$a0
 
 ; magic type names
-.if LANG_EN
+.if ULTIMATE
+
+; English, proportional (fit in the 5 cells)
+WhiteMagicStr:
+        .byte   $f0,$00,$02,$05,$58,$63,$64,$6f,$60,$00
+BlackMagicStr:
+        .byte   $70,$01,$02,$05,$43,$67,$5c,$5e,$66,$00
+SummonMagicStr:
+        .byte   $f0,$01,$02,$05,$54,$70,$68,$68,$6a,$69,$00
+NinjutsuMagicStr:
+        .byte   $70,$01,$02,$05,$4f,$64,$69,$65,$70,$6f,$6e,$70,$00
+
+.elseif LANG_EN
 
 WhiteMagicStr:
 @b1ec:  .byte   $f0,$00,$58,$63,$64,$6f,$60,$00
@@ -730,7 +744,16 @@ _01b3ec:
 @b416:  lda     #$20
 @b418:  pha
         ldy     #$0005
+.if ULTIMATE
+        sta     $37
+@b41c:  lda     $c601,x     ; keep tile bits 8-9 (proportional text)
+        and     #$03
+        ora     $37
+        sta     $c601,x
+        lda     $37
+.else
 @b41c:  sta     $c601,x
+.endif
         inx2
         dey
         bne     @b41c

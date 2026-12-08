@@ -280,8 +280,12 @@ def main():
             b = (b + [0x00] * 10)[:10]
         else:
             b = [0x02, v["cells"]]
-            for ch in text:
-                b.append(0xFF if ch == "\x00" else SNES_CODE.get(ch, SNES_CODE["?"]))
+            for part in re.split(r"(\\t\d+)", text):      # \tN: on at cell N
+                if part.startswith("\\t"):
+                    b += [0x05, int(part[2:])]
+                    continue
+                for ch in part:
+                    b.append(0xFF if ch == "\x00" else SNES_CODE.get(ch, SNES_CODE["?"]))
             labels.append((key, b + [0x00]))
             b = [0x03, len(labels) - 1]
             if key.endswith("_SHOP_STR") or key.startswith("HANDEDNESS"):
@@ -298,7 +302,8 @@ def main():
     enc = {ch: code for code, ch in gba_text.load_table(g).items()}
     glyph = [0] * 256
     for ch, code in SNES_CODE.items():
-        glyph[code] = enc[ord(ch)]
+        if not ch.isdigit():            # digits stay 8x8 (columns of numbers)
+            glyph[code] = enc[ord(ch)]
     open(os.path.join(outdir, "menu_glyph.bin"), "wb").write(struct.pack("<256H", *glyph))
     print("names: %d tables, %d long names, %d labels" % (len(long_tables), len(strings), len(tm["menu_label"])))
 

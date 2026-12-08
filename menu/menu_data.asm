@@ -81,6 +81,15 @@
         BUG_TERMINATOR = 0
     .endif
     FAT_CHOCO_MSG_X = 7
+.elseif ULTIMATE
+    ; English labels in the GBA font (proportional, docs/menu_vwf_plan.md)
+    EQUIP_PTXT_X = 13
+    STATUS_LEVEL_X = 10
+    BUY_SELL_X = 4
+    LOAD_CONFIRM_X2 = 23
+    SAVE_COMPLETE_X = 23
+    BUG_TERMINATOR = 1
+    FAT_CHOCO_MSG_X = 13
 .else
     EQUIP_PTXT_X = 14
     STATUS_LEVEL_X = 10

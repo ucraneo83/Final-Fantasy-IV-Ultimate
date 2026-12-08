@@ -67,6 +67,8 @@ mv_tmp          = $e1b0                 ; 8: scratch
 mv_attr         = $e1b8                 ; 2: name attributes
 mv_nt           = $e1ba                 ; 2: name table, cells
 mv_nx           = $e1bc                 ; 2: name buffer address
+mv_one          = $e1be                 ; 2: one-row text (no mark row)
+mv_start        = $e1d4                 ; 2: buffer address of the string start
 mv_name         = $e1d8                 ; 8: character name + $00
 mv_t            = $e1c0                 ; 20: render scratch
 mv_cache        = $e200                 ; 4 x MV_CACHE x 8: dst, tile, n, hash
@@ -407,6 +409,29 @@ Shift:  sty     mv_tmp+2
         longai
         txa
         sta     f:$7f0000+mv_dst
+        sta     f:$7f0000+mv_start
+        lda     #0
+        sta     f:$7f0000+mv_fit
+        sta     f:$7f0000+mv_used
+        sta     f:$7f0000+mv_nest
+        sta     f:$7f0000+mv_one
+        bra     Piece
+; one-row text (CopyText): x = the row itself, no mark row
+::MenuVwfStrRow:
+        php
+        shorta
+        phb
+        pla
+        pha
+        sta     f:$7f0000+mv_srcbank
+        longai
+        txa
+        sec
+        sbc     #$0040
+        sta     f:$7f0000+mv_dst
+        sta     f:$7f0000+mv_start
+        lda     #1
+        sta     f:$7f0000+mv_one
         lda     #0
         sta     f:$7f0000+mv_fit
         sta     f:$7f0000+mv_used
@@ -420,6 +445,7 @@ Shift:  sty     mv_tmp+2
         lda     #0
         sta     f:$7f0000+mv_used
         sta     f:$7f0000+mv_nest
+        sta     f:$7f0000+mv_one
 Piece:  longa                           ; db = source: read one piece
         lda     #0
         sta     f:$7f0000+mv_len
@@ -429,6 +455,8 @@ Char:   lda     a:$0000,y
         beq     Flush                   ; end
         cmp     #$01
         beq     Flush                   ; newline: handled after the piece
+        cmp     #$05
+        beq     Flush                   ; tab: handled after the piece
         cmp     #$03
         bne     :+
         jmp     Label
@@ -446,6 +474,8 @@ Char:   lda     a:$0000,y
         bra     Char
 :       cmp     #$ff
         bne     Glyph
+        lda     f:$7f0000+mv_len        ; a leading space: a blank cell
+        beq     Flush
         lda     a:$0001,y               ; double space: end of piece
         cmp     #$ff
         beq     Flush
@@ -460,8 +490,10 @@ Flush:  phy
         lda     a:$0000,y
         bne     :+
         jmp     End
-:
-        cmp     #$01
+:       cmp     #$05
+        bne     :+
+        jmp     Tab
+:       cmp     #$01
         bne     Space
         iny                             ; newline: next position
         longa
@@ -469,6 +501,7 @@ Flush:  phy
         clc
         adc     $29
         sta     f:$7f0000+mv_dst
+        sta     f:$7f0000+mv_start
         iny
         iny
         lda     #0
@@ -489,6 +522,24 @@ Space:  cmp     #$ff                    ; spaces between pieces: one cell each
 Fixed:  jsr     Tile                    ; fixed 8x8 tile
         iny
         brl     Piece
+; $05 n: blank cells up to cell n of the string
+.a8
+Tab:    lda     a:$0001,y
+        sta     f:$7f0000+mv_tmp+6
+        iny
+        iny
+:       longa
+        lda     f:$7f0000+mv_dst
+        sec
+        sbc     f:$7f0000+mv_start
+        lsr
+        shorta
+        cmp     f:$7f0000+mv_tmp+6
+        bcs     :+
+        jsr     Blank
+        bra     :-
+:       brl     Piece
+
 ; end of a string: back from a label, or done
 .a8
 End:    lda     f:$7f0000+mv_nest
@@ -588,9 +639,11 @@ Tile:   pha
         shorta
         pla
         sta     $7e0040,x
+        lda     f:$7f0000+mv_one
+        bne     :+
         lda     #$ff
         sta     $7e0000,x
-        lda     $7e0041,x               ; tile bits 8-9 off
+:       lda     $7e0041,x               ; tile bits 8-9 off
         and     #$fc
         sta     $7e0041,x
         longa
@@ -714,12 +767,14 @@ Draw:   jsr     Render
 ; tile ids into the buffer (bank $7e): pool tiles, then blank cells
 Write:  ldx     mv_dst
         ldy     #0
-:       cpy     mv_tmp+2                ; cells allowed
+Cell:   cpy     mv_tmp+2                ; cells allowed
         bcs     Next
         shorta
+        lda     mv_one
+        bne     :+
         lda     #$ff                    ; mark row blank
         sta     $7e0000,x
-        lda     $7e0041,x
+:       lda     $7e0041,x
         and     #$fc
         sta     $7e0041,x
         cpy     mv_tiles
@@ -741,7 +796,7 @@ Write:  ldx     mv_dst
         inx
         inx
         iny
-        bra     :---
+        bra     Cell
 Next:   stx     mv_dst
         lda     mv_used
         clc
@@ -1007,6 +1062,7 @@ NextRow:
         pha
         txa
         sta     f:$7f0000+mv_dst
+        sta     f:$7f0000+mv_start
         tya
         and     #$00ff
         sta     f:$7f0000+mv_fit
@@ -1114,6 +1170,7 @@ NoIcon: lda     f:$7f0000+mv_nt
         phy
         tya
         sta     f:$7f0000+mv_dst
+        sta     f:$7f0000+mv_start
         lda     #6
         sta     f:$7f0000+mv_fit
         shorta
@@ -1157,6 +1214,6 @@ MenuGlyph:
         .include "../build/u/menu_labels.asm"
 
 .export MenuVwfEnter, MenuVwfExit, MenuVwfClear, MenuVwfFlush, MenuVwfStr
-.export MenuVwfName, MenuVwfIconName, MenuVwfCharName
+.export MenuVwfStrRow, MenuVwfName, MenuVwfIconName, MenuVwfCharName
 
 ; ------------------------------------------------------------------------------

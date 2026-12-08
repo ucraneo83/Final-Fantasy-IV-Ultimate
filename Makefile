@@ -62,7 +62,7 @@ $(GBA_BUILD)/dlg.asm: $(GBA_ROM) tools/dlg_map.json tools/dlg_extra.txt tools/gb
 U_NAMES = build/u/item_name.asm build/u/window_gfx.asm build/u/long_names.asm \
 	build/u/menu_text.inc build/u/menu_glyph.bin build/u/menu_labels.asm
 gba-names: $(U_NAMES)
-$(U_NAMES) &: $(GBA_ROM) tools/gba_names.py tools/gba_text.py
+$(U_NAMES) &: $(GBA_ROM) tools/gba_names.py tools/gba_text.py tools/text_map.json
 	$(PYTHON) -I tools/gba_names.py $(GBA_ROM) build/u
 
 # event scripts with the movie hooks (tools/movie_hooks.txt)

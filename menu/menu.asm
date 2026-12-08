@@ -30,7 +30,7 @@
 .import ItemName
 .if ULTIMATE
 .import MenuVwfStr, MenuVwfFlush, MenuVwfEnter, MenuVwfExit, MenuVwfClear
-.import MenuVwfName, MenuVwfIconName, MenuVwfCharName
+.import MenuVwfName, MenuVwfIconName, MenuVwfCharName, MenuVwfStrRow
 .endif
 
 .import MiscBattleGfx
@@ -1592,6 +1592,11 @@ CopyText:
         adc     $29
         tax
         shorta
+.if ULTIMATE
+        jsl     MenuVwfStrRow           ; one row, proportional
+        plb
+        rts
+.endif
 @87a4:  lda     a:$0000,y
         beq     @87b2
         sta     $7e0000,x
@@ -1951,9 +1956,31 @@ DrawCharBlock:
         adc     $29
         tax
         shorta
+.if ULTIMATE
+        phx
+        ldy     #.loword(CharLevelText)  ; "Lv", "HP", "MP" (one row each)
+        jsr     DrawRowText
+        longa
+        txa
+        adc     #$0040
+        tax
+        shorta
+        ldy     #.loword(CharHPText)
+        jsr     DrawRowText
+        longa
+        txa
+        adc     #$0040
+        tax
+        shorta
+        ldy     #.loword(CharMPText)
+        jsr     DrawRowText
+        plx
+.else
         lda     #$4d        ; "L"
         sta     a:$0000,x
-.if LANG_EN
+.endif
+.if ULTIMATE
+.elseif LANG_EN
         lda     #$67        ; "l"
         sta     a:$0008,x
         lda     #$60        ; "e"
@@ -1967,6 +1994,7 @@ DrawCharBlock:
         sta     a:$0006,x
         lda     #$57        ; "V"
 .endif
+.if !ULTIMATE
         sta     a:$0004,x
         lda     #$49        ; "H"
         sta     a:$0040,x
@@ -1975,6 +2003,7 @@ DrawCharBlock:
         sta     a:$0082,x
         lda     #$4e        ; "M"
         sta     a:$0080,x
+.endif
         lda     #$c7        ; "/"
         sta     a:$004e,x
         sta     a:$008e,x
@@ -1999,6 +2028,30 @@ DrawCharBlock:
         jsr     DrawHPMP
         shorta
         rts
+
+; ------------------------------------------------------------------------------
+
+; [ draw one-row text (bank 01) ]
+
+.if ULTIMATE
+; +x: buffer address, +y: text; x kept
+DrawRowText:
+        phx
+        phb
+        phk
+        plb
+        jsl     MenuVwfStrRow
+        plb
+        plx
+        rts
+
+CharLevelText:
+        .byte   STATUS_LEVEL_STR,0
+CharHPText:
+        .byte   HP_STR,0
+CharMPText:
+        .byte   MP_STR,0
+.endif
 
 ; ------------------------------------------------------------------------------
 
