@@ -22,6 +22,20 @@ RAM and save layout kept:
 
 GBA ids are kept as they are ($FC-$144), so the GBA tables import by index.
 
+## Monsters: 59 new, HP over 65535
+
+The GBA adds monsters 224-282 (the Cave of Trials and Lunar Ruins bosses
+and monsters, the Lunar summons, Zeromus EG, Dark Kain...), more than the
+32 free SNES monster ids, and some have HP above 65535 (Brachioraidos
+180000, Zeromus EG 200000, Lunar Leviathan 135000). So, as for items:
+
+- monster ids become 9 bits where formations and battle store them;
+- monster HP becomes 24 bits in battle (storage, damage, drain, HP-based
+  effects, the HP display in the target window); character HP stays 16.
+
+The only new attack name is Double Meteor ($AD); the other new attack
+table entries are the new items' effects.
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |
@@ -31,4 +45,5 @@ GBA ids are kept as they are ($FC-$144), so the GBA tables import by index.
 | I3 | Menus, shops, battle, events, chests and drops on the accessors | an item $100+ (poked) shown, used, equipped, bought, sold, stored | Opus · high |
 | I4 | Import the GBA items: names, properties, equipment stats, prices, descriptions, classes, graphics (icons, weapon sprites) | each new item checked in menus and battle | Sonnet · high |
 | S1 | GBA-only spells and monster attacks (attack table, animations) | each in a test battle | Opus · high |
+| M0 | 9-bit monster ids and 24-bit monster HP in battle | a poked monster with 180000 HP fought to the end | Opus · high |
 | M1 | New monsters and bosses (stats, AI scripts, graphics, formations) | each in a test battle | Opus · high |
