@@ -23,7 +23,7 @@
 .import BtlVwfPost, BtlVwfNmi, BtlSpanMonster, BtlSpanItem, BtlSpanAttack
 .import BtlSpanMagic, BtlSpanCmd
 .import BtlListInv, BtlListDown, BtlListUp, BtlListMagic
-.import BtlNamePrep, BtlMsgPrep, BtlDlgPrep
+.import BtlNamePrep, BtlMsgPrep, BtlDlgPrep, BtlListEquip
 .endif
 
 .export ExecBtlGfx_ext

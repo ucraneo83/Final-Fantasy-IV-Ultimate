@@ -809,6 +809,9 @@ TfrEquipWindow:
         iny
         cpy     #$00d8
         bne     @9803
+.if ULTIMATE
+        jsl     BtlListEquip            ; GBA names (ex/btl_vwf.asm)
+.endif
         lda     #$07                    ; equipped items window
         ldy     #$0002
         jsr     LoadMenuTfrData

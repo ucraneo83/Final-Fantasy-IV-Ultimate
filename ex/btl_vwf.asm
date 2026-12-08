@@ -831,6 +831,20 @@ BtlKanaIds:
         .byte   $ca+i
         .endrepeat
 
+; kana id -> its slot - 256 (the ids of BtlKanaIds)
+BtlKanaSlot:
+        .repeat 256, n
+        .if n >= $7b .and n <= $7f
+        .byte   n - $7b
+        .elseif n >= $8a .and n <= $c1
+        .byte   5 + n - $8a
+        .elseif n >= $ca .and n <= $f6
+        .byte   5 + $c2 - $8a + n - $ca
+        .else
+        .byte   0
+        .endif
+        .endrepeat
+
 ; ------------------------------------------------------------------------------
 
 ; [ queue a tile for vram ] a = stage address (bank $7f), bv_id = tile id
@@ -1016,10 +1030,10 @@ BV_RQMAX        = 32
 ; slots 0-47, spells 48-71): the battle copies the lists again every few
 ; frames, and a slot whose name did not change gets its ids back without
 ; drawing or sending anything.
-BV_CACHE        = 72
+BV_CACHE        = 74                    ; (+ 2: equipped hands)
 BV_CSIZE        = 20                    ; key (name id + 1), count, 8 ids
 bv_cache        = $c400                 ; BV_CACHE x BV_CSIZE
-bv_ids          = $c9c0                 ; 16 x 2: ids of the last Typeset
+bv_ids          = $ca00                 ; 32 x 2: ids of the last Typeset
 bv_e            = $dea8                 ; cache entry
 bv_nid          = $deaa                 ; name id
 bv_tbl          = $deac                 ; name table
@@ -1035,6 +1049,10 @@ bv_pass         = $deae                 ; 1: cached names only
         beq     BrFix803
         jmp     New
 BrFix803:
+        jsr     Valid                   ; its ids not given away since?
+        bcs     BrFix1053
+        jmp     New
+BrFix1053:
         lda     bv_cache+2,x            ; cached: write its ids
         sta     mv_tiles
         stx     bv_tmp+2
@@ -1114,6 +1132,44 @@ New:    lda     bv_pass
         bcc     :-
         sec
         rts
+; carry set if every id of entry x still belongs to its cell (x kept)
+Valid:  stx     bv_tmp+2
+        stz     bv_k
+@id:    lda     bv_k
+        cmp     bv_cache+2,x
+        bcs     @yes
+        asl
+        clc
+        adc     bv_tmp+2
+        tay
+        lda     bv_cache+4,y            ; id -> slot
+        cmp     #$0300
+        bcc     :+
+        sbc     #$0300
+        bra     :++
+:       tax                             ; kana id
+        lda     f:BtlKanaSlot,x
+        and     #$00ff
+        clc
+        adc     #256
+        ldx     bv_tmp+2
+:       asl
+        tay
+        lda     bv_k                    ; its cell: main + i + 2k
+        asl
+        clc
+        adc     bv_i
+        clc
+        adc     bv_main
+        cmp     bv_owner,y
+        bne     @no
+        inc     bv_k
+        bra     @id
+@yes:   sec
+        rts
+@no:    clc
+        rts
+
 ; x = entry bv_e * BV_CSIZE
 Entry:  lda     bv_e
         asl
@@ -1544,6 +1600,62 @@ Again:  lda     bv_pass
         brl     Pass
 Done:   jmp     BtlListExit
 .endproc
+
+; the equipped items window was copied: both hands' names
+.proc BtlListEquip
+        php
+        phb
+        longai
+        pha
+        phx
+        phy
+        jsr     BtlListEnter
+        lda     #2                      ; (cached or drawn)
+        sta     bv_pass
+        stz     bv_c
+Hand:   lda     f:$7e1822               ; character
+        and     #$00ff
+        asl
+        tax
+        lda     bv_c
+        asl
+        asl
+        clc
+        adc     f:EquipDataPtrs,x
+        tax
+        lda     $7e0001,x               ; item
+        and     #$00ff
+        beq     Next
+        sta     bv_nid
+        stz     bv_tbl
+        lda     bv_c
+        clc
+        adc     #72
+        sta     bv_e
+        lda     #$d1ec + $80            ; R: left column, L: right
+        ldx     bv_c
+        beq     :+
+        lda     #$d208 + $80
+:       sta     bv_mark
+        clc
+        adc     #$0040
+        sta     bv_main
+        lda     #2                      ; name: cells 1-8 (cell 0 icon)
+        sta     bv_i
+        lda     #8
+        sta     bv_cells
+        jsr     SlotDraw
+Next:   inc     bv_c
+        lda     bv_c
+        cmp     #2
+        bcc     Hand
+        jmp     BtlListExit
+.endproc
+
+EquipDataPtrs:
+        .word   $32da,$32e2,$32ea,$32f2,$32fa
+
+.export BtlListEquip
 
 ; per character: spell list text buffers, spell data (as btlgfx)
 MagicListTextBufPtrs:
