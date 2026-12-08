@@ -77,7 +77,21 @@ VwfStartE1HE1 := VwfStartE1H::E1
 .proc VwfStartMap
         php
         longa
-        lda     $1702                   ; map id (+256 for $1701 != 0)
+        lda     f:F9_ON                 ; a new map: its own table (P4,
+        and     #$00ff                  ; ex/field9.asm)
+        beq     :+
+        lda     f:F9_IDX
+        and     #$00ff
+        sta     $18
+        asl
+        adc     $18
+        tax
+        lda     f:DlgPtrMap9,x
+        sta     $18
+        lda     f:DlgPtrMap9+1,x
+        sta     $19
+        bra     Table
+:       lda     $1702                   ; map id (+256 for $1701 != 0)
         and     #$00ff
         tax
         lda     $1701
@@ -95,7 +109,7 @@ VwfStartE1HE1 := VwfStartE1H::E1
         sta     $18
         lda     f:DlgPtrMap+1,x
         sta     $19
-        lda     $b2                     ; string * 3
+Table:  lda     $b2                     ; string * 3
         and     #$00ff
         sta     f:VWF_RAM+(vwf_tmp0 & $ff)
         asl

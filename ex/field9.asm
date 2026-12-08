@@ -33,6 +33,10 @@ FORM9           = $7f4400               ; tile formation: 4 planes of 256
                                         ; 128 words, $100 apart)
 PROP9           = $7f9c80               ; tile properties: 256 x 2 (was $0edb)
 ; formation and properties are copied again by F9Refresh on every reload
+EVT9_BANK       = $7f9c78               ; bank of the running extended event
+                                        ; (0: a vanilla event in bank $12)
+F9_PENDING      = $7f9c79               ; entry trigger script + 1 of a new
+                                        ; map just loaded (0: none)
 F9_FIRST        = $7f                   ; $1702 of the first new map
 
 ; tile set: formation ($800), properties ($200), BG palettes 1-7 ($e0)
@@ -305,6 +309,8 @@ New:    lda     #.bankbyte(MapProp9)
         jsr     CopyProp
         lda     f:F9_EXT+13
         sta     $0711
+        lda     f:F9_EXT+22             ; entry event: run once the map is in
+        sta     f:F9_PENDING            ; (field/trigger.asm, not on reloads)
         jsl     F9Refresh               ; formation, properties, triggers
         plp
         rtl
@@ -546,6 +552,158 @@ Done:   plp
 
 ; ------------------------------------------------------------------------------
 
+; [ start an extended event ] (a: index in EvtPtr9)
+
+; $09d3 = its address, EVT9_BANK = its bank; the loader reads the script
+; through EvtByte (field/event.asm).
+
+.a8
+.proc EvtStart9
+        php
+        longai
+        phx
+        and     #$00ff
+        sta     $3d
+        asl
+        clc
+        adc     $3d
+        tax
+        lda     f:EvtPtr9,x
+        sta     $09d3
+        shorta
+        lda     f:EvtPtr9+2,x
+        sta     f:EVT9_BANK
+        longa
+        plx
+        plp
+        rtl
+.endproc
+
+; [ run an extended trigger script ] (a: index in ExtTrig9) -> a: event
+; index in EvtPtr9, or $ff for none
+
+; As the SNES trigger scripts: blocks of conditions ending in $ff and the
+; event; a condition is n (switch n clear), $fe n (switch n set) or $fd c
+; (a party member of job class c); the first block whose conditions hold
+; gives the event.
+
+.a8
+.proc ExtTrigger9
+        php
+        shorta
+        longi
+        phx
+        phy
+        ldx     $18
+        phx
+        ldx     $1a
+        phx
+        longa
+        and     #$00ff
+        sta     $18
+        asl
+        clc
+        adc     $18
+        tax
+        lda     f:ExtTrig9Ptrs,x
+        sta     $18
+        shorta
+        lda     f:ExtTrig9Ptrs+2,x
+        sta     $1a
+        ldy     #0
+Cond:   lda     [$18],y
+        cmp     #$ff
+        beq     Found
+        cmp     #$fd
+        bne     :+
+        iny                             ; $fd c: job class c in the party
+        lda     [$18],y
+        jsr     Party
+        beq     Fail
+        bra     Next
+:       cmp     #$fe
+        bne     Clear
+        iny
+        lda     [$18],y
+        jsr     Switch
+        beq     Fail                    ; not set
+        bra     Next
+Clear:  jsr     Switch
+        bne     Fail                    ; set
+Next:   iny
+        bra     Cond
+Fail:   lda     [$18],y                 ; skip the rest of the block
+        iny
+        cmp     #$ff
+        bne     Fail
+        iny                             ; and its event
+        bra     Cond
+Found:  iny
+        lda     [$18],y
+        plx
+        stx     $1a
+        plx
+        stx     $18
+        ply
+        plx
+        plp
+        rtl
+
+; z clear if a party member has job class a ($1000 + slot * $40: +0 the
+; character id, 0 for an empty slot; +1 the class)
+Party:  phy
+        pha                             ; 1,s: the class
+        ldx     #0
+Slot:   lda     a:$1000,x
+        and     #$3f
+        beq     :+
+        lda     a:$1001,x
+        cmp     1,s
+        beq     Yes
+:       longa
+        txa
+        clc
+        adc     #$0040
+        tax
+        shorta
+        cpx     #$0140
+        bne     Slot
+        pla
+        ply
+        lda     #0                      ; z set: none
+        rts
+Yes:    pla
+        ply
+        lda     #1                      ; z clear
+        rts
+
+; z clear if event switch a is set
+Switch: pha
+        lsr3
+        longa
+        and     #$001f
+        tax
+        shorta
+        pla
+        and     #$07
+        phy
+        longa
+        and     #$0007
+        tay
+        shorta
+        lda     a:$1280,x
+:       cpy     #0
+        beq     :+
+        lsr
+        dey
+        bra     :-
+:       ply
+        and     #$01
+        rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
 ; [ map exit: set $1701 for the destination ] (a: destination, kept)
 
 ; On a new map, an exit to an id below $7F goes to half F9_EXT+21 (the Cave
@@ -565,7 +723,8 @@ Done:   pla
         rtl
 .endproc
 
-.export ExitHalf9, TRIG_RAM, FORM9, PROP9
+.export ExitHalf9, TRIG_RAM, FORM9, PROP9, EVT9_BANK, F9_PENDING
+.export EvtStart9, ExtTrigger9
 .export SubBattleRate9, SubBattleGrp9, SubBattles9, SubBattlesHi9
 .export LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
 .export DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh

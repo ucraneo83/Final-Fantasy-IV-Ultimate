@@ -181,7 +181,7 @@ class Converter:
             self.ts_cache[ts] = load_tileset(self.rom, ts)
         return self.ts_cache[ts]
 
-    def convert(self, k):
+    def convert(self, k, overrides=None):
         rom = self.rom
         m = load_map(rom, k)
         pal, gfx, meta = self.tileset(m["ts"])
@@ -216,6 +216,8 @@ class Converter:
                 p1, p2 = P1[gy][gx], P2[gy][gx]
                 q = quads(a, b)
                 pr = cell_props(p1, p2, two, enc)
+                if overrides and (gx, gy) in overrides:
+                    pr = overrides[(gx, gy)]
                 ci = p1 - 0x20 if 0x20 <= p1 < 0x40 else (p2 - 0x20 if 0x20 <= p2 < 0x40 else -1)
                 xi = p1 - 0x40 if 0x40 <= p1 < 0x80 else (p2 - 0x40 if 0x40 <= p2 < 0x80 else -1)
                 if xi >= 0:
@@ -418,18 +420,36 @@ def main():
     rom = Rom(open(gba, "rb").read())
     conv = Converter(rom)
     packer = Packer()
+    packer_text = Packer()
     root = __file__.rsplit("/", 2)[0]
     mprop = root + "/field/data/map_prop_jp.asm"
     npc_list = empty_npc_list(root + "/field/data/npc_prop_jp.asm")
     props, exts, report, skipped = [], [], [], []
     treasure = TREASURE_BASE
+    import gba_events as ev
     conv_maps = {}
     for i, (k, tmpl) in enumerate(NEW_MAPS):
+        over = dict(ev.MAP_PROPS.get(k, {}))
+        for x, y, _ in ev.MAP_TILES.get(k, []):
+            over.setdefault((x, y), (0x03, 0x80))      # event tile: trigger
         try:
-            conv_maps[k] = conv.convert(k)
+            conv_maps[k] = conv.convert(k, over)
         except ValueError as e:       # too many metatiles or tiles: later
             skipped.append(str(e))
     snes_id = {k: FIRST_ID + i for i, (k, _) in enumerate(NEW_MAPS) if k in conv_maps}
+    # map dialogue: the GBA strings each map's events show (EF n)
+    map_strings = {}
+
+    def string_index(gmap, sid):
+        lst = map_strings.setdefault(gmap, [])
+        if sid not in lst:
+            lst.append(sid)
+        return lst.index(sid)
+    ev_bytes = ev.compile_events(string_index)
+    ev_names = sorted(ev_bytes)
+    ev_index = {n: i for i, n in enumerate(ev_names)}
+    tr_names = sorted(ev.TRIGGERS)
+    tr_index = {n: i for i, n in enumerate(tr_names)}
     for i, (k, tmpl) in enumerate(NEW_MAPS):
         mid = FIRST_ID + i
         assert mid & 0xFF < 0xFB
@@ -439,6 +459,10 @@ def main():
             exts.append(None)
             continue
         trig, nchest = triggers(c, conv_maps, snes_id, report)
+        for x, y, tname in ev.MAP_TILES.get(k, []):
+            x0, y0 = c["crop"]
+            trig += [x - x0, y - y0, 0xFF, tr_index[tname], 0]
+        entry = tr_index[ev.MAP_ENTRY[k]] + 1 if k in ev.MAP_ENTRY else 0
         if treasure + nchest > 0x100:
             report.append("map %d: no treasure flags left, chests dropped" % k)
             trig = trig[5 * nchest:]
@@ -460,7 +484,8 @@ def main():
         treasure += nchest
         props.append(bytes(p))
         half = 0 if (k, tmpl) in COT else 1
-        exts.append((c["w"], c["h"], g, len(c["gfx"]), t, lay, nchest, tr, len(trig), half))
+        exts.append((c["w"], c["h"], g, len(c["gfx"]), t, lay, nchest, tr, len(trig), half,
+                     entry, k))
         report.append("%03x gba %d: %dx%d, %d metatiles, %d tiles, %d chests, %d triggers%s" % (
             mid, k, c["w"], c["h"], c["nmeta"], c["ntiles"], nchest, len(trig) // 5,
             ", palette rows %s used as 1" % sorted(c["warn"]) if c["warn"] else ""))
@@ -482,13 +507,14 @@ def main():
     lines += encounters(rom, root, conv_maps, snes_id)
     lines.append("")
     lines.append("; 32 bytes: w, h, graphics (24-bit), its size, tile set, layout,")
-    lines.append("; treasures, 0, 0, triggers (24-bit), their size, exit half, 0 x 10")
+    lines.append("; treasures, 0, 0, triggers (24-bit), their size, exit half,")
+    lines.append("; entry trigger script + 1, 0 x 9")
     lines.append("MapExt9:")
     for e in exts:
         if e is None:
             lines.append("        .res    32")
             continue
-        w, h, g, gs, t, lay, tc, tr, tl, half = e
+        w, h, g, gs, t, lay, tc, tr, tl, half, entry, gk = e
         lines.append("        .byte   %d,%d" % (w, h))
         lines.append("        .faraddr %s" % g)
         lines.append("        .word   $%04x" % gs)
@@ -497,7 +523,46 @@ def main():
         lines.append("        .byte   %d,0,0" % tc)
         lines.append("        .faraddr %s" % tr)
         lines.append("        .word   $%04x" % tl)
-        lines.append("        .byte   %d,0,0,0,0,0,0,0,0,0,0" % half)
+        lines.append("        .byte   %d,%d,0,0,0,0,0,0,0,0,0" % (half, entry))
+    lines += ["", "; extended events and trigger scripts (tools/gba_events.py)", "EvtPtr9:"]
+    lines += ["        .faraddr F9Evt_%s" % n for n in ev_names]
+    lines.append("ExtTrig9Ptrs:")
+    lines += ["        .faraddr F9Trg_%s" % n for n in tr_names]
+    for n in ev_names:
+        lines.append("F9Evt_%s:" % n)
+        lines.append("        .byte   " + ",".join("$%02x" % v for v in ev_bytes[n]))
+    for n in tr_names:
+        lines.append("F9Trg_%s:" % n)
+        lines.append("        .byte   " + ",".join("$%02x" % v for v in ev.trigger_bytes(n, ev_index)))
+    # each new map's dialogue table (EF n): 24-bit pointers to GBA strings
+    import gba_text
+    from gba_dlg import END, put
+    ptrs = gba_text.strings(rom.g)
+    lines.append("DlgPtrMap9:")
+    tables = []
+    for k, tmpl in NEW_MAPS:
+        lst = map_strings.get(k, [])
+        if not lst:
+            lines.append("        .faraddr F9DlgNone")
+            continue
+        lines.append("        .faraddr F9Dlg_%d" % k)
+        tables.append("F9Dlg_%d:" % k)
+        for sid in lst:
+            b = bytearray()
+            for code in gba_text.codes(rom.g, ptrs[sid], END):
+                put(b, code)
+            b.append(END)
+            tables.append("        .faraddr %s" % packer_text.add("Txt", bytes(b)))
+    lines += tables
+    lines.append("F9DlgNone:")
+    lines.append("        .faraddr F9DlgNone")
+    lines.append(".export EvtPtr9, ExtTrig9Ptrs, DlgPtrMap9")
+    # strings (GBA text: build output only), in ex_field after the tables
+    for n, bank in enumerate(packer_text.banks):
+        for label, data in bank:
+            lines.append("%s:" % label)
+            for j in range(0, len(data), 16):
+                lines.append("        .byte   " + ",".join("$%02x" % v for v in data[j:j + 16]))
     open(outdir + "/field9.asm", "w").write("\n".join(lines) + "\n")
     print("\n".join(report))
     print("skipped: " + ("; ".join(skipped) or "none"))

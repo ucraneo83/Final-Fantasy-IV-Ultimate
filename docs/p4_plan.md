@@ -79,3 +79,12 @@ Engine (ex/field9.asm + hooks):
   events branch on switches (free event switches: $58-$E0).
 - text: new maps get their own dialogue tables (DlgPtrMap9, GBA strings by
   id), shown with the map dialogue command `EF n`.
+- A4 (in progress, 2026-12-08): the extended event engine works (EvtByte,
+  ExecEventExt, extended trigger scripts with switch and party-class
+  conditions, map entry events, DlgPtrMap9 per new map). Cave of Trials:
+  the entrance scene (GBA script 1119) plays once; the five B8 gates
+  (script 1127) refuse without the role's character and otherwise show the
+  challenge and start the boss (formation 719 tested); the save and warp
+  pads. Left: the rewards after the boss (tested only up to the battle),
+  the yes/no of the warp pad, the gates' sprites (G5), the Mt. Ordeals door
+  and the Mysidia party change (A5), the Lunar Ruins events.

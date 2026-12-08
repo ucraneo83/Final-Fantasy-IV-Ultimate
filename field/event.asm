@@ -49,6 +49,12 @@ TriggerScriptPtrs:
 ; A: event id
 
 ExecEvent:
+.if ULTIMATE
+        pha                             ; a vanilla event (bank $12)
+        lda     #0
+        sta     f:EVT9_BANK
+        pla
+.endif
 @e1eb:  stz     $3e
         asl
         rol     $3e
@@ -60,11 +66,26 @@ ExecEvent:
         sta     $09d4
         lda     #$0f
         sta     $80
+.if ULTIMATE
+        bra     :+
+
+; [ execute an extended event ] (a: index in EvtPtr9, ex/field9.asm)
+
+ExecEventExt:
+        jsl     EvtStart9               ; $09d3, EVT9_BANK
+        lda     #$0f
+        sta     $80
+:
+.endif
 @e206:  ldy     #$0000
         lda     #$01
         sta     $0a15
         ldx     $09d3
+.if ULTIMATE
+        jsr     EvtByte
+.else
         lda     f:EventScript,x
+.endif
         cmp     #$ff
         bne     @e236
         lda     $1703
@@ -84,13 +105,26 @@ ExecEvent:
 @e236:  cmp     #$eb
         bne     @e25a
         inx
+.if ULTIMATE
+        jsr     EvtByte
+.else
         lda     f:EventScript,x
+.endif
         sta     $0a15
         inx
+.if ULTIMATE
+        jsr     EvtByte
+.else
         lda     f:EventScript,x
+.endif
         sta     $07
         inx
-@e24a:  lda     f:EventScript,x
+@e24a:
+.if ULTIMATE
+        jsr     EvtByte
+.else
+        lda     f:EventScript,x
+.endif
         sta     $09d5,y
         inx
         iny
@@ -106,19 +140,35 @@ ExecEvent:
         sta     $09d5,y
         inx
         iny
+.if ULTIMATE
+        jsr     EvtByte
+.else
         lda     f:EventScript,x
+.endif
         sta     $09d5,y
         inx
         iny
+.if ULTIMATE
+        jsr     EvtByte
+.else
         lda     f:EventScript,x
+.endif
 @e278:  sta     $09d5,y
         inx
         iny
+.if ULTIMATE
+        jsr     EvtByte
+.else
         lda     f:EventScript,x
+.endif
 @e281:  sta     $09d5,y
         inx
         iny
+.if ULTIMATE
+        jsr     EvtByte
+.else
         lda     f:EventScript,x
+.endif
 @e28a:  sta     $09d5,y
         inx
         iny
@@ -132,6 +182,27 @@ ExecEvent:
 
 ; ------------------------------------------------------------------------------
 
+.if ULTIMATE
+; [ event script byte at x ] (bank $12, or EVT9_BANK for extended events;
+; n and z as lda)
+
+EvtByte:
+        lda     f:EVT9_BANK
+        bne     @ext
+        lda     f:EventScript,x
+        rts
+@ext:   phb
+        pha
+        plb
+        lda     a:$0000,x
+        xba
+        plb
+        xba                             ; n, z from the byte
+        rts
+
+; ------------------------------------------------------------------------------
+
+.endif
 ; [  ]
 
 _00e2a2:
@@ -483,7 +554,12 @@ GetNextEventByte:
 FindEventTerminator:
 @e55a:  ldx     $09d3       ; event script pointer
         inx
-@e55e:  lda     f:EventScript,x   ; event scripts
+@e55e:
+.if ULTIMATE
+        jsr     EvtByte
+.else
+        lda     f:EventScript,x   ; event scripts
+.endif
         cmp     #$ff
         beq     @e56a
         inx

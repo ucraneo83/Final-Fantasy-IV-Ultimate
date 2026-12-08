@@ -655,6 +655,18 @@ CheckTriggerSub:
         rts
 @9be4:  lda     #$01                    ; enable player control
         sta     $d5
+.if ULTIMATE
+        lda     f:F9_PENDING            ; a new map's entry event
+        beq     :+
+        dec
+        pha
+        lda     #0
+        sta     f:F9_PENDING
+        pla
+        jsl     ExtTrigger9
+        jmp     RunExt9
+:
+.endif
         jsr     UpdateLocalTiles
         lda     $a1
         and     #$08
@@ -736,6 +748,14 @@ CheckTriggerSub:
 @9c7a:  lda     f:TRIG+2,x
         cmp     #$ff
         bne     @9c8a
+.if ULTIMATE
+        lda     f:F9_ON
+        beq     :+
+        lda     f:TRIG+3,x              ; new map: extended trigger script
+        jsl     ExtTrigger9
+        jmp     RunExt9
+:
+.endif
         lda     f:TRIG+3,x
         jsr     ExecTriggerScript
         rts
@@ -780,6 +800,23 @@ CheckTriggerSub:
 
 ; --------------------------------------------------------------------------
 
+; [ run extended event a ($ff: none) ]
+
+.if ULTIMATE
+RunExt9:
+        cmp     #$ff
+        beq     :+
+        pha
+        lda     #1
+        sta     $b1                     ; event running
+        pla
+        jsr     ExecEventExt
+        stz     $b1
+:       rts
+
+; --------------------------------------------------------------------------
+
+.endif
 ; [ push map to stack ]
 
 PushMapStack:
