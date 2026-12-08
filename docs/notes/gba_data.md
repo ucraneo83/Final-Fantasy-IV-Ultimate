@@ -15,7 +15,8 @@ SNES byte most often). Offsets are file offsets in the USA ROM.
 | Shops | 0x0F0EEC | lists of u16: type (0 weapons, 1 armour, 2 items), items, $FF | | GBA shops 0-35 follow the SNES 0-32 with changes (Yoichi Arrow added to the shuriken shop; one item shop's stock differs); 36-42 are new and sell GBA-only items (Bestiary, Gysahl Whistle, Megalixir): after P3. SNES 33-47 are unused placeholders |
 | Level-up (13 curves) | 0x0E783C (Cecil, dark knight) | 16 bytes per level: 5 absolute stats, HP gain min/max, u32 cumulative EXP at +12 | | identical (same stats and EXP; the GBA stores totals) |
 | Shops in use | | | | the SNES shops the events open (0-24, 26-31) are identical; SNES 25 and 32 are never opened |
-| Formations, spell learning | to locate (formations are not single bytes on the GBA) | | | |
+| Spell learning | 0x0EE7C0 area | per list: (level, spells..., 0) groups, $FF ends; pointer table just before | | identical for every SNES list |
+| Formations | to locate (not single bytes on the GBA) | | | |
 
 Notes
 - No SNES table was found verbatim (24-byte runs): the GBA stores its own
