@@ -254,14 +254,24 @@ table entries are the new items' effects.
   wrong per-type index. Tested: Lunar Odin (formation 731) drops Grimoire
   LO; the inventory gets 1d 81.
 
+## Left over (small, for P5/P7)
+
+- New items: menu descriptions for ids $100+ (DrawItemDesc covers $CE-$E6);
+  the battle weapon sprites of new weapons are their proxies'; Steal from
+  new monsters gives the proxy's set; the "used/stole X" battle message
+  variable is 8-bit.
+- New monsters: formation music and flags come from the closest SNES
+  formation; the Lunar summons called by Grimoires use the SNES summons'
+  animations.
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |
 |---|---|---|---|
 | I1 ✓ | Survey: every RAM location and routine that holds or uses an item id (inventory, equipment, battle copies, shops, events, chests, drops, Fat Chocobo, item-select) | a list with file:line, in docs/notes/item_ids.md | Opus · high |
-| I2 | 9-bit id core: accessors (get/set id of an inventory slot or equipment slot), 512-entry tables in ex, inventory add/remove/sort | the existing game unchanged (make check; ff4u opening and menus) | Opus · high |
-| I3 | Menus, shops, battle, events, chests and drops on the accessors | an item $100+ (poked) shown, used, equipped, bought, sold, stored | Opus · high |
-| I4 | Import the GBA items: names, properties, equipment stats, prices, descriptions, classes, graphics (icons, weapon sprites) | each new item checked in menus and battle | Sonnet · high |
+| I2 ✓ | 9-bit id core: accessors (get/set id of an inventory slot or equipment slot), 512-entry tables in ex, inventory add/remove/sort | the existing game unchanged (make check; ff4u opening and menus) | Opus · high |
+| I3 ✓ | Menus, shops, battle, events, chests and drops on the accessors | an item $100+ (poked) shown, used, equipped, bought, sold, stored | Opus · high |
+| I4 ✓ | Import the GBA items: names, properties, equipment stats, prices, descriptions, classes, graphics (icons, weapon sprites) | each new item checked in menus and battle | Sonnet · high |
 | S1 ✓ | GBA-only spells and monster attacks (attack table, animations) | each in a test battle | Opus · high |
 | M0 ✓ | 9-bit monster ids and 24-bit monster HP in battle | a poked monster with 180000 HP fought to the end | Opus · high |
 | M1 ✓ | New monsters and bosses (stats, AI scripts, graphics, formations) | each in a test battle | Opus · high |

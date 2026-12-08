@@ -50,3 +50,14 @@ offsets count from the block start; a glyph is width, bytes per row, then
 - D4 (paused for P6): the GBA event scripts show text with opcode `0E` +
   u16 string index, in the same order as the SNES event's dialogue
   commands; next is the GBA event table, then the id mapping.
+
+## P3 New items, spells, monsters (done 2026-12-08)
+docs/p3_plan.md. Item ids are 9 bits (the GBA's new items $10C-$154) in
+the menus, battle, field, events ($FC), chests, shops (the GBA's new shops
+33-42, 24-bit prices), Fat Chocobo, treasure screen and drops; new
+equipment has its GBA stats, elements, statuses, spells and job masks;
+Megalixir and the Grimoires work. Monster ids are 9 bits (new $100-$13A)
+and monster HP 24 bits; the 59 new monsters have their GBA stats, drops,
+sprites (4bpp, multi-palette ones flattened, Zeromus EG on the boss path)
+and converted GBA AI; the GBA's formations 512-750 with their placements;
+events start them with `FD F0, EC n`.
