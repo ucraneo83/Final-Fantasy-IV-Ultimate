@@ -38,7 +38,11 @@
         .include "data/monster_pos.asm"
 
 ; 0e/9800
+.if ULTIMATE
+        .include "../build/u/monster_name.asm"       ; English (tools/gba_names.py)
+.else
         .include .sprintf("text/monster_name_%s.asm", LANG_SUFFIX)
+.endif
 
 ; 0e/9f00
         .include .sprintf("data/monster_items_%s.asm", LANG_SUFFIX)

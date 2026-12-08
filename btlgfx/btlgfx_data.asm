@@ -639,13 +639,25 @@ BattleDlgPtrs:
 .segment "attack_name"
 
 ; 0f/8000
+.if ULTIMATE
+        .include "../build/u/item_name.asm"       ; English (tools/gba_names.py)
+.else
         .include .sprintf("text/item_name_%s.asm", LANG_SUFFIX)
+.endif
 
 ; 0f/8900
+.if ULTIMATE
+        .include "../build/u/magic_name.asm"       ; English (tools/gba_names.py)
+.else
         .include .sprintf("text/magic_name_%s.asm", LANG_SUFFIX)
+.endif
 
 ; 0f/8ab0
+.if ULTIMATE
+        .include "../build/u/attack_name.asm"       ; English (tools/gba_names.py)
+.else
         .include .sprintf("text/attack_name_%s.asm", LANG_SUFFIX)
+.endif
 
 .segment "attack_anim"
 
@@ -667,7 +679,11 @@ StatusNamePtrs:
         make_ptr_tbl_rel StatusName, 32, .bankbyte(*)<<16
 
 ; 0f/a898 (0f/b440 in the english translation)
+.if ULTIMATE
+        .include "../build/u/status_name.asm"       ; English (tools/gba_names.py)
+.else
         .include .sprintf("text/status_name_%s.asm", LANG_SUFFIX)
+.endif
 
 ; ------------------------------------------------------------------------------
 

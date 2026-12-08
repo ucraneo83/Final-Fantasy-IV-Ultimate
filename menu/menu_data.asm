@@ -29,13 +29,25 @@
 .segment "char_name"
 
 ; 0f/a710
+.if ULTIMATE
+        .include "../build/u/char_name.asm"       ; English (tools/gba_names.py)
+.else
         .include .sprintf("text/char_name_%s.asm", LANG_SUFFIX)
+.endif
 
 ; 0f/a764
+.if ULTIMATE
+        .include "../build/u/class_name.asm"       ; English (tools/gba_names.py)
+.else
         .include .sprintf("text/class_name_%s.asm", LANG_SUFFIX)
+.endif
 
 ; 0f/a7b8
+.if ULTIMATE
+        .include "../build/u/battle_cmd_name.asm"       ; English (tools/gba_names.py)
+.else
         .include .sprintf("text/battle_cmd_name_%s.asm", LANG_SUFFIX)
+.endif
 
 .segment "menu_data"
 

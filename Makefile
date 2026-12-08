@@ -18,7 +18,7 @@ MODULES = field menu btlgfx battle sound cutscene
 # FF4 Ultimate: the ex module (new code and data) is linked into ff4u only
 MODULES_U = $(MODULES) ex
 
-.PHONY: all rip check gba-text gba-fonts gba-dlg ex encode-jp encode-en clean $(VERSIONS) $(MODULES)
+.PHONY: all rip check gba-text gba-fonts gba-dlg gba-names ex encode-jp encode-en clean $(VERSIONS) $(MODULES)
 
 # disable default suffix rules
 .SUFFIXES:
@@ -57,6 +57,12 @@ $(GBA_DLG) &: $(GBA_ROM) tools/gba_dlg.py tools/gba_text.py test/vwf_test.txt
 # the GBA dialogue of the ff4u build (tools/dlg_map.json: reviewed matches)
 $(GBA_BUILD)/dlg.asm: $(GBA_ROM) tools/dlg_map.json tools/dlg_extra.txt tools/gba_dlg.py tools/gba_text.py
 	$(PYTHON) -I tools/gba_dlg.py --import $(GBA_ROM) tools/dlg_map.json $@
+
+# English names, labels and the 8x8 font of the ff4u build (build/u, untracked)
+U_NAMES = build/u/item_name.asm build/u/window_gfx.asm build/u/long_names.asm
+gba-names: $(U_NAMES)
+$(U_NAMES) &: $(GBA_ROM) tools/gba_names.py tools/gba_text.py
+	$(PYTHON) -I tools/gba_names.py $(GBA_ROM) build/u
 
 # build FF4 1.1 (J), the base of FF4 Ultimate, and check it against the
 # original ROM (regression base)
@@ -150,7 +156,7 @@ $(FF4_JPEZ_PATH): ff4-jp.lnk encode-jp $(OBJ_FILES_JPEZ)
 	$(LINK) $(LINKFLAGS) -m $(@:sfc=map) -o $@ -C $< $(OBJ_FILES_JPEZ)
 	node tools/calc-checksum.js $@
 
-$(FF4U_PATH): ff4u.lnk encode-jp $(OBJ_FILES_U)
+$(FF4U_PATH): ff4u.lnk encode-jp gba-names $(OBJ_FILES_U)
 	@mkdir -p rom
 	$(LINK) $(LINKFLAGS) -m $(@:sfc=map) -o $@ -C $< $(OBJ_FILES_U)
 	node tools/calc-checksum.js $@
@@ -161,7 +167,7 @@ $(OBJ_FILES_JP1): $(MODULES)
 $(OBJ_FILES_EN): $(MODULES)
 $(OBJ_FILES_EN1): $(MODULES)
 $(OBJ_FILES_JPEZ): $(MODULES)
-$(OBJ_FILES_U): $(MODULES_U)
+$(OBJ_FILES_U): gba-names $(MODULES_U)
 ex: gba-fonts gba-dlg $(GBA_BUILD)/dlg.asm
 
 # rules for making modules in subdirectories

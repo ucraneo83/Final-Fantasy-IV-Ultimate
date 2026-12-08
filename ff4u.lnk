@@ -179,7 +179,7 @@ segments {
     attack_anim: load = bank_0f, type = ro, start = $0f9e10;
     item_misc: load = bank_0f, type = ro, start = $0fa450;
     char_name: load = bank_0f, type = ro, start = $0fa710;
-    status_name: load = bank_0f, type = ro;
+    status_name: load = bank_b5, type = ro;     # FF4 Ultimate: English names are longer
     char_prop: load = bank_0f, type = ro, start = $0fa900;
     item_desc: load = bank_0f, type = ro, start = $0fae00;
     battle_msg: load = bank_0f, type = ro, start = $0fb200;

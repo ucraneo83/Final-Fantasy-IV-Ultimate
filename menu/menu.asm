@@ -43,7 +43,11 @@
 
 ; 0a/f000
 .segment "window_gfx"
+.if ULTIMATE
+        .include "../build/u/window_gfx.asm"       ; English (tools/gba_names.py)
+.else
         .include .sprintf("gfx/window_gfx_%s.asm", LANG_SUFFIX)
+.endif
 
 ; 0d/86d0
 .segment "menu_pal"
