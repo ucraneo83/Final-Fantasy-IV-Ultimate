@@ -39,6 +39,14 @@ and monsters, the Lunar summons, Zeromus EG, Dark Kain...), more than the
 The only new attack name is Double Meteor ($AD); the other new attack
 table entries are the new items' effects.
 
+## Progress
+
+- 2026-12-08: names and icons for ids $100-$1FF (`build/u/item_name9.asm`,
+  LongItemName 512; icon from the GBA item record, 4 bytes before the
+  price); `ex/items.asm` (bank $B7): MenuIdHi / MenuItemIcon and the
+  `mv_idhi` convention; the field item list shows 9-bit items (tested:
+  Lightbringer, Hand of the Gods, Perseus's Bow, Tabby Suit poked in).
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |

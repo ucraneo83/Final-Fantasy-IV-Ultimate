@@ -31,6 +31,7 @@
 .if ULTIMATE
 .import MenuVwfStr, MenuVwfFlush, MenuVwfEnter, MenuVwfExit, MenuVwfClear
 .import MenuVwfName, MenuVwfIconName, MenuVwfCharName, MenuVwfStrRow, ItemDescU
+.import MenuIdHi, MenuItemIcon
 .endif
 
 .import MiscBattleGfx
@@ -2986,13 +2987,7 @@ DrawEquipItemName:
 _9017:  sta     $43
 .if ULTIMATE
         sta     $45                     ; id
-        longa
-        lda     $43
-        asl3
-        adc     $43
-        tax
-        shorta
-        lda     f:ItemName,x            ; icon
+        jsl     MenuItemIcon            ; (9-bit ids: ex/items.asm)
         sta     $46
         longa
         ply                             ; destination offset

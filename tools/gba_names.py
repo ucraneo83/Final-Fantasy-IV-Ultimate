@@ -44,6 +44,9 @@ for i in range(10):
 PAD = 0xFF
 
 ITEM0, MAGIC0, ATTACK0, MONSTER0 = 3997, 4853, 4925, 4395
+GBA_ITEM_REC = 0x0ECBE8                       # 20-byte item records (price at +0)
+NEW_ITEM_FIRST, NEW_ITEM_LAST = 0xFC, 0x144   # the GBA's new items
+NEW_ITEM_SHIFT = 0x10                         # ff4u id = GBA id + $10
 # SNES battle command -> GBA command name (the GBA list is in another order)
 CMD = [4352, 4354, 4356, 4359, 4360, 4353, 4355, 4361, 4365, 4367, 4366, 4357,
        4358, 4362, 4363, 4364, 4369, 4368, 4370, 4376, 4371, None, 4372, 4373,
@@ -193,7 +196,28 @@ def main():
     for i in range(256):
         icon = jp[i][0] if jp[i][0] != 0xFF else 0xFF
         ent.append(bytes([icon]) + encode_field(name(ITEM0 + i) if i else "", 8))
-    long_tables["LongItemName"] = [None] + [ITEM0 + i for i in range(1, 256)]
+    # ids $100-$1FF (9-bit item ids, docs/p3_plan.md): GBA item g is id
+    # g + NEW_ITEM_SHIFT; icon from the GBA item record (4 bytes before its
+    # price), name shortened like the others
+    gba_icon = {0: 0xFF}
+    for gi in range(1, 0xFC):                 # GBA icon class -> SNES icon tile
+        if jp[gi][0] != 0xFF:
+            gba_icon[g[GBA_ITEM_REC + gi * 20 - 4]] = jp[gi][0]
+    ent9 = []
+    long_hi = []
+    for i in range(256, 512):
+        gi = i - NEW_ITEM_SHIFT
+        if NEW_ITEM_FIRST <= gi <= NEW_ITEM_LAST:
+            icon = gba_icon.get(g[GBA_ITEM_REC + gi * 20 - 4], 0xFF)
+            ent9.append(bytes([icon]) + encode_field(name(ITEM0 + gi), 8))
+            long_hi.append(ITEM0 + gi)
+        else:
+            ent9.append(bytes([0xFF] * 9))
+            long_hi.append(None)
+    long_tables["LongItemName"] = [None] + [ITEM0 + i for i in range(1, 256)] + long_hi
+    open(os.path.join(outdir, "item_name9.asm"), "w").write(
+        asm_table("ItemName9", ent9, "items $100-$1FF: icon + 8 (tools/gba_names.py)")
+        + ".export ItemName9\n")
     open(os.path.join(outdir, "item_name.asm"), "w").write(
         asm_table("ItemName", ent, "item names: GBA, shortened to icon + 8 (tools/gba_names.py)")
         .replace(".list off\n", ".list off\n\n.define ItemNameSize $0900\n.define ItemNameArrayLength 256\n", 1))

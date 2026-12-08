@@ -1153,9 +1153,17 @@ NextRow:
         tax
         lda     f:NameTbl,x             ; table base
         sta     f:$7f0000+mv_tmp+6
+        lda     f:$7f0000+mv_idhi       ; bit 8 of an item id (ex/items.asm)
+        and     #$0001
+        xba
+        sta     f:$7f0000+mv_tmp+4
         pla
         and     #$00ff
+        ora     f:$7f0000+mv_tmp+4
         sta     f:$7f0000+mv_tmp+4
+        lda     #0                      ; used: clear it
+        sta     f:$7f0000+mv_idhi
+        lda     f:$7f0000+mv_tmp+4
         asl
         clc
         adc     f:$7f0000+mv_tmp+4      ; id * 3 (.faraddr)
@@ -1289,6 +1297,7 @@ NameTbl:
         .word   .loword(FldMapTitleTbl)
 
         .include "../build/u/long_names.asm"
+        .include "../build/u/item_name9.asm"
 
 MenuGlyph:
         .incbin "../build/u/menu_glyph.bin"

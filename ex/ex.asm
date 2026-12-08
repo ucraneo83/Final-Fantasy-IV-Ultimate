@@ -18,7 +18,7 @@
 .include "macros.inc"
 .include "vwf.inc"
 
-.import ExecSound_ext
+.import ExecSound_ext, ItemName
 
 ; ------------------------------------------------------------------------------
 
@@ -121,6 +121,10 @@ VwfBlankGfx:
 .include "menu_vwf.asm"
 .include "btl_vwf.asm"
 .include "fld_vwf.asm"
+
+.segment "ex_items"
+
+.include "items.asm"
 
 ; ------------------------------------------------------------------------------
 

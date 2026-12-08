@@ -316,6 +316,9 @@ _a181:  stz     $5d
         bra     @a1cd
 @a192:  ldy     #$0001
         lda     ($5a),y                 ; quantity
+.if ULTIMATE
+        and     #$7f                    ; (bit 7: item id bit 8)
+.endif
         beq     @a1cd
         sta     $5c
         lda     #0
@@ -366,6 +369,9 @@ DrawItemSlot:
 @a1ed:  lda     $5d
         and     #$01
         bne     @a223
+.if ULTIMATE
+        jsl     MenuIdHi                ; bit 8 of the id
+.endif
         lda     ($5a)
         jsr     DrawItemName
         longa
@@ -399,6 +405,9 @@ DrawItemSlot:
         adc     #$001c
         tay
         shorta
+.if ULTIMATE
+        jsl     MenuIdHi                ; bit 8 of the id
+.endif
         lda     ($5a)
         jsr     DrawItemName
         longa
