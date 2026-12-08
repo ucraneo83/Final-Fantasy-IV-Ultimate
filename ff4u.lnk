@@ -256,4 +256,12 @@ segments {
     ex_dlg15: load = bank_b4, type = ro;
     ex_menu: load = bank_b6, type = ro;
     ex_items: load = bank_b7, type = ro;
+    ex_mgfx0: load = bank_b8, type = ro;
+    ex_mgfx1: load = bank_b9, type = ro;
+    ex_mgfx2: load = bank_ba, type = ro;
+    ex_mgfx3: load = bank_bb, type = ro;
+    ex_mgfx4: load = bank_bc, type = ro;
+    ex_mgfx5: load = bank_bd, type = ro;
+    ex_mgfx6: load = bank_be, type = ro;
+    ex_mgfx7: load = bank_bf, type = ro;
 }

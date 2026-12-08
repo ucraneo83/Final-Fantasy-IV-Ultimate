@@ -25,7 +25,7 @@
 .import BtlListInv, BtlListDown, BtlListUp, BtlListMagic
 .import BtlNamePrep, BtlMsgPrep, BtlDlgPrep, BtlListEquip, BtlSpanStatus
 .import BtlInvKindX, BtlInvKindY, BtlHandKindX, BtlSameHandInv, BtlQtyFlag
-.import GfxPropBuf, NameHiSlot, MonNameByte, BattlePropByte
+.import GfxPropBuf, NameHiSlot, MonNameByte, BattlePropByte, GfxSize9, GfxBank9, GfxPal9
 GFXBUF = $7fcb8c                        ; (ex/items.asm)
 .import BtlItemByte, BtlItemByte1, BtlHandOntoInv, BtlHandQty, BtlArrowsOntoHand
 .endif

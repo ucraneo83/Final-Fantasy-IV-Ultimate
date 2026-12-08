@@ -2080,6 +2080,9 @@ GFXBUF          = $7fcb8c               ; 4: MonsterGfxProp entry being read
         .include "../build/u/monster_name9.asm"
 
         .include "../build/u/battle9.asm"       ; BattleProp9, BattleHi9 (768)
+        .include "../build/u/monster_gfx9.asm"  ; the new monsters' sprites
+.segment "ex_items"
+GFX9_OWN        = $7fcb90               ; 1: the monster being loaded uses MonsterGfx9
 
 .a8
 .i16
@@ -2312,6 +2315,7 @@ Ix:     pha
         sta     f:GFXBUF+2
         bra     Done
 Hi:     and     #$00ff
+        pha
         asl
         asl
         tax
@@ -2319,10 +2323,94 @@ Hi:     and     #$00ff
         sta     f:GFXBUF
         lda     f:MonsterGfxProp9+2,x
         sta     f:GFXBUF+2
-Done:   plx
+        plx
+        lda     f:MonsterGfx9Own,x
+        bra     Own
+Done:   lda     #0
+Own:    shorta
+        sta     f:GFX9_OWN
+        plx
         plp
         rtl
 .endproc
+
+; [ loader, normal monster: size byte x (x = size index * 2 (+1)) ]
+.proc GfxSize9
+        lda     f:GFX9_OWN
+        bne     :+
+        lda     f:MonsterGfxSize,x
+        rtl
+:       lda     f:MonsterGfxSize9,x
+        rtl
+.endproc
+
+; [ loader: bank of the graphics (a = bank field 0-7) ]
+.proc GfxBank9
+        pha
+        lda     f:GFX9_OWN
+        bne     :+
+        pla
+        clc
+        adc     #$09                    ; ^MonsterGfx1
+        rtl
+:       pla
+        clc
+        adc     #$b8                    ; ex_mgfx0
+        rtl
+.endproc
+
+; [ loader: palette index a into BG palette x (as LoadMonsterPal);
+;   carry set if loaded here (new monster sprites) ]
+.proc GfxPal9
+        pha
+        lda     f:GFX9_OWN
+        bne     :+
+        pla
+        clc
+        rtl
+:       pla
+        php
+        phx
+        phy
+        longa
+        and     #$00ff
+        asl
+        asl
+        asl
+        asl                             ; index * 16 (2 per monster: 32 bytes)
+        sta     f:BQ_T
+        txa
+        and     #$00ff
+        asl
+        asl
+        asl
+        asl
+        asl
+        tay                             ; BG palette * 32
+        lda     f:BQ_T
+        tax
+        shorta
+        lda     #32
+        sta     f:BQ_T+2
+@c:     lda     f:MonsterPal9,x
+        sta     a:$ed50,y
+        inx
+        iny
+        lda     f:BQ_T+2
+        dec
+        sta     f:BQ_T+2
+        bne     @c
+        longa                           ; (b = 0: callers transfer a to x)
+        lda     #0
+        shorta
+        ply
+        plx
+        plp
+        sec
+        rtl
+.endproc
+
+.export GfxSize9, GfxBank9, GfxPal9
 
 ; [ btlgfx monster name of slot x (a = low id; not for the egg): b = bit 8 ]
 .proc NameHiSlot

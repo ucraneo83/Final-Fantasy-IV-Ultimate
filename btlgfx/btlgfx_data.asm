@@ -16,7 +16,7 @@
 
 .export ItemName, MagicName
 .if ULTIMATE
-.export MonsterGfxProp
+.export MonsterGfxProp, MonsterGfxSize
 .endif
 .export MiscBattleGfx, BattleCharGfx, BattleCharPal
 

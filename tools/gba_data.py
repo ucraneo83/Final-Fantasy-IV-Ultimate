@@ -311,6 +311,25 @@ def snes_optional(rec):
     return out
 
 
+def monster_proxies(g):
+    """For each new monster: the SNES monster of most similar HP and attack
+    (its AI, drops and, for sprites not converted yet, graphics)."""
+    import math
+    prop = rip_records("battle/data/monster_prop_jp.asm", "MonsterProp")
+    stats = rip_records("battle/data/monster_stats.asm", "MonsterStats")
+    out = []
+    for k in range(NEW_MONSTERS):
+        r = g[MONSTERS + (NEW_MONSTER_FIRST + k) * 28:][:28]
+        hp = struct.unpack_from("<I", r, 4)[0]
+        # ordinary monsters only: boss scripts change forms, call monsters
+        # and expect their own battles
+        pool = [j for j in range(1, 223) if not prop[j][0] & 0x80 and not prop[j][9] & 0x04]
+        out.append(min(pool, key=lambda j: abs(math.log(struct.unpack_from("<H", prop[j], 1)[0] + 1)
+                                               - math.log(hp + 1)) +
+                       abs(stats[prop[j][3]][2] - r[13]) / 40))
+    return out
+
+
 def monsters9(g, outdir):
     """Records for the GBA's new monsters (ids $100-$13A): level, boss flag,
     HP (24 bits), XP, gil, attack / defense / magic defense / agility,
@@ -336,9 +355,7 @@ def monsters9(g, outdir):
         hp = struct.unpack_from("<I", r, 4)[0]
         x, gl = struct.unpack_from("<HH", r, 8)
         atk = bytes([r[12], r[14], r[13]])             # SNES: multiplier, hit, power
-        proxy = min(range(1, 223), key=lambda j: abs(math.log(struct.unpack_from("<H", prop[j], 1)[0] + 1)
-                                                     - math.log(hp + 1)) +
-                    abs(stats[prop[j][3]][2] - atk[2]) / 40)
+        proxy = monster_proxies(g)[k]
         pr = prop[proxy]
         b = bytearray(10)
         b[0] = min(r[0], 127) | (0x80 if r[26] & 1 else 0)
@@ -375,7 +392,6 @@ def monsters9(g, outdir):
         hp_hi.append(min(hp >> 16, 255))
         xp.append(x)
         gil.append(gl)
-        gp.append(gfx[proxy])
     lines = ["; the GBA's new monsters, ids $100-$13A (tools/gba_data.py)", "",
              "MonsterProp9:"]
     lines += ["        .byte   " + ",".join("$%02x" % v for v in rr) for rr in recs]
@@ -384,8 +400,7 @@ def monsters9(g, outdir):
                                      for k in range(0, NEW_MONSTERS, 8)]
     lines += ["", "MonsterGil9:"] + ["        .word   " + ",".join("$%04x" % v for v in gil[k:k + 8])
                                       for k in range(0, NEW_MONSTERS, 8)]
-    lines += ["", "MonsterGfxProp9:"] + ["        .byte   " + ",".join("$%02x" % v for v in gg) for gg in gp]
-    lines += ["", ".export MonsterProp9, MonsterHpHi9, MonsterXP9, MonsterGil9, MonsterGfxProp9"]
+    lines += ["", ".export MonsterProp9, MonsterHpHi9, MonsterXP9, MonsterGil9"]
     open(os.path.join(outdir, "monster9.asm"), "w").write("\n".join(lines) + "\n")
 
 

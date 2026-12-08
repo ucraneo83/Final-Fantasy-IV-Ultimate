@@ -76,6 +76,10 @@ gba-names: $(U_EVENTS)
 U_DATA = build/u/attack_prop.asm build/u/item_price.asm build/u/item_proxy.asm build/u/equip_prop9.asm build/u/item_mask9.asm build/u/element_status.asm build/u/shop9.asm build/u/monster9.asm build/u/battle9.asm
 $(U_DATA) &: $(GBA_ROM) tools/gba_data.py battle/data/attack_prop_jp.asm menu/data/item_price_jp.asm battle/data/equip_prop_jp.asm
 	$(PYTHON) -I tools/gba_data.py $(GBA_ROM) build/u
+# the new monsters' sprites (tools/gba_monsters.py)
+U_DATA += build/u/monster_gfx9.asm
+build/u/monster_gfx9.asm: $(GBA_ROM) tools/gba_monsters.py tools/gba_data.py
+	$(PYTHON) -I tools/gba_monsters.py $(GBA_ROM) build/u
 gba-names: $(U_DATA)
 
 # build FF4 1.1 (J), the base of FF4 Ultimate, and check it against the

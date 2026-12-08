@@ -188,6 +188,20 @@ table entries are the new items' effects.
   loads Brachioraidos alone (180000 HP). Events still need a way to start
   battles 512+ (P4).
 
+- New monsters' sprites (M1): `tools/gba_monsters.py` converts the GBA
+  sprites (LZ77, 4bpp, 16 colours) of the 48 normal new monsters to SNES
+  4bpp tiles in banks $B8-$B9 (segments ex_mgfx0-7), with their sizes
+  (MonsterGfxSize9) and palettes (MonsterPal9). The loader takes them
+  through GfxPropBuf's GFX9_OWN flag: size (GfxSize9), bank (GfxBank9),
+  palette (GfxPal9); the 4bpp transfer now sets word increments first.
+  Dark Kain uses the enemy-Kain character sprite. Still proxies: the Lunar
+  summons and Zeromus EG (48-colour or 320-tile sprites: boss path).
+  Proxies are now ordinary monsters only (boss scripts change forms and
+  call monsters). Tested: formations 719 (Storm Dragon, 12x6), 721 (Master
+  Flan with Black Flans and White Mousses), 727 (Brachioraidos), 742
+  (Grudge Puppet x3) drawn with the GBA sprites; Storm Dragon defeats a
+  level-10 Cecil with 9999 HP (that "crash" was the game over).
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |

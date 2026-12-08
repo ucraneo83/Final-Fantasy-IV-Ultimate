@@ -113,6 +113,64 @@ def png(g, m, path):
     return w, h, len(ts), len(pal)
 
 
+NEW_FIRST, NEW_COUNT = 224, 59           # GBA monsters -> ff4u $100-$13A
+GFX_BANK0 = 0xB8                        # ff4u banks $B8-$BF (segments ex_mgfx0-7)
+KAIN_ENEMY = 0xCA                       # SNES monster "Dragoon" (enemy Kain)
+
+
+def snes_gfx(g, outdir):
+    """monster_gfx9.asm: 4bpp sprites of the new monsters (normal kinds 0/1)
+    in segments ex_mgfx0.., and per new monster: MonsterGfxProp9 (4 bytes,
+    bytes 2-3: offset / 8, bank $B8 + n), MonsterGfxSize9, MonsterPal9
+    (16 colours), MonsterGfx9Own (1 = these, 0 = the proxy's entry)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import gba_data
+    import re
+    proxies = gba_data.monster_proxies(g)
+    gfxprop = gba_data.rip_records("btlgfx/data/monster_gfx_prop.asm", "MonsterGfxProp")
+    banks = [bytearray()]
+    props, sizes, pals, own = [], [], [], []
+    for k in range(NEW_COUNT):
+        rec, kind, w, h = gfx_record(g, NEW_FIRST + k)
+        if kind == 0xFF:                        # a battle character: Dark Kain
+            props.append(gfxprop[KAIN_ENEMY])
+            sizes.append((2, 3))
+            pals.append([0] * 16)
+            own.append(0)
+            continue
+        ts = tiles(g, rec)
+        pal = palette(g, rec)
+        if kind not in (0, 1) or len(ts) < w * h or w * h > 128 or len(pal) != 16:
+            props.append(gfxprop[proxies[k]])   # Lunar summons, Zeromus EG: later
+            sizes.append((w, h))
+            pals.append([0] * 16)
+            own.append(0)
+            continue
+        data = b"".join(snes_4bpp(t) for t in ts[:w * h])
+        if len(banks[-1]) + len(data) > 0x8000:
+            banks.append(bytearray())
+        off = len(banks[-1])
+        banks[-1] += data
+        word = (off >> 3) | (len(banks) - 1) << 12       # bit 15 clear: 4bpp
+        props.append(bytes([k, 2 * k, word & 0xFF, word >> 8]))
+        sizes.append((w, h))
+        pals.append(pal[:16])
+        own.append(1)
+    assert len(banks) <= 8
+    lines = ["; the new monsters' sprites (tools/gba_monsters.py)"]
+    for n, b in enumerate(banks):
+        lines += ['.segment "ex_mgfx%d"' % n, "MonsterGfx9_%d:" % n]
+        lines += ["        .byte   " + ",".join("$%02x" % v for v in b[i:i + 16]) for i in range(0, len(b), 16)]
+    lines += ['.segment "ex_items"', "MonsterGfxProp9:"]
+    lines += ["        .byte   " + ",".join("$%02x" % v for v in pp) for pp in props]
+    lines += ["MonsterGfxSize9:"] + ["        .byte   %d,%d" % sz for sz in sizes]
+    lines += ["MonsterPal9:"] + ["        .word   " + ",".join("$%04x" % c for c in pp) for pp in pals]
+    lines += ["MonsterGfx9Own:", "        .byte   " + ",".join("%d" % v for v in own)]
+    lines.append(".export MonsterGfxProp9")
+    open(os.path.join(outdir, "monster_gfx9.asm"), "w").write("\n".join(lines) + "\n")
+    print("monster sprites: %d converted, %d banks" % (sum(own), len(banks)))
+
+
 def main():
     g = open(sys.argv[1], "rb").read()
     outdir = sys.argv[2]
@@ -120,6 +178,8 @@ def main():
     if "--png" in sys.argv:
         for m in sys.argv[sys.argv.index("--png") + 1:]:
             print(m, png(g, int(m), os.path.join(outdir, "mon%03d.png" % int(m))))
+        return
+    snes_gfx(g, outdir)
 
 
 if __name__ == "__main__":

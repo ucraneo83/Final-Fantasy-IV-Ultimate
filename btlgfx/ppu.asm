@@ -798,10 +798,18 @@ LoadMonsterGfx:
 @8fd7:  and     #$3f
         asl
         tax
+.if ULTIMATE
+        jsl     GfxSize9                ; new monsters (ex/items.asm)
+        sta     $06
+        inx
+        jsl     GfxSize9
+        sta     $07
+.else
         lda     f:MonsterGfxSize,x
         sta     $06
         lda     f:MonsterGfxSize+1,x
         sta     $07
+.endif
         lda     $0a
         asl
         tay
@@ -813,7 +821,14 @@ LoadMonsterGfx:
         lda     $02
         sta     $f10d,x
         inx3
+.if ULTIMATE
+        jsl     GfxPal9                 ; new monsters' palettes
+        bcs     :+
+.endif
         jsr     LoadMonsterPal
+.if ULTIMATE
+:
+.endif
         jsr     CalcMonsterSize
         ldx     $2a
 @9007:  stx     $00                     ; number of tiles
@@ -825,8 +840,12 @@ LoadMonsterGfx:
         lda     $05
         and     #$70                    ; graphics bank
         lsr4
+.if ULTIMATE
+        jsl     GfxBank9                ; new monsters: banks $b8+
+.else
         clc
         adc     #^MonsterGfx1
+.endif
         pha
         longa
         lda     $2a
@@ -845,6 +864,10 @@ LoadMonsterGfx:
         ldx     $2a
         stx     $00
         plx
+.if ULTIMATE
+        lda     #$80                    ; word increments (the 3bpp loader
+        sta     f:hVMAINC               ; may leave byte increments)
+.endif
         pla
         jsr     TfrVRAM5
         bra     @904d
