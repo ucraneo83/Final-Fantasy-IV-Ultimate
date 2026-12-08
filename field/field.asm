@@ -26,6 +26,7 @@
 .include "vwf.inc"
 .import DlgVwfMap, VwfBlankGfx
 .import VwfStartText, VwfDecodePage, VwfTfrText
+.import PlayMovie_ext
 .endif
 
 ; function imports
@@ -170,6 +171,10 @@ Reset:
         jsl     ClearRAM
         jsl     InitSound_ext
         jsl     InitCtrl_ext
+.if ULTIMATE
+        lda     #0                      ; FF4 Ultimate: PSP opening movie
+        jsl     PlayMovie_ext           ; (MSU-1; returns at once without it)
+.endif
         jsr     ShowTitle
 
 SoftReset:

@@ -21,6 +21,15 @@ FONT format: the block starts 4 bytes before its tag (like `TEXT`); glyph
 offsets count from the block start; a glyph is width, bytes per row, then
 2bpp rows (leftmost pixel in the low bits; 1 ink, 2 shadow, 3 icon colour).
 
+## P6 PSP movies (started 2026-12-08)
+| Step | State |
+|---|---|
+| PSP image | `vanilla_psp/ff4cc.iso` (USA, En/Ja/Fr, CRC32 `44D6551B`); `tools/psp_iso.py` lists and extracts it. 16 movies in `PSP_GAME/USRDIR/movie`; the game data (*Interlude*, *The After Years*) is in `PAC1.BIN` (P8). |
+| Converter | **Done.** `tools/psp_movie.py` (PSMF demux: raw H.264 + ATRAC3plus in OMA) and `tools/movie_convert.py` (FF3 Ultimate's format): all 16 movies, 251 MB `.msu` + PCM tracks. |
+| Player | **Ported** from FF3 Ultimate (`ex/movie.asm`, bank `$A3`). |
+| Opening | **Hooked**: the PSP opening plays at power-on before the title (MSU-1 audio, Start skips). |
+| Ending and 13 scene movies | To hook at their SNES events (docs/movies.md). |
+
 ## GBA ROM survey (first pass)
 - Control codes (from context, to be confirmed by tracing): `156` newline,
   `16C` wait for a key, `158`-`163` character names in party order (Cecil,
@@ -37,4 +46,7 @@ offsets count from the block start; a glyph is width, bytes per row, then
 ## Next
 - P1: dialogue VWF steps D1-D5 (docs/dialogue_vwf_plan.md), then menus and
   battle, then the rest of the script import.
-- P6 can start as soon as the PSP image is uploaded (`vanilla_psp/`).
+- P6: hook the ending and the scene movies to their SNES events.
+- D4 (paused for P6): the GBA event scripts show text with opcode `0E` +
+  u16 string index, in the same order as the SNES event's dialogue
+  commands; next is the GBA event table, then the id mapping.

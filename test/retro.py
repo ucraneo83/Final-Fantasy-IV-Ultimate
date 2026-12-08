@@ -67,9 +67,10 @@ class Retro:
         self.frame = None
         self.held = set()
         self.count = 0
+        self.audio_peak = 0                 # largest |sample| since reset
         self._cbs = [ENV_CB(self._env), VIDEO_CB(self._video),
                      AUDIO_CB(lambda l, r: None),
-                     AUDIO_BATCH_CB(lambda d, n: n), POLL_CB(lambda: None),
+                     AUDIO_BATCH_CB(self._audio), POLL_CB(lambda: None),
                      STATE_CB(self._state)]
         lib = self.lib
         lib.retro_set_environment(self._cbs[0])
@@ -107,6 +108,13 @@ class Retro:
     def _video(self, data, w, h, pitch):
         if data:
             self.frame = (C.string_at(data, pitch * h), w, h, pitch)
+
+    def _audio(self, data, frames):
+        if data and frames:
+            buf = (C.c_int16 * (frames * 2)).from_address(data)
+            peak = max(abs(buf[i]) for i in range(0, frames * 2, 16))
+            self.audio_peak = max(self.audio_peak, peak)
+        return frames
 
     def _state(self, port, device, index, id_):
         return 1 if port == 0 and device == 1 and id_ in self.held else 0
