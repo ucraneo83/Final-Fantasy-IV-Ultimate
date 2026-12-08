@@ -709,7 +709,11 @@ Special_32:
         stz     hBG3VOFS
         stz     hBG3VOFS
         jsl     LoadWindowPal
+.if ULTIMATE
+        jsl     LoadMapPal9
+.else
         jsl     LoadMapPal
+.endif
         lda     #$81
         sta     hNMITIMEN               ; enable nmi
         jmp     WaitVblankEvent

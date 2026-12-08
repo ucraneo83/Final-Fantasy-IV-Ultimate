@@ -22,6 +22,8 @@
 .import MonsterXP, MonsterGil, MonsterGfxProp, MonsterName, BattleProp, MonsterGfxSize
 .import AIScript, AICondScript, AICond, AIAction1, AIAction2, AICondHP
 .import BossGfxProp, BossTilemapPtrs, MonsterItems
+.import MapProp, MapTileProp, MapTileset, LoadBGGfx, LoadMapPal
+.import LoadBGAnimGfx, TfrBGAnimGfx
 
 ; ------------------------------------------------------------------------------
 
@@ -128,6 +130,14 @@ VwfBlankGfx:
 .segment "ex_items"
 
 .include "items.asm"
+
+; ------------------------------------------------------------------------------
+
+; P4: the GBA's new field maps (ex/field9.asm, tools/gba_field.py)
+
+.segment "ex_field"
+
+.include "field9.asm"
 
 ; ------------------------------------------------------------------------------
 

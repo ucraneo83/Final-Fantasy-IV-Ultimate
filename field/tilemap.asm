@@ -1280,6 +1280,12 @@ WorldSizeMask:
 ; [ decompress bg tilemap ]
 
 DecodeSubTilemap:
+.if ULTIMATE
+        jsl     DecodeSub9              ; new maps (ex/field9.asm)
+        bcc     :+
+        rts
+:
+.endif
 @feba:  sta     $3d
         stz     $3e
         lda     #.bankbyte(SubTilemapPtrs)

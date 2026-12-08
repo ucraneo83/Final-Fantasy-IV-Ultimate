@@ -30,6 +30,11 @@
 .import VwfDecodePage, VwfTfrText
 .import PlayMovie_ext, VwfProphecy, MovieSpecial, VwfReloadVram
 .import GiveItem9, TakeItem9, FldSelId8
+.import LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
+.import DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
+.import F9_ON: far, SUB_W: far, SUB_H: far, F9_ROW: far
+.export MapProp, MapTileProp, MapTileset, LoadBGGfx, LoadMapPal
+.export LoadBGAnimGfx, TfrBGAnimGfx
 FLD_ID8 = $7fca88                       ; bit 8 of $08FB (ex/items.asm)
 FLD_B10 = $7fca8c                       ; 1: the next event battle is 512 + n
 .endif
@@ -624,6 +629,12 @@ LoadSubMap:
 @83a4:  jsr     InitMapRAM
         jsr     RemoveFloat
         stz     $ac
+.if ULTIMATE
+; FF4 Ultimate: new maps ($17F+) have their own records (ex/field9.asm)
+        jsl     LoadMapProp9
+        lda     $0fdc
+        sta     $06f9
+.else
         lda     $1702
         sta     $18
         stz     $19
@@ -697,6 +708,7 @@ LoadSubMap:
         lda     #$00
         pha
         plb
+.endif
         jsr     InitBG1Tilemap
         jsr     InitNPCs
 ; fallthrough
@@ -707,6 +719,9 @@ LoadSubMap:
 
 ReloadSubMap:
 @8452:  jsr     InitMapRAM
+.if ULTIMATE
+        jsl     F9Refresh
+.endif
         lda     #$17
         sta     $212c
         lda     #$09
@@ -749,11 +764,19 @@ ReloadSubMap:
         stx     $45
         stz     $76
         jsl     ClearVRAM
+.if ULTIMATE
+        jsl     LoadBGGfx9
+.else
         jsl     LoadBGGfx
+.endif
         lda     $0fdf
         and     #$7f
         jsr     ClearBGTilemap
+.if ULTIMATE
+        jsl     LoadMapPal9
+.else
         jsl     LoadMapPal
+.endif
         jsl     InvertPal
         lda     $85
         bne     @84a9                   ; branch if returning from a battle
@@ -789,9 +812,18 @@ ReloadSubMap:
         sta     $2132
 @84ea:  jsr     InitBG2Tilemap
         jsr     InitBG1Tilemap
+.if ULTIMATE
+        jsl     LoadBGAnimGfx9
+.else
         jsl     LoadBGAnimGfx
+.endif
         jsr     LoadCaveWaterGfx
+
+.if ULTIMATE
+        jsl     TfrBGAnimGfx9
+.else
         jsl     TfrBGAnimGfx
+.endif
         jsr     LoadPlayerGfxSub
         jsr     UpdateBG2Scroll
         rts
@@ -1905,7 +1937,12 @@ WaitFrame:
         jsr     UpdateLavaAnim
         jsr     TfrLavaGfx
         jsl     UpdateLavaPal
-@916a:  jsl     TfrBGAnimGfx
+@916a:
+.if ULTIMATE
+        jsl     TfrBGAnimGfx9
+.else
+        jsl     TfrBGAnimGfx
+.endif
         jsl     UpdateWhalePal
         jsl     UpdateBabilPal
         rts
@@ -2204,7 +2241,12 @@ FieldNMI:
         jmp     @937c
 @936e:  jsl     LoadPlayerGfx
         jsr     TfrCaveWaterGfx
+
+.if ULTIMATE
+        jsl     TfrBGAnimGfx9
+.else
         jsl     TfrBGAnimGfx
+.endif
         jmp     @937c
 @937c:  lda     $ca
         cmp     #$02

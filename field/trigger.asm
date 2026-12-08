@@ -640,11 +640,19 @@ CheckTriggerSub:
         sta     $1a02
         lda     $1706
         bmi     @9c04
+.if ULTIMATE
+        cmp     f:SUB_W
+.else
         cmp     #$20
+.endif
         bcs     @9c04
         lda     $1707
         bmi     @9c04
+.if ULTIMATE
+        cmp     f:SUB_H
+.else
         cmp     #$20
+.endif
         bcc     @9c07
 @9c04:  inc     $d1
         rts

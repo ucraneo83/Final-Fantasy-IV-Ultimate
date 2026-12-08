@@ -95,7 +95,8 @@ def load_map(rom, k):
             p += w * h
         else:
             layers.append([[0] * w for _ in range(h)])
-    attr = rom.dec(at) if at != 0xFFFF and rom.res(at) else bytes(2 * w * h)
+    attr = rom.dec(at) if at != 0xFFFF and rom.res(at) else b""
+    attr = attr[:2 * w * h].ljust(2 * w * h, b"\0")   # some maps have one plane
     planes = [[list(attr[pl * w * h + y * w:pl * w * h + y * w + w]) for y in range(h)]
               for pl in (0, 1)]
     chests = []
@@ -159,10 +160,10 @@ def cell_props(p1, p2, two):
     if chest:
         return (0, 0)              # A3: chests become trigger tiles
     bits = (1 if ok1 else 0) | (2 if ok2 else 0)
-    b0 = bits
-    if bits == 3 and not (p1 == 2 or p2 == 3):
-        b0 |= 4                    # passable on both levels: keep the level
-    return (b0, 0)
+    # passable on both levels: bits 0+1 (either level). The SNES bridge bit
+    # would hide the player under the tile on the lower level, so it is
+    # left for real crossings (TODO: detect them).
+    return (bits, 0)
 
 
 class Converter:
@@ -323,12 +324,20 @@ def main():
     root = __file__.rsplit("/", 2)[0]
     mprop = root + "/field/data/map_prop_jp.asm"
     npc_list = empty_npc_list(root + "/field/data/npc_prop_jp.asm")
-    props, exts, report = [], [], []
+    props, exts, report, skipped = [], [], [], []
     treasure = TREASURE_BASE
     for i, (k, tmpl) in enumerate(NEW_MAPS):
         mid = FIRST_ID + i
         assert mid & 0xFF < 0xFB
-        c = conv.convert(k)
+        try:
+            c = conv.convert(k)
+        except ValueError as e:       # too many metatiles or tiles: later
+            skipped.append(str(e))
+            c = None
+        if c is None:
+            props.append(None)
+            exts.append(None)
+            continue
         g = packer.add("Gfx", c["gfx"])
         t = packer.add("Set", c["tset"])
         lay = packer.add("Lay", c["layout"])
@@ -356,19 +365,26 @@ def main():
                 lines.append("        .byte   " + ",".join("$%02x" % v for v in data[j:j + 16]))
     lines += ['', '.segment "ex_field"', "", "F9_COUNT = %d" % len(NEW_MAPS), "", "MapProp9:"]
     for p in props:
+        if p is None:                 # skipped map: an empty record
+            p = bytes(13)
         lines.append("        .byte   " + ",".join("$%02x" % v for v in p))
     lines.append("")
     lines.append("; w, h, graphics (24-bit), graphics size, tile set, layout, treasures, 0")
     lines.append("MapExt9:")
-    for w, h, g, gs, t, lay, tc in exts:
+    for e in exts:
+        if e is None:
+            lines.append("        .byte   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0")
+            continue
+        w, h, g, gs, t, lay, tc = e
         lines.append("        .byte   %d,%d" % (w, h))
         lines.append("        .faraddr %s" % g)
         lines.append("        .word   $%04x" % gs)
         lines.append("        .faraddr %s" % t)
         lines.append("        .faraddr %s" % lay)
-        lines.append("        .byte   %d,0" % tc)
+        lines.append("        .byte   %d,0,0" % tc)
     open(outdir + "/field9.asm", "w").write("\n".join(lines) + "\n")
     print("\n".join(report))
+    print("skipped: " + ("; ".join(skipped) or "none"))
     print("%d maps, %d banks (%s)" % (len(NEW_MAPS), len(packer.banks),
                                      ", ".join("$%04x" % u for u in packer.used)))
 

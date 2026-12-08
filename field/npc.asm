@@ -1117,6 +1117,10 @@ LoadNPCPal:
 ; [ reset npc map ]
 
 ResetNPCMap:
+.if ULTIMATE
+        jsl     ResetNPCMap9            ; $0C00 bytes on new maps
+        rts
+.endif
 @c2ed:  ldx     #0
         lda     #0
 @c2f2:  sta     $7f4c00,x
@@ -1147,10 +1151,18 @@ ClearNPCMap:
 CheckNPCMap1:
 @c30b:  phx
         lda     $0c         ; x position
+.if ULTIMATE
+        cmp     f:SUB_W
+.else
         cmp     #$20
+.endif
         bcs     @c324
         lda     $0e         ; y position
+.if ULTIMATE
+        cmp     f:SUB_H
+.else
         cmp     #$20
+.endif
         bcs     @c324
         jsr     GetNPCMapPtr
         ldx     $3d
@@ -1169,10 +1181,18 @@ CheckNPCMap1:
 CheckNPCMap2:
 @c328:  phx
         lda     $0c         ; x position
+.if ULTIMATE
+        cmp     f:SUB_W
+.else
         cmp     #$20
+.endif
         bcs     @c341
         lda     $0e         ; y position
+.if ULTIMATE
+        cmp     f:SUB_H
+.else
         cmp     #$20
+.endif
         bcs     @c341
         jsr     GetNPCMapPtr
         ldx     $3d
@@ -1201,6 +1221,25 @@ SetNPCMap:
 ; [ get pointer to npc map ]
 
 GetNPCMapPtr:
+.if ULTIMATE
+; y * map width + x: row offsets from F9_ROW (ex/field9.asm)
+        phx
+        longa
+        lda     $0e
+        and     #$003f
+        asl
+        tax
+        lda     $0c
+        and     #$00ff
+        clc
+        adc     f:F9_ROW,x
+        sta     $3d
+        lda     #0                      ; b = 0 (callers tax/tay)
+        shorta
+        lda     $3d
+        plx
+        rts
+.endif
 @c355:  lda     $0e
         sta     $3e
         stz     $3d

@@ -268,6 +268,12 @@ _00e35f:
 @e3aa:  cmp     #$08
         bne     @e406
         stz     $0902,x
+.if ULTIMATE
+        lda     $0904,x                 ; y * map width + x (ex/field9.asm)
+        sta     $3d
+        lda     $0906,x
+        jsl     NPCMapIdx9
+.else
         lda     $0906,x
         sta     $3e
         stz     $3d
@@ -281,6 +287,7 @@ _00e35f:
         clc
         adc     $0904,x
         sta     $3d
+.endif
         lda     $ae
         lsr4
         clc

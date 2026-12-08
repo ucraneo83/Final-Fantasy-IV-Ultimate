@@ -80,6 +80,10 @@ $(U_DATA) &: $(GBA_ROM) tools/gba_data.py tools/gba_ai.py battle/data/attack_pro
 U_DATA += build/u/monster_gfx9.asm
 build/u/monster_gfx9.asm: $(GBA_ROM) tools/gba_monsters.py tools/gba_data.py
 	$(PYTHON) -I tools/gba_monsters.py $(GBA_ROM) build/u
+# the GBA's new field maps (tools/gba_field.py, P4)
+U_DATA += build/u/field9.asm
+build/u/field9.asm: $(GBA_ROM) tools/gba_field.py tools/gba_tose.py field/data/map_prop_jp.asm field/data/npc_prop_jp.asm
+	$(PYTHON) -I tools/gba_field.py $(GBA_ROM) build/u
 gba-names: $(U_DATA)
 
 # build FF4 1.1 (J), the base of FF4 Ultimate, and check it against the

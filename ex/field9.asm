@@ -1,0 +1,460 @@
+; +----------------------------------------------------------------------------+
+; | file: ex/field9.asm                                                        |
+; |                                                                            |
+; | description: FF4 Ultimate P4: the GBA's new field maps                     |
+; |                                                                            |
+; | New sub-maps have ids $17F-$1FA ($1701 = 1, $1702 >= $7F). Their           |
+; | properties come from MapProp9 and MapExt9 (build/u/field9.asm, made by    |
+; | tools/gba_field.py), each with its own tile set (128 metatiles, 4bpp      |
+; | graphics, tile properties, BG palettes 1-7) and a layout of up to 64x64.  |
+; | BG1 shows the map (the GBA's two layers merged); BG2 is empty.            |
+; | Vanilla maps take the vanilla path with SUB_W = SUB_H = 32.               |
+; | Formats: docs/notes/field_formats.md.                                     |
+; +----------------------------------------------------------------------------+
+
+F9_ON           = $7fcba0               ; 1 on a new map
+F9_IDX          = $7fcba1               ; its index (map id - $17F)
+SUB_W           = $7fcba2               ; map width (32 on vanilla maps)
+SUB_H           = $7fcba3               ; map height
+F9_EXT          = $7fcbb0               ; its MapExt9 record (16 bytes):
+                                        ; +0 w, +1 h, +2 graphics (24-bit),
+                                        ; +5 graphics size, +7 tile set
+                                        ; (24-bit), +10 layout (24-bit),
+                                        ; +13 treasures
+F9_ROW          = $7fcbc0               ; 64 words: y * SUB_W (npc map rows)
+F9_FIRST        = $7f                   ; $1702 of the first new map
+
+; tile set: formation ($400), properties ($100), BG palettes 1-7 ($e0)
+F9_SET_PROP     = $0400
+F9_SET_PAL      = $0500
+
+; ------------------------------------------------------------------------------
+
+; [ copy $1e bytes from [$18] to [$1b] ] (a8, i16; dp temporaries)
+
+.a8
+.i16
+.proc CopyLong9
+        ldy     #0
+:       lda     [$18],y
+        sta     [$1b],y
+        iny
+        cpy     $1e
+        bne     :-
+        rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ set F9_ON, F9_IDX, SUB_W, SUB_H and F9_EXT from the current map id ]
+
+.a8
+.proc F9Refresh
+        php
+        shorta
+        longi
+        phx
+        phy
+        lda     #0
+        sta     f:F9_ON
+        lda     #32
+        sta     f:SUB_W
+        sta     f:SUB_H
+        lda     $1701
+        beq     Done
+        lda     $1702
+        sec
+        sbc     #F9_FIRST
+        bcc     Done
+        cmp     #F9_COUNT
+        bcs     Done
+        sta     f:F9_IDX
+        longa
+        and     #$00ff
+        asl4
+        tax
+        shorta
+        ldy     #0
+:       lda     f:MapExt9,x
+        phx
+        tyx
+        sta     f:F9_EXT,x
+        plx
+        inx
+        iny
+        cpy     #16
+        bne     :-
+        lda     f:F9_EXT
+        beq     Done                    ; a map the converter skipped
+        sta     f:SUB_W
+        lda     f:F9_EXT+1
+        sta     f:SUB_H
+        lda     #1
+        sta     f:F9_ON
+Done:   longa                           ; row offsets for the npc map
+        lda     f:SUB_W                 ; (no hardware multiplier: the
+        and     #$00ff                  ; dialogue irq uses it)
+        pha
+        lda     #0
+        ldx     #0
+:       sta     f:F9_ROW,x
+        clc
+        adc     1,s
+        inx2
+        cpx     #128
+        bne     :-
+        pla
+        shorta
+        ply
+        plx
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ load map properties, tile properties and tile formation ]
+
+; Replaces the copy in LoadSubMap: $0FDB-$0FE7, $0711 (treasures),
+; $0EDB (tile properties), $7F:4800 (tile formation).
+
+.a8
+.proc LoadMapProp9
+        php
+        shorta
+        longi
+        jsl     F9Refresh
+        lda     f:F9_ON
+        bne     New
+; vanilla: record = MapProp + id * 13
+        lda     #.bankbyte(MapProp)
+        sta     $1a
+        longa
+        lda     $1701                   ; $1701 = 0/1, $1702 = low byte
+        xba
+        and     #$01ff
+        jsr     Mul13
+        clc
+        adc     #.loword(MapProp)
+        sta     $18
+        shorta
+        jsr     CopyProp
+        ldy     #13+12                  ; next map's treasure offset
+        lda     [$18],y
+        sec
+        sbc     $0fe7
+        sta     $0711
+        lda     $0fdd                   ; tile properties: tileset * $100
+        clc
+        adc     #>MapTileProp
+        sta     $19
+        lda     #<MapTileProp
+        sta     $18
+        lda     #.bankbyte(MapTileProp)
+        sta     $1a
+        jsr     CopyTileProp
+        lda     $0fdd                   ; formation: tileset * $400
+        asl2
+        clc
+        adc     #>MapTileset
+        sta     $19
+        lda     #<MapTileset
+        sta     $18
+        lda     #.bankbyte(MapTileset)
+        sta     $1a
+        jsr     CopyForm
+        plp
+        rtl
+; new map: record = MapProp9 + index * 13
+New:    lda     #.bankbyte(MapProp9)
+        sta     $1a
+        lda     f:F9_IDX
+        longa
+        and     #$00ff
+        jsr     Mul13
+        clc
+        adc     #.loword(MapProp9)
+        sta     $18
+        shorta
+        jsr     CopyProp
+        lda     f:F9_EXT+13
+        sta     $0711
+        jsr     SetPtr                  ; tile set
+        longa
+        lda     $18
+        clc
+        adc     #F9_SET_PROP
+        sta     $18
+        shorta
+        jsr     CopyTileProp
+        jsr     SetPtr
+        jsr     CopyForm
+        plp
+        rtl
+
+; a16 = a16 * 13
+.a16
+Mul13:  pha
+        asl2
+        clc
+        adc     1,s                     ; 5x
+        asl                             ; 10x
+        clc
+        adc     1,s
+        clc
+        adc     1,s
+        clc
+        adc     1,s                     ; 13x
+        sta     1,s
+        pla
+        rts
+.a8
+
+; [18] = the tile set
+SetPtr: lda     f:F9_EXT+7
+        sta     $18
+        lda     f:F9_EXT+8
+        sta     $19
+        lda     f:F9_EXT+9
+        sta     $1a
+        rts
+
+CopyProp:
+        ldx     #$0fdb
+        stx     $1b
+        lda     #$7e
+        sta     $1d
+        ldx     #13
+        stx     $1e
+        jmp     CopyLong9
+
+CopyTileProp:
+        ldx     #$0edb
+        stx     $1b
+        lda     #$7e
+        sta     $1d
+        ldx     #$0100
+        stx     $1e
+        jmp     CopyLong9
+
+CopyForm:
+        ldx     #$4800
+        stx     $1b
+        lda     #$7f
+        sta     $1d
+        ldx     #$0400
+        stx     $1e
+        jmp     CopyLong9
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ load map bg graphics ] (replaces jsl LoadBGGfx)
+
+.a8
+.proc LoadBGGfx9
+        lda     f:F9_ON
+        bne     New
+        jml     LoadBGGfx
+New:    php
+        shorta
+        longi
+        lda     #$80
+        sta     f:$002115
+        lda     #0
+        sta     f:$00420b
+        lda     #$01
+        sta     f:$004300
+        lda     #$18
+        sta     f:$004301
+        lda     f:F9_EXT+4
+        sta     f:$004304
+        longa
+        lda     f:F9_EXT+2
+        sta     f:$004302
+        lda     f:F9_EXT+5
+        sta     f:$004305
+        lda     #0
+        sta     f:$002116
+        shorta
+        lda     #1
+        sta     f:$00420b
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ load map palette ] (replaces jsl LoadMapPal): BG palettes 1-7
+
+.a8
+.proc LoadMapPal9
+        lda     f:F9_ON
+        bne     New
+        jml     LoadMapPal
+New:    php
+        shorta
+        longi
+        lda     f:F9_EXT+7
+        sta     $18
+        lda     f:F9_EXT+8
+        sta     $19
+        lda     f:F9_EXT+9
+        sta     $1a
+        longa
+        lda     $18
+        clc
+        adc     #F9_SET_PAL
+        sta     $18
+        shorta
+        ldx     #$0cfb
+        stx     $1b
+        lda     #$7e
+        sta     $1d
+        ldx     #$00e0
+        stx     $1e
+        jsr     CopyLong9
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ bg tile animation: none on new maps ]
+
+.a8
+.proc LoadBGAnimGfx9
+        lda     f:F9_ON
+        bne     :+
+        jml     LoadBGAnimGfx
+:       rtl
+.endproc
+
+.a8
+.proc TfrBGAnimGfx9
+        lda     f:F9_ON
+        bne     :+
+        jml     TfrBGAnimGfx
+:       rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ decode a sub-map layout ] (top of DecodeSubTilemap)
+
+; a: layout id. Carry clear: a vanilla map (a kept). On a new map the
+; layout is decoded here (carry set): id 0 = BG2, empty (metatile 0); any
+; other = BG1, the map's layout at y * $100 + x, the rest the fill tile.
+
+.a8
+.proc DecodeSub9
+        pha
+        lda     f:F9_ON
+        bne     New
+        pla
+        clc
+        rtl
+New:    pla
+        php
+        shorta
+        longi
+        sta     $1c                     ; layout id
+        lda     $0fdf                   ; outside fill tile
+        and     #$7f
+        ldx     $1c-1                   ; (high byte = the id)
+        cpx     #$0100
+        bcs     :+
+        lda     #0                      ; BG2: empty
+:       ldx     #0
+Fill:   sta     f:$7f5c71,x
+        inx
+        cpx     #$4000
+        bne     Fill
+        lda     $1c
+        beq     Done
+        lda     f:F9_EXT+10
+        sta     $18
+        lda     f:F9_EXT+11
+        sta     $19
+        lda     f:F9_EXT+12
+        sta     $1a
+        lda     f:F9_EXT+1
+        sta     $1b                     ; rows
+        ldx     #0
+        ldy     #0
+Row:    stx     $1e
+        lda     f:F9_EXT
+        sta     $1d                     ; columns
+Col:    lda     [$18],y
+        sta     f:$7f5c71,x
+        inx
+        iny
+        dec     $1d
+        bne     Col
+        longa
+        lda     $1e
+        clc
+        adc     #$0100
+        tax
+        shorta
+        dec     $1b
+        bne     Row
+Done:   plp
+        sec
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ npc map index: $3d = a * SUB_W + $3d ] (a: y, $3d: x)
+
+.a8
+.proc NPCMapIdx9
+        php
+        longai
+        phx
+        and     #$003f
+        asl
+        tax
+        lda     $3d
+        and     #$00ff
+        clc
+        adc     f:F9_ROW,x
+        sta     $3d
+        lda     #0                      ; b = 0 (callers tax/tay)
+        shorta
+        lda     $3d
+        plx
+        plp
+        rtl
+.endproc
+
+; [ clear the npc map ] (a new map uses up to $0C00 bytes: no bg animation)
+
+.a8
+.proc ResetNPCMap9
+        php
+        shorta
+        longi
+        lda     #0
+        ldx     #0
+:       sta     f:$7f4c00,x
+        inx
+        cpx     #$0400
+        bne     :-
+        lda     f:F9_ON                 ; new map: up to $0C00 bytes
+        beq     Done
+        lda     #0
+:       sta     f:$7f4c00,x
+        inx
+        cpx     #$0c00
+        bne     :-
+Done:   plp
+        rtl
+.endproc
+
+.export LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
+.export DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
+.export F9_ON, SUB_W, SUB_H, F9_ROW
+
+        .include "../build/u/field9.asm"

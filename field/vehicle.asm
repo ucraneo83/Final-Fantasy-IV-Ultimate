@@ -226,11 +226,19 @@ GetTileProp:
         jmp     @9ff1
 @9fce:  lda     $1a
         bmi     @9fde       ; branch if out-of-bounds left
+.if ULTIMATE
+        cmp     f:SUB_W
+.else
         cmp     #$20
+.endif
         bcs     @9fde       ; branch if out-of-bounds right
         lda     $1b
         bmi     @9fde       ; branch if out-of-bounds top
+.if ULTIMATE
+        cmp     f:SUB_H
+.else
         cmp     #$20
+.endif
         bcc     @9fef       ; branch if not out-of-bounds bottom
 ; out-of bounds
 @9fde:  lda     $0fdf

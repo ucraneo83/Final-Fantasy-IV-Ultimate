@@ -264,4 +264,20 @@ segments {
     ex_mgfx5: load = bank_bd, type = ro;
     ex_mgfx6: load = bank_be, type = ro;
     ex_mgfx7: load = bank_bf, type = ro;
+    ex_field: load = bank_c0, type = ro;     # P4: new field maps (ex/field9.asm)
+    ex_map0: load = bank_c1, type = ro;
+    ex_map1: load = bank_c2, type = ro;
+    ex_map2: load = bank_c3, type = ro;
+    ex_map3: load = bank_c4, type = ro;
+    ex_map4: load = bank_c5, type = ro;
+    ex_map5: load = bank_c6, type = ro;
+    ex_map6: load = bank_c7, type = ro;
+    ex_map7: load = bank_c8, type = ro;
+    ex_map8: load = bank_c9, type = ro;
+    ex_map9: load = bank_ca, type = ro;
+    ex_map10: load = bank_cb, type = ro;
+    ex_map11: load = bank_cc, type = ro;
+    ex_map12: load = bank_cd, type = ro;
+    ex_map13: load = bank_ce, type = ro;
+    ex_map14: load = bank_cf, type = ro;
 }

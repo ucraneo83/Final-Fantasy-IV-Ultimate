@@ -38,3 +38,12 @@ the new monsters' AI and sprites.
   ids and space; GBA map, tileset, exit, object, treasure, encounter and
   script formats; ids of the Cave of Trials and Lunar Ruins maps).
   Research scripts in tools/p4_research/.
+- A2 (in progress, 2026-12-08): tools/gba_field.py converts 75 of the 81
+  Cave of Trials / Lunar Ruins maps (one SNES tile set per map, GBA layers
+  merged, GBA attribute planes to z-level properties) into banks $C1-$CD;
+  ex/field9.asm (bank $C0) loads them as maps $17F-$1CF: properties, tile
+  set, graphics, palettes, layouts up to 64x64 (map edges by SUB_W/SUB_H,
+  npc map rows from a table). Tested: Cave of Trials B1 ($180) loads,
+  scrolls over 36x30 and collides like the GBA; a vanilla map still walks.
+  Left: the 6 maps over 125 metatiles (352, 378, 381, 382, 385, 415),
+  level crossings (bridge bit), sprite priority, animations; then A3.

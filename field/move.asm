@@ -321,13 +321,21 @@ CheckNPCBlock:
         clc
         adc     XMoveTbl,y
         sta     $0c
+.if ULTIMATE
+        cmp     f:SUB_W
+.else
         cmp     #$20
+.endif
         bcs     @aad4
         lda     $1707       ; y position
         clc
         adc     YMoveTbl,y
         sta     $0e
+.if ULTIMATE
+        cmp     f:SUB_H
+.else
         cmp     #$20
+.endif
         bcs     @aad4       ; branch if out of bounds
         jsr     GetNPCMapPtr
         ldx     $3d
