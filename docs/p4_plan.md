@@ -26,8 +26,15 @@ the new monsters' AI and sprites.
 
 | Step | Work | Test | Model |
 |---|---|---|---|
-| A1 | Survey: GBA map, tileset, tilemap, trigger, NPC and event formats; ids of the new maps; SNES field formats and free ids (maps, tilesets, events, triggers) | renders of GBA floors; a list of formats and free ids in docs/notes | Opus · high |
+| A1 ✓ | Survey: GBA map, tileset, tilemap, trigger, NPC and event formats; ids of the new maps; SNES field formats and free ids (maps, tilesets, events, triggers) | renders of GBA floors; a list of formats and free ids in docs/notes | Opus · high |
 | A2 | Map converter: GBA tilesets and tilemaps to SNES tilesets (8x8 tiles, metatiles, properties, palettes) and sub-maps in the ex banks; map properties (music, title, battle background, encounters) | each new map entered by a test event and walked | Opus · high |
 | A3 | Triggers: entrances and exits linking the new maps to Mt. Ordeals / the Lunar Subterrane, chests (9-bit items, gil, monster chests), encounter groups with formations 512+ | every exit, chest and encounter on each floor | Opus · high |
 | A4 | Events: the GBA event scripts of these areas translated to SNES events (dialogue from the GBA script, party changes, trials, bosses, rewards, flags) | each event played; the trials and boss fights to the end | Opus · high |
 | A5 | Shops 36-42 and the late-game changes outside the dungeons (who opens the Cave of Trials, the Lunar Ruins' entrance) | the shops and the entrances in a play-through | Sonnet · high |
+
+## Progress
+
+- A1 ✓ (2026-12-08): docs/notes/field_formats.md (SNES field engine, free
+  ids and space; GBA map, tileset, exit, object, treasure, encounter and
+  script formats; ids of the Cave of Trials and Lunar Ruins maps).
+  Research scripts in tools/p4_research/.
