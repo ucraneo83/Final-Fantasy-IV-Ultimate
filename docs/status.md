@@ -29,7 +29,7 @@ offsets count from the block start; a glyph is width, bytes per row, then
 | Converter | **Done.** `tools/psp_movie.py` (PSMF demux: raw H.264 + ATRAC3plus in OMA) and `tools/movie_convert.py` (FF3 Ultimate's format): all 16 movies, 251 MB `.msu` + PCM tracks. |
 | Player | **Ported** from FF3 Ultimate (`ex/movie.asm`, bank `$A3`). |
 | Opening | **Hooked**: the PSP opening plays at power-on before the title (MSU-1 audio, Start skips). |
-| Ending and 13 scene movies | To hook at their SNES events (docs/movies.md). |
+| Ending and 13 scene movies | **Hooked** in place of their cutscene specials (tools/movie_hooks.txt, tools/event_patch.py, MovieSpecial); without MSU-1 the original specials run. Tested: a Babil movie from a patched event. Placement of the Babil and Crash movies to confirm in play-tests (P7). |
 
 ## GBA ROM survey (first pass)
 - Control codes (from context, to be confirmed by tracing): `156` newline,
@@ -47,7 +47,6 @@ offsets count from the block start; a glyph is width, bytes per row, then
 ## Next
 - P1: dialogue VWF steps D1-D5 (docs/dialogue_vwf_plan.md), then menus and
   battle, then the rest of the script import.
-- P6: hook the ending and the scene movies to their SNES events.
 - D4 (paused for P6): the GBA event scripts show text with opcode `0E` +
   u16 string index, in the same order as the SNES event's dialogue
   commands; next is the GBA event table, then the id mapping.

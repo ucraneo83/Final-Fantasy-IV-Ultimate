@@ -7,7 +7,7 @@ SRC_MAIN = $(NAME).asm
 SRC_FILES = $(wildcard *.asm)
 INC_DIR = ../include
 INC_FILES = $(wildcard $(INC_DIR)/*.inc)
-DATA_FILES = $(wildcard data/*)
+DATA_FILES = $(wildcard data/*) $(wildcard ../build/u/*.asm)
 GFX_FILES = $(wildcard gfx/*)
 TEXT_FILES = $(wildcard text/*)
 

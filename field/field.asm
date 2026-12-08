@@ -27,7 +27,7 @@
 .import DlgVwfMap, VwfBlankGfx
 .import VwfStartMap, VwfStartE1L, VwfStartE1H, VwfStartE2
 .import VwfDecodePage, VwfTfrText
-.import PlayMovie_ext, VwfProphecy
+.import PlayMovie_ext, VwfProphecy, MovieSpecial
 .endif
 
 ; function imports

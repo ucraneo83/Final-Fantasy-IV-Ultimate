@@ -22,7 +22,11 @@
 
 EventScriptPtrs:
         make_ptr_tbl_rel EventScript, 256
+.if ULTIMATE
+        .include "../build/u/event_script.asm"  ; with movie hooks
+.else
         .include .sprintf("data/event_script_%s.asm", LANG_SUFFIX)
+.endif
 
 .segment "event_data2"
         .include .sprintf("data/npc_gfx_id_%s.asm", LANG_SUFFIX)

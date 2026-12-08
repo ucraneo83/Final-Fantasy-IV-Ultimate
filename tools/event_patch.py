@@ -1,0 +1,71 @@
+"""Event scripts of the ff4u build: the ripped SNES scripts with patches.
+
+Reads field/data/event_script_jp.asm (make rip) and tools/movie_hooks.txt,
+checks that every hooked command is "FD <special>" at the given place, and
+writes <out.asm> (same labels) with those commands turned into
+"FD <$60 + hook line>" and <hooks.asm>: the MovieHooks table for
+ex/movie.asm (3 bytes a hook: movie id or $FF, original special, mode 0 =
+movie, 1 = follow, 2 = direction).
+
+Usage: python3 -I event_patch.py <out.asm> <hooks.asm>
+"""
+import os
+import re
+import sys
+
+HOOK0 = 0x60
+
+
+def load_hooks(path):
+    hooks = []
+    for line in open(path):
+        line = line.split("#")[0].strip()
+        if not line:
+            continue
+        f = line.split()
+        ev, off = (int(x) for x in f[0].split(":"))
+        special = int(f[1], 16)
+        if f[2] == "movie":
+            movie, mode = int(f[3]), 0
+        elif f[2] == "follow":
+            movie, mode = 0xFF, 1
+        elif f[2] == "direction":
+            movie, mode = 0xFF, 2
+        else:
+            raise SystemExit("bad action: " + line)
+        hooks.append((ev, off, special, movie, mode))
+    return hooks
+
+
+def main():
+    out_path, hooks_path = sys.argv[1:3]
+    here = os.path.dirname(os.path.abspath(__file__))
+    hooks = load_hooks(os.path.join(here, "movie_hooks.txt"))
+    src = open("field/data/event_script_jp.asm").read()
+    blocks = {}
+    for m in re.finditer(r"EventScript_([0-9a-f]{4}):\n((?:\s+\.byte[^\n]*\n)*)", src):
+        blocks[int(m.group(1), 16)] = (m.start(2), m.end(2),
+            bytearray(int(x, 16) for x in re.findall(r"\$([0-9a-f]{2})", m.group(2))))
+    for k, (ev, off, special, movie, mode) in enumerate(hooks):
+        b = blocks[ev][2]
+        assert b[off] == 0xFD and b[off + 1] == special, (ev, off, b[off:off + 2].hex())
+        b[off + 1] = HOOK0 + k
+    out, pos = [], 0
+    for ev in sorted(blocks, key=lambda e: blocks[e][0]):
+        s, e, b = blocks[ev]
+        out.append(src[pos:s])
+        out.append("".join("        .byte   " + ",".join("$%02x" % x for x in b[i:i + 16]) + "\n"
+                           for i in range(0, len(b), 16)))
+        pos = e
+    out.append(src[pos:])
+    open(out_path, "w").write("".join(out))
+    lines = ["; movie hooks (tools/event_patch.py from tools/movie_hooks.txt)", "",
+             "MOVIE_HOOK0 = $%02x" % HOOK0, "MOVIE_HOOKS = %d" % len(hooks), "", "MovieHooks:"]
+    for ev, off, special, movie, mode in hooks:
+        lines.append("        .byte   $%02x, $%02x, %d      ; event %d:%d" % (movie, special, mode, ev, off))
+    open(hooks_path, "w").write("\n".join(lines) + "\n")
+    print("events: %d movie hooks" % len(hooks))
+
+
+if __name__ == "__main__":
+    main()

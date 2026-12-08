@@ -63,6 +63,10 @@ MOVIE_ID = MovieVar::SIZE + 1           ; caller's A (pushed before the frame)
         php
         phb
         phd
+        pha                             ; FF4 Ultimate: no movie yet
+        lda     #0
+        sta     f:MOVIE_PLAYED
+        pla
         rep     #$30
         .a16
         pha
@@ -122,6 +126,8 @@ MOVIE_ID = MovieVar::SIZE + 1           ; caller's A (pushed before the frame)
         jsr     WaitData
 
         jsr     InitScreen
+        lda     #1                      ; FF4 Ultimate: a movie played
+        sta     f:MOVIE_PLAYED
         jsr     Play
 
 ; restore and return
@@ -463,3 +469,69 @@ ChunkOffset:
 .endproc
 
 .a8
+
+; ------------------------------------------------------------------------------
+
+; [ event command $fd $60+: movie in place of a cutscene special ]
+
+; (FF4 Ultimate, tools/movie_hooks.txt) In: A = special id ($60 + hook).
+; Out: carry set and A = the original special when it is to run; carry
+; clear when a movie played (or a follow-up is skipped). Field code: d =
+; field_dp, db = 0.
+
+.include "../build/u/movie_hooks.asm"
+
+.a8
+.i16
+.proc MovieSpecial
+        php
+        longi
+        sec
+        sbc     #MOVIE_HOOK0
+        sta     f:VWF_RAM+(vwf_tmp0 & $ff)
+        asl
+        clc
+        adc     f:VWF_RAM+(vwf_tmp0 & $ff)
+        xba                             ; hook * 3, high byte cleared
+        lda     #0
+        xba
+        tax
+        lda     f:MovieHooks+2,x        ; mode
+        beq     Movie
+        cmp     #1
+        beq     Follow
+        lda     $1701                   ; direction: on the moon -> Earth
+        cmp     #2
+        beq     :+
+        lda     #14                     ; on Earth -> to the moon
+        bra     Play
+:       lda     #13
+        bra     Play
+Follow: lda     f:MOVIE_PLAYED
+        bne     Skip
+        bra     Special
+Movie:  lda     f:MovieHooks,x
+Play:   phx
+        pha
+        sei
+        lda     #0
+        sta     hNMITIMEN
+        pla
+        jsl     PlayMovie_ext
+        lda     #$81                    ; field nmi back on
+        sta     hNMITIMEN
+        cli
+        plx
+        lda     f:MOVIE_PLAYED
+        bne     Skip
+Special:
+        lda     f:MovieHooks+1,x        ; the original special
+        plp
+        sec
+        rtl
+Skip:   plp
+        clc
+        rtl
+.endproc
+
+.export MovieSpecial

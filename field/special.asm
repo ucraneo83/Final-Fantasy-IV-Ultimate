@@ -38,6 +38,14 @@
 
 EventCmd_fd:
 @c434:  jsr     GetNextEventByte
+.if ULTIMATE
+        cmp     #$60                    ; FF4 Ultimate: PSP movie hooks
+        bcc     :+
+        jsl     MovieSpecial
+        bcs     :+                      ; original special
+        rts
+:
+.endif
         stz     $3e
         asl
         rol     $3e

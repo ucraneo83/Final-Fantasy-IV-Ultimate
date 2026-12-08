@@ -64,6 +64,13 @@ gba-names: $(U_NAMES)
 $(U_NAMES) &: $(GBA_ROM) tools/gba_names.py tools/gba_text.py
 	$(PYTHON) -I tools/gba_names.py $(GBA_ROM) build/u
 
+# event scripts with the movie hooks (tools/movie_hooks.txt)
+U_EVENTS = build/u/event_script.asm build/u/movie_hooks.asm
+$(U_EVENTS) &: field/data/event_script_jp.asm tools/event_patch.py tools/movie_hooks.txt
+	mkdir -p build/u
+	$(PYTHON) -I tools/event_patch.py $(U_EVENTS)
+gba-names: $(U_EVENTS)
+
 # build FF4 1.1 (J), the base of FF4 Ultimate, and check it against the
 # original ROM (regression base)
 check: ff4-jp1
