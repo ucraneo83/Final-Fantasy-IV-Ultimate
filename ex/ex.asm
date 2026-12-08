@@ -138,6 +138,7 @@ VwfBlankGfx:
 .segment "ex_field"
 
 .include "field9.asm"
+.include "../build/u/item_desc9.asm"            ; every item's description
 
 ; ------------------------------------------------------------------------------
 

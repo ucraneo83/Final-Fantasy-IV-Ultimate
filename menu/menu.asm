@@ -30,7 +30,7 @@
 .import ItemName
 .if ULTIMATE
 .import MenuVwfStr, MenuVwfFlush, MenuVwfEnter, MenuVwfExit, MenuVwfClear
-.import MenuVwfName, MenuVwfIconName, MenuVwfCharName, MenuVwfStrRow, ItemDescU
+.import MenuVwfName, MenuVwfIconName, MenuVwfCharName, MenuVwfStrRow, ItemDescU, ItemDescAll
 .import MenuIdHi, MenuItemIcon, MenuIdProxy, ItemProxy, MergeQty
 .import MenuSlotProxy, SameItemXY, MergeQtyXY, EquipIdHi, EquipArmor9, EquipHand9
 .import FatSlotProxy, MenuId8, ClassMask9, TreasQty, TreasMerge, TreasMergeYX

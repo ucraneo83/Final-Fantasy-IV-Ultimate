@@ -256,7 +256,9 @@ table entries are the new items' effects.
 
 ## Left over (small, for P5/P7)
 
-- New items: menu descriptions for ids $100+ (DrawItemDesc covers $CE-$E6);
+- New items: ~~menu descriptions for ids $100+~~ done 2026-12-08: every
+  item shows its GBA description (ItemDescAll, GBA string 1949 + GBA id);
+  long ones are cut at the window's 17 cells (P5: the GBA menu layout);
   the battle weapon sprites of new weapons are their proxies'; Steal from
   new monsters gives the proxy's set; the "used/stole X" battle message
   variable is 8-bit.

@@ -1268,11 +1268,47 @@ DrawItemDesc:
         adc     $1b22
         asl
         jsr     Tax16
+.if ULTIMATE
+        lda     $1441,x                 ; bit 8 of the id: quantity bit 7
+        and     #$80
+        sta     $46
+        lda     $1440,x
+        bne     :+
+        ldy     $46
+        bne     :+
+        jmp     @a811                   ; an empty slot
+:       sta     $45                     ; every item: GBA text (P3 leftover)
+        asl     $46                     ; (bit 8 -> carry -> $46 bit 0)
+        lda     #0
+        rol
+        sta     $46
+        ldx     $45                     ; the label and the description share
+        phx                             ; BG2's VWF tiles: free them and draw
+        jsr     ClearBG2Tiles           ; both again (a longer text would
+        ldy     #.loword(ItemLabelWindowLeft)   ; take the label's tiles)
+        jsr     DrawWindowText
+        ldy     #.loword(ItemDescWindow)
+        jsr     DrawWindow
+        plx
+        stx     $45
+        longa
+        lda     $45
+        asl
+        adc     $45
+        tax
+        lda     f:ItemDescAll,x
+        tay
+        shorta
+        lda     f:ItemDescAll+2,x
+        ldx     #$0054
+        jmp     DrawText
+.else
         lda     $1440,x
         pha
         ldy     #.loword(ItemDescWindow)
         jsr     DrawWindow
         pla
+.endif
         cmp     #$ce
         bcc     @a811
         cmp     #$e7

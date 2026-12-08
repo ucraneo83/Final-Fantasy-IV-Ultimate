@@ -435,8 +435,39 @@ def main():
                 out += bytes((0x04, enc[ord(ch)] & 0xFF, enc[ord(ch)] >> 8))
         out.append(0)
         lines.append("ItemDescU_%d:\n        .byte   %s" % (i, ",".join("$%02X" % x for x in out)))
+    # every item's description (P3 leftover): GBA string 1949 + GBA item id;
+    # SNES ids $00-$FB are the GBA ids, $10C+ are GBA $FC+ (+$10, P3)
+    desc_label, all_lines = {}, []
+
+    def desc_bytes(text):
+        out = bytearray((0x02, 17))
+        for ch in text:
+            if ch in SNES_CODE:
+                out.append(SNES_CODE[ch])
+            elif ord(ch) in enc:
+                out += bytes((0x04, enc[ord(ch)] & 0xFF, enc[ord(ch)] >> 8))
+        out.append(0)
+        return bytes(out)
     lines.append(".export ItemDescU")
     open(os.path.join(outdir, "item_desc.asm"), "w").write("\n".join(lines) + "\n")
+    lines = ["; every item's description (tools/gba_names.py; in ex_field)", "", "ItemDescAll:"]
+    for sid in range(512):
+        gi = sid if sid < 0xFC else (sid - 0x10 if 0x10C <= sid <= 0x154 else -1)
+        text = ""
+        if gi >= 0:
+            text = gba_text.decode(g, ptrs[1949 + gi], dec).replace("{183}", "")
+            text = re.sub(r"\{[0-9A-F]{3}\}", " ", text)
+            text = re.sub(r" {2,}", " ", text).strip()
+            if text.lower() in ("none", "test", "dummy"):
+                text = ""
+        b = desc_bytes(text)
+        if b not in desc_label:
+            desc_label[b] = "ItemDescAll_%d" % len(desc_label)
+            all_lines.append("%s:\n        .byte   %s" % (desc_label[b], ",".join("$%02X" % x for x in b)))
+        lines.append("        .faraddr %s" % desc_label[b])
+    lines += all_lines
+    lines.append(".export ItemDescAll")
+    open(os.path.join(outdir, "item_desc9.asm"), "w").write("\n".join(lines) + "\n")
     # SNES code -> GBA glyph code for the menu VWF
     enc = {ch: code for code, ch in gba_text.load_table(g).items()}
     glyph = [0] * 256
