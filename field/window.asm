@@ -1982,7 +1982,10 @@ TfrDlgWindow:
         stx     $4305
         jsr     ExecDMA
 .if ULTIMATE
-; FF4 Ultimate: 4 page slots, each line pointing at its own vwf tiles
+; FF4 Ultimate: 4 page slots, each line pointing at its own vwf tiles; the
+; item selection window (also opened through $eb) keeps the original rows
+        lda     $da
+        bne     @vwf_orig
         ldx     #$2c00
         stx     $2116
         stz     hMDMAEN
@@ -1996,7 +1999,8 @@ TfrDlgWindow:
         lda     #1                      ; no text upload in this nmi
         sta     f:VWF_NMI_BUSY
         rts
-.else
+@vwf_orig:
+.endif
         ldy     #$0020
         ldx     #$2c00
         stx     $2116
@@ -2009,7 +2013,6 @@ TfrDlgWindow:
         dey
         bne     @b7b3
         rts
-.endif
 
 ; ------------------------------------------------------------------------------
 
