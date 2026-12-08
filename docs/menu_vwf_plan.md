@@ -1,0 +1,57 @@
+# P1: menus, battle and field labels in the GBA font (plan)
+
+Goal: every name and label outside the dialogue window drawn proportionally in
+the GBA 8-pixel font (`build/gba/font_thin.*`) with the full FF4 Advance
+names: field menus, battle, map titles, the small field windows (yes/no,
+item select, gil). This is also the base of the GBA menu look (P5).
+
+## Why proportional from the start (2026-12-08)
+
+FF4's name fields are narrow: items an icon + 8 cells, spells an icon + 5,
+monsters and monster attacks 8, commands 5, classes 6. In fixed 8-pixel cells
+206 of 256 GBA item names, 134 of 224 monster names, 62 attacks and 28
+spells would need abbreviations. Drawn proportionally in the thin GBA font
+(about 5 px a character) every real GBA name fits its field's pixel width
+(Mind Flayer 42 px in a 40 px spell field and Magnetic Radiation 67 px in 64
+are the only two over; they get a short form). So FF3 Ultimate's two stages
+(short names first, VWF later) collapse into one here.
+
+## Names (GBA string index = base + SNES id, checked against the Japanese)
+
+| Table | SNES | GBA |
+|---|---|---|
+| items | 256, icon + 8 | 3997 + id |
+| spells | 72, icon + 5 | 4853 + id |
+| monster attacks | 184 (116 real), 8 | 4925 + id |
+| monsters | 224, 8 | 4395 + id |
+| commands | 32, 5 | 4352-4392, by meaning (GBA order differs) |
+| classes | 14, 6 | 3227-3240, by meaning (GBA character order) |
+| statuses | 32 (19 used) | 4763-4780, by meaning |
+| characters | 14, 6 | 244-256 (GBA order), Golbez/Anna by name |
+| map titles | 121 | to align (GBA 1700-1796, 2390-2560) |
+| battle messages / dialogue | 59 / 186 | to align (as the field dialogue) |
+| item descriptions | 48 | GBA item descriptions |
+| menu labels | `include/menu_text_jp.json` | GBA menu strings, by meaning |
+
+## Design (to confirm in V1)
+
+As FF3 Ultimate's `src/menu/vwf.asm`: the routine that draws positioned and
+null-terminated strings (`DrawTextString`, `DrawPosText` in menu.asm; the
+battle text routines in btlgfx) draws each string proportionally into its
+own run of tiles from a pool of BG tiles that English does not need (the kana
+tiles), writes those tile ids where the 8x8 characters went, and caches runs
+per screen cell so redrawn screens send no tiles. Names keep their SNES
+fields (an English short form, auto-truncated) for the engine, and the VWF
+draws the full GBA name by id from a long-name table. Digits, icons and
+gauges keep the 8x8 font (its Latin glyphs replaced by the GBA ones).
+
+## Steps (suggested model · effort)
+
+| Step | Work | Test | Model |
+|---|---|---|---|
+| V1 | Survey: every menu/battle/field routine that writes text tiles; BG3 (and BG1) tile and VRAM layout of each module; free tile ranges for a pool | a list of routines and a tile map per module | Opus · high |
+| V2 | Name and label data: tools/gba_names.py (tables above, short forms, long names, GBA 8x8 glyphs into the font) into build/u | every table built; Japanese vs English spot check | Sonnet · high |
+| V3 | Menu VWF (pool, cache, NMI queue) hooked into the string routines | main menu, item list, magic list in English | Opus · high |
+| V4 | Every menu screen: items, magic, equip, status, order, config, save/load, shops, naming (English alphabet) | screenshots of each screen | Opus · high |
+| V5 | Battle: commands, monster list, names, messages and battle dialogue | a battle with each window | Opus · high |
+| V6 | Field: map titles, yes/no, item select, gil windows | screenshots | Sonnet · high |
