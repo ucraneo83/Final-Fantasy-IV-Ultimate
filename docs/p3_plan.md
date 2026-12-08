@@ -99,6 +99,18 @@ table entries are the new items' effects.
   to the list) and an Insectus killed with it. Still 8-bit in battle: the
   message variable (the used/stolen item's name shows the proxy's), steal
   and drop ids (SNES monsters only until M1).
+- Field and events (I3): bit 8 of the given/selected item ($08FB) is
+  FLD_ID8 ($7F:CA88); chests: trigger +3 bit 5 (item and monster chests);
+  GiveItem9 (merge with bit 8, arrows by kind, 99 cap, full inventory ->
+  the treasure menu with the spoils mask $1815, bit n = spoil n; a monster
+  chest keeps its bit in $1815 bit 7 over the battle); $E1 takes only
+  bit-8-clear items; new event command `$FC n`: give item $100+n (n < $80)
+  or take item $100+(n & $7F) ($EB is the loader's repeat prefix, not
+  free); the dialogue item name ({180}, 512 entries) reads bit 8; the
+  treasure menu merges with bit 8 (TreasMerge, TreasMergeYX). Tested:
+  `e0 11, fc 11, fc 11, fc 42, fc 91` gives Mythril Staff x1, Lightbringer
+  x2 (then taken) and the Tabby Suit (42 81). Not yet tested in a game: a
+  9-bit chest and the full-inventory treasure menu.
 - Attack power: the battle/menu stat calculation capped only the last
   addition, so Lightbringer (attack 255) + strength/4 wrapped to 9; every
   addition is now capped at 255 (`battle/equip.asm`, ULTIMATE). The earlier

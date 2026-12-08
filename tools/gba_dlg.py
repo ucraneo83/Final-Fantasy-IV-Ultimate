@@ -277,8 +277,10 @@ def import_dlg(gba_path, map_path, out_path):
     lines += tables + ["", "DlgMissing:", "        .byte   " + ",".join("$%02x" % x for x in missing), ""]
     # {180}: GBA item names in SNES item order (GBA string 3997 + item id)
     lines.append("ItemNamePtr:")
-    for i in range(256):
-        lines.append("        .faraddr %s" % label([ITEM_NAME0 + i]))
+    for i in range(512):
+        # ids $100-$1FF: 9-bit ids, GBA item = id - $10 (docs/p3_plan.md)
+        gi = i if i < 256 else (i - 0x10 if 0x10C <= i <= 0x154 else 0)
+        lines.append("        .faraddr %s" % label([ITEM_NAME0 + gi]))
     # {17E}: the ten digits, each as a two-byte code (the decoder accepts
     # two-byte forms of any code)
     digits = []

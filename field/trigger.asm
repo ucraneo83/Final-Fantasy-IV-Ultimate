@@ -282,6 +282,12 @@ CheckTreasure:
         beq     @999b
         lda     $08
         sta     $c6
+.if ULTIMATE
+        lda     $09                     ; +3 bit 5: item id bit 8
+        and     #$20
+        asl2
+        sta     $1815
+.endif
         lda     $1701
         asl5
         sta     $08
@@ -308,6 +314,13 @@ CheckTreasure:
         beq     @99b3
         lda     $08
         sta     $08fb
+.if ULTIMATE
+        lda     $09                     ; +3 bit 5: item id bit 8
+        and     #$20
+        beq     :+
+        lda     #1
+:       sta     f:FLD_ID8
+.endif
         jsr     GetDlgPtr1L
         jsr     OpenDlgWindow
         jsr     CloseDlgWindow
@@ -380,6 +393,11 @@ GiveGil:
 ; [ give item ]
 
 GiveItem:
+.if ULTIMATE
+        jsl     GiveItem9               ; 9-bit ids (ex/items.asm)
+        bcs     @9a74                   ; inventory full
+        rts
+.endif
 @9a36:  lda     #$01
         sta     $06
         lda     $08fb
@@ -408,6 +426,10 @@ GiveItem:
         jmp     @9a65
 @9a74:  lda     $08fb
         sta     $1804
+.if ULTIMATE
+        lda     f:FLD_ID8
+        sta     $1815
+.endif
         stz     $1805
         stz     $1806
         stz     $1807
@@ -424,6 +446,9 @@ GiveItem:
         inx
         cpx     #8
         bne     @9a9e
+.if ULTIMATE
+        stz     $1815
+.endif
         jsl     InitHWRegs
         lda     #1
         sta     $c5

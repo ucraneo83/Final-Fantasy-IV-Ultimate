@@ -214,6 +214,11 @@ Other:  cmp     #$07f0
 Item:   lda     f:$0008fb
         and     #$00ff
         sta     vwf_tmp0
+        lda     f:$7fca88               ; FLD_ID8: bit 8 (ex/items.asm)
+        and     #$0001
+        xba
+        ora     vwf_tmp0
+        sta     vwf_tmp0
         asl
         adc     vwf_tmp0
         tax

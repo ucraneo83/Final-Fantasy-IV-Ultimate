@@ -1157,3 +1157,233 @@ All:    lda     a:$32dc,x               ; all of the slot
 .endproc
 
 .export BtlItemByte, BtlItemByte1, BtlHandOntoInv, BtlHandQty, BtlArrowsOntoHand
+
+; ------------------------------------------------------------------------------
+
+; Field (db 0): the item given or selected is $08FB; its bit 8 is FLD_ID8.
+; Spoils ($1804-$180B, the treasure menu): bit n of $1815 is bit 8 of
+; spoil n; bit 7 of $1815 holds a monster chest's bit 8 over its battle.
+
+FLD_ID8         = $7fca88               ; bit 8 of $08FB (0 or 1)
+FLD_T           = $7fca8a               ; 2: count, bit 7 of the quantity
+
+; [ give item $08FB (+ FLD_ID8): carry set if the inventory is full ]
+.a8
+.proc GiveItem9
+        php
+        shorta
+        longi
+        phx
+        phy
+        lda     f:FLD_ID8
+        and     #$01
+        xba
+        lda     a:$08fb
+        jsl     ItemProxy               ; arrows come 10 at a time
+        ldx     #1
+        cmp     #$54
+        bcc     :+
+        cmp     #$60
+        bcs     :+
+        ldx     #10
+:       txa
+        sta     f:FLD_T
+        lda     f:FLD_ID8
+        lsr
+        lda     #0
+        ror                             ; bit 8 -> $80
+        sta     f:FLD_T+1
+Loop:   ldy     #0                      ; the same item, not yet 99
+Same:   lda     a:$1440,y
+        cmp     a:$08fb
+        bne     :+
+        lda     a:$1441,y
+        eor     f:FLD_T+1
+        bmi     :+
+        cmp     #99
+        bne     Add
+:       iny
+        iny
+        cpy     #$0060
+        bne     Same
+        ldy     #0                      ; an empty slot
+Empty:  lda     a:$1440,y
+        beq     Put
+        iny
+        iny
+        cpy     #$0060
+        bne     Empty
+        ply
+        plx
+        plp
+        sec
+        rtl
+Put:    lda     a:$08fb
+        sta     a:$1440,y
+        lda     f:FLD_T+1
+        sta     a:$1441,y
+Add:    lda     a:$1441,y
+        and     #$7f
+        clc
+        adc     f:FLD_T
+        cmp     #100
+        bcc     Fit
+        sbc     #99                     ; (carry set) the rest elsewhere
+        sta     f:FLD_T
+        lda     #99
+        ora     f:FLD_T+1
+        sta     a:$1441,y
+        bra     Loop
+Fit:    ora     f:FLD_T+1
+        sta     a:$1441,y
+        ply
+        plx
+        plp
+        clc
+        rtl
+.endproc
+
+; [ event $E1 / $FC: take item a (bit 8 = FLD_ID8) from the inventory or a
+;   character's first hand ]
+.proc TakeItem9
+        php
+        shorta
+        longi
+        phx
+        phy
+        sta     f:FLD_T
+        lda     f:FLD_ID8
+        lsr
+        lda     #0
+        ror
+        sta     f:FLD_T+1
+        ldy     #0
+Inv:    lda     a:$1440,y
+        cmp     f:FLD_T
+        bne     :+
+        lda     a:$1441,y
+        eor     f:FLD_T+1
+        bpl     Take
+:       iny
+        iny
+        cpy     #$0060
+        bne     Inv
+        ldy     #0
+Hand:   lda     a:$1033,y
+        cmp     f:FLD_T
+        bne     :+
+        lda     a:$1034,y
+        eor     f:FLD_T+1
+        bpl     TakeH
+:       longa
+        tya
+        clc
+        adc     #$0040
+        tay
+        shorta
+        cpy     #$0140
+        bne     Hand
+        bra     Done
+TakeH:  lda     #0
+        sta     a:$1033,y
+        sta     a:$1034,y
+        bra     Done
+Take:   lda     #0
+        sta     a:$1440,y
+        sta     a:$1441,y
+Done:   lda     #0
+        sta     f:FLD_ID8
+        ply
+        plx
+        plp
+        rtl
+.endproc
+
+; [ field item window: FLD_ID8 = bit 8 of inventory pair x ($0712 list) ]
+.proc FldSelId8
+        php
+        shorta
+        lda     a:$0713,x
+        rol
+        lda     #0
+        rol
+        sta     f:FLD_ID8
+        plp
+        rtl
+.endproc
+
+; [ treasure menu: spoil x (0-7) of $1815 into quantity bit 7 ] a = qty
+.proc TreasQty
+        pha
+        phx
+        lda     a:$1815
+:       cpx     #0
+        beq     :+
+        lsr
+        dex
+        bra     :-
+:       plx
+        lsr
+        pla
+        bcc     :+
+        ora     #$80
+:       rtl
+.endproc
+
+; [ treasure menu: spoil pair y onto inventory pair x if the same 9-bit
+;   item and the sum fits: carry clear if merged ]
+.proc TreasMerge
+        lda     $ff28,y
+        cmp     a:$1440,x
+        bne     No
+        lda     $ff29,y
+        eor     a:$1441,x
+        bmi     No
+        lda     $ff29,y
+        and     #$7f
+        sta     f:FLD_T
+        lda     a:$1441,x
+        and     #$7f
+        clc
+        adc     f:FLD_T
+        cmp     #100
+        bcs     No
+        sta     f:FLD_T
+        lda     a:$1441,x
+        and     #$80
+        ora     f:FLD_T
+        sta     a:$1441,x
+        clc
+        rtl
+No:     sec
+        rtl
+.endproc
+
+; [ treasure menu: spoil pair x onto inventory pair y ] a8 out: 0 merged,
+;   1 the same item but over 99 (z from a)
+.proc TreasMergeYX
+        phx
+        phy
+        plx                             ; x = inventory, y = spoil
+        ply
+        lda     $ff28,y
+        cmp     a:$1440,x
+        bne     Other
+        lda     $ff29,y
+        eor     a:$1441,x
+        bmi     Other
+        jsl     TreasMerge
+        lda     #0
+        bcc     Done
+        lda     #1
+        bra     Done
+Other:  lda     #2
+Done:   phx                             ; swap back
+        phy
+        plx
+        ply
+        cmp     #0
+        rtl
+.endproc
+
+.export GiveItem9, TakeItem9, FldSelId8, TreasQty, TreasMerge, TreasMergeYX

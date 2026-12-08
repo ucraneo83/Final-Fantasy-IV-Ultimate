@@ -36,10 +36,16 @@ TreasureMenu:
         bcs     @d7c7
         sta     $ff28,y
         lda     #$0a
+.if ULTIMATE
+        jsl     TreasQty                ; bit 8 from $1815 (ex/items.asm)
+.endif
         sta     $ff29,y
         bra     @d7d9
 @d7c7:  sta     $ff28,y
         lda     #$01
+.if ULTIMATE
+        jsl     TreasQty
+.endif
         sta     $ff29,y
         bra     @d7d9
 @d7d1:  lda     #0
@@ -168,7 +174,12 @@ _01d89a:
         lda     #$30
         sta     $45
         ldx     $41         ; zero
-@d8ab:  lda     $ff28,y
+@d8ab:
+.if ULTIMATE
+        jsl     TreasMerge              ; 9-bit ids (ex/items.asm)
+        bcs     @d8cb
+.else
+        lda     $ff28,y
         cmp     $1440,x
         bne     @d8cb
         lda     $ff29,y
@@ -177,6 +188,7 @@ _01d89a:
         cmp     #$64
         bcs     @d8cb
         sta     $1441,x
+.endif
         lda     #0
         sta     $ff28,y
         sta     $ff29,y
@@ -457,6 +469,15 @@ _01daac:
         beq     @db03
         cmp     #$ee
         bcs     @db03
+.if ULTIMATE
+        jsl     TreasMergeYX            ; 0 merged, 1 too many, 2 other item
+        beq     @mg9
+        dec
+        beq     @db03
+        bra     @daf1
+@mg9:   stz     $ff29,x
+        bra     @db03
+.else
         lda     $1440,y
         cmp     $ff28,x
         bne     @daf1
@@ -468,6 +489,7 @@ _01daac:
         sta     $1441,y
         stz     $ff29,x
         bra     @db03
+.endif
 @daf1:  longa
         lda     $1440,y
         pha

@@ -29,6 +29,8 @@
 .import FldMapTitleLoad, FldMapTitleTfr, FldItemText, FldItemTiles
 .import VwfDecodePage, VwfTfrText
 .import PlayMovie_ext, VwfProphecy, MovieSpecial, VwfReloadVram
+.import GiveItem9, TakeItem9, FldSelId8
+FLD_ID8 = $7fca88                       ; bit 8 of $08FB (ex/items.asm)
 .endif
 
 ; function imports
@@ -1049,7 +1051,17 @@ ExecBattle:
         ldx     #stack+$ff
         txs
         jmp     SoftReset
-@89b0:  lda     $c6
+@89b0:
+.if ULTIMATE
+        lda     $c6                     ; a monster chest's item: its bit 8
+        beq     :+                      ; was kept in $1815 bit 7
+        lda     $1815
+        rol
+        lda     #0
+        rol
+:       sta     $1815
+.endif
+        lda     $c6
         beq     @89bc
         sta     $1804
         stz     $c6
@@ -1065,7 +1077,11 @@ ExecBattle:
         beq     @89dd                   ; branch if no items obtained
 @89d6:  jsl     TreasureMenu_ext
         jsr     InitInterrupts
-@89dd:  lda     #$80
+@89dd:
+.if ULTIMATE
+        stz     $1815
+.endif
+        lda     #$80
         sta     $2100                   ; screen off
         lda     $1700
         cmp     #$03

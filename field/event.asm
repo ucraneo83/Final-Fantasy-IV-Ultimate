@@ -528,7 +528,11 @@ EventCmdTbl:
         .addr   EventCmd_f9
         .addr   EventCmd_fa
         .addr   EventCmd_fb
+.if ULTIMATE
+        .addr   EventCmd_fc
+.else
         .addr   0
+.endif
         .addr   EventCmd_fd
         .addr   EventCmd_fe
 
@@ -1290,6 +1294,10 @@ EventCmd_df:
 EventCmd_e0:
 @eb47:  jsr     GetNextEventByte
         sta     $08fb
+.if ULTIMATE
+        lda     #0
+        sta     f:FLD_ID8
+.endif
         jsr     GiveItem
         jmp     WaitVblankEvent
 
@@ -1298,6 +1306,34 @@ EventCmd_e0:
 ; [ event command $e1: take item ]
 
 EventCmd_e1:
+.if ULTIMATE
+        jsr     GetNextEventByte
+        pha
+        lda     #0
+        sta     f:FLD_ID8
+        pla
+        jsl     TakeItem9               ; 9-bit ids (ex/items.asm)
+        jmp     WaitVblankEvent
+
+; [ event command $fc: give item $100 + n (n < $80) or take item
+;   $100 + n - $80 (ff4u; new ids have low bytes $0C-$54) ]
+
+EventCmd_fc:
+        jsr     GetNextEventByte
+        bmi     @take9
+        sta     $08fb
+        lda     #1
+        sta     f:FLD_ID8
+        jsr     GiveItem
+        jmp     WaitVblankEvent
+@take9: and     #$7f
+        pha
+        lda     #1
+        sta     f:FLD_ID8
+        pla
+        jsl     TakeItem9
+        jmp     WaitVblankEvent
+.endif
 @eb53:  jsr     GetNextEventByte
         sta     $06
         ldy     #0

@@ -382,6 +382,10 @@ ShowItemWindow:
         jsr     PlayCursorSfx
         lda     #$ff
         sta     $08fb
+.if ULTIMATE
+        lda     #0
+        sta     f:FLD_ID8
+.endif
         jmp     @b05b
 @af91:  lda     $02
         and     #JOY_A
@@ -397,6 +401,9 @@ ShowItemWindow:
         tax
         lda     $0712,x
         sta     $08fb
+.if ULTIMATE
+        jsl     FldSelId8               ; its bit 8 (ex/items.asm)
+.endif
         jmp     @b05b
 @afae:  lda     $03
         and     #JOY_RIGHT
