@@ -188,8 +188,10 @@ table entries are the new items' effects.
   slots), bit 8, the per-type flags; mold, positions, flags/music and
   cursor from the closest SNES formation (interim until the placements
   are converted: docs/notes/monster_gfx.md). Tested: formation 727 ($2D7)
-  loads Brachioraidos alone (180000 HP). Events still need a way to start
-  battles 512+ (P4).
+  loads Brachioraidos alone (180000 HP). Events start them with special
+  $F0 before the battle command: `FD F0, EC n` = battle 512 + n (FLD_B10,
+  applied in UpdateBattleParams, which recomputes $1801). Tested: an event
+  `fd f0 ec d7` starts battle 727.
 
 - New monsters' sprites (M1): `tools/gba_monsters.py` converts the GBA
   sprites (LZ77, 4bpp, 16 colours) of the 48 normal new monsters to SNES
@@ -260,6 +262,6 @@ table entries are the new items' effects.
 | I2 | 9-bit id core: accessors (get/set id of an inventory slot or equipment slot), 512-entry tables in ex, inventory add/remove/sort | the existing game unchanged (make check; ff4u opening and menus) | Opus · high |
 | I3 | Menus, shops, battle, events, chests and drops on the accessors | an item $100+ (poked) shown, used, equipped, bought, sold, stored | Opus · high |
 | I4 | Import the GBA items: names, properties, equipment stats, prices, descriptions, classes, graphics (icons, weapon sprites) | each new item checked in menus and battle | Sonnet · high |
-| S1 | GBA-only spells and monster attacks (attack table, animations) | each in a test battle | Opus · high |
+| S1 ✓ | GBA-only spells and monster attacks (attack table, animations) | each in a test battle | Opus · high |
 | M0 ✓ | 9-bit monster ids and 24-bit monster HP in battle | a poked monster with 180000 HP fought to the end | Opus · high |
-| M1 | New monsters and bosses (stats, AI scripts, graphics, formations) | each in a test battle | Opus · high |
+| M1 ✓ | New monsters and bosses (stats, AI scripts, graphics, formations) | each in a test battle | Opus · high |

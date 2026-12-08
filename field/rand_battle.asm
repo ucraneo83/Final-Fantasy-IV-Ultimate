@@ -255,6 +255,15 @@ UpdateBattleParams:
         beq     @8cbc
         lda     #$01        ; set msb of battle id
 @8cbc:  sta     $1801
+.if ULTIMATE
+        lda     f:FLD_B10               ; event special $f0: battle 512 + n
+        beq     :+
+        lda     #2
+        sta     $1801
+        lda     #0
+        sta     f:FLD_B10
+:
+.endif
         jsr     GetBattleBG
         lda     #$e1
         jsr     CheckEventSwitch

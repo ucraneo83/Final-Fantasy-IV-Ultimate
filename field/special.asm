@@ -39,7 +39,12 @@
 EventCmd_fd:
 @c434:  jsr     GetNextEventByte
 .if ULTIMATE
-        cmp     #$60                    ; FF4 Ultimate: PSP movie hooks
+        cmp     #$f0                    ; ff4u: the next $ec n is battle 512 + n
+        bne     :+
+        lda     #1
+        sta     f:FLD_B10
+        rts
+:       cmp     #$60                    ; FF4 Ultimate: PSP movie hooks
         bcc     :+
         jsl     MovieSpecial
         bcs     :+                      ; original special

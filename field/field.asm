@@ -31,6 +31,7 @@
 .import PlayMovie_ext, VwfProphecy, MovieSpecial, VwfReloadVram
 .import GiveItem9, TakeItem9, FldSelId8
 FLD_ID8 = $7fca88                       ; bit 8 of $08FB (ex/items.asm)
+FLD_B10 = $7fca8c                       ; 1: the next event battle is 512 + n
 .endif
 
 ; function imports
