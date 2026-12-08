@@ -47,6 +47,7 @@ ITEM0, MAGIC0, ATTACK0, MONSTER0 = 3997, 4853, 4925, 4395
 GBA_ITEM_REC = 0x0ECBE8                       # 20-byte item records (price at +0)
 NEW_ITEM_FIRST, NEW_ITEM_LAST = 0xFC, 0x144   # the GBA's new items
 NEW_ITEM_SHIFT = 0x10                         # ff4u id = GBA id + $10
+NEW_MONSTERS = 59                             # GBA monsters 224-282 -> $100-$13A
 # SNES battle command -> GBA command name (the GBA list is in another order)
 CMD = [4352, 4354, 4356, 4359, 4360, 4353, 4355, 4361, 4365, 4367, 4366, 4357,
        4358, 4362, 4363, 4364, 4369, 4368, 4370, 4376, 4371, None, 4372, 4373,
@@ -240,11 +241,20 @@ def main():
 
     # monsters: 8 (one block, as the rip)
     mon = b"".join(encode_field(name(MONSTER0 + i), 8) for i in range(224))
-    long_tables["LongMonsterName"] = [MONSTER0 + i for i in range(224)]
+    # ids $100-$13A: the GBA's new monsters 224-282 (9-bit ids, P3 M0)
+    long_tables["LongMonsterName"] = ([MONSTER0 + i for i in range(224)] + [None] * 32 +
+                                      [MONSTER0 + 224 + k if k < NEW_MONSTERS else None
+                                       for k in range(256)])
     open(os.path.join(outdir, "monster_name.asm"), "w").write(
         ".list off\n\n.define MonsterNameSize $0700\n\nMonsterName:\n" +
         "\n".join("        .byte   " + ",".join("$%02x" % x for x in mon[k:k + 16])
                   for k in range(0, len(mon), 16)) + "\n.list on\n")
+    mon9 = b"".join(encode_field(name(MONSTER0 + 224 + k) if k < NEW_MONSTERS else "", 8)
+                    for k in range(256))
+    open(os.path.join(outdir, "monster_name9.asm"), "w").write(
+        "; monster names, ids $100-$1FF (tools/gba_names.py)\n\nMonsterName9:\n" +
+        "\n".join("        .byte   " + ",".join("$%02x" % x for x in mon9[k:k + 16])
+                  for k in range(0, len(mon9), 16)) + "\n.export MonsterName9\n")
 
     # commands: 5; classes: 6; characters: 6
     def fixed(label, path, n, size, ids, extra=None):

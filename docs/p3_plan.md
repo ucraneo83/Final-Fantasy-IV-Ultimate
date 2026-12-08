@@ -145,6 +145,21 @@ table entries are the new items' effects.
   131172 and 100 of 180000 HP: Lightbringer hits give 63727 and 129347
   (the borrow crosses bytes) and the last one kills (dead status).
 
+- 9-bit monster ids (M0): the GBA's new monsters 224-282 are $100-$13A.
+  Formation types get bit 8 from BattleHi9 (bit n = type n; filled when
+  M1 adds formations), kept per type slot in TYPE_HI; the duplicate merge,
+  InitMonster (MonsterProp9 by $BB/$BC, HP bits 16-23 from MonsterHpHi9,
+  MP = HP / 16 capped), XP and gil (MonsterXP9 / MonsterGil9), the
+  graphics properties (GfxPropBuf: all six readers take a 4-byte copy) and
+  the monster names (MonsterName9, LongMonsterName 512) read them.
+  `tools/gba_data.py` monsters9 writes interim records: GBA HP, XP, gil,
+  attack, magic defense and agility; defense the nearest SNES entry; the
+  rest (level, AI, elements, items, graphics) from a proxy SNES monster of
+  similar HP and attack, until M1 decodes the GBA's own tables. Tested
+  (test ROM: formation 8's first type = Brachioraidos $112): two
+  Brachioraidos with 180000 HP and 11250 MP, named, fought to the end;
+  victory gives 2 x 65000 XP and gil (the GBA's numbers).
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |
@@ -154,5 +169,5 @@ table entries are the new items' effects.
 | I3 | Menus, shops, battle, events, chests and drops on the accessors | an item $100+ (poked) shown, used, equipped, bought, sold, stored | Opus · high |
 | I4 | Import the GBA items: names, properties, equipment stats, prices, descriptions, classes, graphics (icons, weapon sprites) | each new item checked in menus and battle | Sonnet · high |
 | S1 | GBA-only spells and monster attacks (attack table, animations) | each in a test battle | Opus · high |
-| M0 | 9-bit monster ids and 24-bit monster HP in battle | a poked monster with 180000 HP fought to the end | Opus · high |
+| M0 ✓ | 9-bit monster ids and 24-bit monster HP in battle | a poked monster with 180000 HP fought to the end | Opus · high |
 | M1 | New monsters and bosses (stats, AI scripts, graphics, formations) | each in a test battle | Opus · high |

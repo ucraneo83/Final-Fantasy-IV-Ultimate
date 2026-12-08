@@ -26,7 +26,14 @@ WinUpdate:
         sta     $b1
         bne     @ec90
         jmp     @ed68
-@ec90:  ldx     $b7
+@ec90:
+.if ULTIMATE
+        ldx     $b7
+        jsl     AddMonsterXP            ; 9-bit ids (ex/items.asm)
+        ldx     $b7
+        jsl     AddMonsterGil
+.else
+        ldx     $b7
         lda     $358b,x
         sta     $af
         stz     $b0
@@ -60,6 +67,7 @@ WinUpdate:
         lda     $3596
         adc     #$00
         sta     $3596
+.endif
         ldx     $b7
         lda     $358e,x
         sta     $b3

@@ -60,7 +60,7 @@ $(GBA_BUILD)/dlg.asm: $(GBA_ROM) tools/dlg_map.json tools/dlg_extra.txt tools/gb
 
 # English names, labels and the 8x8 font of the ff4u build (build/u, untracked)
 U_NAMES = build/u/item_name.asm build/u/window_gfx.asm build/u/long_names.asm \
-	build/u/menu_text.inc build/u/menu_glyph.bin build/u/menu_labels.asm build/u/battle_text.asm build/u/map_title.asm build/u/item_desc.asm build/u/item_name9.asm
+	build/u/menu_text.inc build/u/menu_glyph.bin build/u/menu_labels.asm build/u/battle_text.asm build/u/map_title.asm build/u/item_desc.asm build/u/item_name9.asm build/u/monster_name9.asm
 gba-names: $(U_NAMES)
 $(U_NAMES) &: $(GBA_ROM) tools/gba_names.py tools/gba_text.py tools/text_map.json
 	$(PYTHON) -I tools/gba_names.py $(GBA_ROM) build/u
@@ -73,7 +73,7 @@ $(U_EVENTS) &: field/data/event_script_jp.asm tools/event_patch.py tools/movie_h
 gba-names: $(U_EVENTS)
 
 # FF4 Advance data changes (tools/gba_data.py, docs/notes/gba_data.md)
-U_DATA = build/u/attack_prop.asm build/u/item_price.asm build/u/item_proxy.asm build/u/equip_prop9.asm build/u/item_mask9.asm build/u/element_status.asm build/u/shop9.asm
+U_DATA = build/u/attack_prop.asm build/u/item_price.asm build/u/item_proxy.asm build/u/equip_prop9.asm build/u/item_mask9.asm build/u/element_status.asm build/u/shop9.asm build/u/monster9.asm
 $(U_DATA) &: $(GBA_ROM) tools/gba_data.py battle/data/attack_prop_jp.asm menu/data/item_price_jp.asm battle/data/equip_prop_jp.asm
 	$(PYTHON) -I tools/gba_data.py $(GBA_ROM) build/u
 gba-names: $(U_DATA)

@@ -19,6 +19,7 @@
 .include "vwf.inc"
 
 .import ExecSound_ext, ItemName, EquipProp
+.import MonsterXP, MonsterGil, MonsterGfxProp, MonsterName
 
 ; ------------------------------------------------------------------------------
 

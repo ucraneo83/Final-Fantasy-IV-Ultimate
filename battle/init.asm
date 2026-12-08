@@ -363,6 +363,9 @@ InitObjects:
 @8c04:  lda     $29ad,x
         sta     $bb
         stz     $bc
+.if ULTIMATE
+        jsl     TypeHiBc                ; bit 8 (ex/items.asm)
+.endif
         jsr     InitMonster
 @8c0e:  inc     $b9
         lda     $b9
@@ -846,6 +849,12 @@ InitMonster:
         tax
         lda     #$40                    ; enable action timer
         sta     $29eb,x
+.if ULTIMATE
+        jsl     LoadMonster9            ; ids $1xx: MonsterProp9 (ex/items.asm)
+        bcc     :+
+        jmp     @mp9
+:
+.endif
         longa
         lda     $bb
         asl
@@ -862,6 +871,9 @@ InitMonster:
         iny
         cpy     #$0014
         bne     @8fed
+.if ULTIMATE
+@mp9:
+.endif
         clc
         lda     $35a0
         adc     #$05
@@ -900,6 +912,9 @@ InitMonster:
         sta     $200b,x
         sta     $200d,x
         shorta0
+.if ULTIMATE
+        jsl     MonsterHpHi             ; HP bits 16-23, MP (ex/items.asm)
+.endif
         phx
         lda     $28a2
         and     #$3f

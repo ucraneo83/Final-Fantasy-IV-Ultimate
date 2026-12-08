@@ -84,6 +84,7 @@ def main():
     equip_prop9(g, outdir, proxies, eq, es_index)
     item_mask9(g, outdir, proxies, eq)
     shops9(g, outdir)
+    monsters9(g, outdir)
 
 
 def item_proxy(g, outdir):
@@ -282,6 +283,81 @@ def shops9(g, outdir):
     lines.append(".export ShopTbl9, ItemPriceU24")
     open(os.path.join(outdir, "shop9.asm"), "w").write("\n".join(lines) + "\n")
 
+
+
+MONSTERS = 0x0F9114     # GBA monsters: 28 bytes (+0 HP u32, +4 XP, +6 gil,
+                        # +8 attack, +11 defense, +14 magic defense, +17 agility)
+NEW_MONSTER_FIRST, NEW_MONSTERS = 224, 59   # GBA 224-282 -> ff4u $100-$13A
+
+
+def rip_records(path, label):
+    src = open(path).read()
+    out = {}
+    for m in re.finditer(r"((?:%s_[0-9a-f]{4}:\n)+)((?:\s+\.byte[^\n]*\n)+)" % label, src):
+        b = bytes(int(x, 16) for x in re.findall(r"\$([0-9a-f]{2})", m.group(2)))
+        for k in re.findall(r"%s_([0-9a-f]{4})" % label, m.group(1)):
+            out[int(k, 16)] = b
+    return [out[k] for k in sorted(out)]
+
+
+def monsters9(g, outdir):
+    """Interim records for the GBA's new monsters (ids $100-$13A): HP (24
+    bits), XP, gil, attack, magic defense and agility from the GBA record,
+    defense the nearest SNES entry; the rest (level, AI, elements, items,
+    graphics) from a "proxy" SNES monster of similar attack and HP, until
+    M1 decodes the GBA's tables."""
+    prop = rip_records("battle/data/monster_prop_jp.asm", "MonsterProp")
+    stats = rip_records("battle/data/monster_stats.asm", "MonsterStats")
+    agil = rip_records("battle/data/monster_agility_jp.asm", "MonsterAgility")
+    gfx = rip_records("btlgfx/data/monster_gfx_prop.asm", "MonsterGfxProp")
+
+    def gba(i):
+        return g[MONSTERS + i * 28:MONSTERS + i * 28 + 28]
+
+    def snes_attack(r):
+        return bytes([r[8], r[10], r[9]])
+
+    def nearest(t, fixed=()):
+        best = min(range(len(stats)), key=lambda k: sum(abs(stats[k][j] - t[j]) * (8 if j in fixed else 1)
+                                                         for j in range(3)))
+        return best
+
+    import math
+    recs, hp_hi, xp, gil, gp = [], [], [], [], []
+    for k in range(NEW_MONSTERS):
+        r = gba(NEW_MONSTER_FIRST + k)
+        hp, x, gl = struct.unpack_from("<IHH", r, 0)
+        atk = snes_attack(r)
+        proxy = min(range(1, 224), key=lambda i: abs(struct.unpack_from("<H", prop[i], 1)[0] and
+                                                     math.log(struct.unpack_from("<H", prop[i], 1)[0] + 1)
+                                                     - math.log(hp + 1)) +
+                    abs(stats[prop[i][3]][2] - atk[2]) / 40)
+        b = bytearray(prop[proxy][:20].ljust(20, b"\0"))
+        b[1:3] = struct.pack("<H", hp & 0xFFFF)
+        b[3] = nearest(atk, (0, 2))
+        b[4] = nearest(bytes([r[11], r[13], r[12]]), (0, 2))
+        md = nearest(bytes([r[14], stats[prop[proxy][5]][1], r[15]]), (0, 2))
+        b[5] = md
+        ag = [i for i in range(len(agil)) if agil[i][:2] == bytes([r[17], r[18]])]
+        if ag:
+            b[6] = (b[6] & 0xC0) | ag[0]
+        recs.append(bytes(b))
+        hp_hi.append(min(hp >> 16, 255))
+        xp.append(x)
+        gil.append(gl)
+        gp.append(gfx[proxy])
+    lines = ["; the GBA's new monsters, ids $100-$13A: interim records (tools/gba_data.py)", "",
+             "MonsterProp9:"]
+    lines += ["        .byte   " + ",".join("$%02x" % v for v in rr) for rr in recs]
+    lines += ["", "MonsterHpHi9:", "        .byte   " + ",".join("$%02x" % v for v in hp_hi)]
+    lines += ["", "MonsterXP9:"] + ["        .word   " + ",".join("$%04x" % v for v in xp[k:k + 8])
+                                     for k in range(0, NEW_MONSTERS, 8)]
+    lines += ["", "MonsterGil9:"] + ["        .word   " + ",".join("$%04x" % v for v in gil[k:k + 8])
+                                      for k in range(0, NEW_MONSTERS, 8)]
+    lines += ["", "MonsterGfxProp9:"] + ["        .byte   " + ",".join("$%02x" % v for v in gg) for gg in gp]
+    lines += ["", "NEW_MONSTERS = %d" % NEW_MONSTERS,
+              ".export MonsterProp9, MonsterHpHi9, MonsterXP9, MonsterGil9, MonsterGfxProp9"]
+    open(os.path.join(outdir, "monster9.asm"), "w").write("\n".join(lines) + "\n")
 
 if __name__ == "__main__":
     main()

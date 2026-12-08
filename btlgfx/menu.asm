@@ -3255,6 +3255,9 @@ TextCmd_0c:
         lda     #$df
         bra     @a7d7
 @a7d6:  pla
+.if ULTIMATE
+        jsl     NameHiSlot              ; b = bit 8 (ex/items.asm)
+.endif
 @a7d7:
 .if ULTIMATE
         jsl     BtlSpanMonster          ; a = monster, y = cell
@@ -3265,7 +3268,12 @@ TextCmd_0c:
         shorta0
         lda     #8
         sta     $00
-@a7e4:  lda     f:MonsterName,x
+@a7e4:
+.if ULTIMATE
+        jsl     MonNameByte             ; x >= $800: MonsterName9 (ex/items.asm)
+.else
+        lda     f:MonsterName,x
+.endif
         jsr     DrawLetter
         inx
         dec     $00

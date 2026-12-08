@@ -425,7 +425,11 @@ UpdateBG1Tiles:
         tax
         lda     $29b1,x
         jsr     GetMonsterGfxPropPtr
+.if ULTIMATE
+        lda     f:GFXBUF
+.else
         lda     f:MonsterGfxProp,x
+.endif
         bpl     @8d72
 
 ; boss graphics
@@ -434,7 +438,11 @@ UpdateBG1Tiles:
         lda     $f2b4,y
         cmp     #$ff
         bne     @8d6c
+.if ULTIMATE
+        lda     f:GFXBUF
+.else
         lda     f:MonsterGfxProp,x
+.endif
         and     #$3f
         sta     $f2b4,y
 @8d6c:  jsr     DrawBoss
@@ -628,6 +636,9 @@ GetMonsterTileBufPtr:
 ; [ get pointer to monster graphics properties ]
 
 GetMonsterGfxPropPtr:
+.if ULTIMATE
+        jsl     GfxPropBuf              ; 9-bit ids: the entry in GFXBUF
+.endif
 @8ec1:  longa                           ; multiply by 4
         asl2
         tax
@@ -675,13 +686,29 @@ LoadMonsterGfx:
         bne     @8f13                   ; branch if valid
         jmp     @904d
 @8f13:  jsr     GetMonsterGfxPropPtr
+.if ULTIMATE
+        lda     f:GFXBUF
+.else
         lda     f:MonsterGfxProp,x
+.endif
         sta     $00
+.if ULTIMATE
+        lda     f:GFXBUF+1
+.else
         lda     f:MonsterGfxProp+1,x
+.endif
         sta     $02
+.if ULTIMATE
+        lda     f:GFXBUF+2
+.else
         lda     f:MonsterGfxProp+2,x
+.endif
         sta     $04
+.if ULTIMATE
+        lda     f:GFXBUF+3
+.else
         lda     f:MonsterGfxProp+3,x
+.endif
         sta     $05
         lda     $00
         and     #$40

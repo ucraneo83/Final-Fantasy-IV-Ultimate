@@ -1297,7 +1297,6 @@ NameTbl:
         .word   .loword(FldMapTitleTbl)
 
         .include "../build/u/long_names.asm"
-        .include "../build/u/item_name9.asm"
 
 MenuGlyph:
         .incbin "../build/u/menu_glyph.bin"

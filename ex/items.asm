@@ -2026,3 +2026,286 @@ Put:    sta     a:$3945
 .endproc
 
 .export BtlApplyHp9, HpDiffA4, AtkHpSat, ObjMaxSat, AtkHp3945, TgtMax3945, TgtCur3945
+
+; ------------------------------------------------------------------------------
+
+; 9-bit monster ids (P3 M0): the GBA's new monsters are $100-$13A (no low
+; byte $FF: it means "none" in the type lists). Bit 8 of the three monster
+; types of a formation is BattleHi9 (bit n = type n); in battle it is kept
+; per type slot in TYPE_HI (the slot of $29AD, $29B1, $358B, $3588).
+
+TYPE_HI         = $7fcb88               ; 3: bit 8 of monster type slot 0-2
+GFXBUF          = $7fcb8c               ; 4: MonsterGfxProp entry being read
+
+        .include "../build/u/monster9.asm"
+        .include "../build/u/item_name9.asm"
+        .include "../build/u/monster_name9.asm"
+
+BattleHi9:                              ; formations 0-511 (filled by M1)
+.export BattleHi9
+        .res    512, 0
+
+.a8
+.i16
+
+; [ formation loaded: TYPE_HI from BattleHi9 ($1800, 9 bits) ]
+.proc BtlTypesHi
+        php
+        phx
+        longa
+        lda     a:$1800
+        and     #$01ff
+        tax
+        shorta
+        lda     f:BattleHi9,x
+        ldx     #0
+:       lsr
+        pha
+        lda     #0
+        rol
+        sta     f:TYPE_HI,x
+        pla
+        inx
+        cpx     #3
+        bne     :-
+        plx
+        plp
+        rtl
+.endproc
+
+; [ duplicate types: z set if type x (a = its low id) is type y ]
+.proc SameTypeXY
+        cmp     a:$29ad,y
+        bne     :+
+        phx
+        lda     f:TYPE_HI,x
+        tyx
+        eor     f:TYPE_HI,x
+        plx
+        and     #$01
+:       rtl
+.endproc
+
+; [ monster type slot x: $bc = bit 8 ]
+.proc TypeHiBc
+        lda     f:TYPE_HI,x
+        sta     $bc
+        rtl
+.endproc
+
+; [ InitMonster: carry set if $bb/$bc is $1xx (MonsterProp9 -> $289c) ]
+.proc LoadMonster9
+        lda     $bc
+        beq     No
+        phx
+        phy
+        php
+        longa
+        lda     $bb
+        and     #$00ff
+        sta     f:BQ_T
+        asl
+        asl
+        clc
+        adc     f:BQ_T                  ; * 5
+        asl
+        asl                             ; * 20
+        tax
+        shorta
+        ldy     #0
+:       lda     f:MonsterProp9,x
+        sta     a:$289c,y
+        inx
+        iny
+        cpy     #20
+        bne     :-
+        plp
+        ply
+        plx
+        sec
+        rtl
+No:     clc
+        rtl
+.endproc
+
+; [ InitMonster, object x: HP bits 16-23 and MP = HP / 16 (at most $ffff) ]
+.proc MonsterHpHi
+        lda     $bc
+        beq     Done
+        phy
+        phx
+        longa
+        lda     $bb
+        and     #$00ff
+        tax
+        shorta
+        lda     f:MonsterHpHi9,x
+        plx
+        phx
+        sta     a:$2000+HP_HI,x
+        sta     a:$2000+HPM_HI,x
+        cmp     #16
+        bcs     Max
+        sta     f:BQ_T+2
+        longa
+        lda     a:$2007,x
+        sta     f:BQ_T
+        ldy     #4
+Sh:     shorta                          ; BQ_T (24 bits) >> 1
+        lda     f:BQ_T+2
+        lsr
+        sta     f:BQ_T+2
+        longa
+        lda     f:BQ_T
+        ror
+        sta     f:BQ_T
+        dey
+        bne     Sh
+        bra     Put
+Max:    longa
+        lda     #$ffff
+        sta     f:BQ_T
+Put:    lda     f:BQ_T
+        sta     a:$200b,x
+        sta     a:$200d,x
+        shorta
+        plx
+        ply
+Done:   rtl
+.endproc
+
+; [ victory: add the XP / gil of monster type slot x to $3591 / $3594 ]
+.proc AddMonsterXP
+        php
+        jsr     Index9
+        lda     f:BQ_T
+        bne     Hi
+        lda     f:MonsterXP,x
+        bra     Add
+Hi:     lda     f:MonsterXP9,x
+Add:    clc
+        adc     a:$3591
+        sta     a:$3591
+        shorta
+        lda     a:$3593
+        adc     #0
+        sta     a:$3593
+        plp
+        rtl
+.endproc
+
+.proc AddMonsterGil
+        php
+        jsr     Index9g
+        lda     f:BQ_T
+        bne     Hi
+        lda     f:MonsterGil,x
+        bra     Add
+Hi:     lda     f:MonsterGil9,x
+Add:    clc
+        adc     a:$3594
+        sta     a:$3594
+        shorta
+        lda     a:$3596
+        adc     #0
+        sta     a:$3596
+        plp
+        rtl
+.endproc
+
+; [ DropGil: $393d = gil of monster type slot y ]
+.proc GilOfSlot
+        php
+        phx
+        tyx
+        jsr     Index9g
+        lda     f:BQ_T
+        bne     Hi
+        lda     f:MonsterGil,x
+        bra     Put
+Hi:     lda     f:MonsterGil9,x
+Put:    sta     a:$393d
+        plx
+        plp
+        rtl
+.endproc
+
+; x = type slot -> x = id * 2 (low byte), BQ_T = bit 8; a16 out
+.a8
+Index9: lda     a:$358b,x
+        bra     Ix
+Index9g:
+        lda     a:$3588,x
+Ix:     pha
+        lda     f:TYPE_HI,x
+        sta     f:BQ_T
+        lda     #0
+        sta     f:BQ_T+1
+        pla
+        longa
+        and     #$00ff
+        asl
+        tax
+        lda     f:BQ_T
+        and     #$00ff
+        rts
+.a8
+
+; [ btlgfx: GFXBUF = MonsterGfxProp entry of type a (low id), slot $0a ]
+.proc GfxPropBuf
+        php
+        phx
+        pha
+        longa
+        lda     $0a
+        and     #$00ff
+        tax
+        shorta
+        lda     f:TYPE_HI,x
+        xba
+        pla
+        longa
+        cmp     #$0100
+        bcs     Hi
+        asl
+        asl
+        tax
+        lda     f:MonsterGfxProp,x
+        sta     f:GFXBUF
+        lda     f:MonsterGfxProp+2,x
+        sta     f:GFXBUF+2
+        bra     Done
+Hi:     and     #$00ff
+        asl
+        asl
+        tax
+        lda     f:MonsterGfxProp9,x
+        sta     f:GFXBUF
+        lda     f:MonsterGfxProp9+2,x
+        sta     f:GFXBUF+2
+Done:   plx
+        plp
+        rtl
+.endproc
+
+; [ btlgfx monster name of slot x (a = low id; not for the egg): b = bit 8 ]
+.proc NameHiSlot
+        pha
+        lda     f:TYPE_HI,x
+        xba
+        pla
+        rtl
+.endproc
+
+.export BtlTypesHi, SameTypeXY, TypeHiBc, LoadMonster9, MonsterHpHi
+; [ btlgfx: monster name byte x (x = id * 8 + k; ids $100+ from $800) ]
+.proc MonNameByte
+        cpx     #$0800
+        bcs     :+
+        lda     f:MonsterName,x
+        rtl
+:       lda     f:MonsterName9 - $800,x
+        rtl
+.endproc
+
+.export AddMonsterXP, AddMonsterGil, GilOfSlot, GfxPropBuf, NameHiSlot, MonNameByte

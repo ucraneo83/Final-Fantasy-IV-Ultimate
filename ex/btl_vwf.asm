@@ -59,7 +59,7 @@ BV_MAGIC        = $5642
         php
         longai
         pha
-        and     #$00ff
+        and     #$01ff                  ; (b: bit 8)
         sta     f:$7f0000+bv_tmp+2
         lda     #$0308                  ; monsters, 8 cells
         bra     BtlSpanAdd

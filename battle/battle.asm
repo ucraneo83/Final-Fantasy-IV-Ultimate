@@ -24,10 +24,15 @@
 .import BtlEquipGather, BtlEquipProp
 .import BtlItemProp9, BtlApplyHp9, HpDiffA4, AtkHp3945, TgtMax3945, TgtCur3945
 .import AtkHpSat, ObjMaxSat
+.import BtlTypesHi, SameTypeXY, TypeHiBc, LoadMonster9, MonsterHpHi
+.import AddMonsterXP, AddMonsterGil, GilOfSlot
 .import BtlInvKindX, BtlPtrKind, BtlDecQty, BtlInvProp, BtlHandProp, BtlCanUse9
 .endif
 
 .export Battle_ext, Battle_ext2, UpdateEquip_ext
+.if ULTIMATE
+.export MonsterXP, MonsterGil
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -297,6 +302,9 @@ InitBattle:
         dex
         dey
         bpl     @8121
+.if ULTIMATE
+        jsl     BtlTypesHi              ; bit 8 of the types (ex/items.asm)
+.endif
         lda     #$ff                    ; list terminator ???
         sta     $29b0
         sta     $29b4
@@ -317,7 +325,11 @@ InitBattle:
 @8154:  lda     $29ad,x
         cmp     #$ff
         beq     @8178                   ; branch at end of monster type list
+.if ULTIMATE
+        jsl     SameTypeXY              ; all 9 bits
+.else
         cmp     $29ad,y
+.endif
         bne     @8172                   ; branch if not same as another type
         clc
         lda     $29ca,x                 ; combine monster counts
@@ -1343,6 +1355,9 @@ DropGil:
         sty     $289c
         sty     $289e
 @8855:  ldy     $ab
+.if ULTIMATE
+        jsl     GilOfSlot               ; 9-bit ids (ex/items.asm)
+.else
         lda     $3588,y
         tax
         stx     $a9
@@ -1353,6 +1368,7 @@ DropGil:
         sta     $393d
         lda     f:MonsterGil+1,x
         sta     $393e
+.endif
         lda     $38f0,y
         tax
         stx     $393f
