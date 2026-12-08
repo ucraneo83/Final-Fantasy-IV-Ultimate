@@ -63,7 +63,9 @@ SHORT = {"Mind Flayer": "MindFlyr", "Magnetic Radiation": "Magnet Ray"}
 
 def ascii_name(g, ptrs, dec, i):
     s = gba_text.decode(g, ptrs[i], dec)
+    s = s.replace("{156}", " ")                 # a line break joins words
     s = re.sub(r"\{[0-9A-F]{3}\}", "", s).strip()
+    s = re.sub(r" {2,}", " ", s)
     return s
 
 

@@ -79,13 +79,46 @@ gauges keep the 8x8 font (its Latin glyphs replaced by the GBA ones).
   cells = the Japanese width). The long texts are drawn by the VWF steps
   (V3-V6) from GBA-coded tables, not squeezed into the SNES fields.
 
+## V3/V4 result (2026-12-08)
+
+- `ex/menu_vwf.asm` (bank $B6): `DrawTextString` goes to `MenuVwfStr`.
+  Strings are cut into pieces at double spaces; each piece is drawn in the
+  GBA thin font into its own run of tiles and the run's tile ids go where
+  the 8x8 characters were. Codes: `$00` end, `$01` newline + position,
+  `$02 n` fit (cells the text may use: the Japanese width), `$03 n` label n
+  (bank $B6), `$04 lo hi` a GBA glyph, `$05 n` tab (on at cell n), `$FF`
+  space; digits and codes without a GBA glyph stay 8x8 tiles (numbers line
+  up in columns).
+- Pool: tile ids 256-767 (VRAM $2800-$37FF; $3000-$37FF saved and restored
+  around the menu, $2800-$2FFF cleared on exit), 16 blocks of 32 tiles that
+  a BG takes when it needs them and frees when its buffer is cleared. A
+  cache per screen cell reuses runs. Tiles are staged in bank $7F and sent
+  at the start of `TfrVRAM` (all with the screen off, else 512 bytes per
+  vblank, waiting further vblanks if needed, so a tilemap never shows tiles
+  that are not there yet).
+- Labels (`build/u/menu_labels.asm`) live in bank $B6; bank $01 keeps a
+  2-byte reference (`$03 n`) each, which frees ~600 bytes there. Shop
+  names and handedness are 4-byte table entries; the naming grid stays raw.
+- Names: `MenuVwfIconName` (items, spells: icon + full GBA name, the
+  cell attributes first), `MenuVwfName` (by table and id),
+  `MenuVwfCharName` (the 6 bytes in RAM); `CopyText` and the Lv/HP/MP labels
+  use a one-row mode. Writers of whole attribute bytes (SetTextColor, the
+  greyed Save, the magic type colours) keep tile bits 8-9.
+- The naming screen uses the English layout (one alphabet, upper and lower
+  case). `tools/label_fit.py` lists labels wider than their cells (only the
+  unused Katakana label is left).
+- Tested by screenshots (snes9x): main menu, items (48), magic, equip,
+  status, config, save (overwrite, saved), load, shop (buy, quantity, not
+  enough gil), Namingway, naming, Fat Chocobo. Not seen yet: the treasure
+  exchange menu (after a battle or a chest with a full inventory).
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |
 |---|---|---|---|
 | V1 ✓ | Survey: every menu/battle/field routine that writes text tiles; BG3 (and BG1) tile and VRAM layout of each module; free tile ranges for a pool | a list of routines and a tile map per module | Opus · high |
 | V2 ✓ | Name and label data: tools/gba_names.py (tables above, short forms, long names, GBA 8x8 glyphs into the font) into build/u | every table built; Japanese vs English spot check | Sonnet · high |
-| V3 | Menu VWF (pool, cache, NMI queue) hooked into the string routines | main menu, item list, magic list in English | Opus · high |
-| V4 | Every menu screen: items, magic, equip, status, order, config, save/load, shops, naming (English alphabet) | screenshots of each screen | Opus · high |
+| V3 ✓ | Menu VWF (pool, cache, NMI queue) hooked into the string routines | main menu, item list, magic list in English | Opus · high |
+| V4 ✓ | Every menu screen: items, magic, equip, status, order, config, save/load, shops, naming (English alphabet) | screenshots of each screen | Opus · high |
 | V5 | Battle: commands, monster list, names, messages and battle dialogue | a battle with each window | Opus · high |
 | V6 | Field: map titles, yes/no, item select, gil windows | screenshots | Sonnet · high |

@@ -12,7 +12,7 @@
 ; +----------------------------------------------------------------------------+
 
 ; number of alphabets
-.if LANG_EN
+.if LANG_EN .or ULTIMATE
         NUM_ALPHA = 1
 .else
         NUM_ALPHA = 3
@@ -151,7 +151,7 @@ NameInput:
         jsr     TfrSpritesVblank
         jsr     TfrBG4Tiles
         jsr     UpdateCtrlMenu
-.if !LANG_EN
+.if !(LANG_EN .or ULTIMATE)
 ; X button
         lda     $00
         and     #$40
@@ -352,7 +352,7 @@ RevertName:
 ; [ draw alphabet letters ]
 
 DrawNameLetters:
-.if LANG_EN
+.if LANG_EN .or ULTIMATE
 InitNameLetters:
 @9df4:  ldx     $41
 .else

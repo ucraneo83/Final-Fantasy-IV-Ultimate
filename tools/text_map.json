@@ -2007,7 +2007,7 @@
 },
 "BUY_SELL_STR": {
 "cells": 12,
-"en": "Buy  Sell Exit",
+"en": "Buy\\t5Sell\\t10Exit",
 "from_gba": 3301
 },
 "CANCEL_STR": {
@@ -2119,8 +2119,8 @@
 "gba": 2741
 },
 "FAT_CHOCO_CHOICE_STR": {
-"cells": 10,
-"en": "Deposit Withdraw",
+"cells": 11,
+"en": "Deposit\\t6Withdraw",
 "from_gba": 1210
 },
 "FAT_CHOCO_MSG1_STR": {
@@ -2364,7 +2364,7 @@
 },
 "NAMINGWAY_CHOICE_STR": {
 "cells": 10,
-"en": "Yes   No",
+"en": "Yes\\t6No",
 "from_gba": 2985
 },
 "NAMINGWAY_MSG1_STR": {
@@ -2402,7 +2402,7 @@
 "en": "Normal\\t7Custom"
 },
 "NOTHING_HERE_STR": {
-"cells": 8,
+"cells": 10,
 "gba": 2703
 },
 "NOT_ENOUGH_GIL_STR1": {
@@ -2411,7 +2411,7 @@
 "from_gba": 3309
 },
 "NOT_ENOUGH_GIL_STR2": {
-"cells": 12,
+"cells": 15,
 "en": "Come back when you have enough.",
 "from_gba": 3309
 },
@@ -2497,7 +2497,7 @@
 "from_gba": 3310
 },
 "SHOP_INVENTORY_FULL_STR2": {
-"cells": 14,
+"cells": 18,
 "en": "Come back when you've sorted it out.",
 "from_gba": 3310
 },
@@ -2580,7 +2580,7 @@
 "gba": 2276
 },
 "TREASURE_STR": {
-"cells": 4,
+"cells": 5,
 "gba": 4690
 },
 "TREASURE_TAKE_ALL_STR": {

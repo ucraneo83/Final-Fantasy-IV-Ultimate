@@ -155,7 +155,7 @@ CantFightText:
 
 NameAlphaTbl:
 
-.if !LANG_EN
+.if !(LANG_EN .or ULTIMATE)
 ; hiragana
 @dbba:  .byte   HIRAGANA_ALPHA_STR1
         .byte   HIRAGANA_ALPHA_STR2
@@ -188,14 +188,14 @@ NameAlphaTbl:
         .byte   LATIN_ALPHA_STR8
 
 AlphaCursorYTbl:
-.if LANG_EN
+.if LANG_EN .or ULTIMATE
 @d8cc:  .byte   $4d,$bd
 .else
 @dcaa:  .byte   $4d,$5d,$6d,$bd
 .endif
 
 NameAlphaPosText:
-.if LANG_EN
+.if LANG_EN .or ULTIMATE
 @d8ce:  def_ptxt 3,9,{ABC_STR,1}
 .else
 @dcae:  def_ptxt 3,9,{HIRAGANA_STR,1}

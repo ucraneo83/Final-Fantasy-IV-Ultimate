@@ -38,6 +38,8 @@ MV_BUDGET       = $0200                 ; bytes a vblank with the screen on
 MV_MAGIC        = $4d56                 ; mv_active while the menu runs
 MV_MAXLEN       = 64
 MV_CACHE        = 48                    ; cache entries per BG
+MV_BLOCK        = 32                    ; pool block (tiles)
+MV_BLOCKS       = 16
 
 ; bank $7f (the menu does not use it; the field's data stays below $a000)
 MV_SAVE         = $7fb000               ; vram $3000-$37ff (4 KB)
@@ -45,6 +47,8 @@ MV_STAGE        = $7fc000               ; pool tiles, 16 bytes each (8 KB)
 MV_RAM          = $7fe000
 ; absolute in bank $7f (used with db = $7f)
 mv_next         = $e000                 ; 4 x 2: next free tile per BG
+mv_cur          = $e1e0                 ; 4 x 2: current block per BG ($ffff none)
+mv_block        = $e800                 ; 16 x 2: owner of each block (BG part * 2, $ffff free)
 mv_qn           = $e008                 ; 2: queued runs
 mv_q            = $e010                 ; 64 x 4: tile, count
 mv_str          = $e110                 ; MV_MAXLEN x 2: the piece (GBA codes)
@@ -174,6 +178,11 @@ Zero:   .word   0
         pha
         plb
         longa
+        lda     #$ffff                  ; every block free
+        ldx     #MV_BLOCKS * 2 - 2
+:       sta     mv_block,x
+        dex2
+        bpl     :-
         ldx     #6
 :       jsr     ResetBG
         dex2
@@ -184,11 +193,24 @@ Zero:   .word   0
         rts
 .endproc
 
-; x = BG part * 2 (db = $7f, a16): free its tiles and cache
+; x = BG part * 2 (db = $7f, a16): free its blocks and cache; x, y kept
 .proc ResetBG
-        lda     f:PoolStart,x
-        sta     mv_next,x
+.a16
         phx
+        phy
+        lda     #$ffff
+        sta     mv_cur,x
+        txa
+        ldy     #MV_BLOCKS * 2 - 2
+:       cmp     mv_block,y
+        bne     :+
+        pha
+        lda     #$ffff
+        sta     mv_block,y
+        pla
+:       dey
+        dey
+        bpl     :--
         txa                             ; cache of this part: dst = 0
         asl
         asl
@@ -213,14 +235,72 @@ Zero:   .word   0
         inx
         dey
         bne     :-
+        ply
         plx
         rts
 .endproc
 
-PoolStart:
-        .word   576, 256, 640, 704      ; BG2, BG1, BG4, BG3
-PoolEnd:
-        .word   640, 576, 704, 768
+; mv_tile = mv_tiles new tiles for part mv_bg (db = $7f, a16)
+.proc Alloc
+.a16
+        ldx     mv_bg
+        lda     mv_cur,x
+        bmi     Grab
+        inc                             ; end of the current block
+        asl
+        asl
+        asl
+        asl
+        asl
+        clc
+        adc     #MV_POOL0
+        sta     mv_tmp+4
+        lda     mv_next,x
+        clc
+        adc     mv_tiles
+        cmp     mv_tmp+4
+        beq     Take
+        bcs     Grab
+Take:   lda     mv_next,x
+        sta     mv_tile
+        clc
+        adc     mv_tiles
+        sta     mv_next,x
+        rts
+Grab:   jsr     Free                    ; a free block
+        bpl     Own
+        jsr     ResetBG                 ; none: give up this BG's own blocks
+        jsr     Free
+        bpl     Own
+        lda     #0                      ; still none (cannot happen with 4 BGs)
+Own:    sta     mv_cur,x
+        asl
+        tay
+        txa
+        sta     mv_block,y
+        tya
+        asl
+        asl
+        asl
+        asl                             ; block * 32
+        clc
+        adc     #MV_POOL0
+        sta     mv_next,x
+        bra     Take
+; a = a free block (n clear), or $ffff
+Free:   ldy     #0
+:       lda     mv_block,y
+        bmi     :+
+        iny
+        iny
+        cpy     #MV_BLOCKS * 2
+        bne     :-
+        lda     #$ffff
+        rts
+:       tya
+        lsr
+        rts
+.endproc
 
 ; ------------------------------------------------------------------------------
 
@@ -522,23 +602,29 @@ Space:  cmp     #$ff                    ; spaces between pieces: one cell each
 Fixed:  jsr     Tile                    ; fixed 8x8 tile
         iny
         brl     Piece
-; $05 n: blank cells up to cell n of the string
+; $05 n: on at cell n of the string (blank cells up to it; back over
+; blank cells if the text before was narrower)
 .a8
-Tab:    lda     a:$0001,y
-        sta     f:$7f0000+mv_tmp+6
+Tab:    longa
+        lda     a:$0001,y
+        and     #$00ff
+        sta     f:$7f0000+mv_used       ; the fit counts from here
+        asl
+        clc
+        adc     f:$7f0000+mv_start
+        sta     f:$7f0000+mv_tmp+6      ; target cell
         iny
         iny
-:       longa
-        lda     f:$7f0000+mv_dst
-        sec
-        sbc     f:$7f0000+mv_start
-        lsr
-        shorta
+:       lda     f:$7f0000+mv_dst
         cmp     f:$7f0000+mv_tmp+6
         bcs     :+
+        shorta
         jsr     Blank
+        longa
         bra     :-
-:       brl     Piece
+:       lda     f:$7f0000+mv_tmp+6
+        sta     f:$7f0000+mv_dst
+        brl     Piece
 
 ; end of a string: back from a label, or done
 .a8
@@ -684,6 +770,9 @@ Blank:  lda     #$ff
 :       cmp     mv_cells
         bcc     :+
         lda     mv_cells
+:       cmp     #MV_BLOCK               ; a run fits in a block
+        bcc     :+
+        lda     #MV_BLOCK
 :       sta     mv_tmp+2                ; cells allowed
         asl
         asl
@@ -747,20 +836,7 @@ Blank:  lda     #$ff
         lda     mv_hash
         sta     mv_cache+6,x
         bra     Draw
-New:    ldx     mv_bg
-        lda     mv_next,x
-        clc
-        adc     mv_tiles
-        cmp     f:PoolEnd,x
-        bcc     :+
-        beq     :+
-        jsr     ResetBG                 ; part full: start over (rare)
-        ldx     mv_bg
-:       lda     mv_next,x
-        sta     mv_tile
-        clc
-        adc     mv_tiles
-        sta     mv_next,x
+New:    jsr     Alloc
         jsr     AddCache
 Draw:   jsr     Render
         jsr     Queue
