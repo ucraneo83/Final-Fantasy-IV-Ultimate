@@ -16,7 +16,7 @@ SNES byte most often). Offsets are file offsets in the USA ROM.
 | Level-up (13 curves) | 0x0E783C (Cecil, dark knight) | 16 bytes per level: 5 absolute stats, HP gain min/max, u32 cumulative EXP at +12 | | identical (same stats and EXP; the GBA stores totals) |
 | Shops in use | | | | the SNES shops the events open (0-24, 26-31) are identical; SNES 25 and 32 are never opened |
 | Spell learning | 0x0EE7C0 area | per list: (level, spells..., 0) groups, $FF ends; pointer table just before | | identical for every SNES list |
-| Formations | to locate (not single bytes on the GBA) | | | |
+| Formations | not found (tried u8/u16 monster types, per-monster lists, pairs) | | | expected identical like the rest; to confirm when the new formations are imported (P3 M1) |
 
 Notes
 - No SNES table was found verbatim (24-byte runs): the GBA stores its own

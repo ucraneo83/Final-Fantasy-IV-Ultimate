@@ -1,0 +1,34 @@
+# P3: new items, spells and monsters (plan)
+
+Goal: FF4 Advance's new items (about 70: the Lunar Ruins ultimate weapons
+and armour, the Grimoires, Megalixir, the Cave of Trials items, the
+characters' best equipment), the GBA-only spells and monster attacks
+(attack table entries $AD and up), and the new monsters and bosses
+(monster records 224 and up), ready for the new content of P4.
+
+## Item ids: 9 bits (user's choice, 2026-12-08)
+
+The SNES keeps an item id in one byte and only $46 and $60 are free; the
+GBA numbers its new items $FC-$144. Item ids become 9 bits (512) with the
+RAM and save layout kept:
+
+- inventory ($1440, 48 x id + quantity): quantity is at most 99, so its
+  bit 7 holds id bit 8;
+- character equipment and its battle copies: the 9th bit goes in a spare
+  bit next to each slot (to choose from the survey);
+- every item-keyed table grows to 512 entries in the ex banks (names, long
+  names, properties, prices, classes and equipability, descriptions, weapon
+  animations), and every routine that reads an id reads the 9th bit too.
+
+GBA ids are kept as they are ($FC-$144), so the GBA tables import by index.
+
+## Steps (suggested model · effort)
+
+| Step | Work | Test | Model |
+|---|---|---|---|
+| I1 | Survey: every RAM location and routine that holds or uses an item id (inventory, equipment, battle copies, shops, events, chests, drops, Fat Chocobo, item-select) | a list with file:line, in docs/notes/item_ids.md | Opus · high |
+| I2 | 9-bit id core: accessors (get/set id of an inventory slot or equipment slot), 512-entry tables in ex, inventory add/remove/sort | the existing game unchanged (make check; ff4u opening and menus) | Opus · high |
+| I3 | Menus, shops, battle, events, chests and drops on the accessors | an item $100+ (poked) shown, used, equipped, bought, sold, stored | Opus · high |
+| I4 | Import the GBA items: names, properties, equipment stats, prices, descriptions, classes, graphics (icons, weapon sprites) | each new item checked in menus and battle | Sonnet · high |
+| S1 | GBA-only spells and monster attacks (attack table, animations) | each in a test battle | Opus · high |
+| M1 | New monsters and bosses (stats, AI scripts, graphics, formations) | each in a test battle | Opus · high |

@@ -41,6 +41,9 @@ Formations are still to be located (expected identical).
 4. The Sealed Cave glitch.
 5. A visual bug that made some spells look different when reflected.
 
+Status: 1 (Aim) done; 2-5 wait for their exact descriptions (the user
+can paste the wiki section or allow the wiki's host).
+
 Bugs said to remain in Advance (not fixed here either): Yang's HP stops
 growing at level 60 (fixed only in the EU release, unconfirmed), the back
 row penalty for ranged weapons.
