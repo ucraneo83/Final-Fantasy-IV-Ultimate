@@ -31,7 +31,8 @@
 .if ULTIMATE
 .import MenuVwfStr, MenuVwfFlush, MenuVwfEnter, MenuVwfExit, MenuVwfClear
 .import MenuVwfName, MenuVwfIconName, MenuVwfCharName, MenuVwfStrRow, ItemDescU
-.import MenuIdHi, MenuItemIcon
+.import MenuIdHi, MenuItemIcon, MenuIdProxy, ItemProxy, MergeQty
+.import MenuSlotProxy, SameItemXY, MergeQtyXY
 .endif
 
 .import MiscBattleGfx

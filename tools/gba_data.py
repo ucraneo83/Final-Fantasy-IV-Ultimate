@@ -22,6 +22,7 @@ import gba_text  # noqa: E402
 
 ATTACK = 0x0E64F4
 PRICE = 0x0ECBE8
+NEW_ITEM_FIRST, NEW_ITEM_LAST, NEW_ITEM_SHIFT = 0xFC, 0x144, 0x10
 
 
 def patch_table(path, label, fn, out):
@@ -72,6 +73,31 @@ def main():
         b[0] = enc
     patch_table("menu/data/item_price_jp.asm", "ItemPrice", price,
                 os.path.join(outdir, "item_price.asm"))
+    item_proxy(g, outdir)
+
+
+def item_proxy(g, outdir):
+    """ItemProxy9: for ids $100-$1FF, an SNES item of the same kind (its
+    category checks use it; names, stats and effects use the full id)."""
+    rec = lambda i, o: g[PRICE + i * 20 - 4 + o]     # noqa: E731 (+0 icon class, +8 use type)
+    first = {}
+    special = {0x19, 0x46, 0x4C, 0x60, 0xC8, 0xCA}   # ids with checks of their own
+    for i in range(1, 0xFC):
+        if i not in special:
+            first.setdefault(rec(i, 0), i)
+    out = []
+    for i in range(0x100, 0x200):
+        gi = i - NEW_ITEM_SHIFT
+        if not NEW_ITEM_FIRST <= gi <= NEW_ITEM_LAST:
+            out.append(0)
+        elif rec(gi, 0):
+            out.append(first[rec(gi, 0)])            # equipment: same icon class
+        else:
+            out.append({2: 0xB0, 3: 0xD3}.get(rec(gi, 8), 0xEF))   # battle item, potion, key item
+    lines = ["; item kinds of ids $100-$1FF (tools/gba_data.py)", "", "ItemProxy9:"]
+    lines += ["        .byte   " + ",".join("$%02x" % x for x in out[k:k + 16]) for k in range(0, 256, 16)]
+    lines.append(".export ItemProxy9")
+    open(os.path.join(outdir, "item_proxy.asm"), "w").write("\n".join(lines) + "\n")
 
 
 if __name__ == "__main__":

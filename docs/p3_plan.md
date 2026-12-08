@@ -46,6 +46,12 @@ table entries are the new items' effects.
   price); `ex/items.asm` (bank $B7): MenuIdHi / MenuItemIcon and the
   `mv_idhi` convention; the field item list shows 9-bit items (tested:
   Lightbringer, Hand of the Gods, Perseus's Bow, Tabby Suit poked in).
+- Item kinds: `ItemProxy9` (tools/gba_data.py: an SNES item of the same
+  icon class, or a battle item / potion / key item; never an id with
+  special checks) and `ItemProxy`; menu item list, use, discard, swap and
+  merge, and sorting are 9-bit (tested: Lightbringer x1 merged onto x2 gives
+  x3 with bit 8 kept; Mythril Staff ($11) and Lightbringer ($111) swap, not
+  merge). Ids $100+ cannot be used from the menu yet (their effects: I4).
 
 ## Steps (suggested model · effort)
 

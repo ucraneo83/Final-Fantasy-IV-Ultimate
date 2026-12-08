@@ -41,10 +41,14 @@ SortItems:
         cmp     ($1f),y
         bne     @ae6c
         iny
+.if ULTIMATE
+        jsl     MergeQty                ; 9-bit ids (ex/items.asm)
+.else
         lda     ($1f),y
         clc
         adc     ($23)
         cmp     #100
+.endif
         bcs     @ae6d
         sta     ($23)
         lda     #0

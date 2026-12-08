@@ -333,7 +333,12 @@ _a181:  stz     $5d
         lda     $34
         sta     $db
         bra     @a1b8
-@a1b3:  lda     ($5a)
+@a1b3:
+.if ULTIMATE
+        jsl     MenuIdProxy             ; the item's kind (9-bit ids)
+.else
+        lda     ($5a)
+.endif
         jsr     CheckCanUseItem
 @a1b8:  longa
         lda     $5d
@@ -559,10 +564,20 @@ SelectItem2:
         clc
         adc     $1b1a
         cmp     $1b25
+.if ULTIMATE
+        beq     :+
+        jmp     _a38e                   ; items don't match
+:       lda     $1b22
+        cmp     $1b24
+        beq     :+
+        jmp     _a38e
+:
+.else
         bne     _a38e                   ; branch if items don't match
         lda     $1b22
         cmp     $1b24
         bne     _a38e                   ; branch if items don't match
+.endif
         lda     $1b25
         asl
         adc     $1b24
@@ -576,7 +591,13 @@ SelectItem2:
         cmp     #$fe
         bne     @a33a
         jmp     SortInventory
-@a33a:  jsr     CheckCanUseItem
+@a33a:
+.if ULTIMATE
+        lda     $1441,x                 ; ids $100+: not usable yet (P3 I4)
+        bmi     @a366
+        lda     $1440,x
+.endif
+        jsr     CheckCanUseItem
         lda     $60
         and     #$08
         bne     @a366
@@ -631,7 +652,11 @@ _a38e:  jsr     HideItemCursor2
         lda     $1440,y
         cmp     #$ff
         bne     @a3da
+.if ULTIMATE
+        jsl     MenuSlotProxy           ; its kind (9-bit ids)
+.else
         lda     $1440,x
+.endif
         beq     @a3da
         cmp     #$ed
         beq     @a3d0
@@ -647,9 +672,15 @@ _a38e:  jsr     HideItemCursor2
         sta     $1440,x
         sta     $1441,x
         bra     @a3fe
-@a3da:  lda     $1440,x
+@a3da:
+.if ULTIMATE
+        jsl     SameItemXY              ; all 9 bits
+        bcs     @a40b
+.else
+        lda     $1440,x
         cmp     $1440,y
         beq     @a40b
+.endif
 @a3e2:  lda     $1440,x
         pha
         lda     $1441,x
@@ -667,10 +698,15 @@ _a38e:  jsr     HideItemCursor2
         jsr     HideItemCursor2
         jsr     SelectBG2
         rts
-@a40b:  lda     $1441,y
+@a40b:
+.if ULTIMATE
+        jsl     MergeQtyXY
+.else
+        lda     $1441,y
         clc
         adc     $1441,x
         cmp     #100
+.endif
         bcs     @a3e2
         sta     $1441,y
         lda     #0
