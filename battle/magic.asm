@@ -202,6 +202,9 @@ _cd3e:  inc     $355b       ; allow zero damage
         sta     $e5
 @cdb5:  lda     #$06
         jsr     LoadArrayItem
+.if ULTIMATE
+        jsl     BtlItemProp9            ; 9-bit item effects (ex/items.asm)
+.endif
         lda     $28a0
         pha
         and     #$80

@@ -931,8 +931,30 @@ bq_icon         = $caa0 - 2             ; bank $7f: bit 8 of the text drawn
         jmp     Kind
 .endproc
 
-; [ kind of the slot at ($80) (y = 1: id, y + 1: quantity) ]
+; [ kind of the slot at ($80) (y = 1: id, y + 1: quantity); an inventory
+;   slot's 9-bit id is kept in BQ_USE for the effect (BtlItemProp9) ]
 .proc BtlPtrKind
+        phx
+        longa
+        lda     $80
+        sec
+        sbc     #$321a
+        cmp     #$00c0
+        bcs     :+
+        tax                             ; slot * 4
+        lda     ($80),y                 ; id, quantity
+        and     #$80ff
+        bpl     :++
+        and     #$00ff
+        ora     #$0100
+        bra     :++
+:       lda     #0
+        ldx     #$00c0                  ; (not the inventory: no stash)
+:       cpx     #$00c0
+        bcs     :+
+        sta     f:BQ_USE,x
+:       shorta
+        plx
         iny
         lda     ($80),y
         dey
@@ -944,16 +966,70 @@ bq_icon         = $caa0 - 2             ; bank $7f: bit 8 of the text drawn
         jmp     Kind
 .endproc
 
-; b:a = 9-bit id -> a = kind, b = 0
+; b:a = 9-bit id -> a = battle kind, b = 0 (the proxy, but the Megalixir
+; targets all allies as the Alarm Clock does)
 .proc Kind
-        jsl     ItemProxy
-        xba
+        longa
+        cmp     #$0152
+        shorta
+        bne     :+
+        lda     #$cc
+        bra     :++
+:       jsl     ItemProxy
+:       xba
         lda     #0
         xba
         rtl
 .endproc
 
+BQ_USE          = $7fcac0               ; 48 x 4 (slot * 4): the 9-bit id used
+
+BV_ITEM9        = $7fcb80               ; the 9-bit item being used (0: none)
+BQ_T            = $7fcb82               ; battle scratch (2)
+
+; [ DoMagicAttack, after the ItemProp record is loaded to $289c: a 9-bit
+;   item used from slot $26d5 gives its own record and its name (BV_ITEM9) ]
+.proc BtlItemProp9
+        php
+        longai
+        phx
+        lda     #0
+        sta     f:BV_ITEM9
+        lda     a:$352a
+        and     #$00ff
+        beq     Out
+        lda     a:$26d5
+        sec
+        sbc     #$321a
+        cmp     #$00c0
+        bcs     Out
+        tax
+        lda     f:BQ_USE,x
+        cmp     #$0100
+        bcc     Out
+        sta     f:BQ_T
+        shorta                          ; (b:a = the 9-bit id)
+        jsl     Kind                    ; is it the item being used?
+        cmp     a:$26d2
+        longa
+        bne     Out
+        lda     f:BQ_T
+        sta     f:BV_ITEM9
+        cmp     #$0152                  ; Megalixir: Elixir on all allies
+        bne     Out
+        lda     #$0040                  ; 40 00 64 16 00 80
+        sta     a:$289c
+        lda     #$1664
+        sta     a:$289e
+        lda     #$8000
+        sta     a:$28a0
+Out:    plx
+        plp
+        rtl
+.endproc
+
 ; [ use one of the slot at ($80) (y = quantity offset) ] z set if empty
+.a8
 .proc BtlDecQty
         lda     ($80),y
         dec
@@ -1082,7 +1158,8 @@ No:     pla
         rtl
 .endproc
 
-.export BtlInvKindX, BtlInvKindY, BtlHandKindX, BtlPtrKind, BtlDecQty
+.export BtlInvKindX, BtlInvKindY, BtlHandKindX, BtlPtrKind, BtlDecQty, BtlItemProp9
+.export BV_ITEM9
 .export BtlInvProp, BtlHandProp, BtlCanUse9, BtlSameHandInv, BtlQtyFlag
 .proc BtlItemByte1
         lda     f:$7f0000+bq_icon
@@ -1097,18 +1174,18 @@ No:     pla
 .proc BtlHandOntoInv
         lda     a:$32dc,x
         and     #$7f
-        sta     f:$7f0000+mv_tmp9
+        sta     f:BQ_T
         lda     a:$321c,y
         and     #$7f
         clc
-        adc     f:$7f0000+mv_tmp9
+        adc     f:BQ_T
         cmp     #100
         bcc     :+
         lda     #99
-:       sta     f:$7f0000+mv_tmp9
+:       sta     f:BQ_T
         lda     a:$321c,y
         and     #$80
-        ora     f:$7f0000+mv_tmp9
+        ora     f:BQ_T
         sta     a:$321c,y
         rtl
 .endproc
@@ -1682,7 +1759,56 @@ No:     clc
         rtl
 .endproc
 
-.export FatSame, FatPut
+; [ item menu: use 9-bit item of inventory pair x: carry set if used ]
+; Megalixir: every party member not dead or stone gets full HP and MP.
+.proc MenuUse9
+        php
+        shorta
+        longi
+        lda     a:$1440,x
+        cmp     #$52
+        bne     No
+        lda     a:$1441,x
+        bpl     No
+        phx
+        ldx     #0
+Char:   lda     a:$1000,x
+        and     #$1f
+        beq     Next
+        lda     a:$1003,x
+        and     #$c0
+        bne     Next
+        longa
+        lda     a:$1009,x               ; max HP -> HP
+        sta     a:$1007,x
+        lda     a:$100d,x               ; max MP -> MP
+        sta     a:$100b,x
+        shorta
+Next:   longa
+        txa
+        clc
+        adc     #$0040
+        tax
+        shorta
+        cpx     #$0140
+        bne     Char
+        plx
+        lda     a:$1441,x               ; one used (bit 8 kept)
+        dec
+        sta     a:$1441,x
+        and     #$7f
+        bne     :+
+        sta     a:$1441,x
+        sta     a:$1440,x
+:       plp
+        sec
+        rtl
+No:     plp
+        clc
+        rtl
+.endproc
+
+.export FatSame, FatPut, MenuUse9
 .export ShopTypeTbl9
 .export ShopItem9, ShopPrice9, ShopIdHi, ShopClassId, ShopBuyHi
 .export SellUnit9, SellTotal9, SellIdHi, SellQty9

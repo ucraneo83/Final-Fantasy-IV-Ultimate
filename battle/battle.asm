@@ -22,6 +22,7 @@
 .import ExecSound_ext
 .if ULTIMATE
 .import BtlEquipGather, BtlEquipProp
+.import BtlItemProp9
 .import BtlInvKindX, BtlPtrKind, BtlDecQty, BtlInvProp, BtlHandProp, BtlCanUse9
 .endif
 

@@ -653,7 +653,10 @@ BtlCharNameTbl:
         beq     Done
         cmp     #$20
         bne     :+
-        lda     #$0008                  ; item, 8 cells
+        lda     f:BV_ITEM9              ; a 9-bit item (ex/items.asm)
+        beq     @i8
+        sta     f:$7f0000+bv_tmp+2
+@i8:    lda     #$0008                  ; item, 8 cells
         bra     Add
 :       cmp     #$40
         bne     Done

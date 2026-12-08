@@ -124,6 +124,16 @@ table entries are the new items' effects.
   summed with bit 8 kept (FatSame, FatPut); taking moves whole pairs.
   Tested: Lightbringer given onto Mythril Staff x1 + Lightbringer x1 gives
   11 01 / 11 82.
+- Megalixir (I4): "restores full HP and MP of all allies" (GBA text 2271;
+  its GBA effect is ARM code, the attack table has no entries past $133).
+  Battle: its battle kind is the Alarm Clock's ($CC: all allies targeted);
+  the slot's 9-bit id is kept when the command is chosen (BQ_USE, by
+  slot) and BtlItemProp9 gives Elixir's effect on all allies and the name
+  (BV_ITEM9, read by BtlNamePrep). Menu: MenuUse9 (full HP/MP of every
+  member not dead or stone, one used). Tested: battle 20 -> 200 HP with
+  "Megalixir" in the name window; menu 10 -> 200 HP, 52 82 -> 52 81.
+  The Grimoires (Lunar Odin ... Lunar Dragon summons) need new attacks
+  and animations: S1.
 - Attack power: the battle/menu stat calculation capped only the last
   addition, so Lightbringer (attack 255) + strength/4 wrapped to 9; every
   addition is now capped at 255 (`battle/equip.asm`, ULTIMATE). The earlier

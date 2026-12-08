@@ -593,9 +593,12 @@ SelectItem2:
         jmp     SortInventory
 @a33a:
 .if ULTIMATE
-        lda     $1441,x                 ; ids $100+: not usable yet (P3 I4)
-        bmi     @a366
-        lda     $1440,x
+        lda     $1441,x                 ; ids $100+ (ex/items.asm)
+        bpl     @snes9
+        jsl     MenuUse9                ; Megalixir
+        bcc     @a366
+        rts
+@snes9: lda     $1440,x
 .endif
         jsr     CheckCanUseItem
         lda     $60
