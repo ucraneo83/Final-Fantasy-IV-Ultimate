@@ -400,9 +400,17 @@ def main():
     open(os.path.join(outdir, "battle_text.asm"), "w").write("\n".join(lines) + "\n")
     # map titles (text_map: GBA index or our English), SNES codes / $04
     lines = ["; map titles (tools/gba_names.py)", "", "FldMapTitleTbl:"]
-    lines += ["        .faraddr FldMapTitle_%d" % i for i in range(121)]
-    for i in range(121):
-        v = tm["map_title"].get(str(i), {"en": ""})
+    # 0-120: the SNES titles; 128-137: the new areas' (P4: GBA area names
+    # 2677-2686, shown on maps $17F+ through MapExt9 +23); 121-127 empty
+    lines += ["        .faraddr FldMapTitle_%d" % i for i in range(138)]
+    for i in range(138):
+        if 121 <= i < 128:
+            v = {"en": ""}
+        elif i >= 128:
+            t = gba_text.decode(g, ptrs[2677 + i - 128], dec)
+            v = {"en": re.sub(r" {2,}", " ", re.sub(r"\{[0-9A-F]{3}\}", " ", t)).strip()}
+        else:
+            v = tm["map_title"].get(str(i), {"en": ""})
         text = v["en"] if "en" in v else name(v["gba"][0])
         out = bytearray()
         for ch in text:

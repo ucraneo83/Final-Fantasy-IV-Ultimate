@@ -33,6 +33,14 @@ fld_n           = $ca80                 ; bank $7f: tiles of the map title
         bne     Done                    ; loading the previous map
         lda     f:$000fe6               ; map title
         bmi     Done
+        pha
+        lda     f:F9_ON                 ; a new map: its own title (P4,
+        beq     :+                      ; MapExt9 +23, 0: none)
+        pla
+        lda     f:F9_EXT+23
+        beq     Done
+        pha
+:       pla
         longai
         and     #$00ff
         tay

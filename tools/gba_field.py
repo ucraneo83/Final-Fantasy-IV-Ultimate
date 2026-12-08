@@ -508,13 +508,17 @@ def main():
         p[8] = 0                   # BG2: empty
         p[9] = 0
         p[10] = 0
-        p[11] = 0x80               # title hidden (A5 adds titles)
+        if (k, tmpl) in COT:
+            title = 128 + 2 + (k - 425) if k >= 425 else 0   # B1-B8
+        else:
+            title = 128                                      # Lunar Ruins
+        p[11] = 0x00 if title else 0x80   # title from MapExt9 +23
         p[12] = treasure & 0xFF
         treasure += nchest
         props.append(bytes(p))
         half = 0 if (k, tmpl) in COT else 1
         exts.append((c["w"], c["h"], g, len(c["gfx"]), t, lay, nchest, tr, len(trig), half,
-                     entry, k))
+                     entry, k, title))
         report.append("%03x gba %d: %dx%d, %d metatiles, %d tiles, %d chests, %d triggers%s" % (
             mid, k, c["w"], c["h"], c["nmeta"], c["ntiles"], nchest, len(trig) // 5,
             ", palette rows %s used as 1" % sorted(c["warn"]) if c["warn"] else ""))
@@ -555,13 +559,13 @@ def main():
     lines.append("")
     lines.append("; 32 bytes: w, h, graphics (24-bit), its size, tile set, layout,")
     lines.append("; treasures, 0, 0, triggers (24-bit), their size, exit half,")
-    lines.append("; entry trigger script + 1, 0 x 9")
+    lines.append("; entry trigger script + 1, title (FldMapTitleTbl, 0: none), 0 x 8")
     lines.append("MapExt9:")
     for e in exts:
         if e is None:
             lines.append("        .res    32")
             continue
-        w, h, g, gs, t, lay, tc, tr, tl, half, entry, gk = e
+        w, h, g, gs, t, lay, tc, tr, tl, half, entry, gk, title = e
         lines.append("        .byte   %d,%d" % (w, h))
         lines.append("        .faraddr %s" % g)
         lines.append("        .word   $%04x" % gs)
@@ -570,7 +574,7 @@ def main():
         lines.append("        .byte   %d,0,0" % tc)
         lines.append("        .faraddr %s" % tr)
         lines.append("        .word   $%04x" % tl)
-        lines.append("        .byte   %d,%d,0,0,0,0,0,0,0,0,0" % (half, entry))
+        lines.append("        .byte   %d,%d,%d,0,0,0,0,0,0,0,0" % (half, entry, title))
     lines.append("MapRep9:")
     for j in range(0, 512, 16):
         lines.append("        .byte   " + ",".join("$%02x" % v for v in rep_index[j:j + 16]))
