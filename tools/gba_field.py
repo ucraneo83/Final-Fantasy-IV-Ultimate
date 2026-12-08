@@ -1,0 +1,377 @@
+#!/usr/bin/env python3
+"""FF4 Ultimate P4: the GBA's new field maps (Cave of Trials, Lunar Ruins)
+converted to SNES sub-maps.
+
+  python3 -I tools/gba_field.py <ff4a.gba> <outdir> [--sheet png]
+
+Writes <outdir>/field9.asm (included by ex/field9.asm):
+  MapProp9   13-byte SNES map properties per new map (ids $17F-$1FA)
+  MapExt9    16 bytes per new map: width, height, graphics, tile set,
+             layout, treasure count (see ex/field9.asm)
+  and the graphics, tile sets and layouts in segments ex_map0.. (banks $C1+).
+
+Each GBA map gets its own SNES tile set built from the cells it uses:
+the GBA's two layers are merged (layer A over layer B; where both are
+opaque A covers B fully), and the two GBA attribute planes (lower and upper
+level) become SNES tile properties (z-level bits, bridge bit). Metatile 0 is
+empty, $77/$78 are the open/closed chest (fixed by the SNES engine).
+Formats: docs/notes/field_formats.md.
+"""
+import hashlib
+import re
+import struct
+import sys
+from collections import Counter
+
+sys.path.insert(0, __file__.rsplit("/", 1)[0])
+from gba_tose import decompress  # noqa: E402
+
+MAPT = 0x0E10B4          # 28 bytes per map
+TSDESC = 0x0E4748        # tileset descriptor pointers
+TREAS = 0x0DC690         # treasure sets: u32 pointer, u32 count
+RANGES = [(0, 0x400, 0x0D2168), (0x400, 0x1000, 0x0D5858), (0x1000, 0x2000, 0x0D95A4)]
+
+FIRST_ID = 0x17F         # first new SNES map id (underground half)
+TREASURE_BASE = 0xAA     # treasure flags used by the vanilla underground half
+NPC_RAM = 0xC00          # NPC map bytes at $7F:4C00 (anim buffer off on new maps)
+MAP_BANK0 = 0xC1         # ex_map0
+BANK_SIZE = 0x8000
+CHEST_OPEN, CHEST_SHUT = 0x77, 0x78
+
+# (GBA map, template SNES map for the properties)
+COT = [(m, 0x085) for m in range(424, 433)]                 # Cave of Trials
+LR = [(422, 0x167)] + [(m, 0x167) for m in range(351, 422)]  # Lunar Ruins
+NEW_MAPS = COT + LR
+
+
+class Rom:
+    def __init__(self, data):
+        self.g = data
+        self.cache = {}
+
+    def u16(self, a):
+        return struct.unpack_from("<H", self.g, a)[0]
+
+    def u32(self, a):
+        return struct.unpack_from("<I", self.g, a)[0]
+
+    def res(self, i):
+        for lo, hi, t in RANGES:
+            if lo <= i < hi:
+                p = self.u32(t + 4 * (i - lo))
+                return p - 0x08000000 if p else None
+        return None
+
+    def dec(self, i):
+        if i not in self.cache:
+            self.cache[i] = decompress(self.g, self.res(i))
+        return self.cache[i]
+
+
+def load_tileset(rom, ts):
+    d = rom.u32(TSDESC + 4 * ts) - 0x08000000
+    pal_id, cnt, gfx_id, meta_id = rom.u16(d), rom.g[d + 2], rom.u16(d + 4), rom.u16(d + 6)
+    pp = rom.res(pal_id)
+    pal = [[0] * 16 for _ in range(8)]
+    for i in range(cnt):
+        pal[1 + i // 16][i % 16] = rom.u16(pp + 2 * i)
+    gfx = rom.dec(gfx_id)
+    mp = rom.res(meta_id)
+    meta = [[rom.u16(mp + 8 * m + 2 * k) for k in range(4)] for m in range(256)]
+    return pal, gfx, meta
+
+
+def load_map(rom, k):
+    a = MAPT + 28 * k
+    ts, tm, at = rom.g[a], rom.u16(a + 2), rom.u16(a + 4)
+    tset, flags = rom.u16(a + 12), rom.u16(a + 20)
+    d = rom.dec(tm)
+    w, h = struct.unpack_from("<HH", d)
+    p = 4
+    layers = []
+    for bit in (1, 2):
+        if flags & bit:
+            layers.append([list(d[p + y * w:p + y * w + w]) for y in range(h)])
+            p += w * h
+        else:
+            layers.append([[0] * w for _ in range(h)])
+    attr = rom.dec(at) if at != 0xFFFF and rom.res(at) else bytes(2 * w * h)
+    planes = [[list(attr[pl * w * h + y * w:pl * w * h + y * w + w]) for y in range(h)]
+              for pl in (0, 1)]
+    chests = []
+    tp = rom.u32(TREAS + 8 * tset) - 0x08000000 if tset != 0xFFFF else -1
+    if tp > 0:
+        for i in range(rom.u32(TREAS + 8 * tset + 4)):
+            r = rom.g[tp + 12 * i:tp + 12 * i + 12]
+            chests.append(dict(flag=struct.unpack_from("<H", r)[0],
+                               item=struct.unpack_from("<H", r, 2)[0],
+                               gil=struct.unpack_from("<I", r, 4)[0],
+                               open=r[8], layer=r[9]))
+    return dict(ts=ts, w=w, h=h, layers=layers, planes=planes, chests=chests)
+
+
+def tile_px(gfx, t):
+    b = gfx[t * 32:t * 32 + 32]
+    return tuple(tuple((b[y * 4 + x // 2] >> (4 * (x & 1))) & 15 for x in range(8)) for y in range(8))
+
+
+def flip(px, h, v):
+    rows = [r[::-1] if h else r for r in px]
+    return tuple(rows[::-1] if v else rows)
+
+
+def snes_4bpp(px):
+    out = bytearray(32)
+    for y, row in enumerate(px):
+        for x, c in enumerate(row):
+            m = 0x80 >> x
+            for pl in range(4):
+                if c >> pl & 1:
+                    out[(pl >> 1) * 16 + y * 2 + (pl & 1)] |= m
+    return bytes(out)
+
+
+def bbox(m):
+    """Crop to the visible area when the map is too big for the NPC map."""
+    w, h = m["w"], m["h"]
+    if w * h <= NPC_RAM and w <= 64 and h <= 64:
+        return 0, 0, w, h
+    vis = [[False] * w for _ in range(h)]
+    for L in m["layers"]:
+        border = [L[0][x] for x in range(w)] + [L[h - 1][x] for x in range(w)] + \
+                 [L[y][0] for y in range(h)] + [L[y][w - 1] for y in range(h)]
+        fill = Counter(border).most_common(1)[0][0]
+        for y in range(h):
+            for x in range(w):
+                vis[y][x] |= L[y][x] != fill
+    ys = [y for y in range(h) if any(vis[y])]
+    xs = [x for x in range(w) if any(vis[y][x] for y in range(h))]
+    x0, y0, x1, y1 = xs[0], ys[0], xs[-1] + 1, ys[-1] + 1
+    assert (x1 - x0) * (y1 - y0) <= NPC_RAM, "map too big"
+    return x0, y0, x1 - x0, y1 - y0
+
+
+def cell_props(p1, p2, two):
+    """SNES tile properties (2 bytes) from the GBA attribute planes."""
+    ok1 = p1 in (0, 2) or p1 >= 0x20
+    ok2 = two and (p2 in (0, 3) or p2 >= 0x20)
+    chest = 0x20 <= p1 < 0x40 or 0x20 <= p2 < 0x40
+    if chest:
+        return (0, 0)              # A3: chests become trigger tiles
+    bits = (1 if ok1 else 0) | (2 if ok2 else 0)
+    b0 = bits
+    if bits == 3 and not (p1 == 2 or p2 == 3):
+        b0 |= 4                    # passable on both levels: keep the level
+    return (b0, 0)
+
+
+class Converter:
+    def __init__(self, rom):
+        self.rom = rom
+        self.ts_cache = {}
+
+    def tileset(self, ts):
+        if ts not in self.ts_cache:
+            self.ts_cache[ts] = load_tileset(self.rom, ts)
+        return self.ts_cache[ts]
+
+    def convert(self, k):
+        rom = self.rom
+        m = load_map(rom, k)
+        pal, gfx, meta = self.tileset(m["ts"])
+        ntiles = len(gfx) // 32
+        x0, y0, w, h = bbox(m)
+        A, B = m["layers"]
+        P1, P2 = m["planes"]
+        two = any(v for row in P2 for v in row)
+        opq = {}
+
+        def opaque(e):
+            t = (e & 0x3FF) - 0x200
+            if not e & 0x3FF or t < 0 or t >= ntiles:
+                return False
+            if t not in opq:
+                opq[t] = any(gfx[t * 32:t * 32 + 32])
+            return opq[t]
+
+        def quads(a, b):
+            return tuple(meta[a][i] if opaque(meta[a][i]) else
+                         (meta[b][i] if opaque(meta[b][i]) else 0) for i in range(4))
+
+        # cells -> metatile keys
+        keys = [[None] * w for _ in range(h)]
+        chest_key = open_key = None
+        for y in range(h):
+            for x in range(w):
+                gy, gx = y + y0, x + x0
+                a, b = A[gy][gx], B[gy][gx]
+                p1, p2 = P1[gy][gx], P2[gy][gx]
+                q = quads(a, b)
+                pr = cell_props(p1, p2, two)
+                ci = p1 - 0x20 if 0x20 <= p1 < 0x40 else (p2 - 0x20 if 0x20 <= p2 < 0x40 else -1)
+                if ci >= 0:
+                    if chest_key is None:
+                        chest_key = (q, pr)
+                        c = m["chests"][ci] if ci < len(m["chests"]) else None
+                        if c:
+                            la, lb = (c["open"], b) if c["layer"] == 1 else (a, c["open"])
+                            open_key = (quads(la, lb), pr)
+                    keys[y][x] = "chest"
+                else:
+                    keys[y][x] = (q, pr)
+        # metatile ids
+        empty = ((0, 0, 0, 0), (0, 0))
+        ids = {empty: 0}
+        free = [i for i in range(1, 128) if i not in (CHEST_OPEN, CHEST_SHUT)]
+        for row in keys:
+            for key in row:
+                if key != "chest" and key not in ids:
+                    if not free:
+                        raise ValueError("map %d: more than 125 metatiles" % k)
+                    ids[key] = free.pop(0)
+        layout = bytes(CHEST_SHUT if key == "chest" else ids[key] for row in keys for key in row)
+        mt = [((0, 0, 0, 0), (0, 0))] * 128
+        for key, i in ids.items():
+            mt[i] = key
+        if chest_key:
+            mt[CHEST_SHUT] = chest_key
+            mt[CHEST_OPEN] = open_key or chest_key
+        # 8x8 tiles (tile 0 blank), flips deduplicated
+        tiles = [bytes(32)]
+        seen = {flip(((0,) * 8,) * 8, 0, 0): (0, 0, 0)}
+        warn = set()
+
+        def word(e):
+            if not e:
+                return 0
+            t = (e & 0x3FF) - 0x200
+            px = flip(tile_px(gfx, t), e >> 10 & 1, e >> 11 & 1)
+            if px not in seen:
+                n = len(tiles)
+                tiles.append(snes_4bpp(px))
+                for hf in (0, 1):
+                    for vf in (0, 1):
+                        seen.setdefault(flip(px, hf, vf), (n, hf, vf))
+            n, hf, vf = seen[px]
+            p = e >> 12
+            if not 1 <= p <= 7:
+                warn.add(p)
+                p = 1
+            return n | p << 10 | hf << 14 | vf << 15
+
+        form = [[0] * 128 for _ in range(4)]
+        props = []
+        for i, (q, pr) in enumerate(mt):
+            for j in range(4):
+                form[j][i] = word(q[j])
+            props += pr
+        if len(tiles) > 384:
+            raise ValueError("map %d: %d tiles" % (k, len(tiles)))
+        tset = b"".join(struct.pack("<128H", *f) for f in form) + bytes(props)
+        tset += b"".join(struct.pack("<16H", *pal[r]) for r in range(1, 8))
+        return dict(k=k, w=w, h=h, gfx=b"".join(tiles), tset=tset, layout=layout,
+                    nmeta=len(ids), ntiles=len(tiles), warn=warn, chests=m["chests"])
+
+
+def rip_bytes(path, label):
+    s = open(path).read()
+    s = s[s.index(label + ":"):]
+    return s
+
+
+def map_prop(path, mid):
+    s = open(path).read()
+    s = s[s.index("MapProp:") if "MapProp:" in s else 0:]
+    b = bytes(int(x, 16) for x in re.findall(r"\$([0-9a-fA-F]{2})", s[s.index(".byte"):]))
+    return b[13 * mid:13 * mid + 13]
+
+
+def empty_npc_list(path):
+    s = open(path).read()
+    for m in re.finditer(r"NPCProp_(01[0-9a-f]{2}):\s*\n\s*\.byte\s+\$00\s*\n", s):
+        return int(m.group(1), 16) & 0xFF
+    raise ValueError("no empty NPC list in the underground half")
+
+
+class Packer:
+    """Blobs into banks $C1+ (each blob inside one bank), deduplicated."""
+
+    def __init__(self):
+        self.banks = [[]]
+        self.used = [0]
+        self.labels = {}
+
+    def add(self, kind, data):
+        h = hashlib.sha1(data).hexdigest()[:12]
+        if h in self.labels:
+            return self.labels[h]
+        if self.used[-1] + len(data) > BANK_SIZE:
+            self.banks.append([])
+            self.used.append(0)
+        label = "F9%s_%s" % (kind, h)
+        self.banks[-1].append((label, data))
+        self.used[-1] += len(data)
+        self.labels[h] = label
+        return label
+
+
+def main():
+    gba, outdir = sys.argv[1], sys.argv[2]
+    rom = Rom(open(gba, "rb").read())
+    conv = Converter(rom)
+    packer = Packer()
+    root = __file__.rsplit("/", 2)[0]
+    mprop = root + "/field/data/map_prop_jp.asm"
+    npc_list = empty_npc_list(root + "/field/data/npc_prop_jp.asm")
+    props, exts, report = [], [], []
+    treasure = TREASURE_BASE
+    for i, (k, tmpl) in enumerate(NEW_MAPS):
+        mid = FIRST_ID + i
+        assert mid & 0xFF < 0xFB
+        c = conv.convert(k)
+        g = packer.add("Gfx", c["gfx"])
+        t = packer.add("Set", c["tset"])
+        lay = packer.add("Lay", c["layout"])
+        p = bytearray(map_prop(mprop, tmpl))
+        p[1] = 1                   # BG1 layout: the new map's (DecodeSub9)
+        p[2] = 1                   # tileset id: one without animations
+        p[3] = npc_list            # A4 adds the NPCs
+        p[4] = 0x80                # outside: metatile 0, impassable
+        p[8] = 0                   # BG2: empty
+        p[9] = 0
+        p[10] = 0
+        p[11] = 0x80               # title hidden (A5 adds titles)
+        p[12] = treasure & 0xFF
+        props.append(bytes(p))
+        exts.append((c["w"], c["h"], g, len(c["gfx"]), t, lay, 0))
+        report.append("%03x gba %d: %dx%d, %d metatiles, %d tiles%s" % (
+            mid, k, c["w"], c["h"], c["nmeta"], c["ntiles"],
+            ", palette rows %s used as 1" % sorted(c["warn"]) if c["warn"] else ""))
+    lines = ["; generated by tools/gba_field.py from the GBA ROM: do not edit", ""]
+    for n, bank in enumerate(packer.banks):
+        lines.append('.segment "ex_map%d"' % n)
+        for label, data in bank:
+            lines.append("%s:" % label)
+            for j in range(0, len(data), 16):
+                lines.append("        .byte   " + ",".join("$%02x" % v for v in data[j:j + 16]))
+    lines += ['', '.segment "ex_field"', "", "F9_COUNT = %d" % len(NEW_MAPS), "", "MapProp9:"]
+    for p in props:
+        lines.append("        .byte   " + ",".join("$%02x" % v for v in p))
+    lines.append("")
+    lines.append("; w, h, graphics (24-bit), graphics size, tile set, layout, treasures, 0")
+    lines.append("MapExt9:")
+    for w, h, g, gs, t, lay, tc in exts:
+        lines.append("        .byte   %d,%d" % (w, h))
+        lines.append("        .faraddr %s" % g)
+        lines.append("        .word   $%04x" % gs)
+        lines.append("        .faraddr %s" % t)
+        lines.append("        .faraddr %s" % lay)
+        lines.append("        .byte   %d,0" % tc)
+    open(outdir + "/field9.asm", "w").write("\n".join(lines) + "\n")
+    print("\n".join(report))
+    print("%d maps, %d banks (%s)" % (len(NEW_MAPS), len(packer.banks),
+                                     ", ".join("$%04x" % u for u in packer.used)))
+
+
+if __name__ == "__main__":
+    main()
