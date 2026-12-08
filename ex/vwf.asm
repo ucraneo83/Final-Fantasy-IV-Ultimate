@@ -121,6 +121,8 @@ VwfStartE1HE1 := VwfStartE1H::E1
         shorta
         lda     #0
         sta     f:VWF_RAM+(vwf_in_name & $ff)
+        lda     $cb                     ; auto-scrolling text: no window, so
+        sta     f:VWF_MAP_PENDING       ; the nmi sends the plain tilemap
         plp
         rtl
 .endproc
@@ -170,9 +172,13 @@ Loop:   jsr     GetCode                 ; a16 on return
         brl     PageEnd
 :
         cmp     #$0156
-        beq     Newline
+        bne     :+
+        brl     Newline
+:
         cmp     #$0155
-        bcc     Glyph
+        bcs     :+
+        brl     Glyph
+:
         cmp     #$0158
         bcc     Loop                    ; $155-$157: nothing
         cmp     #$0164
@@ -187,8 +193,15 @@ Loop:   jsr     GetCode                 ; a16 on return
         lda     #.bankbyte(VwfNames)
         bra     Insert
 
-; $180: item name ($08fb), $17e: number ($08f8-$08fa); others draw nothing
-Other:  cmp     #$0180
+; $7f0-$7f2: SNES text commands (tools/gba_dlg.py); $180: item name
+; ($08fb); $17e: number ($08f8-$08fa); others draw nothing
+Other:  cmp     #$07f0
+        beq     Song
+        cmp     #$07f1
+        beq     Wait
+        cmp     #$07f2
+        beq     NoKey
+        cmp     #$0180
         beq     Item
         cmp     #$017e
         bne     Loop
@@ -207,6 +220,40 @@ Item:   lda     f:$0008fb
         lda     f:ItemNamePtr,x
         tax
         pla
+
+; play a song (as text command $03)
+Song:   jsr     GetCode
+        shorta
+        sta     f:$001e01
+        lda     #1
+        sta     f:$001e00
+        phx
+        phy
+        phb
+        lda     #0
+        pha
+        plb
+        jsl     ExecSound_ext
+        plb
+        ply
+        plx
+        longa
+        jmp     Loop
+
+; wait, then the page goes on without a key (as text command $05)
+Wait:   jsr     GetCode
+        asl3
+        sta     f:$0008f4
+        lda     #0
+        sta     f:$0008f6
+        jmp     Loop
+
+; the text ends here and the window closes without a key (command $06)
+NoKey:  shorta
+        lda     #2
+        sta     $de
+        longa
+        jmp     Done
 
 ; draw the string at A:X (A = bank) in place, then go on with the text
 Insert: pha
@@ -580,7 +627,31 @@ Next:   lda     vwf_gly
 .i16
 .proc VwfTfrText
         php
-        lda     f:VWF_NMI_BUSY
+        lda     f:VWF_MAP_PENDING
+        beq     NoMap
+        lda     #0
+        sta     f:VWF_MAP_PENDING
+        lda     #$80
+        sta     hVMAINC
+        lda     #$01
+        sta     hDMAP0
+        lda     #<hVMDATAL
+        sta     hDMAB0
+        lda     #.bankbyte(DlgVwfMapPlain)
+        sta     hDMAAB0
+        longa
+        lda     #.loword(DlgVwfMapPlain)
+        sta     hDMAAL0
+        lda     #$2c00
+        sta     hVMADDL
+        lda     #$0800
+        sta     hDMADL0
+        shorta
+        lda     #1
+        sta     hMDMAEN
+        plp
+        rtl
+NoMap:  lda     f:VWF_NMI_BUSY
         beq     :+
         lda     #0
         sta     f:VWF_NMI_BUSY
@@ -643,6 +714,101 @@ Return:
         rtl
 .endproc
 
+; ------------------------------------------------------------------------------
+
+; [ prophecy (special $32) ]
+
+; In place of the two decode + transfer calls and the tilemap loop of
+; Special_32 (screen in forced blank, no dialogue irq): draws the two pages
+; (8 lines) into the two vwf tile halves, sends them, the font copy and the
+; plain tilemap with BG3 palette = line (the special fades the lines in by
+; animating palettes 0-7), and sets the BG3 tiles to $6000.
+
+.a8
+.i16
+.proc VwfProphecy
+        php
+        stz     $ba
+        jsl     VwfDecodePage
+        jsr     SendPage
+        inc     $ba
+        jsl     VwfDecodePage
+        jsr     SendPage
+        stz     $ed
+        stz     $ba
+        lda     #$80
+        sta     hVMAINC
+        longa
+        lda     #$6000                  ; font copy (frame and blank tiles)
+        sta     hVMADDL
+        lda     #.loword(WindowGfx)
+        ldx     #$1000
+        shorta
+        ldy     #.bankbyte(WindowGfx)
+        jsr     DmaVram
+        longa
+        lda     #$2c00                  ; tilemap rows 0-15, palette = row / 2
+        sta     hVMADDL
+        ldx     #0
+MapRow: txa
+        asl3                            ; x = byte offset, 64 a row, so
+        and     #$1c00                  ; (x / 128) << 10 = palette row / 2
+        sta     f:VWF_RAM+(vwf_tmp0 & $ff)
+        lda     f:DlgVwfMapPlain,x
+        cmp     #$2000                  ; outside the text: the blank window
+        bne     :+                      ; tile, as the original fills it
+        lda     #$20ff
+:       ora     f:VWF_RAM+(vwf_tmp0 & $ff)
+        sta     hVMDATAL
+        inx
+        inx
+        cpx     #$0400                  ; 16 rows of 32 words
+        bne     MapRow
+        shorta
+        lda     #$06                    ; bg3 tiles at $6000
+        sta     hBG34NBA
+        plp
+        rtl
+
+; send the page just drawn (4 lines) to its tile half
+SendPage:
+        longa
+        lda     $ba
+        and     #1
+        beq     :+
+        lda     #VWF_HALF * 8
+:       clc
+        adc     #VWF_VRAM
+        sta     hVMADDL
+        lda     #.loword(VWF_BUF)
+        ldx     #VWF_LINES * VWF_LINE_BYTES
+        shorta
+        lda     #$80
+        sta     hVMAINC
+        longa
+        lda     #.loword(VWF_BUF)
+        shorta
+        ldy     #.bankbyte(VWF_BUF)
+        jsr     DmaVram
+        rts
+
+; dma X bytes from Y:A (A 16-bit loword set just before shorta) to vram
+DmaVram:
+        stx     hDMADL0
+        longa
+        sta     hDMAAL0
+        shorta
+        tya
+        sta     hDMAAB0
+        lda     #$01
+        sta     hDMAP0
+        lda     #<hVMDATAL
+        sta     hDMAB0
+        lda     #1
+        sta     hMDMAEN
+        rts
+.endproc
+
 LineOfs:
         .word   0, VWF_LINE_BYTES, 2 * VWF_LINE_BYTES, 3 * VWF_LINE_BYTES
         .word   4 * VWF_LINE_BYTES
@@ -657,7 +823,8 @@ VwfNames:
 
 
 .export VwfStartE1L, VwfStartE1H, VwfStartE2, VwfStartMap
-.export VwfDecodePage, VwfTfrText
+.export VwfDecodePage, VwfTfrText, VwfProphecy
+.import WindowGfx
 
 
 ; ------------------------------------------------------------------------------

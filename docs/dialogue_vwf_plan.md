@@ -110,4 +110,24 @@ Lunar/underground maps; D2 re-checks them (battle never draws field dialogue).
 | D2 ✓ | Wider window frame (27 text tiles), tilemap slots pointing at fixed VWF tile ids, test pattern drawn from ex code | screenshot: frame and a pattern in all 4 lines, map split still right | Opus · high |
 | D3 ✓ | VWF renderer in ex (glyph to tile buffer, DMA per line), GBA codes, newline, page end, names | the opening dialogue in English from a hand-made test string | Opus · high |
 | D4 ✓ | Import the GBA field dialogue (map and event banks) into the ff4u build; map each SNES dialogue id to its GBA string | every SNES dialogue id points at a GBA string; first hour plays in English | Opus · high |
-| D5 | Commands kept from the SNES side (song, wait, item name, gil, yes/no, auto-scroll) | event sweep of the commands, screenshots | Sonnet · high |
+| D5 ✓ | Commands kept from the SNES side (song, wait, item name, gil, yes/no, auto-scroll) | event sweep of the commands, screenshots | Sonnet · high |
+
+## D5 result (2026-12-08)
+
+- SNES text commands the GBA strings lack are carried over by
+  `tools/gba_dlg.py --import`, at the same relative place in the GBA text,
+  as private codes the VWF runs: `7F0 nn` song (at the start of its page),
+  `7F1 nn` wait then go on without a key (at the end of its page), `7F2`
+  close without a key (at the end). Item names `{180}` and numbers `{17E}`
+  come from the GBA codes themselves.
+- Narrations stored as one GBA string a line (prologue, prophecy) are joined
+  with newlines, not pages.
+- Auto-scrolling text (`$CB`, the prologue): no window, so the VWF sends a
+  tilemap without frame sides (`DlgVwfMapPlain`) before the first page.
+- Prophecy (`Special_32`): `VwfProphecy` draws both pages, sends them with
+  the font copy and a tilemap whose palette is the line (the special's
+  fade-in animates palettes 0-7), and sets BG3 tiles to `$6000`.
+- Tested with `test/patch_event.py` (a test ROM whose new game runs a short
+  event script: map load + special): the prologue scrolls in English over
+  Baron; the prophecy fades in line by line.
+- Left for the menus: the yes/no window labels.

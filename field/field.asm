@@ -27,7 +27,7 @@
 .import DlgVwfMap, VwfBlankGfx
 .import VwfStartMap, VwfStartE1L, VwfStartE1H, VwfStartE2
 .import VwfDecodePage, VwfTfrText
-.import PlayMovie_ext
+.import PlayMovie_ext, VwfProphecy
 .endif
 
 ; function imports
@@ -210,7 +210,11 @@ SoftReset:
         sta     hNMITIMEN
         cli
         stz     $ab                     ; clear player movement direction
+.ifdef DEBUG_EVENT
+        lda     #DEBUG_EVENT            ; test builds: start with this event
+.else
         lda     #$10                    ; intro
+.endif
         jsr     ExecEvent
         stz     $b1                     ; no event
 .endif

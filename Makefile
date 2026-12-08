@@ -114,7 +114,7 @@ ff4-jpez: ASMFLAGS += -D ROM_VERSION=0 -D BUGFIX_WORLD_BATTLE=1 \
 
 # FF4 Ultimate: 1.1 (J) code and data, 4 MB, with the ex module
 ff4u: VERSION_EXT = jpu
-ff4u: ASMFLAGS += -D BUGFIX_WORLD_BATTLE=1 -D ROM_VERSION=1 -D ULTIMATE=1
+ff4u: ASMFLAGS += -D BUGFIX_WORLD_BATTLE=1 -D ROM_VERSION=1 -D ULTIMATE=1 $(EXTRA_ASMFLAGS)
 
 # target-specific object filenames
 OBJ_FILES_JP = $(foreach M, $(MODULES), $(M)/obj/$(M)_jp.o)

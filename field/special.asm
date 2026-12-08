@@ -528,6 +528,9 @@ Special_32:
         lda     #$6a
         sta     $b2
         jsr     GetDlgPtr1H
+.if ULTIMATE
+        jsl     VwfProphecy             ; FF4 Ultimate: GBA text, VWF
+.else
         stz     $ba
         jsr     DecodeDlgText
         inc     $ed
@@ -535,6 +538,7 @@ Special_32:
         jsr     DecodeDlgText
         inc     $ed
         jsr     TfrDlgText
+.endif
 .if LANG_EN
         jsr     DecodeDlgText
         inc     $ed
@@ -562,6 +566,7 @@ Special_32:
 .else
         stz     $dd
         stz     $ed
+.if !ULTIMATE
         lda     #$80
         sta     hVMAINC
         ldx     #$2c00
@@ -577,6 +582,7 @@ Special_32:
         inx
         cpx     #$0200
         bne     @c7d6
+.endif
         lda     #0
         xba
         ldx     #0

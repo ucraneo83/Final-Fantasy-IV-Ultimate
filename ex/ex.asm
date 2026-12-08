@@ -18,6 +18,8 @@
 .include "macros.inc"
 .include "vwf.inc"
 
+.import ExecSound_ext
+
 ; ------------------------------------------------------------------------------
 
 ; GBA fonts: glyph codes are the GBA text codes ($000-$154)
@@ -75,13 +77,24 @@ DlgVwfMap:
         .word   $201a, $2000
 .endrepeat
 
+; the same without the frame sides, for auto-scrolling text (the prologue:
+; no window, the text over the picture)
+DlgVwfMapPlain:
+.repeat 32, row
+        .word   $2000, $2000
+    .repeat VWF_COLS, col
+        .word   $2000 | (VWF_TILE0 + ((row / 8) .mod 2) * VWF_HALF + ((row .mod 8) / 2) * (2 * VWF_COLS) + (row .mod 2) * VWF_COLS + col)
+    .endrepeat
+        .word   $2000, $2000
+.endrepeat
+
 ; blank VWF tiles (window colour 1), sent at map load: 448 tiles
 VwfBlankGfx:
 .repeat 2 * VWF_HALF * 8
         .byte   $ff, $00
 .endrepeat
 
-.export DlgVwfMap, VwfBlankGfx
+.export DlgVwfMap, VwfBlankGfx, DlgVwfMapPlain
 
 .include "vwf.asm"
 

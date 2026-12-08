@@ -79,6 +79,86 @@ def main():
 
 
 PAGE = [0x16C, 0x156]
+# private codes for the SNES text commands the GBA strings do not carry
+# (ex/vwf.asm): song (param: song id), wait (param: SNES wait units, then
+# the page goes on without a key), end without waiting for a key
+CMD_SONG, CMD_WAIT, CMD_NOKEY = 0x7F0, 0x7F1, 0x7F2
+NAME_WIDTH = {0x158 + i: 6 for i in range(12)}
+
+
+def snes_text_cmds(b):
+    """(kind, param, fraction of the visible text before it) for the SNES
+    text commands $03 song, $05 wait, $06 end without a key."""
+    vis, cmds, i = 0, [], 0
+    while i < len(b) and b[i] != 0:
+        x = b[i]
+        if x in (2, 3, 4, 5):
+            if x == 3:
+                cmds.append(("song", b[i + 1], vis))
+            elif x == 5:
+                cmds.append(("wait", b[i + 1], vis))
+            elif x == 4:
+                vis += 4
+            i += 2
+            continue
+        if x == 6:
+            cmds.append(("nokey", 0, vis))
+        elif x == 7:
+            vis += 6
+        elif x == 8:
+            vis += 4
+        elif x != 1:
+            vis += 1
+        i += 1
+    return tuple((k, p, v / max(1, vis)) for k, p, v in cmds)
+
+
+def load_snes_cmds():
+    """SNES key ("e1:31", "map:0:2") -> its text commands (needs make rip)."""
+    import dlg_align
+    out = {}
+    e1 = dlg_align.load_asm("field/text/event_dlg1_jp.asm", "EventDlg1")
+    e2 = dlg_align.load_asm("field/text/event_dlg2_jp.asm", "EventDlg2")
+    mp = dlg_align.load_asm("field/text/map_dlg_jp.asm", "MapDlg")
+    for i, b in e1.items():
+        out["e1:%d" % i] = snes_text_cmds(b)
+    for i, b in e2.items():
+        out["e2:%d" % i] = snes_text_cmds(b)
+    for m, blk in mp.items():
+        for j, b in enumerate(dlg_align.split_map(blk)):
+            out["map:%d:%d" % (m, j)] = snes_text_cmds(b)
+    return {k: v for k, v in out.items() if v}
+
+
+def place_cmds(codes, cmds):
+    """Insert the SNES commands into a GBA code list at the same relative
+    place: a song at the start of the page it falls in, a wait at the end of
+    its page, an end without a key at the end."""
+    if not cmds:
+        return codes
+    pos, vis = [], 0                      # visible position of each code
+    for c in codes:
+        pos.append(vis)
+        vis += 1 if c < 0x155 else NAME_WIDTH.get(c, 0)
+    starts = [0] + [i + 1 for i, c in enumerate(codes) if c == 0x16C]
+    ins = []
+    for kind, param, frac in cmds:
+        target = frac * vis
+        page = max(k for k, s in enumerate(starts) if s == 0 or pos[s - 1] <= target)
+        if kind == "song":
+            at = starts[page]
+            while at < len(codes) and codes[at] == 0x156 and page:
+                at += 1                   # after the page's leading newline
+            ins.append((at, [CMD_SONG, param]))
+        elif kind == "wait":
+            nxt = starts[page + 1] - 1 if page + 1 < len(starts) else len(codes)
+            ins.append((nxt, [CMD_WAIT, param]))
+        else:
+            ins.append((len(codes), [CMD_NOKEY]))
+    # from the back; commands at the same place keep their order
+    for n, (at, c) in sorted(enumerate(ins), key=lambda x: (-x[1][0], -x[0])):
+        codes[at:at] = c
+    return codes
 ITEM_NAME0 = 3997          # GBA string of item 0 ("None"); SNES ids 0-255 follow
 BANK_BYTES = 0x8000
 DLG_BANKS = 16
@@ -90,6 +170,8 @@ def import_dlg(gba_path, map_path, out_path):
     assert g[0xAC:0xB0] == gba_text.GAME_CODE, "not FF4 Advance (USA)"
     ptrs = gba_text.strings(g)
     m = json.load(open(map_path))
+    snes_cmds = load_snes_cmds()
+    dec_tbl = gba_text.load_table(g)
     enc = {ch: code for code, ch in gba_text.load_table(g).items()}
     extra = {}
     extra_path = os.path.join(os.path.dirname(os.path.abspath(map_path)), "dlg_extra.txt")
@@ -100,16 +182,24 @@ def import_dlg(gba_path, map_path, out_path):
                 extra[key] = encode(text, enc)
     cache = {}
 
-    def text(ts):
-        key = tuple(ts)
+    def text(ts, cmds=()):
+        key = (tuple(ts), tuple(cmds))
         if key not in cache:
-            out = bytearray()
-            for n, t in enumerate(ts):
+            parts = [list(gba_text.codes(g, ptrs[t], END)) for t in ts]
+            # lines of one narration (the prologue, the prophecy): one GBA
+            # string a line, no speaker -> join with newlines, not pages
+            lines = all(0x156 not in c and 0x16C not in c and not any(
+                0x16D <= x <= 0x17A or x == 0x182 for x in c) and
+                ":" not in gba_text.decode(g, ptrs[t], dec_tbl) for c, t in zip(parts, ts))
+            codes = []
+            for n, c in enumerate(parts):
                 if n:
-                    for c in PAGE:
-                        put(out, c)
-                for c in gba_text.codes(g, ptrs[t], END):
-                    put(out, c)
+                    codes += [0x156] if lines else PAGE
+                codes += c
+            codes = place_cmds(codes, cmds)
+            out = bytearray()
+            for c in codes:
+                put(out, c)
             out.append(END)
             cache[key] = bytes(out)
         return cache[key]
@@ -117,10 +207,10 @@ def import_dlg(gba_path, map_path, out_path):
     # every distinct string once, packed into banks
     labels, banks, used = {}, [[] for _ in range(DLG_BANKS)], [0] * DLG_BANKS
 
-    def label(ts):
-        key = tuple(ts)
+    def label(ts, cmds=()):
+        key = (tuple(ts), tuple(cmds))
         if key not in labels:
-            b = text(ts)
+            b = text(ts, cmds)
             for i in range(DLG_BANKS):
                 if used[i] + len(b) <= BANK_BYTES - 0x100:
                     break
@@ -133,11 +223,20 @@ def import_dlg(gba_path, map_path, out_path):
         return labels[key]
 
     def ref(entry, key=None):
+        cmds = snes_cmds.get(key, ())
         if entry:
-            return label(entry)
+            return label(entry, cmds)
         if key in extra:
-            return label_bytes(key, extra[key])
+            return label_bytes(key, extra_with(key, cmds))
         return "DlgMissing"
+
+    def extra_with(key, cmds):
+        codes = list(gba_text.codes(extra[key], 0, END))
+        out = bytearray()
+        for c in place_cmds(codes, cmds):
+            put(out, c)
+        out.append(END)
+        return bytes(out)
 
     def label_bytes(key, b):
         if key not in labels:
