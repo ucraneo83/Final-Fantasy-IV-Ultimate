@@ -46,3 +46,26 @@ after G1, or in parallel with G2.
   (chests) are reserved. All 81 Cave of Trials / Lunar Ruins maps now
   convert without merging (map 352, 204 metatiles, tested; vanilla maps
   walk as before).
+
+## G2 design (2026-12-08)
+
+Every vanilla sub-map keeps its SNES data (MapProp record, triggers,
+chests, NPCs, events) and takes only its picture and passability from its
+GBA map:
+
+- The GBA layout is placed in the SNES coordinate frame: GBA cell (gx, gy)
+  goes to (gx - dx, gy - dy), (dx, dy) being the map's offset found in G0
+  (a 1-tile GBA border gives dx = dy = 1). SNES coordinates in triggers,
+  NPC lists and event scripts stay valid unchanged. Cells outside the frame
+  are dropped; GBA areas beyond 32 rows or columns widen SUB_W / SUB_H.
+- A per-map replacement record (MapRep9, indexed by the 9-bit SNES id) gives
+  the GBA graphics, tile set and layout as for the new maps; F9Refresh uses
+  it for vanilla maps and keeps the vanilla record and trigger list.
+- Tile properties come from the GBA attributes, plus the SNES needs: the
+  trigger bit on every SNES trigger cell, chest tiles $77/$78 at SNES chest
+  cells, doors: cells whose SNES metatile is $70/$71 keep those ids (GBA
+  picture of the cell) and $6F is the GBA open door, so OpenDoor works.
+- Tile and palette animations: the GBA tileset animations (descriptor +8 /
+  +12) replace BGAnimTbl / UpdateAnimPal for these maps (to survey in G0).
+- Event tile changes (event command $D5 and the secret doors) refer to
+  SNES metatile ids: each such map gets those ids mapped to GBA metatiles.

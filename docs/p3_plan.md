@@ -260,7 +260,9 @@ table entries are the new items' effects.
   item shows its GBA description (ItemDescAll, GBA string 1949 + GBA id);
   long ones are cut at the window's 17 cells (P5: the GBA menu layout);
   the battle weapon sprites of new weapons are their proxies'; Steal from
-  new monsters gives the proxy's set; the "used/stole X" battle message
+  new monsters gives the proxy's set (fix: take MonsterItems9 of the
+  target's type, $29b5 + target - 5; the stolen 9-bit item through the
+  battle inventory and the "Stole" message, P7); the "used/stole X" battle message
   variable is 8-bit.
 - New monsters: formation music and flags come from the closest SNES
   formation; the Lunar summons called by Grimoires use the SNES summons'
