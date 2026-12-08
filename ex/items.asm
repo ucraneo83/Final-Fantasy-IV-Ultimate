@@ -338,3 +338,40 @@ Index:  longa
         .include "../build/u/equip_prop9.asm"
 
 .export BtlEquipGather, BtlEquipProp
+
+; ------------------------------------------------------------------------------
+
+; [ menu: bit 8 of equipment slot y ($30-$35) of the record at ($60) ]
+.proc EquipIdHi
+        php
+        shorta
+        longi
+        phx
+        phy
+        cpy     #$0033
+        bcs     Hand
+        tya                             ; head, body, arms: $3A bit y - $30
+        sec
+        sbc     #$30
+        tax
+        ldy     #$003a
+        lda     ($60),y
+:       dex
+        bmi     :+
+        lsr
+        bra     :-
+:       and     #$01
+        bra     Set
+Hand:   iny                             ; hands: quantity bit 7
+        lda     ($60),y
+        rol
+        lda     #0
+        rol
+Set:    sta     f:$7f0000+mv_idhi
+        ply
+        plx
+        plp
+        rtl
+.endproc
+
+.export EquipIdHi

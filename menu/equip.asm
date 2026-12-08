@@ -209,6 +209,9 @@ SelectEquipSlot:
         jsr     DrawEquipItemName
         iny
         lda     ($60),y
+.if ULTIMATE
+        and     #$7f                    ; (bit 7: id bit 8)
+.endif
         cmp     #$02
         bcc     @bda7
         phy
@@ -220,6 +223,9 @@ SelectEquipSlot:
         jsr     DrawEquipItemName
         iny
         lda     ($60),y
+.if ULTIMATE
+        and     #$7f
+.endif
         cmp     #$02
         bcc     @bdbb
         ldy     #$0136

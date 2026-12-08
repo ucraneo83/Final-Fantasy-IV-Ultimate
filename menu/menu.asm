@@ -32,7 +32,7 @@
 .import MenuVwfStr, MenuVwfFlush, MenuVwfEnter, MenuVwfExit, MenuVwfClear
 .import MenuVwfName, MenuVwfIconName, MenuVwfCharName, MenuVwfStrRow, ItemDescU
 .import MenuIdHi, MenuItemIcon, MenuIdProxy, ItemProxy, MergeQty
-.import MenuSlotProxy, SameItemXY, MergeQtyXY
+.import MenuSlotProxy, SameItemXY, MergeQtyXY, EquipIdHi
 .endif
 
 .import MiscBattleGfx
@@ -2983,6 +2983,9 @@ GetCharPtr:
 DrawEquipItemName:
 @9013:  phy
         phx
+.if ULTIMATE
+        jsl     EquipIdHi               ; bit 8 of the slot (ex/items.asm)
+.endif
         lda     ($60),y
 
 _9017:  sta     $43
