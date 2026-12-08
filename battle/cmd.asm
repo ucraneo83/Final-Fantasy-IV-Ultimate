@@ -912,8 +912,29 @@ Cmd_0c:
         pha
         clr_a
         sta     $2729
+.if ULTIMATE
+; FF4 Advance: Aim no longer hits a KO'd or petrified ally (it misses)
+        lda     $ce
+        bmi     @aim_hit                ; a monster
+        longa
+        and     #$00ff
+        xba
+        lsr                             ; target * $80
+        tax
+        shorta
+        lda     $2003,x
+        and     #$c0
+        beq     @aim_hit
+        clr_a                           ; hit rate 0
+        bra     @aim_rate
+@aim_hit:
+        lda     #$ff
+@aim_rate:
+        sta     $269c
+.else
         dec
         sta     $269c
+.endif
         jsr     DoFightCmd
         pla
         sta     $2729
