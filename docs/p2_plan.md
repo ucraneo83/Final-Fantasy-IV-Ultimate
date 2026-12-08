@@ -19,7 +19,7 @@ built ROM and by a battle or menu test.
 
 | SNES table | GBA | Notes |
 |---|---|---|
-| monsters: XP, gil | 0x0F9118, 28-byte records | XP u16 +0, gil u16 +2, HP u32 +24; records 224+ are GBA-only monsters (P3) |
+| monsters | 0x0F9114, 28-byte records by monster id | HP u32 +0, XP u16 +4, gil u16 +6 (others to decode); records 224+ are GBA-only monsters (P3) |
 
 ## Steps (suggested model · effort)
 
