@@ -311,6 +311,26 @@ def snes_optional(rec):
     return out
 
 
+def ai9(outdir, scripts, csets, conds, acts, new_hp):
+    """ai9.asm: the new monsters' AI (tools/gba_ai.py): AIScript9,
+    AICondScript9, AICond9, AIAction9 ($FF-terminated lists, as the SNES
+    tables) and AICondHP9 (thresholds 17+, 24 bits: low words, high bytes)."""
+    def lists(label, items):
+        out = [label + ":"]
+        for it in items:
+            out.append("        .byte   " + ",".join("$%02x" % v for v in it))
+        return out
+    lines = ["; the new monsters' AI (tools/gba_ai.py via tools/gba_data.py)", ""]
+    lines += lists("AIScript9", scripts)
+    lines += lists("AICondScript9", [bytes(c) + b"\xff" for c in csets])
+    lines += lists("AICond9", conds)
+    lines += lists("AIAction9", acts)
+    lines += ["AICondHP9:"] + ["        .word   $%04x" % (v & 0xFFFF) for v in new_hp] + ["        .word   0"]
+    lines += ["AICondHPHi9:", "        .byte   " + ",".join("$%02x" % (v >> 16) for v in new_hp + [0])]
+    lines.append(".export AIScript9, AICondScript9, AICond9, AIAction9, AICondHP9, AICondHPHi9")
+    open(os.path.join(outdir, "ai9.asm"), "w").write("\n".join(lines) + "\n")
+
+
 def monster_proxies(g):
     """For each new monster: the SNES monster of most similar HP and attack
     (its AI, drops and, for sprites not converted yet, graphics)."""
@@ -347,7 +367,10 @@ def monsters9(g, outdir):
                    abs(stats[k][2] - t[2]) * 8 + abs(stats[k][1] - t[1]))
 
     import math
-    recs, hp_hi, xp, gil, gp = [], [], [], [], []
+    import gba_ai
+    scripts, csets, conds, acts, ai_refs, new_hp, notes = gba_ai.build(g)
+    ai9(outdir, scripts, csets, conds, acts, new_hp)
+    recs, hp_hi, xp, gil, gp, ai_own = [], [], [], [], [], []
     for k in range(NEW_MONSTERS):
         i = NEW_MONSTER_FIRST + k
         r = g[MONSTERS + i * 28:MONSTERS + i * 28 + 28]
@@ -366,7 +389,9 @@ def monsters9(g, outdir):
         ag = [j for j in range(len(agil)) if agil[j][:2] == bytes([r[21], r[22]])]
         b[6] = (pr[6] & 0xC0) | (ag[0] if ag else pr[6] & 0x3F)
         b[7] = pr[7]                                    # drop set: proxy's (interim)
-        b[8] = pr[8]                                    # AI script: proxy's (interim)
+        own_ai = (NEW_MONSTER_FIRST + k) not in notes    # clean conversions only
+        ai_own.append(1 if own_ai else 0)
+        b[8] = ai_refs[k][0] if own_ai else pr[8]       # AIScript9 or the proxy's
         opt, flags = b"", 0
         if el[2] or el[3] or el[6]:
             flags |= 0x80
@@ -383,10 +408,11 @@ def monsters9(g, outdir):
         if r[27]:
             flags |= 0x08
             opt += bytes([r[27]])
-        react = snes_optional(pr).get(0x04)
-        if react:
+        react = (ai_refs[k][1],) if own_ai and ai_refs[k][1] is not None else \
+            (tuple(snes_optional(pr).get(0x04, b"")) if not own_ai else ())
+        if react:                                       # reaction script
             flags |= 0x04
-            opt += react
+            opt += bytes(react)
         b[9] = flags
         recs.append(bytes(b + opt).ljust(20, b"\0"))
         hp_hi.append(min(hp >> 16, 255))
@@ -400,7 +426,8 @@ def monsters9(g, outdir):
                                      for k in range(0, NEW_MONSTERS, 8)]
     lines += ["", "MonsterGil9:"] + ["        .word   " + ",".join("$%04x" % v for v in gil[k:k + 8])
                                       for k in range(0, NEW_MONSTERS, 8)]
-    lines += ["", ".export MonsterProp9, MonsterHpHi9, MonsterXP9, MonsterGil9"]
+    lines += ["", "MonsterAI9Own:", "        .byte   " + ",".join("%d" % v for v in ai_own)]
+    lines += ["", ".export MonsterProp9, MonsterHpHi9, MonsterXP9, MonsterGil9, MonsterAI9Own"]
     open(os.path.join(outdir, "monster9.asm"), "w").write("\n".join(lines) + "\n")
 
 

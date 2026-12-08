@@ -20,6 +20,7 @@
 
 .import ExecSound_ext, ItemName, EquipProp
 .import MonsterXP, MonsterGil, MonsterGfxProp, MonsterName, BattleProp, MonsterGfxSize
+.import AIScript, AICondScript, AICond, AIAction1, AIAction2, AICondHP
 
 ; ------------------------------------------------------------------------------
 

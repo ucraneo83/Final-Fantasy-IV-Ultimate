@@ -1048,14 +1048,23 @@ InitMonster:
         jsr     Mult8
         lda     $35a2
         sta     $e5
+.if ULTIMATE
+        jsl     AiSelScript              ; ids $100+: AI tables 9 (ex/items.asm)
+        jsr     GetScriptPtr
+.else
         ldy     #.loword(AIScript)
         lda     #^AIScript
         jsr     GetScriptPtr
+.endif
         tyx
         ldy     $e3
         sty     $98
         sty     $9c
+.if ULTIMATE
+@91af:  jsl     AiRdScript
+.else
 @91af:  lda     f:AIScript,x
+.endif
         sta     $531f,y
         inx
         iny
@@ -1074,14 +1083,23 @@ InitMonster:
         cmp     #$ff
         beq     @920c
         sta     $e5
+.if ULTIMATE
+        jsl     AiSelCondScript              ; ids $100+: AI tables 9 (ex/items.asm)
+        jsr     GetScriptPtr
+.else
         ldy     #.loword(AICondScript)
         lda     #^AICondScript
         jsr     GetScriptPtr
+.endif
         tyx
         ldy     $9a
         lda     #$04
         sta     $a9
+.if ULTIMATE
+@91e8:  jsl     AiRdCondScript
+.else
 @91e8:  lda     f:AICondScript,x
+.endif
         sta     $53bf,y
         cmp     #$ff
         beq     @91f4
@@ -1122,7 +1140,11 @@ InitMonster:
         ldy     $9a
         lda     #$04
         sta     $aa
+.if ULTIMATE
+@923e:  jsl     AiRdCond
+.else
 @923e:  lda     f:AICond,x
+.endif
         sta     $54ff,y
         inx
         iny
@@ -1164,17 +1186,26 @@ InitMonster:
         inx
         lda     $531f,x
         sta     $e5
+.if ULTIMATE
+        jsl     AiSelAction
+@92a2:  jsr     GetScriptPtr
+.else
         ldy     #.loword(AIAction1)
         lda     $38ef
         beq     @92a2
         ldy     #.loword(AIAction2)
 @92a2:  lda     #^AIAction1
         jsr     GetScriptPtr
+.endif
         lda     $38ef
         bne     @92be
         tyx
         ldy     $9a
+.if ULTIMATE
+@92af:  jsl     AiRdAct1
+.else
 @92af:  lda     f:AIAction1,x
+.endif
         sta     $59ff,y
         inx
         iny
@@ -1183,7 +1214,11 @@ InitMonster:
         bra     @92ce
 @92be:  tyx
         ldy     $9a
+.if ULTIMATE
+@92c1:  jsl     AiRdAct2
+.else
 @92c1:  lda     f:AIAction2,x
+.endif
         sta     $59ff,y
         inx
         iny
@@ -1207,14 +1242,23 @@ InitMonster:
         jsr     Mult8
         lda     $35a1
         sta     $e5
+.if ULTIMATE
+        jsl     AiSelScript              ; ids $100+: AI tables 9 (ex/items.asm)
+        jsr     GetScriptPtr
+.else
         ldy     #.loword(AIScript)
         lda     #^AIScript
         jsr     GetScriptPtr
+.endif
         tyx
         ldy     $e3
         sty     $98
         sty     $9c
+.if ULTIMATE
+@9305:  jsl     AiRdScript
+.else
 @9305:  lda     f:AIScript,x
+.endif
         sta     $397f,y
         inx
         iny
@@ -1233,14 +1277,23 @@ InitMonster:
         cmp     #$ff
         beq     @9362
         sta     $e5
+.if ULTIMATE
+        jsl     AiSelCondScript              ; ids $100+: AI tables 9 (ex/items.asm)
+        jsr     GetScriptPtr
+.else
         ldy     #.loword(AICondScript)
         lda     #^AICondScript
         jsr     GetScriptPtr
+.endif
         tyx
         ldy     $9a
         lda     #$04
         sta     $a9
+.if ULTIMATE
+@933e:  jsl     AiRdCondScript
+.else
 @933e:  lda     f:AICondScript,x
+.endif
         sta     $3a1f,y
         cmp     #$ff
         beq     @934a
@@ -1281,7 +1334,11 @@ InitMonster:
         ldy     $9a
         lda     #$04
         sta     $aa
+.if ULTIMATE
+@9394:  jsl     AiRdCond
+.else
 @9394:  lda     f:AICond,x
+.endif
         sta     $3b5f,y
         inx
         iny
@@ -1324,17 +1381,26 @@ InitMonster:
         inx
         lda     $397f,x
         sta     $e5
+.if ULTIMATE
+        jsl     AiSelAction
+@93fb:  jsr     GetScriptPtr
+.else
         ldy     #.loword(AIAction1)
         lda     $38ef
         beq     @93fb
         ldy     #.loword(AIAction2)
 @93fb:  lda     #^AIAction1
         jsr     GetScriptPtr
+.endif
         lda     $38ef
         bne     @9417
         tyx
         ldy     $9a
+.if ULTIMATE
+@9408:  jsl     AiRdAct1
+.else
 @9408:  lda     f:AIAction1,x
+.endif
         sta     $405f,y
         inx
         iny
@@ -1343,7 +1409,11 @@ InitMonster:
         bra     @9427
 @9417:  tyx
         ldy     $9a
+.if ULTIMATE
+@941a:  jsl     AiRdAct2
+.else
 @941a:  lda     f:AIAction2,x
+.endif
         sta     $405f,y
         inx
         iny

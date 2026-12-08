@@ -82,10 +82,14 @@ AICond_01:
         lda     $289f
         asl
         tax
+.if ULTIMATE
+        jsl     AiHpThr                 ; thresholds 17+: 24 bits (ex/items.asm)
+.else
         lda     f:AICondHP,x
         sta     $ad
         lda     f:AICondHP+1,x
         sta     $ae
+.endif
         clr_ax
         stx     $a9
 @bd59:  lda     $a9
@@ -114,9 +118,9 @@ AICond_01:
         beq     @bd88
 @bd81:
 .if ULTIMATE
-        lda     $2071,x                 ; HP over $ffff: above any threshold
-        and     #$00ff
-        bne     @bd88
+        jsl     AiHpGe                  ; threshold >= HP (24 bits)?
+        bcs     @bd93
+        bra     @bd88
 .endif
         lda     $ad
         cmp     $2007,x

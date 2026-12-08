@@ -26,6 +26,9 @@
 .import AtkHpSat, ObjMaxSat
 .import BtlTypesHi, SameTypeXY, TypeHiBc, LoadMonster9, MonsterHpHi
 .import AddMonsterXP, AddMonsterGil, GilOfSlot, Grimoire9, BattlePropByte
+.import AiSelScript, AiSelCondScript, AiSelAction, AiRdScript, AiRdCondScript
+.import AiRdCond, AiRdAct1, AiRdAct2, AiHpThr, AiHpGe
+.export AIScript, AICondScript, AICond, AIAction1, AIAction2, AICondHP
 .import BtlInvKindX, BtlPtrKind, BtlDecQty, BtlInvProp, BtlHandProp, BtlCanUse9
 .endif
 

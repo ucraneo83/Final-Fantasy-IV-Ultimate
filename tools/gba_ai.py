@@ -1,0 +1,348 @@
+"""FF4 Advance monster AI -> SNES AI scripts (P3 M1).
+
+Converts the GBA AI bytecode of the new monsters (224-282 -> ff4u
+$100-$13A) into SNES-format tables for build/u/ai9.asm: AIScript9,
+AICondScript9, AICond9, AIAction9 (separate from the SNES tables, which
+are full; the battle copies a monster's AI into RAM at its start, so ids
+$100+ simply read these), plus new AICondHP thresholds (24-bit).
+
+GBA facts (read from its interpreter at 0x07F044; opcode handlers
+0x0F3B98, sizes 0x0F3AB0; docs/notes/gba_data.md "Monsters"):
+  script bank: count 0x392A5C, offsets 0x392A60, data 0x393DC4; script id
+    k (1-based) = entry k - 1
+  main AI table 0x106E98: per monster u16 script id, u16 start offset
+  reaction table 0x10731C: per monster u16 start offset, u16 script id
+  conditions jump when true; a6 ends a turn; ad is a turn sequence
+  (32-entry jump table); be n selects the target; cd shows a message.
+Opcodes with no SNES counterpart are dropped (an entry whose condition
+cannot be expressed is left out; the notes list them).
+
+Usage: python3 -I gba_ai.py <gba> [monster id ...]   (prints conversions)
+"""
+import os
+import struct
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from gba_data import rip_records  # noqa: E402
+
+AI_BANK = 0x392A5C
+g = b""
+SZ = MAIN_TBL = REACT_TBL = HPTBL = COND = CONDSCR = ACT1 = None
+FORMS = []
+NFORM = 751
+FORMPTR = 0xFDEB8
+
+
+def load(rom):
+    """Read the ROM and the ripped SNES AI tables (module globals)."""
+    global g, SZ, MAIN_TBL, REACT_TBL, HPTBL, COND, CONDSCR, ACT1, FORMS, OFF, BASE
+    g = rom
+    SZ = g[0xF3AB0:0xF3AB0 + 0xE6]
+    REACT_TBL = 0x10731C
+    MAIN_TBL = REACT_TBL - 4 * 286
+    HPTBL = [b[0] | b[1] << 8 for b in rip_records("battle/data/ai_cond_hp_jp.asm", "AICondHP")]
+    COND = [bytes(c) for c in rip_records("battle/data/ai_cond.asm", "AICond")]
+    CONDSCR = [tuple(x for x in c if x != 0xFF) for c in rip_records("battle/data/ai_cond_script.asm", "AICondScript")]
+    ACT1 = [bytes(a) for a in rip_records("battle/data/ai_action1_jp.asm", "AIAction1")]
+    n = struct.unpack_from("<I", g, AI_BANK)[0]
+    OFF = struct.unpack_from("<%dI" % n, g, AI_BANK + 4)
+    BASE = AI_BANK + 4 + 4 * n
+    FORMS = [gform(k) for k in range(NFORM)]
+
+
+def entry(k):
+    return BASE + OFF[k], BASE + (OFF[k + 1] if k + 1 < len(OFF) else 0)
+
+
+
+def u16(a, k=0): return a[k] | a[k + 1] << 8
+def u32(a, k=0): return u16(a, k) | u16(a, k + 2) << 16
+
+def script(i):
+    a, b = entry(i - 1); return g[a:b]
+def main_ref(m):
+    i, o = struct.unpack_from('<HH', g, MAIN_TBL + 4 * m); return i, o
+def react_ref(m):
+    o, i = struct.unpack_from('<HH', g, REACT_TBL + 4 * m); return (i, o) if i else None
+
+def parse(d):
+    out = {}; p = 0
+    while p < len(d):
+        op = d[p]
+        if op == 0xff: out[p] = (0xff, b'', p + 1); p += 1; continue
+        n = SZ[op]; out[p] = (op, d[p + 1:p + n], p + n); p += n
+    return out
+
+# ---------------------------------------------------------------- mappings
+# be n -> SNES f9 target (None = SNES default, random character)
+TARGET = {0: None, 1: 0x24, 2: 0x16, 6: 0x16, 3: 0x18, 7: 0x18, 4: 0x28, 5: 0x17,
+          8: 0x29, 9: 0x19, 10: 0x1a, 11: 0x1b}
+TARGET_GUESS = {9, 11}            # by analogy only (no SNES pair seen)
+# b6 reaction-flag mask -> SNES condition
+REACT = {0x0d: '0a000000', 0x01: '0719c000', 0x02: '0719c200', 0x04: '0719c400', 0x4f: '0a000000',
+         0x10: '071ac200', 0x20: '070bc000', 0x80: '071bc000'}
+MSG_BASE = 0x10a                  # cd m  <->  f1/f2 (m - 0x10a)
+# cf/d0 graphics ids seen next to SNES f0 nn (pairs from the aligned scripts)
+GFX = {0x13a: 5, 0x13b: 6, 0x13c: 7, 0x13d: 8, 0x13e: 9, 0x13f: 10, 0x140: 11,
+       0x120: 1, 0xa1: 0, 0x122: 0x13, 0x121: 0x14, 0xaa: 0x12, 0x123: 0x16, 0xb1: 0x15,
+       0x126: 0x11, 0xbb: 0x10, 0x144: 0x0d, 0x12f: 0x43}
+
+def gform(k):
+    p = struct.unpack_from('<I', g, FORMPTR + 4 * k)[0] - 0x08000000; out = []
+    while True:
+        grp, mid = struct.unpack_from('<HH', g, p)
+        if grp == 0xFF: return out
+        out.append((grp & 0x0f, mid)); p += 8
+CUR = {'m': None}
+def slot_monster(slot):
+    """monster id in type slot `slot` of every GBA formation containing the current monster"""
+    ids = set()
+    for f in FORMS:
+        if any(mid == CUR['m'] for _, mid in f):
+            ids |= {mid for s_, mid in f if s_ == slot}
+    return ids
+
+NEW_HP = []                       # thresholds added to AICondHP (index 17+)
+
+
+def hp_cond(v):
+    if v in HPTBL:
+        return '011700%02x' % HPTBL.index(v), None
+    if v not in NEW_HP:
+        NEW_HP.append(v)
+    return '011700%02x' % (len(HPTBL) + NEW_HP.index(v)), None
+
+class Walker:
+    """Enumerate the decision paths of a GBA script from one entry point."""
+    def __init__(self, code, ops):
+        self.code, self.ops = code, ops
+        self.paths = []           # (conds, turns, notes)
+    def run(self, pc):
+        self.walk(pc, [], [[]], [], frozenset())
+        return self.paths
+
+    def walk(self, pc, conds, turns, notes, seen):
+        while True:
+            if pc not in self.ops:
+                notes = notes + ['jump into operand/end %x' % pc]; break
+            if pc in seen:
+                notes = notes + ['loop at %x' % pc]; break
+            seen = seen | {pc}
+            op, a, nxt = self.ops[pc]
+            br = self.branch(op, a)
+            if br is not None:
+                c, target, negated, note = br
+                if c and c in conds and not negated:   # already known true on this path
+                    pc = target; continue
+                cc = conds + ([c] if c else []) ; nn = notes + ([note] if note else [])
+                if negated:   # "if not C goto T": fall-through has C, target has nothing
+                    self.walk(nxt, cc, [t[:] for t in turns], nn, seen)
+                    pc = target; notes = notes + ([note] if note else []); continue
+                self.walk(target, cc, [t[:] for t in turns], nn, seen)
+                pc = nxt; continue
+            if op == 0xc5: pc = u16(a); continue
+            if op == 0xad:                        # turn sequence (SNES $FE lists)
+                tbl = [u16(a, 2 * i) for i in range(32)]
+                tbl = tbl[:max([i + 1 for i, t in enumerate(tbl) if t] or [0])]
+                steps = []
+                for i, t in enumerate(tbl):
+                    sub = Walker(self.code, self.ops)
+                    sub.walk(t if t else nxt, [], [[]], [], frozenset())
+                    steps.append(sub.paths)
+                # one SNES entry per condition set found inside the steps (e.g. var tests),
+                # each step contributing its matching path or its unconditional one
+                keys = []
+                for sp in steps:
+                    for c, _, _ in sp:
+                        if c and tuple(c) not in keys: keys.append(tuple(c))
+                if keys: notes = notes + ['conditions inside sequence steps (SNES restarts the list when the entry changes)']
+                for key in keys + [()]:
+                    tt = [t[:] for t in turns]; nn = list(notes)
+                    for i, sp in enumerate(steps):
+                        cand = [p for p in sp if tuple(p[0]) == key] or [p for p in sp if not p[0]] or sp[-1:]
+                        sc, st, sn = cand[0]
+                        nn += sn
+                        if i: tt = tt + [[]]
+                        tt[-1] = tt[-1] + st[0]
+                        tt += [x for x in st[1:]]
+                    self.paths.append((conds + list(key), tt, nn))
+                return
+            if op in (0xa6, 0xe5, 0xff, 0xa7, 0xc6):
+                break
+            t, note = self.action(op, a)
+            if t: turns[-1] = turns[-1] + t
+            if note: notes = notes + [note]
+            pc = nxt
+        self.paths.append((conds, turns, notes))
+
+    def branch(self, op, a):
+        """-> (snes cond hex or None, target, negated, note) for conditional jumps."""
+        if op == 0xb1:
+            w, mask = a[0], u16(a, 1)
+            lo, hi = mask & 0xff, mask >> 8
+            if lo and hi: return '?b1%s' % a[:3].hex(), u16(a, 3), False, 'status mask %04x spans 2 bytes' % mask
+            return '0017%02x%02x' % (2 * w + (1 if hi else 0), hi or lo), u16(a, 3), False, None
+        if op == 0xb6:
+            m = u16(a)
+            if m in REACT: return REACT[m], u16(a, 2), False, None
+            return '?b6%04x' % m, u16(a, 2), False, 'reaction flag %04x unmapped' % m
+        if op == 0xb8: return '0719c2%02x' % a[0], u16(a, 1), False, None
+        if op == 0xbc:
+            c, n = hp_cond(u32(a)); return c, u16(a, 4), False, n
+        if op == 0xbd: return '0500%02x%02x' % (a[1], a[0]), u16(a, 2), False, None
+        if op == 0xc7: return '0b000000', u16(a), False, None
+        if op == 0xc8: return '06000000', u16(a), False, None
+        if op == 0xc9:
+            ids = slot_monster(a[0])
+            if len(ids) == 1 and min(ids) < 0x100: return '040001%02x' % min(ids), u16(a, 1), False, None
+            return '?c9slot%d' % a[0], u16(a, 1), False, \
+                'type-absent test on GBA slot %d: monster ids %s in its formations' % (a[0], sorted(ids))
+        if op == 0xcb:
+            return '020000%02x' % a[1], u16(a, 2), bool(a[0]), None
+        if op == 0xb4:   # all living characters have status (SNES target $98 = all + characters)
+            w, mask = a[0], u16(a, 1); lo, hi = mask & 0xff, mask >> 8
+            if not (lo and hi): return '0098%02x%02x' % (2 * w + (1 if hi else 0), hi or lo), u16(a, 3), False, None
+        if op == 0xe2 and a[0] == 0: return '0a000000', u16(a, 1), False, None  # native 0: damaged
+        if op in (0xb3, 0xb4, 0xb5, 0xba, 0xd6, 0xe2, 0xe3):
+            j = {0xb3: 4, 0xb4: 3, 0xb5: 3, 0xba: 1, 0xd6: 1, 0xe2: 1, 0xe3: 2}[op]
+            return '?%02x%s' % (op, a[:j].hex()), u16(a, j), False, 'condition %02x %s unmapped' % (op, a.hex())
+        return None
+
+    def action(self, op, a):
+        """-> (list of SNES action items, note). Items: ('t',f9 arg) ('a',attack) ('m',f?,arg) ('x',bytes)"""
+        if op == 0xc0 or op == 0xc1: return [('a', 0xc0)], None
+        if op == 0xc2 or op == 0xc3: return [('a', a[0])], None
+        if op == 0xac: return [('n',)], None
+        if op == 0xa9: return [('a', 0xad)], None   # leave battle / vanish (SNES attack $AD; 6 aligned pairs)
+        if op == 0xa8: return [('a', 0xae)], None   # escape (SNES attack $AE; 8 aligned pairs)
+        if op == 0xbe:
+            if a[0] not in TARGET: return [], 'target %d unmapped' % a[0]
+            t = TARGET[a[0]]
+            return ([('t', t)] if t is not None else []), ('target %d guessed' % a[0] if a[0] in TARGET_GUESS else None)
+        if op == 0xcd:
+            m = u16(a) - MSG_BASE
+            if 0 <= m < 0xc0: return [('m', m)], None
+            return [], 'message %x has no SNES id' % u16(a)
+        if op == 0xca: return [('x', bytes([0xf4, 0x80 | a[0]]))], None
+        if op == 0xe0: return [('x', bytes([0xee, a[0]]))], None   # intellect/spell power (SNES $EE)
+        if op in (0xcf, 0xd0, 0xd1):
+            gid = u16(a)
+            if gid in GFX: return [('x', bytes([0xf0, GFX[gid]]))], None
+            return [], 'graphics %02x %x unmapped' % (op, gid)
+        if op == 0xb0 and u32(a) in (0, 1, 4):
+            return [], None   # native 0/4: clear/set the chain flag (c1 also sets it); 1: clear react2 bit 2
+        if op in (0xae, 0xaf, 0xce, 0xaa, 0xab, 0xd8, 0xd9, 0xb7, 0xb9, 0xbb, 0xe1):
+            return [], None                  # bookkeeping / timing, no SNES counterpart needed
+        return [], 'op %02x %s unmapped' % (op, a.hex())
+
+def turn_bytes(items):
+    """GBA turn items -> SNES action bytes for one turn (adds $FD/$FB/$FC chains)."""
+    if any(it[0] == 'a' for it in items):
+        items = [it for it in items if it[0] != 'n']     # idle filler next to real actions
+    else:
+        items = [it for it in items if it[0] != 'n'] + [('n',)]
+    has_atk = any(it[0] == 'a' for it in items)
+    def mb(p):
+        if p[0] == 't': return bytes([0xf9, p[1]])
+        if p[0] == 'm': return bytes([0xf2 if has_atk else 0xf1, p[1]])
+        return p[1]
+    units, pend = [], b''
+    for it in items:
+        if it[0] in ('a', 'n'):
+            units.append(pend + bytes([0xe1 if it[0] == 'n' else it[1]])); pend = b''
+        else: pend += mb(it)
+    if pend: units[-1] += pend
+    if len(units) == 1: return units[0]
+    return b'\xfd' + b'\xfb'.join(units) + b'\xfc'
+
+def convert_part(code, start, react=False):
+    ops = parse(code)
+    paths = Walker(code, ops).run(start)
+    entries, notes = [], []
+    for conds, turns, nt in paths:
+        if react and not any(turns): continue      # reaction path that does nothing
+        tb = [turn_bytes(t) for t in turns]
+        for n in range(1, len(tb)):          # a sequence that repeats a shorter cycle
+            if len(tb) % n == 0 and tb == tb[:n] * (len(tb) // n): tb = tb[:n]; break
+        acts = b'\xfe'.join(tb) + b'\xff'
+        cs = []
+        for c in conds:
+            if not react and c[:2] == '07' and c[2:4] in ('19', '1a', '1b', '0b'):
+                c = '08' + c[2:]   # flag tested by the main script: SNES cond $08 (attacked this round)
+            c = bytes.fromhex(c) if '?' not in c else c
+            if c not in cs: cs.append(c)
+        # "attacked with magic" + "magic of element e" -> one condition
+        for k in (7, 8):
+            gen = bytes([k, 0x19, 0xc2, 0])
+            if gen in cs and any(isinstance(c, bytes) and c[:3] == gen[:3] and c[3] for c in cs):
+                cs.remove(gen)
+        if len(cs) > 4: nt = nt + ['%d conditions (SNES max 4)' % len(cs)]
+        entries.append((cs, acts)); notes += nt
+    # drop entries unreachable after an unconditional one
+    out = []
+    for e in entries:
+        out.append(e)
+        if not e[0]: break
+    return out, notes
+
+def convert(m):
+    CUR['m'] = m
+    i, o = main_ref(m)
+    main, n1 = convert_part(script(i), o)
+    r = react_ref(m); react, n2 = [], []
+    if r:
+        react, n2 = convert_part(script(r[0]), r[1], react=True)
+    return main, react, n1 + n2
+
+
+
+def convert(m):
+    CUR['m'] = m
+    i, o = main_ref(m)
+    main, n1 = convert_part(script(i), o)
+    r = react_ref(m)
+    react, n2 = [], []
+    if r:
+        react, n2 = convert_part(script(r[0]), r[1], react=True)
+    return main, react, n1 + n2
+
+
+def build(rom, first=224, count=59):
+    """SNES AI tables for GBA monsters first .. first + count - 1:
+    (scripts, condition sets, conditions, actions, per monster (main,
+    reaction or None), new HP thresholds, notes). Entries whose conditions
+    cannot be expressed are left out."""
+    load(rom)
+    conds, csets, acts, scripts, refs, notes = [], [], [], [], [], {}
+
+    def idx(lst, v):
+        if v not in lst:
+            lst.append(v)
+        return lst.index(v)
+
+    def script_of(entries):
+        out = bytearray()
+        for cs, ac in entries:
+            if any(isinstance(c, str) for c in cs):
+                continue
+            ids = tuple(idx(conds, c) for c in cs[:4]) or (idx(conds, bytes.fromhex("ffffffff")),)
+            out += bytes([idx(csets, ids), idx(acts, ac)])
+            if not cs:
+                break
+        out.append(0xFF)
+        return idx(scripts, bytes(out))
+
+    for k in range(count):
+        main, react, nt = convert(first + k)
+        refs.append((script_of(main), script_of(react) if react else None))
+        if nt:
+            notes[first + k] = nt
+    return scripts, csets, conds, acts, refs, list(NEW_HP), notes
+
+
+if __name__ == "__main__":
+    rom = open(sys.argv[1], "rb").read()
+    load(rom)
+    for a in sys.argv[2:]:
+        print(a, convert(int(a)))

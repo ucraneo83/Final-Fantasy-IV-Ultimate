@@ -2134,6 +2134,8 @@ GFX9_OWN        = $7fcb90               ; 1: the monster being loaded uses Monst
 
 ; [ InitMonster: carry set if $bb/$bc is $1xx (MonsterProp9 -> $289c) ]
 .proc LoadMonster9
+        lda     #0
+        sta     f:AI9
         lda     $bc
         beq     No
         phx
@@ -2150,7 +2152,14 @@ GFX9_OWN        = $7fcb90               ; 1: the monster being loaded uses Monst
         asl
         asl                             ; * 20
         tax
+        lda     $bb                     ; converted GBA AI: the tables 9
+        and     #$00ff
+        phx
+        tax
         shorta
+        lda     f:MonsterAI9Own,x
+        sta     f:AI9
+        plx
         ldy     #0
 :       lda     f:MonsterProp9,x
         sta     a:$289c,y
@@ -2433,6 +2442,140 @@ Own:    shorta
 .endproc
 
 .export BattlePropByte
+
+; ------------------------------------------------------------------------------
+
+; The new monsters' AI (tools/gba_ai.py): AIScript9, AICondScript9,
+; AICond9, AIAction9 in place of the SNES tables when the monster being
+; set up is $1xx (AI9, set by LoadMonster9); thresholds 17+ in AICondHP9.
+
+AI9             = $7fcb92               ; 1: the monster being set up is $1xx
+THR_HI          = $7fcb93               ; AI HP threshold bits 16-23
+
+        .include "../build/u/ai9.asm"
+
+.a8
+.i16
+
+; [ GetScriptPtr arguments: y = table, a = its bank ]
+.proc AiSelScript
+        lda     f:AI9
+        bne     :+
+        ldy     #.loword(AIScript)
+        lda     #^AIScript
+        rtl
+:       ldy     #.loword(AIScript9)
+        lda     #^AIScript9
+        rtl
+.endproc
+
+.proc AiSelCondScript
+        lda     f:AI9
+        bne     :+
+        ldy     #.loword(AICondScript)
+        lda     #^AICondScript
+        rtl
+:       ldy     #.loword(AICondScript9)
+        lda     #^AICondScript9
+        rtl
+.endproc
+
+.proc AiSelAction
+        lda     f:AI9
+        bne     :++
+        ldy     #.loword(AIAction1)
+        lda     a:$38ef                 ; moon battles: AIAction2
+        beq     :+
+        ldy     #.loword(AIAction2)
+:       lda     #^AIAction1
+        rtl
+:       ldy     #.loword(AIAction9)
+        lda     #^AIAction9
+        rtl
+.endproc
+
+; [ byte x of the table ]
+.proc AiRdScript
+        lda     f:AI9
+        bne     :+
+        lda     f:AIScript,x
+        rtl
+:       lda     f:AIScript9,x
+        rtl
+.endproc
+
+.proc AiRdCondScript
+        lda     f:AI9
+        bne     :+
+        lda     f:AICondScript,x
+        rtl
+:       lda     f:AICondScript9,x
+        rtl
+.endproc
+
+.proc AiRdCond
+        lda     f:AI9
+        bne     :+
+        lda     f:AICond,x
+        rtl
+:       lda     f:AICond9,x
+        rtl
+.endproc
+
+.proc AiRdAct1
+        lda     f:AI9
+        bne     :+
+        lda     f:AIAction1,x
+        rtl
+:       lda     f:AIAction9,x
+        rtl
+.endproc
+
+.proc AiRdAct2
+        lda     f:AI9
+        bne     :+
+        lda     f:AIAction2,x
+        rtl
+:       lda     f:AIAction9,x
+        rtl
+.endproc
+
+; [ AICond_01: threshold x / 2 -> $ad (16 bits), THR_HI (bits 16-23) ]
+.proc AiHpThr
+        php
+        longa
+        cpx     #17 * 2
+        bcs     :+
+        lda     f:AICondHP,x
+        sta     $ad
+        shorta
+        lda     #0
+        bra     Hi
+:       lda     f:AICondHP9 - 17 * 2,x
+        sta     $ad
+        txa
+        lsr
+        tax
+        shorta
+        lda     f:AICondHPHi9 - 17,x
+Hi:     sta     f:THR_HI
+        plp
+        rtl
+.endproc
+
+; [ AICond_01, a16: carry set if the threshold >= the HP of object x ]
+.a16
+.proc AiHpGe
+        shorta
+        lda     f:THR_HI
+        cmp     a:$2000+HP_HI,x
+        longa
+        bne     :+                      ; (carry from the high bytes)
+        lda     $ad
+        cmp     a:$2007,x
+:       rtl
+.endproc
+.a8
 .export BtlTypesHi, SameTypeXY, TypeHiBc, LoadMonster9, MonsterHpHi
 ; [ btlgfx: monster name byte x (x = id * 8 + k; ids $100+ from $800) ]
 .proc MonNameByte
@@ -2445,3 +2588,6 @@ Own:    shorta
 .endproc
 
 .export AddMonsterXP, AddMonsterGil, GilOfSlot, GfxPropBuf, NameHiSlot, MonNameByte
+
+.export AiSelScript, AiSelCondScript, AiSelAction, AiRdScript, AiRdCondScript
+.export AiRdCond, AiRdAct1, AiRdAct2, AiHpThr, AiHpGe
