@@ -167,9 +167,12 @@ table entries are the new items' effects.
   Zantetsuken, LL Tsunami, LA Asura on the party, LS Diamond Dust, LI
   Hellfire, LR Bolt of Judgment, LT Gaia's Wrath, LB Mega Flare, LD Mist
   Breath). Tested: Grimoire LO switches the action to Zantetsuken and a
-  Flying Eye dies. Still wrong: the name window shows the proxy item's
-  name (Bomb Fragment) and no summon animation plays; the Lunar versions'
-  power and animations come with the Lunar summon monsters (M1).
+  Flying Eye dies. Then: their battle kind is the Summon Book's ($CA:
+  its path loads the summon graphics) and Grimoire9 sets the name window's
+  9-bit id (BV_ITEM9). Tested: Grimoire LO summons Odin, Grimoire LB
+  Bahamut (Mega Flare clears the formation), each named in the window.
+  They use the SNES summons' animations and power (the GBA's Lunar
+  versions have their own; not ported).
 
 - New monster records (M1): rebuilt from the GBA's tables (corrected
   base 0x0F9110): level and boss flag, HP, stats, elements and statuses

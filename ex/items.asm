@@ -971,12 +971,20 @@ bq_icon         = $caa0 - 2             ; bank $7f: bit 8 of the text drawn
 .proc Kind
         longa
         cmp     #$0152
+        beq     Mega
+        cmp     #$011d                  ; Grimoires $11D-$125: the Summon
+        bcc     :+                      ; Book's kind (its summon path)
+        cmp     #$0126
+        bcs     :+
         shorta
-        bne     :+
+        lda     #$ca
+        bra     Done
+Mega:   shorta
         lda     #$cc
-        bra     :++
-:       jsl     ItemProxy
-:       xba
+        bra     Done
+:       shorta
+        jsl     ItemProxy
+Done:   xba
         lda     #0
         xba
         rtl
@@ -993,11 +1001,11 @@ BQ_T            = $7fcb82               ; battle scratch (3)
         php
         longai
         phx
-        lda     #0
-        sta     f:BV_ITEM9
         lda     a:$352a
         and     #$00ff
-        beq     Out
+        beq     Out                     ; (summons keep a Grimoire's name)
+        lda     #0
+        sta     f:BV_ITEM9
         lda     a:$26d5
         sec
         sbc     #$321a
@@ -2041,18 +2049,24 @@ Put:    sta     a:$3945
         bcs     No
         tax
         lda     f:BQ_USE,x
+        sta     f:BQ_T
         sec
         sbc     #$011d
         cmp     #9
         bcs     No
         tax
+        lda     f:BQ_T                  ; its name in the name window
+        sta     f:BV_ITEM9
         shorta
         lda     f:GrimoireAtk,x
         plx
         plp
         sec
         rtl
-No:     shorta
+No:     longa                           ; not a Grimoire: no 9-bit name
+        lda     #0
+        sta     f:BV_ITEM9
+        shorta
         plx
         plp
         clc
