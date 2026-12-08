@@ -47,3 +47,14 @@ the new monsters' AI and sprites.
   scrolls over 36x30 and collides like the GBA; a vanilla map still walks.
   Left: the 6 maps over 125 metatiles (352, 378, 381, 382, 385, 415),
   level crossings (bridge bit), sprite priority, animations; then A3.
+- A3 (in progress, 2026-12-08): trigger lists are copied to TRIG_RAM
+  ($7F:9D00) on every map load, so new maps have chests (9-bit items, gil;
+  treasure flags $AA-$C8) and exits (to other new maps, or to the other
+  half via MapExt9 +21); random battles use SubBattleRate9/Grp9/
+  SubBattles9/SubBattlesHi9 (formations 512+ through FLD_B10) and the
+  encounter bit on walkable cells. Tested on Cave of Trials B1: chest
+  (X-Potion, "It's empty" after), stairs to the entrance room and back,
+  a random battle (formation 353). Also fixed: the chest message's item
+  name (VWF code $180) was missing in every chest.
+  Left: exits into the 6 skipped maps, the door on SNES $84 and the Lunar
+  Ruins entrance (A5), map events and NPCs (A4).

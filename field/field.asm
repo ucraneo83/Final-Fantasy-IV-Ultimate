@@ -33,7 +33,7 @@
 .import LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
 .import DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
 .import F9_ON: far, SUB_W: far, SUB_H: far, F9_ROW: far, TRIG_RAM: far
-.import ExitHalf9
+.import ExitHalf9, SubBattleRate9, SubBattleGrp9, SubBattles9, SubBattlesHi9
 .export MapProp, MapTileProp, MapTileset, LoadBGGfx, LoadMapPal
 .export LoadBGAnimGfx, TfrBGAnimGfx, MapTriggers1, MapTriggersPtrs
 FLD_ID8 = $7fca88                       ; bit 8 of $08FB (ex/items.asm)

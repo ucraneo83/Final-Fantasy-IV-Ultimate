@@ -540,6 +540,7 @@ Done:   pla
 .endproc
 
 .export ExitHalf9, TRIG_RAM
+.export SubBattleRate9, SubBattleGrp9, SubBattles9, SubBattlesHi9
 .export LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
 .export DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
 .export F9_ON, SUB_W, SUB_H, F9_ROW

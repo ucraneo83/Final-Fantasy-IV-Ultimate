@@ -152,7 +152,7 @@ def bbox(m):
     return x0, y0, x1 - x0, y1 - y0
 
 
-def cell_props(p1, p2, two):
+def cell_props(p1, p2, two, enc=False):
     """SNES tile properties (2 bytes) from the GBA attribute planes."""
     ok1 = p1 in (0, 2) or p1 >= 0x20
     ok2 = two and (p2 in (0, 3) or p2 >= 0x20)
@@ -165,7 +165,7 @@ def cell_props(p1, p2, two):
     # passable on both levels: bits 0+1 (either level). The SNES bridge bit
     # would hide the player under the tile on the lower level, so it is
     # left for real crossings (TODO: detect them).
-    return (bits, 0)
+    return (bits, 0x40 if enc and bits else 0)
 
 
 class Converter:
@@ -187,6 +187,7 @@ class Converter:
         A, B = m["layers"]
         P1, P2 = m["planes"]
         two = any(v for row in P2 for v in row)
+        enc = rom.u32(MAPT + 28 * k + 24) != 0     # random battles here
         opq = {}
 
         def opaque(e):
@@ -211,7 +212,7 @@ class Converter:
                 a, b = A[gy][gx], B[gy][gx]
                 p1, p2 = P1[gy][gx], P2[gy][gx]
                 q = quads(a, b)
-                pr = cell_props(p1, p2, two)
+                pr = cell_props(p1, p2, two, enc)
                 ci = p1 - 0x20 if 0x20 <= p1 < 0x40 else (p2 - 0x20 if 0x20 <= p2 < 0x40 else -1)
                 xi = p1 - 0x40 if 0x40 <= p1 < 0x80 else (p2 - 0x40 if 0x40 <= p2 < 0x80 else -1)
                 if xi >= 0:
@@ -328,6 +329,45 @@ def triggers(c, conv_maps, snes_id, report):
     return out, nchest
 
 
+def rip_table(path):
+    s = open(path).read()
+    return bytes(int(x, 16) for x in re.findall(r"\$([0-9a-fA-F]{2})", s[s.index(".byte"):]))
+
+
+def encounters(rom, root, conv_maps, snes_id):
+    """SubBattleRate9 / SubBattleGrp9 (512, by 9-bit map id) and
+    SubBattles9 / SubBattlesHi9 (groups x 8 slots): the vanilla tables plus
+    one group per new map (its GBA encounter list: the first record).
+    Hi: 1 = formation 512 + n (FLD_B10)."""
+    rate = bytearray(rip_table(root + "/field/data/sub_battle_rate.asm")[:512])
+    grp = bytearray(rip_table(root + "/field/data/sub_battle_grp.asm")[:512])
+    groups = rip_table(root + "/field/data/sub_battles.asm")[:80 * 8]
+    lo, hi = bytearray(groups), bytearray(len(groups))
+    seen = {}
+    for k, mid in snes_id.items():
+        p = rom.u32(MAPT + 28 * k + 24)
+        if not p:
+            rate[mid] = 0
+            continue
+        p -= 0x08000000
+        forms = tuple(rom.u16(p + 2 * j) for j in range(8))
+        if forms not in seen:
+            assert all(f >= 256 for f in forms), (k, forms)   # half 1 maps
+            seen[forms] = len(lo) // 8
+            lo += bytes(f & 0xFF for f in forms)
+            hi += bytes(1 if f >= 512 else 0 for f in forms)
+        rate[mid] = rom.u16(p + 16)
+        grp[mid] = seen[forms]
+    assert len(lo) // 8 <= 256
+    out = []
+    for name, data in (("SubBattleRate9", rate), ("SubBattleGrp9", grp),
+                       ("SubBattles9", lo), ("SubBattlesHi9", hi)):
+        out.append("%s:" % name)
+        for j in range(0, len(data), 16):
+            out.append("        .byte   " + ",".join("$%02x" % v for v in data[j:j + 16]))
+    return out
+
+
 def rip_bytes(path, label):
     s = open(path).read()
     s = s[s.index(label + ":"):]
@@ -434,6 +474,9 @@ def main():
         if p is None:                 # skipped map: an empty record
             p = bytes(13)
         lines.append("        .byte   " + ",".join("$%02x" % v for v in p))
+    lines.append("")
+    lines.append("")
+    lines += encounters(rom, root, conv_maps, snes_id)
     lines.append("")
     lines.append("; 32 bytes: w, h, graphics (24-bit), its size, tile set, layout,")
     lines.append("; treasures, 0, 0, triggers (24-bit), their size, exit half, 0 x 10")

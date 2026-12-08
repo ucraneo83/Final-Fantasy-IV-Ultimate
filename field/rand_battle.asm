@@ -207,7 +207,11 @@ CheckBattle:
         lda     #$01
 @8c5f:  sta     $3e
         ldx     $3d
+.if ULTIMATE
+        lda     f:SubBattleRate9,x      ; vanilla + new maps (ex/field9.asm)
+.else
         lda     f:SubBattleRate,x
+.endif
         beq     @8c7e
         sta     $06
         lda     $c0
@@ -228,10 +232,19 @@ CheckBattle:
         jsl     ExecSound_ext
 @8c90:  rts
 @8c91:  ldx     $3d
+.if ULTIMATE
+        lda     f:SubBattleGrp9,x
+        jsr     ChooseRandBattle
+        ldx     $3d
+        lda     f:SubBattlesHi9,x       ; formations 512+ (FLD_B10)
+        sta     f:FLD_B10
+        lda     f:SubBattles9,x
+.else
         lda     $0ec596,x
         jsr     ChooseRandBattle
         ldx     $3d
         lda     f:SubBattles,x
+.endif
         sta     $1800
         jsr     UpdateBattleParams
         stz     $c0
