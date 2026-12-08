@@ -623,12 +623,24 @@ UpdateCharStats:
         clc
         lda     $289d       ; left hand weapon attack
         adc     $a9         ; add level / 4
+.if ULTIMATE
+        bcs     @9d06
+.endif
         adc     $aa         ; add strength / 4
+.if ULTIMATE
+        bcs     @9d06
+.endif
         sta     $ab
         clc
         lda     $28a8       ; right hand weapon attack
         adc     $a9         ; add level / 4
+.if ULTIMATE
+        bcs     @9d06
+.endif
         adc     $aa         ; add strength / 4
+.if ULTIMATE
+        bcs     @9d06
+.endif
         clc
         adc     $ab
         bra     @9d06
@@ -666,6 +678,9 @@ UpdateCharStats:
 @9cfe:  clc
         lda     $289d
         adc     $a9
+.if ULTIMATE
+        bcs     @9d06                   ; cap every sum (GBA attack 255)
+.endif
         adc     $aa
 @9d06:  jsr     Max255
 @9d09:  ldy     #$001d

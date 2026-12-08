@@ -440,8 +440,14 @@ SelectEquipItem:
         adc     ($54)
         asl
         jsr     Tax16
+.if ULTIMATE
+        jsl     MenuSlotProxy           ; 9-bit ids (ex/items.asm)
+        stx     $4b
+        cmp     #0
+.else
         lda     $1440,x
         stx     $4b
+.endif
         beq     @bf71       ; branch if inventory slot empty (remove item)
         ldx     $5d
         stx     $e5
@@ -880,6 +886,10 @@ SwapInventoryByte:
 ; [ check item equipability ]
 
 CheckClassEquip:
+.if ULTIMATE
+        jsl     ClassMask9              ; 9-bit ids (ex/items.asm)
+        bcs     @mask9
+.endif
 @c275:  lda     #0
         xba
         lda     $1b39
@@ -897,6 +907,9 @@ CheckClassEquip:
         lda     f:ItemClasses,x   ; item equipability
         sta     $45
         shorta
+.if ULTIMATE
+@mask9:
+.endif
         ldy     #$0001
         lda     ($e5),y     ; character job
         and     #$0f

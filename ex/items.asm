@@ -15,6 +15,7 @@
 
 mv_idhi         = $e1e8                 ; bank $7f: bit 8 of the next item name
 mv_tmp9         = $e1ea                 ; bank $7f: scratch
+mv_id9          = $e1ec                 ; bank $7f: the 9-bit id of the last menu proxy
 
 ; ------------------------------------------------------------------------------
 
@@ -64,7 +65,7 @@ mv_tmp9         = $e1ea                 ; bank $7f: scratch
         rtl
 .endproc
 
-.export MenuIdHi, MenuItemIcon
+.export MenuIdHi, MenuItemIcon, FatSlotProxy, MenuId8, ClassMask9
 
 ; ------------------------------------------------------------------------------
 
@@ -101,6 +102,7 @@ mv_tmp9         = $e1ea                 ; bank $7f: scratch
         rol
         xba
         lda     ($5a)
+        jsr     KeepId9
         jsl     ItemProxy
         ply
         plp
@@ -146,10 +148,83 @@ No:     sec
         rol
         xba
         lda     $1440,x
+        jsr     KeepId9
         jsl     ItemProxy
         plp
         rtl
 .endproc
+
+; [ menu: the kind of Fat Chocobo slot x (offset) ] a8 out
+.proc FatSlotProxy
+        php
+        shorta
+        lda     $1341,x
+        rol
+        lda     #0
+        rol
+        xba
+        lda     $1340,x
+        jsr     KeepId9
+        jsl     ItemProxy
+        plp
+        rtl
+.endproc
+
+; [ menu: an 8-bit id (a8) for the next class check ]
+.proc MenuId8
+        php
+        longa
+        and     #$00ff
+        sta     f:$7f0000+mv_id9
+        plp
+        rtl
+.endproc
+
+; [ keep the 9-bit id in B:A (a8) for ClassMask9 ]
+.a8
+.proc KeepId9
+        longa
+        sta     f:$7f0000+mv_id9
+        shorta
+        rts
+.endproc
+
+; [ menu CheckClassEquip: the job mask of a 9-bit id ]
+
+; carry set and $45 = ItemMask9 entry if the last proxied id is $100+ and
+; its proxy is the item being checked ($1B39); else carry clear (the SNES
+; class table is used)
+
+.proc ClassMask9
+        php
+        longai
+        phx
+        lda     f:$7f0000+mv_id9
+        cmp     #$0100
+        bcc     No
+        and     #$00ff
+        tax
+        shorta
+        lda     f:ItemProxy9,x
+        cmp     a:$1b39
+        bne     No
+        longa
+        txa
+        asl
+        tax
+        lda     f:ItemMask9,x
+        sta     $45
+        plx
+        plp
+        sec
+        rtl
+No:     plx
+        plp
+        clc
+        rtl
+.endproc
+
+        .include "../build/u/item_mask9.asm"
 
 ; [ menu: carry set if inventory slots x and y hold the same item ]
 .a8

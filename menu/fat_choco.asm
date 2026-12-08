@@ -605,6 +605,15 @@ _01d0ea:
 @d0ea:  jsr     _01d12e
         jsr     FatChocoCalcOffset
         lda     $1baf
+.if ULTIMATE
+        beq     @fa9
+        jsl     FatSlotProxy            ; 9-bit ids (ex/items.asm)
+        bra     @fd9
+@fa9:   jsl     MenuSlotProxy
+@fd9:   cmp     #0
+        bne     @d100
+        rts
+.endif
         beq     @d0fa
         lda     $1340,x
         bra     @d0fd

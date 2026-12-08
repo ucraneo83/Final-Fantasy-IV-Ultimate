@@ -64,8 +64,19 @@ table entries are the new items' effects.
   42 81 with $103A cleared. Hands: EquipHand9 (equip one or all arrows,
   unequip, arrow merge to 99, swap, stash with quantity). Tested:
   Lightbringer unequipped into the inventory as 11 81; Dark Sword equipped
-  into an empty hand. who can equip a new item waits for
-  its class data (I4: the interim class is the proxy's).
+  into an empty hand.
+- Who can equip: the GBA equipment record's u16 job mask (+11, its high
+  byte at the next record's +0; 14 bits, fitted on the SNES items) gives
+  `ItemMask9` (16-bit SNES job masks for $100-$1FF). The menu class check
+  (CheckClassEquip: equip list, shop and Fat Chocobo marks) uses it through
+  ClassMask9 when the item checked is the last proxied 9-bit id. The equip
+  list's A button checks the proxy (it read the low byte). Tested: as a
+  paladin Lightbringer, Flandango and Caliburn are white and the rest grey;
+  as a ninja the Hanzo Gloves; Lightbringer equipped from the list.
+- Attack power: the battle/menu stat calculation capped only the last
+  addition, so Lightbringer (attack 255) + strength/4 wrapped to 9; every
+  addition is now capped at 255 (`battle/equip.asm`, ULTIMATE). The earlier
+  "60-damage hit" test was made with the wrapped value.
 
 ## Steps (suggested model · effort)
 

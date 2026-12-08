@@ -646,6 +646,9 @@ _01c772:
 @c78f:  cmp     #$ce
         bcs     @c78e
         sta     $1b39
+.if ULTIMATE
+        jsl     MenuId8                 ; shop ids are 8-bit (ex/items.asm)
+.endif
         lda     #$00
 @c798:  jsr     _01c7a1
         inc

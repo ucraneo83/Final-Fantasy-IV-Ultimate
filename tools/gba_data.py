@@ -78,6 +78,7 @@ def main():
           for m in re.findall(r"^EquipProp_[0-9a-f]{4}:\n(?:[A-Za-z_]\w*:\n)*((?:\s+\.byte[^\n]*\n)+)",
                               open("battle/data/equip_prop_jp.asm").read(), flags=re.M)]
     equip_prop9(g, outdir, proxies, eq)
+    item_mask9(g, outdir, proxies, eq)
 
 
 def item_proxy(g, outdir):
@@ -152,6 +153,32 @@ def equip_prop9(g, outdir, proxies, eq):
     lines += ["        .byte   " + ",".join("$%02x" % x for x in r) for r in out]
     lines.append(".export EquipProp9")
     open(os.path.join(outdir, "equip_prop9.asm"), "w").write("\n".join(lines) + "\n")
+
+
+# GBA equipment u16 at +11 (its high byte is the next record's +0): bit ->
+# SNES job (fitted on the SNES items, 173-174 of 175 each): GBA bits 0-13 are
+# dark knight, dragoon, Rosa, child summoner, engineer, sage, prince, monk,
+# Palom, Porom, ninja, lunarian, paladin, adult summoner
+GBA_JOB_BITS = [0, 1, 5, 2, 10, 3, 4, 6, 7, 8, 12, 13, 9, 11]
+
+
+def item_mask9(g, outdir, proxies, eq):
+    """ItemMask9: who can equip ids $100-$1FF (16-bit SNES job masks).
+    From the GBA equipment record's u16 job mask."""
+    rec = lambda i, o: g[PRICE + i * 20 - 4 + o]     # noqa: E731
+    out, n = [], 176
+    for i in range(0x100, 0x200):
+        gi = i - NEW_ITEM_SHIFT
+        if NEW_ITEM_FIRST <= gi <= NEW_ITEM_LAST and rec(gi, 0) and gi != 0x143:
+            gm = g[EQUIP + n * 12 + 11] | g[EQUIP + n * 12 + 12] << 8
+            n += 1
+            out.append(sum(1 << GBA_JOB_BITS[k] for k in range(14) if gm >> k & 1))
+        else:
+            out.append(0)
+    lines = ["; who can equip ids $100-$1FF (tools/gba_data.py)", "", "ItemMask9:"]
+    lines += ["        .word   " + ",".join("$%04x" % x for x in out[k:k + 8]) for k in range(0, 256, 8)]
+    lines.append(".export ItemMask9")
+    open(os.path.join(outdir, "item_mask9.asm"), "w").write("\n".join(lines) + "\n")
 
 
 if __name__ == "__main__":

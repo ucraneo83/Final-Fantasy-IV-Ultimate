@@ -58,3 +58,10 @@ Assassin Dagger, Hand Axe and item $46 priced 0. Checked in the built ROM
   value of a +n/-m pair on the rest). The other bytes (flags, element and
   status, race, who can equip) do not map byte-for-byte onto the SNES
   fields: bit-level decoding still to do (I4).
+- Who can equip (decoded for I4): a u16 job mask at record +11, whose high
+  byte is the next record's +0 (so +0 is not a field of its own record).
+  Bits 0-13: dark knight, dragoon, Rosa, child summoner, engineer, sage,
+  prince, monk, Palom, Porom, ninja, lunarian, paladin, adult summoner
+  (SNES jobs 0, 1, 5, 2, 10, 3, 4, 6, 7, 8, 12, 13, 9, 11). It matches the
+  SNES class of every item but three ($A3 loses the adult summoner, $AA adds
+  the white mages, $AF is 14 bits instead of all 16).
