@@ -26,13 +26,18 @@ F9_EXT          = $7fcbb0               ; its MapExt9 record (32 bytes):
 F9_ROW          = $7fcbe0               ; 64 words: y * SUB_W (npc map rows)
 ; $7fc000-$7fdfff is the menu's tile stage: all of the above is set again
 ; by F9Refresh when the map is reloaded.
-TRIG_RAM        = $7f9d00               ; the map's trigger list ($300 bytes)
-TRIG_MAX        = $0300
+TRIG_RAM        = $7f9e80               ; the map's trigger list ($180 bytes)
+TRIG_MAX        = $0180
+FORM9           = $7f4400               ; tile formation: 4 planes of 256
+                                        ; words, $200 apart (was $7f4800,
+                                        ; 128 words, $100 apart)
+PROP9           = $7f9c80               ; tile properties: 256 x 2 (was $0edb)
+; formation and properties are copied again by F9Refresh on every reload
 F9_FIRST        = $7f                   ; $1702 of the first new map
 
-; tile set: formation ($400), properties ($100), BG palettes 1-7 ($e0)
-F9_SET_PROP     = $0400
-F9_SET_PAL      = $0500
+; tile set: formation ($800), properties ($200), BG palettes 1-7 ($e0)
+F9_SET_PROP     = $0800
+F9_SET_PAL      = $0a00
 
 ; ------------------------------------------------------------------------------
 
@@ -48,6 +53,79 @@ F9_SET_PAL      = $0500
         cpy     $1e
         bne     :-
         rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ copy the tile formation and properties to FORM9 / PROP9 ] (a8, i16)
+
+; vanilla: 4 planes of $100 from MapTileset + tileset * $400 (the planes
+; $200 apart) and $100 bytes of MapTileProp; new map: its tile set as is.
+
+.proc CopyTileset
+        lda     f:F9_ON
+        bne     New
+        lda     #.bankbyte(MapTileset)
+        sta     $1a
+        lda     $0fdd                   ; tileset
+        asl2
+        clc
+        adc     #>MapTileset
+        sta     $19
+        lda     #<MapTileset
+        sta     $18
+        ldx     #.loword(FORM9)
+        stx     $1b
+        lda     #.bankbyte(FORM9)
+        sta     $1d
+        ldx     #$0100
+        stx     $1e
+        lda     #4
+        pha
+:       jsr     CopyLong9
+        inc     $19                     ; next plane
+        inc     $1c
+        inc     $1c
+        pla
+        dec
+        pha
+        bne     :-
+        pla
+        lda     #.bankbyte(MapTileProp)
+        sta     $1a
+        lda     $0fdd
+        clc
+        adc     #>MapTileProp
+        sta     $19
+        lda     #<MapTileProp
+        sta     $18
+        bra     Prop
+New:    lda     f:F9_EXT+7
+        sta     $18
+        lda     f:F9_EXT+8
+        sta     $19
+        lda     f:F9_EXT+9
+        sta     $1a
+        ldx     #.loword(FORM9)
+        stx     $1b
+        lda     #.bankbyte(FORM9)
+        sta     $1d
+        ldx     #$0800
+        stx     $1e
+        jsr     CopyLong9
+        longa
+        lda     $18
+        clc
+        adc     #F9_SET_PROP
+        sta     $18
+        shorta
+Prop:   ldx     #.loword(PROP9)
+        stx     $1b
+        lda     #.bankbyte(PROP9)
+        sta     $1d
+        ldx     #$0200
+        stx     $1e
+        jmp     CopyLong9
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -148,7 +226,8 @@ Copy:   cpx     #TRIG_MAX
         ldx     $1e
         beq     :+
         jsr     CopyLong9
-:       longa                           ; row offsets for the npc map
+:       jsr     CopyTileset
+        longa                           ; row offsets for the npc map
         lda     f:SUB_W                 ; (no hardware multiplier: the
         and     #$00ff                  ; dialogue irq uses it)
         pha
@@ -209,25 +288,7 @@ Copy:   cpx     #TRIG_MAX
         sec
         sbc     $0fe7
         sta     $0711
-        lda     $0fdd                   ; tile properties: tileset * $100
-        clc
-        adc     #>MapTileProp
-        sta     $19
-        lda     #<MapTileProp
-        sta     $18
-        lda     #.bankbyte(MapTileProp)
-        sta     $1a
-        jsr     CopyTileProp
-        lda     $0fdd                   ; formation: tileset * $400
-        asl2
-        clc
-        adc     #>MapTileset
-        sta     $19
-        lda     #<MapTileset
-        sta     $18
-        lda     #.bankbyte(MapTileset)
-        sta     $1a
-        jsr     CopyForm
+        jsl     F9Refresh               ; formation, properties, triggers
         plp
         rtl
 ; new map: record = MapProp9 + index * 13
@@ -244,16 +305,7 @@ New:    lda     #.bankbyte(MapProp9)
         jsr     CopyProp
         lda     f:F9_EXT+13
         sta     $0711
-        jsr     SetPtr                  ; tile set
-        longa
-        lda     $18
-        clc
-        adc     #F9_SET_PROP
-        sta     $18
-        shorta
-        jsr     CopyTileProp
-        jsr     SetPtr
-        jsr     CopyForm
+        jsl     F9Refresh               ; formation, properties, triggers
         plp
         rtl
 
@@ -275,16 +327,7 @@ Mul13:  pha
         rts
 .a8
 
-; [18] = the tile set
-SetPtr: lda     f:F9_EXT+7
-        sta     $18
-        lda     f:F9_EXT+8
-        sta     $19
-        lda     f:F9_EXT+9
-        sta     $1a
-        rts
-
-CopyProp:
+CopyProp:                               ; 13 bytes [$18] -> $0fdb
         ldx     #$0fdb
         stx     $1b
         lda     #$7e
@@ -293,23 +336,6 @@ CopyProp:
         stx     $1e
         jmp     CopyLong9
 
-CopyTileProp:
-        ldx     #$0edb
-        stx     $1b
-        lda     #$7e
-        sta     $1d
-        ldx     #$0100
-        stx     $1e
-        jmp     CopyLong9
-
-CopyForm:
-        ldx     #$4800
-        stx     $1b
-        lda     #$7f
-        sta     $1d
-        ldx     #$0400
-        stx     $1e
-        jmp     CopyLong9
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -539,7 +565,7 @@ Done:   pla
         rtl
 .endproc
 
-.export ExitHalf9, TRIG_RAM
+.export ExitHalf9, TRIG_RAM, FORM9, PROP9
 .export SubBattleRate9, SubBattleGrp9, SubBattles9, SubBattlesHi9
 .export LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
 .export DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh

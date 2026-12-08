@@ -34,3 +34,15 @@ what is drawn changes.
 
 P4 A4/A5 (events, NPCs, shops and entrances of the new areas) continue
 after G1, or in parallel with G2.
+
+## Progress
+
+- G1 ✓ (2026-12-08): 256 metatiles per map for every sub-map. The tile
+  formation moved to FORM9 ($7F:4400, 4 planes of 256 words, $200 apart)
+  and the tile properties to PROP9 ($7F:9C80, 256 x 2; the world maps use it
+  too); both are copied again by F9Refresh on every map load or reload (after
+  battles and menus). The vanilla layout decoder's temp moved to $7F:0000
+  (the world map's mode 7 tables). Metatiles $70/$71 (doors) and $77/$78
+  (chests) are reserved. All 81 Cave of Trials / Lunar Ruins maps now
+  convert without merging (map 352, 204 metatiles, tested; vanilla maps
+  walk as before).

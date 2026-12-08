@@ -262,9 +262,17 @@ GetTileProp:
         asl     $18
         rol     $19
         ldx     $18
+.if ULTIMATE
+        lda     f:PROP9,x     ; tile properties
+.else
         lda     $0edb,x     ; tile properties
+.endif
         sta     $1e
+.if ULTIMATE
+        lda     f:PROP9+1,x
+.else
         lda     $0edc,x
+.endif
         sta     $1f
         rts
 

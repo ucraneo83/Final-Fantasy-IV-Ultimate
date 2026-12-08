@@ -386,6 +386,15 @@ UpdateScrollSub:
         longa
         asl     $18
         ldx     $18
+.if ULTIMATE
+        lda     f:FORM9+$000,x   ; copy from tileset to tilemap buffer
+        sta     $0adb,y
+        lda     f:FORM9+$400,x
+        sta     $0add,y
+        lda     f:FORM9+$200,x
+        sta     $0b1b,y
+        lda     f:FORM9+$600,x
+.else
         lda     $7f4800,x   ; copy from tileset to tilemap buffer
         sta     $0adb,y
         lda     $7f4a00,x
@@ -393,6 +402,7 @@ UpdateScrollSub:
         lda     $7f4900,x
         sta     $0b1b,y
         lda     $7f4b00,x
+.endif
         sta     $0b1d,y
         lda     #$0000
         shorta
@@ -498,6 +508,15 @@ CopyTilemapToBuffer:
         longa
         asl     $18
         ldx     $18
+.if ULTIMATE
+        lda     f:FORM9+$000,x   ; copy to tilemap vram buffer
+        sta     $0adb,y
+        lda     f:FORM9+$200,x
+        sta     $0add,y
+        lda     f:FORM9+$400,x
+        sta     $0b1b,y
+        lda     f:FORM9+$600,x
+.else
         lda     $7f4800,x   ; copy to tilemap vram buffer
         sta     $0adb,y
         lda     $7f4900,x
@@ -505,6 +524,7 @@ CopyTilemapToBuffer:
         lda     $7f4a00,x
         sta     $0b1b,y
         lda     $7f4b00,x
+.endif
         sta     $0b1d,y
         lda     #0
         shorta
@@ -1338,7 +1358,11 @@ DecodeSubTilemap:
         pha
         plb
 @ff29:  lda     $8000,y
+.if ULTIMATE
+        sta     $7f0000,x               ; copy to buffer
+.else
         sta     $7f4400,x               ; copy to buffer
+.endif
         inx
         cpx     $40
         beq     @ff47
@@ -1357,12 +1381,21 @@ DecodeSubTilemap:
         ldx     #0
         stx     $40
         stx     $3d
-@ff52:  lda     $7f4400,x               ; decode sub-map tilemap
+@ff52:
+.if ULTIMATE
+        lda     $7f0000,x               ; decode sub-map tilemap
+.else
+        lda     $7f4400,x               ; decode sub-map tilemap
+.endif
         bpl     @ff89
 ; rle
         and     #$7f
         pha
+.if ULTIMATE
+        lda     $7f0001,x
+.else
         lda     $7f4401,x
+.endif
         tay
         iny
         pla

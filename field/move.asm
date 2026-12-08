@@ -445,6 +445,15 @@ GetBG1VRAMPtr:
 
 GetDoorTiles:
 @ab60:  longa
+.if ULTIMATE
+        lda     f:FORM9+$000+$de
+        sta     $0700
+        lda     f:FORM9+$200+$de
+        sta     $0702
+        lda     f:FORM9+$400+$de
+        sta     $0704
+        lda     f:FORM9+$600+$de
+.else
         lda     $7f48de
         sta     $0700
         lda     $7f49de
@@ -452,6 +461,7 @@ GetDoorTiles:
         lda     $7f4ade
         sta     $0704
         lda     $7f4bde
+.endif
         sta     $0706
         lda     #0
         shorta

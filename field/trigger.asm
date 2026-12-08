@@ -490,6 +490,15 @@ GiveItem:
 
 GetTreasureTiles:
 @9ae9:  longa
+.if ULTIMATE
+        lda     f:FORM9+$000+$ee
+        sta     $0700
+        lda     f:FORM9+$200+$ee
+        sta     $0702
+        lda     f:FORM9+$400+$ee
+        sta     $0704
+        lda     f:FORM9+$600+$ee
+.else
         lda     $7f48ee
         sta     $0700
         lda     $7f49ee
@@ -497,6 +506,7 @@ GetTreasureTiles:
         lda     $7f4aee
         sta     $0704
         lda     $7f4bee
+.endif
         sta     $0706
         lda     #$0000
         shorta

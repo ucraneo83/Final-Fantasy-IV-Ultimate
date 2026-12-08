@@ -14,7 +14,8 @@ Each GBA map gets its own SNES tile set built from the cells it uses:
 the GBA's two layers are merged (layer A over layer B; where both are
 opaque A covers B fully), and the two GBA attribute planes (lower and upper
 level) become SNES tile properties (z-level bits, bridge bit). Metatile 0 is
-empty, $77/$78 are the open/closed chest (fixed by the SNES engine).
+empty, $77/$78 are the open/closed chest and $70/$71 doors (fixed by the
+SNES engine); up to 256 metatiles per map.
 Formats: docs/notes/field_formats.md.
 """
 import hashlib
@@ -37,6 +38,8 @@ NPC_RAM = 0xC00          # NPC map bytes at $7F:4C00 (anim buffer off on new map
 MAP_BANK0 = 0xC1         # ex_map0
 BANK_SIZE = 0x8000
 CHEST_OPEN, CHEST_SHUT = 0x77, 0x78
+DOORS = (0x70, 0x71)     # the SNES opens a door when the player steps on these
+NMETA = 256              # metatiles per map (ex/field9.asm: FORM9, PROP9)
 
 # (GBA map, template SNES map for the properties)
 COT = [(m, 0x085) for m in range(424, 433)]                 # Cave of Trials
@@ -232,15 +235,15 @@ class Converter:
         # metatile ids
         empty = ((0, 0, 0, 0), (0, 0))
         ids = {empty: 0}
-        free = [i for i in range(1, 128) if i not in (CHEST_OPEN, CHEST_SHUT)]
+        free = [i for i in range(1, NMETA) if i not in (CHEST_OPEN, CHEST_SHUT) + DOORS]
         for row in keys:
             for key in row:
                 if key != "chest" and key not in ids:
                     if not free:
-                        raise ValueError("map %d: more than 125 metatiles" % k)
+                        raise ValueError("map %d: more than %d metatiles" % (k, NMETA - 5))
                     ids[key] = free.pop(0)
         layout = bytes(CHEST_SHUT if key == "chest" else ids[key] for row in keys for key in row)
-        mt = [((0, 0, 0, 0), (0, 0))] * 128
+        mt = [((0, 0, 0, 0), (0, 0))] * NMETA
         for key, i in ids.items():
             mt[i] = key
         if chest_key:
@@ -269,7 +272,7 @@ class Converter:
                 p = 1
             return n | p << 10 | hf << 14 | vf << 15
 
-        form = [[0] * 128 for _ in range(4)]
+        form = [[0] * NMETA for _ in range(4)]
         props = []
         for i, (q, pr) in enumerate(mt):
             for j in range(4):
@@ -277,7 +280,7 @@ class Converter:
             props += pr
         if len(tiles) > 384:
             raise ValueError("map %d: %d tiles" % (k, len(tiles)))
-        tset = b"".join(struct.pack("<128H", *f) for f in form) + bytes(props)
+        tset = b"".join(struct.pack("<%dH" % NMETA, *f) for f in form) + bytes(props)
         tset += b"".join(struct.pack("<16H", *pal[r]) for r in range(1, 8))
         a = MAPT + 28 * k
         ep = rom.u32(a + 8) - 0x08000000

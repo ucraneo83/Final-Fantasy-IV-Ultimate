@@ -33,6 +33,7 @@
 .import LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
 .import DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
 .import F9_ON: far, SUB_W: far, SUB_H: far, F9_ROW: far, TRIG_RAM: far
+.import FORM9: far, PROP9: far
 .import ExitHalf9, SubBattleRate9, SubBattleGrp9, SubBattles9, SubBattlesHi9
 .export MapProp, MapTileProp, MapTileset, LoadBGGfx, LoadMapPal
 .export LoadBGAnimGfx, TfrBGAnimGfx, MapTriggers1, MapTriggersPtrs
@@ -847,7 +848,11 @@ LoadOverworld:
         jsr     LoadWorldTileset
         ldx     #0
 @8524:  lda     f:WorldTileProp_0000,x
+.if ULTIMATE
+        sta     f:PROP9,x
+.else
         sta     $0edb,x
+.endif
         inx
         cpx     #$0100
         bne     @8524
@@ -875,7 +880,11 @@ LoadUnderground:
         jsr     LoadWorldTileset
         ldx     #0
 @8560:  lda     f:WorldTileProp_0001,x
+.if ULTIMATE
+        sta     f:PROP9,x
+.else
         sta     $0edb,x
+.endif
         inx
         cpx     #$0100
         bne     @8560
@@ -902,7 +911,11 @@ LoadMoon:
         jsr     LoadWorldTileset
         ldx     #0
 @8597:  lda     f:WorldTileProp_0002,x
+.if ULTIMATE
+        sta     f:PROP9,x
+.else
         sta     $0edb,x
+.endif
         inx
         cpx     #$0100
         bne     @8597

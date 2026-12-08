@@ -725,7 +725,11 @@ CheckMoveNPCs:
         asl     $3d
         rol     $3e
         ldx     $3d
+.if ULTIMATE
+        lda     f:PROP9+1,x
+.else
         lda     $0edc,x
+.endif
         ldx     $af
         and     #$08
         sta     $090a,x
@@ -767,7 +771,11 @@ _00bfe3:
         asl     $3d
         rol     $3e
         ldx     $3d
+.if ULTIMATE
+        lda     f:PROP9,x
+.else
         lda     $0edb,x
+.endif
         and     #$83
         jmp     @c00a
 @c008:  lda     #$00
@@ -1044,7 +1052,11 @@ InitNPCs:
         asl     $3d
         rol     $3e
         ldx     $3d
+.if ULTIMATE
+        lda     f:PROP9+1,x
+.else
         lda     $0edc,x
+.endif
         ldx     $af
         and     #$08
         sta     $090a,x

@@ -1853,6 +1853,15 @@ EventCmd_d5:
         ldx     #0
         ldy     #0
 @ef01:  longa
+.if ULTIMATE
+        lda     f:FORM9+$000+$c8,x
+        sta     $0a27,y
+        lda     f:FORM9+$200+$c8,x
+        sta     $0a29,y
+        lda     f:FORM9+$400+$c8,x
+        sta     $0a2f,y
+        lda     f:FORM9+$600+$c8,x
+.else
         lda     $7f48c8,x
         sta     $0a27,y
         lda     $7f49c8,x
@@ -1860,6 +1869,7 @@ EventCmd_d5:
         lda     $7f4ac8,x
         sta     $0a2f,y
         lda     $7f4bc8,x
+.endif
         sta     $0a31,y
         lda     #0
         shorta
