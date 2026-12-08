@@ -809,6 +809,53 @@ DmaVram:
         rts
 .endproc
 
+; ------------------------------------------------------------------------------
+
+; [ reload the dialogue tiles after the menu ]
+
+; The menu's tilemaps use vram $6000-$7fff: send the font copy ($6000) and
+; blank vwf tiles ($6800) again (screen off; FadeInMenu, sub-maps only).
+
+.a8
+.i16
+.proc VwfReloadVram
+        php
+        lda     #$80
+        sta     hVMAINC
+        longa
+        lda     #$6000
+        sta     hVMADDL
+        lda     #.loword(WindowGfx)
+        ldx     #$1000
+        ldy     #.bankbyte(WindowGfx)
+        jsr     Dma
+        lda     #$6800
+        sta     hVMADDL
+        lda     #.loword(VwfBlankGfx)
+        ldx     #2 * VWF_HALF * 16
+        ldy     #.bankbyte(VwfBlankGfx)
+        jsr     Dma
+        lda     #VWF_LINES | (VWF_LINES << 8)   ; vram content known again
+        sta     f:VWF_RAM+(vwf_vram_lines & $ff)
+        plp
+        rtl
+
+; a16: dma X bytes from Y:A to vram
+Dma:    sta     hDMAAL0
+        stx     hDMADL0
+        shorta
+        tya
+        sta     hDMAAB0
+        lda     #$01
+        sta     hDMAP0
+        lda     #<hVMDATAL
+        sta     hDMAB0
+        lda     #1
+        sta     hMDMAEN
+        longa
+        rts
+.endproc
+
 LineOfs:
         .word   0, VWF_LINE_BYTES, 2 * VWF_LINE_BYTES, 3 * VWF_LINE_BYTES
         .word   4 * VWF_LINE_BYTES
@@ -823,7 +870,7 @@ VwfNames:
 
 
 .export VwfStartE1L, VwfStartE1H, VwfStartE2, VwfStartMap
-.export VwfDecodePage, VwfTfrText, VwfProphecy
+.export VwfDecodePage, VwfTfrText, VwfProphecy, VwfReloadVram
 .import WindowGfx
 
 

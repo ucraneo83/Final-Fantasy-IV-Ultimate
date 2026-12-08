@@ -33,7 +33,28 @@ are the only two over; they get a short form). So FF3 Ultimate's two stages
 | item descriptions | 48 | GBA item descriptions |
 | menu labels | `include/menu_text_jp.json` | GBA menu strings, by meaning |
 
-## Design (to confirm in V1)
+## V1 result (2026-12-08): docs/notes/menu_text_survey.md, battle_text_survey.md
+
+- Menu: no NMI (the loops DMA after polling vblank, ~5 KB/frame already);
+  four 2bpp BGs share one character base $2000 (font = 256 tiles); every
+  string is 2 rows (mark row + main row); `DrawTextString` covers the
+  positioned strings, and the name routines (DrawCharName, DrawClassName,
+  DrawItemName, DrawMagicName, naming screen, CopyText) need their own
+  hooks. English frees ~105 kana tile ids; the 48-item list needs more, so
+  the pool is tile ids 256-767 at VRAM $2800-$37FF, saved and restored
+  around the menu (field data there), with the attribute writers keeping
+  tile bits 8-9.
+- Battle: one routine (`DrawText`, btlgfx) with variable codes for names;
+  BG3 ids cannot pass $FF (font at $5000, BG2 map at $5800), so battle text
+  reuses the kana ids ($7B-$7F, $8A-$C1, $CA-$F6) per window; lines show 12
+  (lists) or 13 (messages) pixels.
+- Field small windows draw directly to the BG3 map at $2800/$2C00 with the
+  font at $2000 (title, yes/no, gil, item list).
+- Fixed on the way: the item list window no longer gets the dialogue
+  tilemap; the field re-sends its dialogue tiles after the menu (the menu's
+  tilemaps use $6000-$7FFF).
+
+## Design (from V1)
 
 As FF3 Ultimate's `src/menu/vwf.asm`: the routine that draws positioned and
 null-terminated strings (`DrawTextString`, `DrawPosText` in menu.asm; the
@@ -49,7 +70,7 @@ gauges keep the 8x8 font (its Latin glyphs replaced by the GBA ones).
 
 | Step | Work | Test | Model |
 |---|---|---|---|
-| V1 | Survey: every menu/battle/field routine that writes text tiles; BG3 (and BG1) tile and VRAM layout of each module; free tile ranges for a pool | a list of routines and a tile map per module | Opus · high |
+| V1 ✓ | Survey: every menu/battle/field routine that writes text tiles; BG3 (and BG1) tile and VRAM layout of each module; free tile ranges for a pool | a list of routines and a tile map per module | Opus · high |
 | V2 | Name and label data: tools/gba_names.py (tables above, short forms, long names, GBA 8x8 glyphs into the font) into build/u | every table built; Japanese vs English spot check | Sonnet · high |
 | V3 | Menu VWF (pool, cache, NMI queue) hooked into the string routines | main menu, item list, magic list in English | Opus · high |
 | V4 | Every menu screen: items, magic, equip, status, order, config, save/load, shops, naming (English alphabet) | screenshots of each screen | Opus · high |

@@ -27,7 +27,7 @@
 .import DlgVwfMap, VwfBlankGfx
 .import VwfStartMap, VwfStartE1L, VwfStartE1H, VwfStartE2
 .import VwfDecodePage, VwfTfrText
-.import PlayMovie_ext, VwfProphecy, MovieSpecial
+.import PlayMovie_ext, VwfProphecy, MovieSpecial, VwfReloadVram
 .endif
 
 ; function imports
@@ -1114,6 +1114,9 @@ FadeInMenu:
         sta     $2105
         jsr     LoadPlayerGfxSub
         jsr     ReloadNPCs
+.if ULTIMATE
+        jsl     VwfReloadVram           ; the menu used $6000-$7fff
+.endif
         lda     $0fe4
         lsr
         bcc     @8a3e                   ; branch if no color addition
