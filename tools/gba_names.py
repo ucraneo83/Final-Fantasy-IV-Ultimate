@@ -304,8 +304,7 @@ def main():
     enc = {ch: code for code, ch in gba_text.load_table(g).items()}
     glyph = [0] * 256
     for ch, code in SNES_CODE.items():
-        if not ch.isdigit():            # digits stay 8x8 (columns of numbers)
-            glyph[code] = enc[ord(ch)]
+        glyph[code] = enc[ord(ch)]     # (the engines keep digits 8x8 in text)
     open(os.path.join(outdir, "menu_glyph.bin"), "wb").write(struct.pack("<256H", *glyph))
     print("names: %d tables, %d long names, %d labels" % (len(long_tables), len(strings), len(tm["menu_label"])))
 

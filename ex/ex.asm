@@ -119,6 +119,7 @@ VwfBlankGfx:
 .segment "ex_menu"
 
 .include "menu_vwf.asm"
+.include "btl_vwf.asm"
 
 ; ------------------------------------------------------------------------------
 

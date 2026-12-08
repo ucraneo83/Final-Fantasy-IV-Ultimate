@@ -677,7 +677,11 @@ Gba:    longa
 Push:   phx
         longa
         and     #$00ff
-        cmp     #$00ff
+        cmp     #$0080                  ; digits: fixed (numbers in columns)
+        bcc     :+
+        cmp     #$008a
+        bcc     Fix
+:       cmp     #$00ff
         beq     :+                      ; space
         asl
         tax

@@ -918,6 +918,9 @@ _983c:  phx
         shorta0
         dec     $06
         bne     @9891
+.if ULTIMATE
+        jsl     BtlListMagic            ; x = text after the list
+.endif
         lda     #$02                    ; spell list
         ldy     #$0002
         jsr     LoadMenuTfrData
@@ -981,6 +984,9 @@ TfrInventoryList:
         shorta0
         dec     $06
         bne     @990d
+.if ULTIMATE
+        jsl     BtlListInv              ; GBA font (ex/btl_vwf.asm)
+.endif
         lda     #$03                    ; inventory 1
         ldy     #$0002
         jsr     LoadMenuTfrData
@@ -1549,6 +1555,9 @@ DrawCmdName:
         phx
         lda     a:$0001,x     ; $3303
         sta     $26
+.if ULTIMATE
+        jsl     BtlSpanCmd              ; a = command (cells 0-4)
+.endif
         lda     a:$0000,x     ; $3302
         pha
         lda     #$05
@@ -2581,7 +2590,11 @@ DrawText:
 @a488:  jsr     ExecTextCmd
         jsr     IncTextPtr
         bra     @a478
-@a490:  rts
+@a490:
+.if ULTIMATE
+        jsl     BtlVwfPost              ; GBA font (ex/btl_vwf.asm)
+.endif
+        rts
 
 ; ------------------------------------------------------------------------------
 
@@ -2718,6 +2731,9 @@ TextVar_04:
         lda     #$08
         sta     $28
         jsr     Mult8
+.if ULTIMATE
+        jsl     BtlSpanAttack           ; $26 = attack, y = cell
+.endif
         ldx     $2a
         lda     #$08
         sta     $00
@@ -2735,6 +2751,9 @@ TextVar_04:
         jsr     Mult8
 .if !LANG_EN
         ldy     #0
+.endif
+.if ULTIMATE
+        jsl     BtlSpanMagic            ; $26 = spell, y = cell (icon)
 .endif
         ldx     $2a
         lda     f:MagicName,x
@@ -2762,6 +2781,9 @@ TextVar_03:
         jsr     Mult8
 .if !LANG_EN
         ldy     #0
+.endif
+.if ULTIMATE
+        jsl     BtlSpanItem             ; $359a = item, y = cell
 .endif
         ldx     $2a
         inx
@@ -2856,6 +2878,9 @@ ExecTextCmd:
 ; [ escape code $01: newline ]
 
 TextCmd_01:
+.if ULTIMATE
+        jsl     BtlVwfPost              ; the line just drawn
+.endif
 @a637:  lda     $ef54
         longa
         pha
@@ -3175,7 +3200,11 @@ TextCmd_0c:
         lda     #$df
         bra     @a7d7
 @a7d6:  pla
-@a7d7:  longa
+@a7d7:
+.if ULTIMATE
+        jsl     BtlSpanMonster          ; a = monster, y = cell
+.endif
+        longa
         asl3
         tax
         shorta0
@@ -3315,6 +3344,9 @@ MenuHDMA_03:
 ; [ scroll menu list down ]
 
 ScrollListDown:
+.if ULTIMATE
+        jsl     BtlListDown
+.endif
 @a8b8:  ldx     $ef71
         dex
         stx     $ef71
@@ -3329,6 +3361,9 @@ ScrollListDown:
 ; [ scroll menu list up ]
 
 ScrollListUp:
+.if ULTIMATE
+        jsl     BtlListUp
+.endif
 @a8ca:  ldx     $ef71
         inx
         stx     $ef71

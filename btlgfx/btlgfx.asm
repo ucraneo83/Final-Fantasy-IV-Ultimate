@@ -19,6 +19,11 @@
 .include "btlgfx_data.asm"
 
 .import ExecSound_ext, UpdateCtrlBattle_ext
+.if ULTIMATE
+.import BtlVwfPost, BtlVwfNmi, BtlSpanMonster, BtlSpanItem, BtlSpanAttack
+.import BtlSpanMagic, BtlSpanCmd
+.import BtlListInv, BtlListDown, BtlListUp, BtlListMagic
+.endif
 
 .export ExecBtlGfx_ext
 
@@ -573,6 +578,9 @@ BattleNMI:
         jsl     TfrPal
         jsr     TfrShadowGfx
         jsr     TfrAnimGfx
+.if ULTIMATE
+        jsl     BtlVwfNmi               ; text tiles first (ex/btl_vwf.asm)
+.endif
         jsr     TfrMenuTilesUpdate
         lda     $6cc1
         sta     f:hINIDISP              ; set screen brightness
