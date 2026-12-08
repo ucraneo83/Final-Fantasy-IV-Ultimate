@@ -202,6 +202,20 @@ table entries are the new items' effects.
   (Grudge Puppet x3) drawn with the GBA sprites; Storm Dragon defeats a
   level-10 Cecil with 9999 HP (that "crash" was the game over).
 
+- New monsters' AI (M1): `tools/gba_ai.py` converts the GBA AI bytecode
+  (opcode set read from the GBA interpreter: conditions, turn sequences,
+  targets, messages, variables; 152 of 223 SNES monsters convert to an
+  equivalent script) into separate tables AIScript9 / AICondScript9 /
+  AICond9 / AIAction9 (the SNES ones are full), loaded at battle setup for
+  ids $100+ (AI9); new HP thresholds in AICondHP9 with bits 16-23
+  (AiHpThr / AiHpGe). A battle sweep of the 33 clean conversions (3 turns
+  each, build/test/v3/form9.py) passed 12 and crashed 21 at battle start
+  even with scripts as simple as "fight" (the copied AI is fine at setup;
+  the crash is in the running battle: to trace with a CPU-level debugger).
+  So only the 11 battle-tested monsters use their GBA AI (AI_VERIFIED in
+  tools/gba_data.py; Storm Dragon, Great Malboro, ...); the others keep a
+  proxy's SNES AI. Tested after: formations 719, 720, 721, 679, 742 run.
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |

@@ -311,6 +311,12 @@ def snes_optional(rec):
     return out
 
 
+# GBA monsters whose converted AI ran a 3-turn test battle (P3 M1 sweep,
+# 2026-12-08); the others keep a proxy's SNES AI until the crashes some
+# converted scripts cause at battle start are understood
+AI_VERIFIED = {224, 229, 237, 238, 239, 248, 250, 251, 256, 257, 279}
+
+
 def ai9(outdir, scripts, csets, conds, acts, new_hp):
     """ai9.asm: the new monsters' AI (tools/gba_ai.py): AIScript9,
     AICondScript9, AICond9, AIAction9 ($FF-terminated lists, as the SNES
@@ -389,7 +395,7 @@ def monsters9(g, outdir):
         ag = [j for j in range(len(agil)) if agil[j][:2] == bytes([r[21], r[22]])]
         b[6] = (pr[6] & 0xC0) | (ag[0] if ag else pr[6] & 0x3F)
         b[7] = pr[7]                                    # drop set: proxy's (interim)
-        own_ai = (NEW_MONSTER_FIRST + k) not in notes    # clean conversions only
+        own_ai = (NEW_MONSTER_FIRST + k) in AI_VERIFIED  # converted and battle-tested
         ai_own.append(1 if own_ai else 0)
         b[8] = ai_refs[k][0] if own_ai else pr[8]       # AIScript9 or the proxy's
         opt, flags = b"", 0
