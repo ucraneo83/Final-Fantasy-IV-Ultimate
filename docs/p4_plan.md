@@ -58,3 +58,24 @@ the new monsters' AI and sprites.
   name (VWF code $180) was missing in every chest.
   Left: exits into the 6 skipped maps, the door on SNES $84 and the Lunar
   Ruins entrance (A5), map events and NPCs (A4).
+
+## A4 design (2026-12-08)
+
+The GBA scripts use a VM that is only partly decoded (sub-calls, tile
+changes, object moves), so the new areas' events are written as a list in
+tools/gba_events.py, one entry per event: its trigger (map entry, tile,
+NPC), switch conditions, and commands (GBA string n, battle n, give item,
+set/clear switch, warp, music, party checks). The GBA script stays the
+reference for what each event does (docs/notes/p4_reference.md for the
+order and rewards). The tool compiles them to SNES event bytes.
+
+Engine (ex/field9.asm + hooks):
+- extended events: scripts anywhere in the ex banks. The loader's reads of
+  `f:EventScript,x` go through EvtByte, which reads `a:$0000,x` with the
+  script's bank as DB when EVT9_BANK is set (X = the address in that bank).
+- entry points on new maps: a map entry event (MapExt9), tile triggers
+  (trigger records with dest $FF: +3 = an extended trigger script), NPCs.
+- extended trigger scripts: [conditions] FF event, as the SNES ones, so
+  events branch on switches (free event switches: $58-$E0).
+- text: new maps get their own dialogue tables (DlgPtrMap9, GBA strings by
+  id), shown with the map dialogue command `EF n`.
