@@ -985,7 +985,7 @@ bq_icon         = $caa0 - 2             ; bank $7f: bit 8 of the text drawn
 BQ_USE          = $7fcac0               ; 48 x 4 (slot * 4): the 9-bit id used
 
 BV_ITEM9        = $7fcb80               ; the 9-bit item being used (0: none)
-BQ_T            = $7fcb82               ; battle scratch (2)
+BQ_T            = $7fcb82               ; battle scratch (3)
 
 ; [ DoMagicAttack, after the ItemProp record is loaded to $289c: a 9-bit
 ;   item used from slot $26d5 gives its own record and its name (BV_ITEM9) ]
@@ -1812,3 +1812,217 @@ No:     plp
 .export ShopTypeTbl9
 .export ShopItem9, ShopPrice9, ShopIdHi, ShopClassId, ShopBuyHi
 .export SellUnit9, SellTotal9, SellIdHi, SellQty9
+
+; ------------------------------------------------------------------------------
+
+; Monster HP above 65535 (P3 M0): battle object +$71 is bit 16-23 of the
+; current HP, +$72 of the max HP (never used before; InitRAM clears them,
+; so characters keep 0 there). The attacker/target buffers copy whole
+; records, so the bytes follow.
+
+HP_HI           = $71                   ; + object: current HP bits 16-23
+HPM_HI          = $72                   ; max HP bits 16-23
+
+; [ ApplyDmg for target y (damage buffer index), object x ($a9) ]
+; a16 i16 db $7e in and out; HP, dead and critical status as the original
+.a16
+.proc BtlApplyHp9
+        lda     a:$34d4,y
+        bpl     Dmg
+        and     #$3fff                  ; restore
+        clc
+        adc     a:$2007,x
+        sta     a:$2007,x
+        shorta
+        lda     a:$2000+HP_HI,x
+        adc     #0
+        sta     a:$2000+HP_HI,x
+        longa
+        bra     Cap
+Dmg:    and     #$bfff
+        sta     a:$2898
+        shorta
+        lda     a:$2007,x
+        ora     a:$2008,x
+        ora     a:$2000+HP_HI,x
+        longa
+        beq     Dead0                   ; already 0
+        sec
+        lda     a:$2007,x
+        sbc     a:$2898
+        sta     a:$2007,x
+        shorta
+        lda     a:$2000+HP_HI,x
+        sbc     #0
+        sta     a:$2000+HP_HI,x
+        bcc     Died                    ; below 0
+        ora     a:$2007,x
+        ora     a:$2008,x
+        longa
+        bne     Cap
+Died:   longa
+        shorta
+        inc     a:$3907                 ; targets that died
+        longa
+Dead0:  tya
+        asl
+        tax
+        shorta
+        lda     a:$338e,x               ; dead status
+        and     #$fe
+        ora     #$80
+        sta     a:$338e,x
+        longa
+        ldx     $a9
+        lda     #0
+        sta     a:$2007,x
+        shorta
+        sta     a:$2000+HP_HI,x
+        longa
+Cap:    shorta                          ; current >= max: = max
+        lda     a:$2000+HP_HI,x
+        cmp     a:$2000+HPM_HI,x
+        longa
+        bcc     Crit
+        bne     Max
+        lda     a:$2007,x
+        cmp     a:$2009,x
+        bcc     Crit
+Max:    lda     a:$2009,x
+        sta     a:$2007,x
+        shorta
+        lda     a:$2000+HPM_HI,x
+        sta     a:$2000+HP_HI,x
+        longa
+        bra     NoCrit
+Crit:   lda     a:$2009,x               ; max / 4 (24 bits) >= current?
+        sta     f:BQ_T
+        shorta
+        lda     a:$2000+HPM_HI,x
+        lsr
+        sta     f:BQ_T+2
+        longa
+        lda     f:BQ_T
+        ror
+        sta     f:BQ_T
+        shorta
+        lda     f:BQ_T+2
+        lsr
+        sta     f:BQ_T+2
+        longa
+        lda     f:BQ_T
+        ror
+        sta     f:BQ_T                  ; BQ_T (3) = max / 4
+        shorta
+        lda     f:BQ_T+2
+        cmp     a:$2000+HP_HI,x
+        longa
+        bcc     NoCrit                  ; max/4 < current
+        bne     Set
+        lda     f:BQ_T
+        cmp     a:$2007,x
+        bcc     NoCrit
+Set:    tya
+        asl
+        tax
+        shorta
+        lda     a:$3391,x               ; critical status
+        ora     #$01
+        sta     a:$3391,x
+        longa
+        ldx     $a9
+        rtl
+NoCrit: shorta
+        lda     a:$2006,x               ; clear critical status
+        and     #$fe
+        sta     a:$2006,x
+        longa
+        rtl
+.endproc
+.a8
+
+.a16
+; [ target buffer: $a4 = max HP - HP (24 bits), at most 9999 ] a16
+.proc HpDiffA4
+        sec
+        lda     a:$2709
+        sbc     a:$2707
+        sta     $a4
+        shorta
+        lda     a:$2700+HPM_HI
+        sbc     a:$2700+HP_HI
+        longa
+        bne     Cap
+        lda     $a4
+        cmp     #10000
+        bcc     :+
+Cap:    lda     #9999
+        sta     $a4
+:       rtl
+.endproc
+
+; [ attacker HP, at most $ffff ] a16 out
+.proc AtkHpSat
+        shorta
+        lda     a:$2680+HP_HI
+        longa
+        bne     :+
+        lda     a:$2687
+        rtl
+:       lda     #$ffff
+        rtl
+.endproc
+
+; [ object x max HP, at most $ffff ] a16 out
+.proc ObjMaxSat
+        shorta
+        lda     a:$2000+HPM_HI,x
+        longa
+        bne     :+
+        lda     a:$2009,x
+        rtl
+:       lda     #$ffff
+        rtl
+.endproc
+.a8
+
+; [ $3945 = attacker HP / target max HP / target HP, at most $ffff ] a8
+.proc AtkHp3945
+        php
+        longa
+        jsl     AtkHpSat
+        sta     a:$3945
+        plp
+        rtl
+.endproc
+
+.proc TgtMax3945
+        php
+        longa
+        shorta
+        lda     a:$2700+HPM_HI
+        longa
+        bne     Sat
+        lda     a:$2709
+        bra     Put
+Sat:    lda     #$ffff
+Put:    sta     a:$3945
+        plp
+        rtl
+.endproc
+
+.proc TgtCur3945
+        php
+        shorta
+        lda     a:$2700+HP_HI
+        longa
+        bne     Sat
+        lda     a:$2707
+        bra     Put
+Sat:    lda     #$ffff
+Put:    sta     a:$3945
+        plp
+        rtl
+.endproc
+
+.export BtlApplyHp9, HpDiffA4, AtkHpSat, ObjMaxSat, AtkHp3945, TgtMax3945, TgtCur3945

@@ -126,7 +126,11 @@ TimerEffect_03:
         sta     $2a06,x
         longa
         ldx     $a6
+.if ULTIMATE
+        jsl     ObjMaxSat               ; max HP, at most $ffff (ex/items.asm)
+.else
         lda     $2009,x
+.endif
         jsr     Lsr_3
         sta     $a9
         lda     $a9

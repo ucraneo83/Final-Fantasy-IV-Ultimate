@@ -105,8 +105,20 @@ AICond_01:
         lda     $2007,x
         cmp     $2009,x
         bne     @bd93
+.if ULTIMATE
+        lda     $2071,x                 ; and bits 16-23
+        eor     $2072,x
+        and     #$00ff
+        bne     @bd93
+.endif
         beq     @bd88
-@bd81:  lda     $ad
+@bd81:
+.if ULTIMATE
+        lda     $2071,x                 ; HP over $ffff: above any threshold
+        and     #$00ff
+        bne     @bd88
+.endif
+        lda     $ad
         cmp     $2007,x
         bcs     @bd93
 @bd88:  shorta0

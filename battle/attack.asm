@@ -587,6 +587,9 @@ UpdateDead:
         beq     @b1c8       ; branch if not dead
         stz     $2007,x     ; set hp to zero
         stz     $2008,x
+.if ULTIMATE
+        stz     $2071,x
+.endif
 @b1c8:  phx
         lda     $a9
         asl
@@ -639,6 +642,9 @@ UpdateDead:
         beq     @b234
         stz     $2007,x     ; set hp to zero
         stz     $2008,x
+.if ULTIMATE
+        stz     $2071,x
+.endif
 @b234:  iny
         lda     $338e,y     ; apply pending status 2
         ora     $2004,x

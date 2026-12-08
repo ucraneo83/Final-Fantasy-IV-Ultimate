@@ -1006,10 +1006,14 @@ _d416:  lda     $352a
         cmp     #$01
         bne     @d439
         longa
+.if ULTIMATE
+        jsl     HpDiffA4                ; 24-bit HP (ex/items.asm)
+.else
         sec
         lda     $2709
         sbc     $2707
         sta     $a4
+.endif
         shorta0
         bra     @d43c
 @d439:  jsr     CalcDmg
@@ -1029,9 +1033,19 @@ MagicEffect_03:
         tax
         stx     $a9
         longa
+.if ULTIMATE
+        lda     $2771                   ; 24-bit HP: bits 16-23 set -> larger
+        and     #$00ff
+        bne     :+
+.endif
         lda     $2707
         cmp     $a9
         bcc     @d45f
+.if ULTIMATE
+:       shorta
+        stz     $2771
+        longa
+.endif
         lda     $a9
         sta     $2707
         shorta
@@ -1353,11 +1367,18 @@ MagicEffect_0a:
         jsr     Mult8
         ldx     $e3
         stx     $2707
+.if ULTIMATE
+        stz     $2771
+.endif
         rts
 @d6db:  lda     $2709
         sta     $2707
         lda     $270a
         sta     $2708
+.if ULTIMATE
+        lda     $2772
+        sta     $2771
+.endif
         rts
 
 ; ------------------------------------------------------------------------------
@@ -1673,8 +1694,15 @@ MagicEffect_12:
         lda     $2709
         sta     $359d
         shorta0
+.if ULTIMATE
+        lda     $2771                   ; HP bits 16-23
+        sta     $359c
+        lda     $2772
+        sta     $359f
+.else
         stz     $359c
         stz     $359f
+.endif
         lda     $2720
         and     $2725
         eor     #$ff
@@ -1733,8 +1761,12 @@ MagicEffect_14:
 @d9a0:  jsr     CheckWeakElem
         lda     #$01
         sta     $38fc
+.if ULTIMATE
+        jsl     AtkHp3945               ; attacker HP, at most $ffff
+.else
         ldx     $2687
         stx     $3945
+.endif
         lda     $289d
         tax
         stx     $3947
@@ -1792,6 +1824,10 @@ MagicEffect_16:
         lda     $270d
         sta     $270b
         shorta0
+.if ULTIMATE
+        lda     $2772
+        sta     $2771
+.endif
         rts
 
 ; ------------------------------------------------------------------------------
@@ -2064,10 +2100,14 @@ MagicEffect_1e:
 @dc1b:  lda     $a9
         tax
         stx     $3947
+.if ULTIMATE
+        jsl     TgtMax3945              ; max HP, at most $ffff
+.else
         lda     $2709
         sta     $3945
         lda     $270a
         sta     $3946
+.endif
         jsr     Div16
         ldx     $3949
         stx     $a4
@@ -2197,10 +2237,14 @@ MagicEffect_23:
 
 MagicEffect_24:
 @dd06:  longa
+.if ULTIMATE
+        jsl     HpDiffA4
+.else
         sec
         lda     $2709
         sbc     $2707
         sta     $a4
+.endif
         shorta0
         lda     $a5
         ora     #$80
@@ -2215,7 +2259,11 @@ MagicEffect_25:
 @dd1d:  lda     #$05
         sta     $38e6
         longa
+.if ULTIMATE
+        jsl     AtkHpSat                ; attacker HP, at most $ffff
+.else
         lda     $2687
+.endif
 .if BUGFIX_REV1
         cmp     #9999
         bcc     @dd27
@@ -2251,10 +2299,15 @@ MagicEffect_26:
 ; [ magic effect $27: remedy ]
 
 MagicEffect_27:
-@dd51:  lda     $2709
+@dd51:
+.if ULTIMATE
+        jsl     TgtMax3945
+.else
+        lda     $2709
         sta     $3945
         lda     $270a
         sta     $3946
+.endif
         ldx     #$000a
         stx     $3947
         bra     _dd77
@@ -2264,10 +2317,15 @@ MagicEffect_27:
 ; [ magic effect $2c: absorb ]
 
 MagicEffect_2c:
-@dd65:  lda     $2707
+@dd65:
+.if ULTIMATE
+        jsl     TgtCur3945              ; current HP, at most $ffff
+.else
+        lda     $2707
         sta     $3945
         lda     $2708
         sta     $3946
+.endif
         ldx     #$0003
         stx     $3947
 _dd77:  jsr     Div16
@@ -2397,6 +2455,10 @@ MagicEffect_30:
         sta     $2707
         lda     $270a
         sta     $2708
+.if ULTIMATE
+        lda     $2772
+        sta     $2771
+.endif
         rts
 
 ; ------------------------------------------------------------------------------
@@ -2573,6 +2635,10 @@ ActivateMonster:
         sta     $2007,x
         lda     $200a,x
         sta     $2008,x
+.if ULTIMATE
+        lda     $2072,x
+        sta     $2071,x
+.endif
         stz     $d6
         lda     $88
         jsr     CalcTimerDur

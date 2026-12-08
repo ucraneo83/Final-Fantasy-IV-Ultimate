@@ -139,6 +139,12 @@ table entries are the new items' effects.
   addition is now capped at 255 (`battle/equip.asm`, ULTIMATE). The earlier
   "60-damage hit" test was made with the wrapped value.
 
+- Monster HP over 65535 (M0, 2026-12-08): bits 16-23 in battle object
+  +$71 (current) and +$72 (max); every HP site updated
+  (docs/notes/monster_hp_ids.md). Tested with monsters poked to 65552,
+  131172 and 100 of 180000 HP: Lightbringer hits give 63727 and 129347
+  (the borrow crosses bytes) and the last one kills (dead status).
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |

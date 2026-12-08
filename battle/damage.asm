@@ -162,7 +162,12 @@ ApplyDmg:
         and     #$bfff      ; clear miss flag
         sta     $34d4,y
         jmp     @cb22
-@ca9e:  lda     $34d4,y
+@ca9e:
+.if ULTIMATE
+        jsl     BtlApplyHp9             ; 24-bit monster HP (ex/items.asm)
+        jmp     @cb22
+.endif
+        lda     $34d4,y
         bpl     @cab4       ; branch if attack did damage
 ; restore hp
         clc

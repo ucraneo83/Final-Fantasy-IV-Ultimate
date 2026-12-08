@@ -23,8 +23,15 @@ Cmd_14:
         lda     $2709
         sta     $359d
         shorta0
+.if ULTIMATE
+        lda     $2771                   ; HP bits 16-23
+        sta     $359c
+        lda     $2772
+        sta     $359f
+.else
         stz     $359c
         stz     $359f
+.endif
         lda     $2720
         and     $2725
         eor     #$ff
