@@ -21,6 +21,30 @@ built ROM and by a battle or menu test.
 |---|---|---|
 | monsters | 0x0F9114, 28-byte records by monster id | HP u32 +0, XP u16 +4, gil u16 +6 (others to decode); records 224+ are GBA-only monsters (P3) |
 
+## D1-D3 result (2026-12-08)
+
+Advance keeps the J 1.1 numbers for the base game: monsters, equipment,
+items, characters, level-ups, spell learning and the shops in use are
+identical (docs/notes/gba_data.md). Imported: Meteor's power (200 -> 250),
+the Holy Lance's price (74000 -> 37000), four items made unsellable.
+Formations are still to be located (expected identical).
+
+## D4: fixes Advance made (from the search summary of the Final Fantasy
+## Wiki's version differences; the wiki itself and TCRF are not reachable
+## from this environment)
+
+1. Aim can no longer hit KO'd and petrified allies.
+2. The Avenger bug: a berserked character does not start attacking
+   automatically.
+3. The "second form" glitch: reflecting a spell onto a boss stops it from
+   changing to its next form.
+4. The Sealed Cave glitch.
+5. A visual bug that made some spells look different when reflected.
+
+Bugs said to remain in Advance (not fixed here either): Yang's HP stops
+growing at level 60 (fixed only in the EU release, unconfirmed), the back
+row penalty for ranged weapons.
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |
@@ -28,4 +52,4 @@ built ROM and by a battle or menu test.
 | D1 | Survey: every table above located, record layouts decoded (`docs/notes/gba_data.md`) | a decoded dump of each table matching the SNES values where unchanged | Opus · high |
 | D2 | Diff tool: SNES vs GBA per table, list of changes (reviewed by reading) | change lists in docs/notes | Sonnet · high |
 | D3 | Import: monsters, items, equipment, spells, shops, formations, characters | values read back from ff4u; battles and shops tested | Sonnet · high |
-| D4 | Bug fixes Advance made (list from the community docs and the diffs) | each fix shown in a test | Opus · high |
+| D4 | Bug fixes Advance made (the five above) | each fix shown in a test | Opus · high |
