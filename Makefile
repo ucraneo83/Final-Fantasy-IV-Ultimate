@@ -60,7 +60,7 @@ $(GBA_BUILD)/dlg.asm: $(GBA_ROM) tools/dlg_map.json tools/dlg_extra.txt tools/gb
 
 # English names, labels and the 8x8 font of the ff4u build (build/u, untracked)
 U_NAMES = build/u/item_name.asm build/u/window_gfx.asm build/u/long_names.asm \
-	build/u/menu_text.inc build/u/menu_glyph.bin build/u/menu_labels.asm
+	build/u/menu_text.inc build/u/menu_glyph.bin build/u/menu_labels.asm build/u/battle_text.asm
 gba-names: $(U_NAMES)
 $(U_NAMES) &: $(GBA_ROM) tools/gba_names.py tools/gba_text.py tools/text_map.json
 	$(PYTHON) -I tools/gba_names.py $(GBA_ROM) build/u

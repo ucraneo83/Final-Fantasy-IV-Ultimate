@@ -1285,6 +1285,7 @@ NameTbl:
         .word   .loword(LongAttackName), .loword(LongMonsterName)
         .word   .loword(LongCmdName), .loword(LongClassName)
         .word   .loword(LongStatusName), .loword(LongItemName)
+        .word   .loword(BtlMsgText), .loword(BtlDlgText)
 
         .include "../build/u/long_names.asm"
 

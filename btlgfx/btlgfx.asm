@@ -23,6 +23,7 @@
 .import BtlVwfPost, BtlVwfNmi, BtlSpanMonster, BtlSpanItem, BtlSpanAttack
 .import BtlSpanMagic, BtlSpanCmd
 .import BtlListInv, BtlListDown, BtlListUp, BtlListMagic
+.import BtlNamePrep, BtlMsgPrep, BtlDlgPrep
 .endif
 
 .export ExecBtlGfx_ext
@@ -2289,6 +2290,9 @@ _c8f7:  jsr     GetNextGfxScriptByte
         jsr     CloseMsgWindow
         jsr     WaitMsgWindow
         lda     ($3f)
+.if ULTIMATE
+        jsl     BtlDlgPrep              ; GBA battle dialogue a
+.else
         longa
         asl
         tax
@@ -2305,6 +2309,7 @@ _c8f7:  jsr     GetNextGfxScriptByte
         iny
         cpy     #$0080
         bne     @c91e
+.endif
         ldx     #$74fd
         stx     $ef50
         jsr     DrawFullMsgWindow
@@ -2609,6 +2614,9 @@ ShowMsg_01:
 ; [ message type 2: attack name ]
 
 ShowMsg_02:
+.if ULTIMATE
+        jsl     BtlNamePrep             ; the full GBA name (ex/btl_vwf.asm)
+.endif
 @cb32:  lda     $34c7
         and     #$70
         cmp     #$40
@@ -2720,6 +2728,12 @@ ShowMsg_03:
         bne     @cc02
         rts
 @cc02:  pha
+.if ULTIMATE
+        ldx     $45
+        inx
+        stx     $45
+        jsl     BtlMsgPrep              ; GBA message a (ex/btl_vwf.asm)
+.else
         longa
         asl
         tax
@@ -2738,6 +2752,7 @@ ShowMsg_03:
         inx
         cpx     #$0080
         bne     @cc1c
+.endif
         jsr     DrawFullMsgWindow
         pla
         jsr     WaitMsg

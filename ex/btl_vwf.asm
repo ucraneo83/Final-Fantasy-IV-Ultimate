@@ -398,7 +398,14 @@ DoSpan: lda     bv_spans+2,x
 
 ; [ mv_str = GBA name: a = table (NameTbl), y = id ] (db = $7f, a16 i16)
 
+; Tables 8 and 9 (battle messages, dialogue) may hold "$06 t" variables.
+
 .proc LoadName
+        stz     mv_len
+.endproc
+
+; append name y of table a to mv_str
+.proc AppendName
         asl
         tax
         sty     bv_tmp
@@ -411,7 +418,6 @@ DoSpan: lda     bv_spans+2,x
         tax
         lda     f:NameTbl & $ff0000,x   ; the name (bank of NameTbl)
         tay
-        stz     mv_len
 Code:   tyx
         lda     f:NameTbl & $ff0000,x
         and     #$00ff
@@ -423,6 +429,15 @@ Code:   tyx
         iny
         iny
         bra     Add
+:       cmp     #$0006                  ; $06 t: a variable
+        bne     :+
+        lda     f:1 + (NameTbl & $ff0000),x
+        and     #$00ff
+        iny
+        phy
+        jsr     Var
+        ply
+        bra     Code
 :       jsr     BtlVwfPost::Glyph
         beq     Code                    ; no glyph: left out
         cmp     #$ffff
@@ -432,6 +447,220 @@ Add:    jsr     BtlVwfPost::AddCode
         bra     Code
 Done:   rts
 .endproc
+
+; [ a variable of a battle text: a = type ] (db = $7f, a16 i16)
+
+.proc Var
+        cmp     #2
+        bcs     :+
+        sta     bv_tmp                  ; 0, 1: numbers at $359a, $359d
+        asl
+        clc
+        adc     bv_tmp                  ; * 3
+        tax
+        jmp     Number
+:       bne     :+
+        lda     f:$7e359a               ; 2: a character in battle
+        and     #$00ff
+        xba
+        lsr                             ; slot * 128
+        tax
+        lda     f:$7e2000,x
+        dec
+        and     #$003f
+        tax
+        lda     f:BtlCharNameTbl,x
+        and     #$00ff
+        jmp     CharName
+:       cmp     #3
+        bne     :+
+        lda     f:$7e359a               ; 3: item
+        and     #$00ff
+        tay
+        lda     #0
+        jmp     AppendName
+:       cmp     #4
+        bne     :++
+        lda     f:$7e359a               ; 4: spell or monster attack
+        and     #$00ff
+        cmp     #$48
+        bcs     :+
+        tay
+        lda     #1
+        jmp     AppendName
+:       sbc     #$48
+        tay
+        lda     #2
+        jmp     AppendName
+:       sec                             ; $10 + n: the name of character n
+        sbc     #$10
+; the 6 codes of name a (ram $1500)
+CharName:
+        sta     bv_tmp
+        asl
+        clc
+        adc     bv_tmp
+        asl                             ; * 6
+        tax
+        ldy     #6
+:       lda     f:$7e1500,x
+        and     #$00ff
+        phx
+        jsr     BtlVwfPost::Glyph
+        beq     :+
+        cmp     #$ffff
+        beq     :+                      ; (the padding)
+        jsr     BtlVwfPost::AddCode
+:       plx
+        inx
+        dey
+        bne     :--
+        rts
+; the 24-bit number at $7e359a + x, no leading zeros
+Number: lda     f:$7e359a,x
+        sta     bv_tmp
+        lda     f:$7e359c,x
+        and     #$00ff
+        sta     bv_tmp+2
+        ldx     #0                      ; power of ten
+        stz     bv_k                    ; a digit was written
+Pow:    ldy     #0                      ; the digit
+:       lda     bv_tmp                  ; n -= 10^k while it can
+        sec
+        sbc     f:PowLo,x
+        sta     bv_j
+        lda     bv_tmp+2
+        sbc     f:PowHi,x
+        bcc     :+
+        sta     bv_tmp+2
+        lda     bv_j
+        sta     bv_tmp
+        iny
+        bra     :-
+:       tya
+        bne     :+
+        lda     bv_k
+        bne     :+
+        cpx     #5 * 2                  ; the ones are always written
+        bne     Skip
+:       inc     bv_k
+        tya
+        clc
+        adc     #$0080                  ; SNES digit
+        phx
+        jsr     BtlVwfPost::Glyph
+        jsr     BtlVwfPost::AddCode
+        plx
+Skip:   inx
+        inx
+        cpx     #6 * 2
+        bcc     Pow
+        rts
+PowLo:  .word   .loword(100000), .loword(10000), 1000, 100, 10, 1
+PowHi:  .word   .hiword(100000), 0, 0, 0, 0, 0
+.endproc
+
+; name for each character (as btlgfx's CharNameTbl)
+BtlCharNameTbl:
+        .byte   $00,$01,$02,$03,$04,$05,$06,$07,$08,$03,$00,$03,$06,$09,$01,$05
+        .byte   $02,$0a,$0b,$01,$0c,$0d,$0e,$0f
+
+; ------------------------------------------------------------------------------
+
+; [ battle message / dialogue / attack name: spans before DrawText ]
+
+; message a: the text buffer gets 24 blanks, a span draws the GBA text
+.proc BtlMsgPrep
+        php
+        longai
+        pha
+        and     #$00ff
+        sta     f:$7f0000+bv_tmp+2
+        lda     #$0818                  ; messages, 24 cells
+        bra     BtlTextPrep
+.endproc
+
+.proc BtlDlgPrep
+        php
+        longai
+        pha
+        and     #$00ff
+        sta     f:$7f0000+bv_tmp+2
+        lda     #$0918                  ; dialogue, 24 cells
+.endproc
+
+; a = table * 256 + cells (pha, php done)
+.proc BtlTextPrep
+        phx
+        phy
+        ldx     #0
+        pha
+        lda     #$ffff
+:       sta     f:$7e74fd,x
+        inx
+        inx
+        cpx     #24
+        bcc     :-
+        lda     #0
+        sta     f:$7e74fd,x
+        pla
+        ldy     #0
+        jsr     BtlSpanAdd2
+        ply
+        plx
+        pla
+        plp
+        rtl
+.endproc
+
+; the attack name window ($34c7 kind, $34c8 id): the full name
+.proc BtlNamePrep
+        php
+        longai
+        pha
+        phx
+        phy
+        lda     f:$7e34c8
+        and     #$00ff
+        sta     f:$7f0000+bv_tmp+2
+        tax
+        lda     f:$7e34c7
+        and     #$0070
+        ldy     #0
+        cmp     #$10
+        bne     :+
+        lda     #$0408                  ; command, 8 cells
+        bra     Add
+:       cpx     #0                      ; (no name: no window)
+        beq     Done
+        cmp     #$20
+        bne     :+
+        lda     #$0008                  ; item, 8 cells
+        bra     Add
+:       cmp     #$40
+        bne     Done
+        cpx     #$48
+        bcc     :+
+        txa                             ; monster attack, 8 cells
+        sec
+        sbc     #$48
+        sta     f:$7f0000+bv_tmp+2
+        lda     #$0208
+        bra     Add
+:       ldy     #2                      ; spell: icon, then 7 cells
+        lda     #$0107
+Add:    jsr     BtlSpanAdd2
+Done:   ply
+        plx
+        pla
+        plp
+        rtl
+.endproc
+
+        .include "../build/u/battle_text.asm"
+
+.export BtlNamePrep, BtlMsgPrep, BtlDlgPrep
+
 
 ; ------------------------------------------------------------------------------
 

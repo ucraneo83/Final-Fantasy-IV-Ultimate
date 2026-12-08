@@ -300,6 +300,45 @@ def main():
     lines += ["        .addr   ML_%s" % key for key, b in labels]
     lines += ["ML_%s:\n        .byte   %s" % (key, ",".join("$%02X" % x for x in b)) for key, b in labels]
     open(os.path.join(outdir, "menu_labels.asm"), "w").write("\n".join(lines) + "\n")
+    # battle messages and battle dialogue (text_map: GBA index), in the battle
+    # VWF's codes: SNES codes, "$04 lo hi" GBA glyph, "$06 t" a variable
+    # (t: 0/1 number $359a/$359d, 2 character in battle, 3 item, 4 spell or
+    # attack, $10 + n the name of character n); $00 ends
+    gba_party = [0, 1, 5, 2, 9, 3, 4, 6, 7, 8, 10, 11]   # {158}.. -> SNES name
+    enc = {ch: code for code, ch in dec.items()}
+    lines = ["; GBA battle messages and dialogue (tools/gba_names.py)", ""]
+    for label, sec, jp_file, jp_label in (
+            ("BtlMsgText", "battle_msg", "btlgfx/text/battle_msg_jp.asm", "BattleMsg"),
+            ("BtlDlgText", "battle_dlg", "btlgfx/text/battle_dlg_jp.asm", "BattleDlg")):
+        jp = rip_entries(jp_file, jp_label)
+        n = len(jp)
+        lines.append(label + ":")
+        lines += ["        .faraddr %s_%d" % (label, i) for i in range(n)]
+        for i in range(n):
+            ent = tm[sec].get(str(i))
+            jpvars = [jp[i][k + 1] & 0x7F for k in range(len(jp[i]) - 1) if jp[i][k] == 0x06]
+            out = bytearray()
+            if ent and sec == "battle_msg" and i == 30:
+                out += bytes((0x06, 0, SNES_CODE["/"], 0x06, 1))
+            elif ent:
+                text = gba_text.decode(g, ptrs[ent["gba"][0]], dec)
+                for tok in re.findall(r"\{[0-9A-F]{3}\}|.", text):
+                    if tok[0] == "{":
+                        c = int(tok[1:4], 16)
+                        if 0x158 <= c <= 0x163:
+                            out += bytes((0x06, 0x10 + gba_party[c - 0x158]))
+                        elif c in (0x17B, 0x17E) and jpvars:
+                            out += bytes((0x06, jpvars.pop(0)))
+                        elif c == 0x156:
+                            out.append(0xFF)
+                        continue
+                    if tok in SNES_CODE:
+                        out.append(SNES_CODE[tok])
+                    elif ord(tok) in enc:
+                        out += bytes((0x04, enc[ord(tok)] & 0xFF, enc[ord(tok)] >> 8))
+            out.append(0)
+            lines.append("%s_%d:\n        .byte   %s" % (label, i, ",".join("$%02X" % x for x in out)))
+    open(os.path.join(outdir, "battle_text.asm"), "w").write("\n".join(lines) + "\n")
     # SNES code -> GBA glyph code for the menu VWF
     enc = {ch: code for code, ch in gba_text.load_table(g).items()}
     glyph = [0] * 256
