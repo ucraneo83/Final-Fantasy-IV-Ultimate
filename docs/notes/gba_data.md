@@ -6,7 +6,7 @@ SNES byte most often). Offsets are file offsets in the USA ROM.
 
 | Table | GBA | Record | Fields found | Diff against SNES (J 1.1) |
 |---|---|---|---|---|
-| Monsters (224 + GBA-only) | 0x0F9114 | 28 bytes, by monster id | +0 HP u32, +4 XP u16, +6 gil u16, +8 attack (multiplier, power, hit%), +11 defense (multiplier, power), +14 magic defense (multiplier, power), +17 agility (min, max) | HP, XP, gil and attack identical for all 223 SNES monsters; records 224 and up are new (P3) |
+| Monsters (224 + GBA-only) | 0x0F9110 (corrected; earlier notes used 0x0F9114, i.e. +4) | 28 bytes, by monster id | see "Monsters (M1)" below | HP, XP, gil and attack identical for all 223 SNES monsters; records 224 and up are new (P3) |
 | Weapons and armour (176) | 0x0E5A0F | 12 bytes, by item id | +1 attack/defense, +3 hit%/evasion (SNES +2 & $7F); the SNES index fields (+0, +3-+7: element/status sets, equip class, stat bonus) are stored differently | attack and hit identical for all 175 real items |
 | Items (48) | 0x0E6FF4 | 16 bytes (part of the attack table below, from entry $B0) | +1 power, +3 hit% | identical except the last two (Siren, Golden Apple: GBA effects) |
 | Spells and attacks (256) | 0x0E64F4 | 16 bytes | +0 MP (SNES +5 & $7F), +1 power, +3 hit% | identical for every SNES entry except **$5E Meteor power 200 -> 250**; entries $AD and up are GBA-only (P3) |
@@ -72,3 +72,19 @@ Assassin Dagger, Hand Axe and item $46 priced 0. Checked in the built ROM
   $02 -> $03) and two armours. Armour: SNES +0 bits 0-4 = GBA record +5
   (magic evasion), SNES +3 = GBA +4 (magic defense); weapons: SNES +3 = the
   item record's +16 (spell cast, +2 bit 7 set).
+
+## Monsters (M1 survey, 2026-12-08; checked against the SNES tables)
+
+All tables are indexed by monster id (0-282; 223 is the Mystery Egg
+alias of record 0). Offsets are GBA file offsets.
+
+| Table | Offset | Layout | Check |
+|---|---|---|---|
+| Main record | 0x0F9110, 28 x 289 | +0 level; +4 HP u32; +8 XP, +10 gil (u16); +12 attack (multiplier, power, hit%); +15 defense (multiplier, power); +18 magic defense (multiplier, power); +21 agility (min, max); +23 always $10; +24 0/1 (unknown); +25 spell power (SNES optional byte of flag $10); +26 bit 0 boss (bits 1-2 on major bosses / Lunar summons / last Zeromus forms); +27 creature type (SNES flag $08) | 223/224 each; agility 221 (three GBA changes: Lunasaur, Blue and Red Dragon 43-86); the SNES evasion bytes are not stored (the SNES never used them either) |
+| Items | 0x0FB0AC, 12 x 289 | +0 u16 drop rate (SNES +7 >> 6); +2 four u16 item ids (9-bit for new monsters) | 223/224 |
+| Elements, status | 0x0FBE38, 8 x 289 | +0 resist/absorb (bit 7 absorb), +1 weakness, +2/+3 attack status, +4/+5 status immunity; +6/+7 always 0 (attack element?) | 224/224 (immunity 2: bit $02 cleared in 18 monsters) |
+| Formations | pointers 0x0FDEB8 (751 x u32), data to 0x104064 | slot lists: +0 u16 group (type slot 0-2; bit 4 = SNES BattleProp +0 bits 6-7), +2 u16 monster id, +4 x, +5 y (8-px tiles), +6 0; $00FF ends | 465/512 exact, 508/512 same monsters; 512-750 are new (221 use monsters 224-282) |
+| Formation properties | 0x0FC740, 8 x 751 | +0 music?, +2/+3/+4 flag bits partly matching SNES +6 | partial |
+| Graphics properties | 0x0F8018, 12 x 362 | +0 graphics id (>= $20: record id - $20), +2 kind (0 normal, 1, 2/3 Lunar summons / Zeromus EG with a pointer at +8, $FF battle-character sprite), +3/+4 width and height in tiles | sizes match 156/175 (19 cropped by a tile) |
+| Graphics pointers | 0x0F6FC8, 8 per graphics record | palette pointer (u32 3, u32 count 16 or 48, BGR555, colour 0 clear), graphics pointer (BIOS LZ77: u32 1, u32 tiles, 4bpp tiles row-major) | 347/354 decode to width x height tiles |
+| AI scripts | count 0x392A5C, offsets 0x392A60 (relative to 0x393DC4), 1241 entries; monster m = entry 747 + m (main and reaction together) | own bytecode with SNES attack ids: $C0 fight, $C2 nn attack, $FF end, $BC u32 immediate (HP thresholds); other opcodes to decode | attack sets match 189/224 |
