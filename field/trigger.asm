@@ -1,3 +1,9 @@
+.if ULTIMATE
+TRIG = TRIG_RAM
+.else
+TRIG = MapTriggers1
+.endif
+
 
 ; +----------------------------------------------------------------------------+
 ; |                                                                            |
@@ -224,10 +230,10 @@ CheckTreasure:
 @98d9:  jsr     GetTreasurePtr
         ldy     #0
         ldx     $3d
-@98e1:  lda     f:MapTriggers1,x         ; pointers to triggers
+@98e1:  lda     f:TRIG,x         ; pointers to triggers
         cmp     $0c
         bne     @98f4
-        lda     f:MapTriggers1+1,x
+        lda     f:TRIG+1,x
         cmp     $0e
         bne     @98f4
         jmp     @9901
@@ -273,9 +279,9 @@ CheckTreasure:
         lda     #$37
         jsr     PlaySfx
 @9952:  ldx     $40
-        lda     f:MapTriggers1+3,x
+        lda     f:TRIG+3,x
         sta     $09
-        lda     f:MapTriggers1+4,x
+        lda     f:TRIG+4,x
         sta     $08
         lda     $09
         and     #$40
@@ -559,6 +565,11 @@ GetTreasureID:
 ; [ get pointer to treasure properties ]
 
 GetTreasurePtr:
+.if ULTIMATE
+        ldx     #0                      ; the list is at TRIG_RAM (ex/field9.asm)
+        stx     $3d
+        rts
+.endif
 @9b5b:  lda     $1702
         sta     $3d
         stz     $3e
@@ -596,9 +607,9 @@ InitTreasures:
         cmp     #0
         beq     @9bbb
         ldx     $3d
-        lda     f:MapTriggers1,x
+        lda     f:TRIG,x
         sta     $18
-        lda     f:MapTriggers1+1,x
+        lda     f:TRIG+1,x
         sta     $19
         ldx     $18
         lda     $7f5c71,x
@@ -684,7 +695,12 @@ CheckTriggerSub:
         bmi     @9c3c
         inc     $d1
         rts
-@9c3c:  lda     $1702
+@9c3c:
+.if ULTIMATE
+        ldx     #0                      ; the list is at TRIG_RAM (ex/field9.asm)
+        jmp     @9c60
+.endif
+        lda     $1702
         sta     $3d
         stz     $3e
         asl     $3d
@@ -699,33 +715,36 @@ CheckTriggerSub:
         lda     f:MapTriggersPtrs+1,x
         sta     $3e
         ldx     $3d
-@9c60:  lda     f:MapTriggers1,x
+@9c60:  lda     f:TRIG,x
         cmp     $1706
         bne     @9c72
-        lda     f:MapTriggers1+1,x
+        lda     f:TRIG+1,x
         cmp     $1707
         beq     @9c7a
 @9c72:  inx5
         jmp     @9c60
-@9c7a:  lda     f:MapTriggers1+2,x
+@9c7a:  lda     f:TRIG+2,x
         cmp     #$ff
         bne     @9c8a
-        lda     f:MapTriggers1+3,x
+        lda     f:TRIG+3,x
         jsr     ExecTriggerScript
         rts
 @9c8a:  jsr     PushMapStack
-        lda     f:MapTriggers1+2,x
+        lda     f:TRIG+2,x
         cmp     #$fb
         bcs     @9cc2
+.if ULTIMATE
+        jsl     ExitHalf9               ; new maps: exits to the other half
+.endif
         sta     $1702
-        lda     f:MapTriggers1+3,x
+        lda     f:TRIG+3,x
         and     #$3f
         sta     $1706
-        lda     f:MapTriggers1+3,x
+        lda     f:TRIG+3,x
         and     #$c0
         lsr6
         sta     $1705
-        lda     f:MapTriggers1+4,x
+        lda     f:TRIG+4,x
         sta     $1707
         jsr     WipeOut
         lda     #$03
@@ -736,13 +755,13 @@ CheckTriggerSub:
         jsr     FadeOutSongFast
         jsr     WipeOut
         plx
-        lda     f:MapTriggers1+2,x
+        lda     f:TRIG+2,x
         sec
         sbc     #$fb
         sta     $1700
-        lda     f:MapTriggers1+3,x
+        lda     f:TRIG+3,x
         sta     $1706
-        lda     f:MapTriggers1+4,x
+        lda     f:TRIG+4,x
         sta     $1707
         inc     $cd
         ldx     #$0000

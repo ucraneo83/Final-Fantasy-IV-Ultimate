@@ -16,12 +16,18 @@ F9_ON           = $7fcba0               ; 1 on a new map
 F9_IDX          = $7fcba1               ; its index (map id - $17F)
 SUB_W           = $7fcba2               ; map width (32 on vanilla maps)
 SUB_H           = $7fcba3               ; map height
-F9_EXT          = $7fcbb0               ; its MapExt9 record (16 bytes):
+F9_EXT          = $7fcbb0               ; its MapExt9 record (32 bytes):
                                         ; +0 w, +1 h, +2 graphics (24-bit),
                                         ; +5 graphics size, +7 tile set
                                         ; (24-bit), +10 layout (24-bit),
-                                        ; +13 treasures
-F9_ROW          = $7fcbc0               ; 64 words: y * SUB_W (npc map rows)
+                                        ; +13 treasures, +16 triggers
+                                        ; (24-bit), +19 their size (16),
+                                        ; +21 half of exits to ids < $7F
+F9_ROW          = $7fcbe0               ; 64 words: y * SUB_W (npc map rows)
+; $7fc000-$7fdfff is the menu's tile stage: all of the above is set again
+; by F9Refresh when the map is reloaded.
+TRIG_RAM        = $7f9d00               ; the map's trigger list ($300 bytes)
+TRIG_MAX        = $0300
 F9_FIRST        = $7f                   ; $1702 of the first new map
 
 ; tile set: formation ($400), properties ($100), BG palettes 1-7 ($e0)
@@ -55,23 +61,31 @@ F9_SET_PAL      = $0500
         longi
         phx
         phy
+        ldx     $18                     ; dp temporaries $18-$1f
+        phx
+        ldx     $1a
+        phx
+        ldx     $1c
+        phx
+        ldx     $1e
+        phx
         lda     #0
         sta     f:F9_ON
         lda     #32
         sta     f:SUB_W
         sta     f:SUB_H
         lda     $1701
-        beq     Done
+        beq     Vanilla
         lda     $1702
         sec
         sbc     #F9_FIRST
-        bcc     Done
+        bcc     Vanilla
         cmp     #F9_COUNT
-        bcs     Done
+        bcs     Vanilla
         sta     f:F9_IDX
         longa
         and     #$00ff
-        asl4
+        asl5
         tax
         shorta
         ldy     #0
@@ -82,16 +96,59 @@ F9_SET_PAL      = $0500
         plx
         inx
         iny
-        cpy     #16
+        cpy     #32
         bne     :-
         lda     f:F9_EXT
-        beq     Done                    ; a map the converter skipped
+        beq     Vanilla                 ; a map the converter skipped
         sta     f:SUB_W
         lda     f:F9_EXT+1
         sta     f:SUB_H
         lda     #1
         sta     f:F9_ON
-Done:   longa                           ; row offsets for the npc map
+        lda     f:F9_EXT+16             ; triggers
+        sta     $18
+        lda     f:F9_EXT+17
+        sta     $19
+        lda     f:F9_EXT+18
+        sta     $1a
+        longa
+        lda     f:F9_EXT+19
+        tax
+        shorta
+        jmp     Copy
+; vanilla: MapTriggers1 + MapTriggersPtrs[id], up to the next pointer
+Vanilla:
+        lda     #.bankbyte(MapTriggers1)
+        sta     $1a
+        lda     $1701
+        and     #1
+        xba
+        lda     $1702
+        longa
+        asl
+        tax
+        lda     f:MapTriggersPtrs+2,x
+        sec
+        sbc     f:MapTriggersPtrs,x
+        pha
+        lda     f:MapTriggersPtrs,x
+        clc
+        adc     #.loword(MapTriggers1)
+        sta     $18
+        plx
+        shorta
+Copy:   cpx     #TRIG_MAX
+        bcc     :+
+        ldx     #TRIG_MAX
+:       stx     $1e
+        ldx     #.loword(TRIG_RAM)
+        stx     $1b
+        lda     #.bankbyte(TRIG_RAM)
+        sta     $1d
+        ldx     $1e
+        beq     :+
+        jsr     CopyLong9
+:       longa                           ; row offsets for the npc map
         lda     f:SUB_W                 ; (no hardware multiplier: the
         and     #$00ff                  ; dialogue irq uses it)
         pha
@@ -105,6 +162,14 @@ Done:   longa                           ; row offsets for the npc map
         bne     :-
         pla
         shorta
+        plx
+        stx     $1e
+        plx
+        stx     $1c
+        plx
+        stx     $1a
+        plx
+        stx     $18
         ply
         plx
         plp
@@ -453,6 +518,28 @@ Done:   plp
         rtl
 .endproc
 
+; ------------------------------------------------------------------------------
+
+; [ map exit: set $1701 for the destination ] (a: destination, kept)
+
+; On a new map, an exit to an id below $7F goes to half F9_EXT+21 (the Cave
+; of Trials leads to Mt. Ordeals, overworld half); ids $7F+ stay new maps.
+
+.a8
+.proc ExitHalf9
+        pha
+        lda     f:F9_ON
+        beq     Done
+        lda     1,s
+        cmp     #F9_FIRST
+        bcs     Done
+        lda     f:F9_EXT+21
+        sta     $1701
+Done:   pla
+        rtl
+.endproc
+
+.export ExitHalf9, TRIG_RAM
 .export LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
 .export DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
 .export F9_ON, SUB_W, SUB_H, F9_ROW

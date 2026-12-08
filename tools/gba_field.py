@@ -158,8 +158,10 @@ def cell_props(p1, p2, two):
     ok2 = two and (p2 in (0, 3) or p2 >= 0x20)
     chest = 0x20 <= p1 < 0x40 or 0x20 <= p2 < 0x40
     if chest:
-        return (0, 0)              # A3: chests become trigger tiles
+        return (0, 0x80)           # impassable trigger, like vanilla chests
     bits = (1 if ok1 else 0) | (2 if ok2 else 0)
+    if 0x40 <= p1 < 0x80 or 0x40 <= p2 < 0x80:
+        return (bits or 3, 0x80)   # an exit: trigger
     # passable on both levels: bits 0+1 (either level). The SNES bridge bit
     # would hide the player under the tile on the lower level, so it is
     # left for real crossings (TODO: detect them).
@@ -202,6 +204,7 @@ class Converter:
         # cells -> metatile keys
         keys = [[None] * w for _ in range(h)]
         chest_key = open_key = None
+        exit_cells, chest_cells = [], {}
         for y in range(h):
             for x in range(w):
                 gy, gx = y + y0, x + x0
@@ -210,6 +213,11 @@ class Converter:
                 q = quads(a, b)
                 pr = cell_props(p1, p2, two)
                 ci = p1 - 0x20 if 0x20 <= p1 < 0x40 else (p2 - 0x20 if 0x20 <= p2 < 0x40 else -1)
+                xi = p1 - 0x40 if 0x40 <= p1 < 0x80 else (p2 - 0x40 if 0x40 <= p2 < 0x80 else -1)
+                if xi >= 0:
+                    exit_cells.append((xi, x, y))
+                if ci >= 0 and ci not in chest_cells:
+                    chest_cells[ci] = (x, y)
                 if ci >= 0:
                     if chest_key is None:
                         chest_key = (q, pr)
@@ -270,8 +278,54 @@ class Converter:
             raise ValueError("map %d: %d tiles" % (k, len(tiles)))
         tset = b"".join(struct.pack("<128H", *f) for f in form) + bytes(props)
         tset += b"".join(struct.pack("<16H", *pal[r]) for r in range(1, 8))
+        a = MAPT + 28 * k
+        ep = rom.u32(a + 8) - 0x08000000
+        nexit = max([i for i, _, _ in exit_cells], default=-1) + 1
+        exits = [(rom.u16(ep + 12 * i), rom.g[ep + 12 * i + 2], rom.g[ep + 12 * i + 3],
+                  rom.g[ep + 12 * i + 4]) for i in range(nexit)]
         return dict(k=k, w=w, h=h, gfx=b"".join(tiles), tset=tset, layout=layout,
-                    nmeta=len(ids), ntiles=len(tiles), warn=warn, chests=m["chests"])
+                    nmeta=len(ids), ntiles=len(tiles), warn=warn, chests=m["chests"],
+                    crop=(x0, y0), chest_cells=chest_cells, exit_cells=exit_cells,
+                    exits=exits)
+
+
+# GBA maps outside the new areas that exits lead to: SNES map (overworld
+# half), x, y. 423 is the GBA's copy of Mt. Ordeals' entryway (SNES $84).
+# TODO A5: the Cave of Trials door on SNES $84 (position to place).
+OUTSIDE = {423: (0x84, 13, 11)}
+DIRS = {0: 0, 1: 1, 2: 2, 3: 3, 4: 2}
+
+
+def triggers(c, conv_maps, snes_id, report):
+    """SNES trigger records: chests first (x, y, $FE, flags, item), then
+    exits (x, y, dest, dir << 6 | x, y)."""
+    from gba_data import NEW_ITEM_FIRST, NEW_ITEM_SHIFT
+    out, nchest = [], 0
+    for ci in sorted(c["chest_cells"]):
+        if ci >= len(c["chests"]):
+            continue
+        x, y = c["chest_cells"][ci]
+        ch = c["chests"][ci]
+        if ch["item"] == 0xFFFF:
+            gil = ch["gil"]
+            b4 = 0x80 | min(gil // 1000, 0x7F) if gil >= 1000 else min(gil // 10, 0x7F)
+            out += [x, y, 0xFE, 0x00, b4]
+        else:
+            it = ch["item"] + NEW_ITEM_SHIFT if ch["item"] >= NEW_ITEM_FIRST else ch["item"]
+            out += [x, y, 0xFE, 0x80 | (it >> 8 & 1) << 5, it & 0xFF]
+        nchest += 1
+    for xi, x, y in c["exit_cells"]:
+        d, ex, ey, face = c["exits"][xi]
+        if d in snes_id:
+            x0, y0 = conv_maps[d]["crop"]
+            dest, ex, ey = snes_id[d] & 0xFF, ex - x0, ey - y0
+        elif d in OUTSIDE:
+            dest, ex, ey = OUTSIDE[d]
+        else:
+            report.append("map %d: exit %d to GBA map %d skipped" % (c["k"], xi, d))
+            continue
+        out += [x, y, dest, DIRS.get(face, 2) << 6 | (ex & 0x3F), ey]
+    return out, nchest
 
 
 def rip_bytes(path, label):
@@ -326,21 +380,30 @@ def main():
     npc_list = empty_npc_list(root + "/field/data/npc_prop_jp.asm")
     props, exts, report, skipped = [], [], [], []
     treasure = TREASURE_BASE
+    conv_maps = {}
+    for i, (k, tmpl) in enumerate(NEW_MAPS):
+        try:
+            conv_maps[k] = conv.convert(k)
+        except ValueError as e:       # too many metatiles or tiles: later
+            skipped.append(str(e))
+    snes_id = {k: FIRST_ID + i for i, (k, _) in enumerate(NEW_MAPS) if k in conv_maps}
     for i, (k, tmpl) in enumerate(NEW_MAPS):
         mid = FIRST_ID + i
         assert mid & 0xFF < 0xFB
-        try:
-            c = conv.convert(k)
-        except ValueError as e:       # too many metatiles or tiles: later
-            skipped.append(str(e))
-            c = None
+        c = conv_maps.get(k)
         if c is None:
             props.append(None)
             exts.append(None)
             continue
+        trig, nchest = triggers(c, conv_maps, snes_id, report)
+        if treasure + nchest > 0x100:
+            report.append("map %d: no treasure flags left, chests dropped" % k)
+            trig = trig[5 * nchest:]
+            nchest = 0
         g = packer.add("Gfx", c["gfx"])
         t = packer.add("Set", c["tset"])
         lay = packer.add("Lay", c["layout"])
+        tr = packer.add("Trg", bytes(trig) or b"\0")
         p = bytearray(map_prop(mprop, tmpl))
         p[1] = 1                   # BG1 layout: the new map's (DecodeSub9)
         p[2] = 1                   # tileset id: one without animations
@@ -351,11 +414,14 @@ def main():
         p[10] = 0
         p[11] = 0x80               # title hidden (A5 adds titles)
         p[12] = treasure & 0xFF
+        treasure += nchest
         props.append(bytes(p))
-        exts.append((c["w"], c["h"], g, len(c["gfx"]), t, lay, 0))
-        report.append("%03x gba %d: %dx%d, %d metatiles, %d tiles%s" % (
-            mid, k, c["w"], c["h"], c["nmeta"], c["ntiles"],
+        half = 0 if (k, tmpl) in COT else 1
+        exts.append((c["w"], c["h"], g, len(c["gfx"]), t, lay, nchest, tr, len(trig), half))
+        report.append("%03x gba %d: %dx%d, %d metatiles, %d tiles, %d chests, %d triggers%s" % (
+            mid, k, c["w"], c["h"], c["nmeta"], c["ntiles"], nchest, len(trig) // 5,
             ", palette rows %s used as 1" % sorted(c["warn"]) if c["warn"] else ""))
+    report.append("treasure flags used: $%02x-$%02x" % (TREASURE_BASE, treasure - 1))
     lines = ["; generated by tools/gba_field.py from the GBA ROM: do not edit", ""]
     for n, bank in enumerate(packer.banks):
         lines.append('.segment "ex_map%d"' % n)
@@ -369,19 +435,23 @@ def main():
             p = bytes(13)
         lines.append("        .byte   " + ",".join("$%02x" % v for v in p))
     lines.append("")
-    lines.append("; w, h, graphics (24-bit), graphics size, tile set, layout, treasures, 0")
+    lines.append("; 32 bytes: w, h, graphics (24-bit), its size, tile set, layout,")
+    lines.append("; treasures, 0, 0, triggers (24-bit), their size, exit half, 0 x 10")
     lines.append("MapExt9:")
     for e in exts:
         if e is None:
-            lines.append("        .byte   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0")
+            lines.append("        .res    32")
             continue
-        w, h, g, gs, t, lay, tc = e
+        w, h, g, gs, t, lay, tc, tr, tl, half = e
         lines.append("        .byte   %d,%d" % (w, h))
         lines.append("        .faraddr %s" % g)
         lines.append("        .word   $%04x" % gs)
         lines.append("        .faraddr %s" % t)
         lines.append("        .faraddr %s" % lay)
         lines.append("        .byte   %d,0,0" % tc)
+        lines.append("        .faraddr %s" % tr)
+        lines.append("        .word   $%04x" % tl)
+        lines.append("        .byte   %d,0,0,0,0,0,0,0,0,0,0" % half)
     open(outdir + "/field9.asm", "w").write("\n".join(lines) + "\n")
     print("\n".join(report))
     print("skipped: " + ("; ".join(skipped) or "none"))

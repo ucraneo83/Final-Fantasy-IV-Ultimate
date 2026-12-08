@@ -32,9 +32,10 @@
 .import GiveItem9, TakeItem9, FldSelId8
 .import LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
 .import DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
-.import F9_ON: far, SUB_W: far, SUB_H: far, F9_ROW: far
+.import F9_ON: far, SUB_W: far, SUB_H: far, F9_ROW: far, TRIG_RAM: far
+.import ExitHalf9
 .export MapProp, MapTileProp, MapTileset, LoadBGGfx, LoadMapPal
-.export LoadBGAnimGfx, TfrBGAnimGfx
+.export LoadBGAnimGfx, TfrBGAnimGfx, MapTriggers1, MapTriggersPtrs
 FLD_ID8 = $7fca88                       ; bit 8 of $08FB (ex/items.asm)
 FLD_B10 = $7fca8c                       ; 1: the next event battle is 512 + n
 .endif

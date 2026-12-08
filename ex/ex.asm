@@ -23,7 +23,7 @@
 .import AIScript, AICondScript, AICond, AIAction1, AIAction2, AICondHP
 .import BossGfxProp, BossTilemapPtrs, MonsterItems
 .import MapProp, MapTileProp, MapTileset, LoadBGGfx, LoadMapPal
-.import LoadBGAnimGfx, TfrBGAnimGfx
+.import LoadBGAnimGfx, TfrBGAnimGfx, MapTriggers1, MapTriggersPtrs
 
 ; ------------------------------------------------------------------------------
 

@@ -227,6 +227,7 @@ Item:   lda     f:$0008fb
         lda     f:ItemNamePtr,x
         tax
         pla
+        brl     Insert
 
 ; play a song (as text command $03)
 Song:   jsr     GetCode
