@@ -112,6 +112,28 @@ gauges keep the 8x8 font (its Latin glyphs replaced by the GBA ones).
   enough gil), Namingway, naming, Fat Chocobo. Not seen yet: the treasure
   exchange menu (after a battle or a chest with a full inventory).
 
+## V5 design (battle, 2026-12-08)
+
+- No free VRAM in battle (BG3 font $5000-$57FF, maps up to $7EFF); BG3 ids
+  stop at $FF. The pool is the font ids English does not use: $7B-$7F,
+  $8A-$C1, $CA-$F6 (106 tiles). A run need not be contiguous (each cell
+  gets its own id), so tiles are allocated one by one; each id records the
+  buffer cell that owns it, and when none is free, ids whose owner cell no
+  longer holds them are reclaimed.
+- `DrawText` (btlgfx) runs as before; afterwards a pass re-typesets the
+  cells it wrote: runs of cells with GBA glyphs become pieces drawn in the
+  GBA thin font (mark row blanked). The name escapes (item `06 83`, magic or
+  attack `06 84`, monster `0C`) and the command names record spans, so the
+  pass draws the full GBA name (`build/u/long_names.asm`) over those cells.
+- Tiles go to VRAM in the battle NMI, before the window tilemaps.
+- Lists (inventory 51 rows, spell lists, equipment) are whole tilemaps
+  filled at battle start and scrolled: far more than 106 tiles. V5a keeps
+  them in 8x8 short names; V5b draws only their visible rows (own sub-pool,
+  redrawn on scroll).
+- Battle messages and battle dialogue: the message window (24 cells, one
+  line) draws the GBA text by index (text_map: messages 0-58 = GBA 452-510,
+  dialogue 0-185 = GBA 266-451).
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |
