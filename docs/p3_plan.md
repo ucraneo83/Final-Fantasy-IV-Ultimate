@@ -223,8 +223,13 @@ table entries are the new items' effects.
   quantizes to 15 colours + clear, as normal 4bpp sprites (up to 256 tiles;
   formations get the VRAM mold by type count, so one type has 256 tiles).
   A blank placeholder graphics record (Lunar Ramuh -> 348) falls back to
-  the monster's own. 57 of 59 sprites are the GBA's now (left: Zeromus EG,
-  320 tiles, boss path; Dark Kain uses Kain's character sprite). Tested:
+  the monster's own. Zeromus EG (20x16, 320 tiles) takes the boss path:
+  its flattened sprite is deduplicated (201 tiles) with an SNES boss
+  tilemap (BossGfxProp9, BossTilemap9; the boss loader's property, size,
+  palette and tilemap reads go through BossByte0-2, GfxSize06/00, GfxPal9,
+  BossTmPtr). All 58 drawn new monsters use the GBA's sprites (Dark Kain:
+  Kain's character sprite). Tested: Zeromus EG (formation 728) drawn and
+  fighting; SNES bosses (Mist Dragon, Scarmiglione, Dark Elf) unchanged. Tested:
   formations 513, 514, 729-735, 738-741 (Lunar Bahamut ... Titan).
 
 ## Steps (suggested model · effort)

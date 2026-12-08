@@ -226,7 +226,12 @@ DrawBoss:
         jsr     Mult8
         ldx     $2a
         clr_ay
-@8be4:  lda     f:BossGfxProp,x
+@8be4:
+.if ULTIMATE
+        jsl     BossByte0
+.else
+        lda     f:BossGfxProp,x
+.endif
         sta     $efa3,y
         inx
         iny
@@ -240,6 +245,22 @@ DrawBoss:
         lsr4
         sta     $06
         tax
+.if ULTIMATE
+        lda     $efa5
+        sta     $f10d,x
+        inx3
+        jsl     GfxPal9
+        bcs     :+
+        jsr     LoadMonsterPal
+:       lda     $06
+        asl
+        tay
+        lda     $efa4
+        and     #$3f
+        asl
+        tax
+        jsl     GfxSize00               ; $00/$01 and $6cc3/4,y
+.else
         lda     $efa5
         sta     $f10d,x
         inx3
@@ -257,6 +278,7 @@ DrawBoss:
         lda     f:MonsterGfxSize+1,x
         sta     $01
         sta     $6cc4,y
+.endif
         phy
         ldy     $f44f
         lda     $efa3
@@ -298,12 +320,16 @@ DrawBoss:
         lda     $efa7
         asl
         tax
+.if ULTIMATE
+        jsl     BossTmPtr               ; $26-$28: the tilemap (new bosses: ex)
+.else
         lda     f:BossTilemapPtrs,x     ; pointers to boss tilemaps
         sta     $26
         lda     f:BossTilemapPtrs+1,x
         sta     $27
         lda     #^BossTilemapPtrs
         sta     $28
+.endif
         clr_ax
         stz     $09
 @8c9c:  lda     $00
@@ -771,6 +797,22 @@ LoadMonsterGfx:
         lda     $0a
         asl
         tay
+.if ULTIMATE
+        jsl     BossByte1               ; new bosses (ex/items.asm)
+        and     #$3f
+        asl
+        tax
+        jsl     GfxSize06               ; $06/$07 and $6cc3/4,y
+        ldx     $2a
+        jsl     BossByte2
+        ldx     $0a
+        sta     $f10d,x
+        inx3
+        jsl     GfxPal9
+        bcs     :+
+        jsr     LoadMonsterPal
+:
+.else
         lda     f:BossGfxProp+1,x
         and     #$3f
         asl
@@ -787,6 +829,7 @@ LoadMonsterGfx:
         sta     $f10d,x
         inx3
         jsr     LoadMonsterPal
+.endif
         lda     $0a
         asl
         tax

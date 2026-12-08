@@ -158,7 +158,7 @@ def snes_gfx(g, outdir):
     proxies = gba_data.monster_proxies(g)
     gfxprop = gba_data.rip_records("btlgfx/data/monster_gfx_prop.asm", "MonsterGfxProp")
     banks = [bytearray()]
-    props, sizes, pals, own = [], [], [], []
+    props, sizes, pals, own, boss = [], [], [], [], []
     for k in range(NEW_COUNT):
         rec, kind, w, h = gfx_record(g, NEW_FIRST + k)
         if kind == 0xFF:                        # a battle character: Dark Kain
@@ -174,6 +174,40 @@ def snes_gfx(g, outdir):
             ts, pal = tiles(g, rec), palette(g, rec)
         if kind in (2, 3) and w * h <= 256:            # Lunar summons: 3 palettes
             ts, pal = flatten(g, NEW_FIRST + k, ts, pal, w, h)
+        if kind == 3 and w * h > 256:                   # Zeromus EG: the boss path
+            ts, pal = flatten(g, NEW_FIRST + k, ts, pal, w, h)
+            uniq, cells = [], []
+            for t in ts:
+                if not any(t):
+                    cells.append(None)
+                    continue
+                if t not in uniq:
+                    uniq.append(t)
+                cells.append(uniq.index(t))
+            assert len(uniq) <= 0xFD, len(uniq)
+            tm, i = bytearray(), 0
+            while i < len(cells):
+                if cells[i] is None:
+                    n = 1
+                    while i + n < len(cells) and cells[i + n] is None and n < 255:
+                        n += 1
+                    tm += bytes([0xFE, n]) if n > 1 else b"\xff"
+                    i += n
+                else:
+                    tm.append(cells[i])
+                    i += 1
+            data = b"".join(snes_4bpp(t) for t in uniq) + bytes(32 * (255 - len(uniq)))
+            if len(banks[-1]) + len(data) > 0x8000:
+                banks.append(bytearray())
+            off = len(banks[-1])
+            banks[-1] += data
+            word = (off >> 3) | (len(banks) - 1) << 12
+            props.append(bytes([0x80, 0, word & 0xFF, word >> 8]))   # boss 0 (BossGfxProp9)
+            sizes.append((w, h))
+            pals.append(pal[:16])
+            own.append(1)
+            boss.append((k, tm))
+            continue
         if kind not in (0, 1, 2, 3) or len(ts) < w * h or w * h > 256 or len(pal) != 16:
             props.append(gfxprop[proxies[k]])   # Lunar summons, Zeromus EG: later
             sizes.append((w, h))
@@ -200,6 +234,14 @@ def snes_gfx(g, outdir):
     lines += ["MonsterGfxSize9:"] + ["        .byte   %d,%d" % sz for sz in sizes]
     lines += ["MonsterPal9:"] + ["        .word   " + ",".join("$%04x" % c for c in pp) for pp in pals]
     lines += ["MonsterGfx9Own:", "        .byte   " + ",".join("%d" % v for v in own)]
+    # BossGfxProp9 (5 bytes: position $XY, size index, palette index,
+    # palette slot << 4, tilemap) and BossTilemap9 for the boss-path sprites
+    lines.append("BossGfxProp9:")
+    for k, tm in boss:
+        lines.append("        .byte   $20,%d,%d,$00,0" % (k, 2 * k))
+    lines.append("BossTilemap9:")
+    for k, tm in boss:
+        lines += ["        .byte   " + ",".join("$%02x" % v for v in tm[i:i + 16]) for i in range(0, len(tm), 16)]
     lines.append(".export MonsterGfxProp9")
     open(os.path.join(outdir, "monster_gfx9.asm"), "w").write("\n".join(lines) + "\n")
     print("monster sprites: %d converted, %d banks" % (sum(own), len(banks)))

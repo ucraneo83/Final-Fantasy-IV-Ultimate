@@ -2591,3 +2591,82 @@ Hi:     sta     f:THR_HI
 
 .export AiSelScript, AiSelCondScript, AiSelAction, AiRdScript, AiRdCondScript
 .export AiRdCond, AiRdAct1, AiRdAct2, AiHpThr, AiHpGe
+
+; ------------------------------------------------------------------------------
+
+; New boss-path sprites (Zeromus EG): BossGfxProp9 / BossTilemap9 when the
+; monster being drawn uses MonsterGfx9 (GFX9_OWN)
+.a8
+.i16
+
+.proc BossByte0
+        lda     f:GFX9_OWN
+        bne     :+
+        lda     f:BossGfxProp,x
+        rtl
+:       lda     f:BossGfxProp9,x
+        rtl
+.endproc
+
+.proc BossByte1
+        lda     f:GFX9_OWN
+        bne     :+
+        lda     f:BossGfxProp+1,x
+        rtl
+:       lda     f:BossGfxProp9+1,x
+        rtl
+.endproc
+
+.proc BossByte2
+        lda     f:GFX9_OWN
+        bne     :+
+        lda     f:BossGfxProp+2,x
+        rtl
+:       lda     f:BossGfxProp9+2,x
+        rtl
+.endproc
+
+; [ x = tilemap index * 2: $26-$28 = its address ]
+.proc BossTmPtr
+        lda     f:GFX9_OWN
+        bne     :+
+        lda     f:BossTilemapPtrs,x
+        sta     $26
+        lda     f:BossTilemapPtrs+1,x
+        sta     $27
+        lda     #^BossTilemapPtrs
+        sta     $28
+        rtl
+:       lda     #<BossTilemap9
+        sta     $26
+        lda     #>BossTilemap9
+        sta     $27
+        lda     #^BossTilemap9
+        sta     $28
+        rtl
+.endproc
+
+; [ boss sizes: index x (* 2) -> $06/$07 (or $00/$01) and $6cc3/$6cc4,y ]
+.proc GfxSize06
+        jsl     GfxSize9
+        sta     $06
+        sta     a:$6cc3,y
+        inx
+        jsl     GfxSize9
+        sta     $07
+        sta     a:$6cc4,y
+        rtl
+.endproc
+
+.proc GfxSize00
+        jsl     GfxSize9
+        sta     $00
+        sta     a:$6cc3,y
+        inx
+        jsl     GfxSize9
+        sta     $01
+        sta     a:$6cc4,y
+        rtl
+.endproc
+
+.export BossByte0, BossByte1, BossByte2, BossTmPtr, GfxSize06, GfxSize00
