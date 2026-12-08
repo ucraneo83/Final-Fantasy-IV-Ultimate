@@ -35,3 +35,15 @@ Notes
 Meteor ($5E) power 200 -> 250; Holy Lance 74000 -> 37000; Sword of Legend,
 Assassin Dagger, Hand Axe and item $46 priced 0. Checked in the built ROM
 (attack table at file 0x797A0, prices at 0x7A450).
+
+## New items (P3, first look)
+
+- GBA item ids $FC-$144 (names at GBA string 3997 + id); `0x0ECBE8`
+  20-byte records cover them too: u32 price at +0 (10 for most new
+  equipment: not sold), +4 type bits ($10 weapon, $20 claw/hammer..., $40
+  bow, $00 armour?), +8 a pointer for usable items (Megalixir: ARM code),
+  +16 an icon or class index.
+- The 12-byte equipment table (0x0E5A0F) continues past the 176 SNES
+  records with 54 new equipment records (176-229, e.g. 177: attack 98, hit
+  90; 181: attack 255, hit 99). The link from a new item id to its record is
+  still to find (I4).
