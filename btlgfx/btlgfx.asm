@@ -25,7 +25,7 @@
 .import BtlListInv, BtlListDown, BtlListUp, BtlListMagic
 .import BtlNamePrep, BtlMsgPrep, BtlDlgPrep, BtlListEquip, BtlSpanStatus
 .import BtlInvKindX, BtlInvKindY, BtlHandKindX, BtlSameHandInv, BtlQtyFlag
-.import GfxPropBuf, NameHiSlot, MonNameByte
+.import GfxPropBuf, NameHiSlot, MonNameByte, BattlePropByte
 GFXBUF = $7fcb8c                        ; (ex/items.asm)
 .import BtlItemByte, BtlItemByte1, BtlHandOntoInv, BtlHandQty, BtlArrowsOntoHand
 .endif
@@ -1613,7 +1613,12 @@ InitHWRegs:
         shorta0
         jsr     Mult16
         ldx     $2a
+.if ULTIMATE
+        inx_n   6
+        jsl     BattlePropByte          ; ids 512+ (ex/items.asm)
+.else
         lda     f:BattleProp+6,x
+.endif
         sta     $ed4e
         stz     $ef87                   ; disable color flash
         rts

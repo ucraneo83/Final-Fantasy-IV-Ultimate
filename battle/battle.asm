@@ -25,7 +25,7 @@
 .import BtlItemProp9, BtlApplyHp9, HpDiffA4, AtkHp3945, TgtMax3945, TgtCur3945
 .import AtkHpSat, ObjMaxSat
 .import BtlTypesHi, SameTypeXY, TypeHiBc, LoadMonster9, MonsterHpHi
-.import AddMonsterXP, AddMonsterGil, GilOfSlot, Grimoire9
+.import AddMonsterXP, AddMonsterGil, GilOfSlot, Grimoire9, BattlePropByte
 .import BtlInvKindX, BtlPtrKind, BtlDecQty, BtlInvProp, BtlHandProp, BtlCanUse9
 .endif
 
@@ -283,7 +283,12 @@ InitBattle:
         shorta0
         ldx     $3941
         clr_ay
-@8103:  lda     f:BattleProp,x
+@8103:
+.if ULTIMATE
+        jsl     BattlePropByte          ; ids 512+: BattleProp9 (ex/items.asm)
+.else
+        lda     f:BattleProp,x
+.endif
         sta     $299c,y                 ; load battle properties
         iny
         inx

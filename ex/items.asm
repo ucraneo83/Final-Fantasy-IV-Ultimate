@@ -2079,9 +2079,7 @@ GFXBUF          = $7fcb8c               ; 4: MonsterGfxProp entry being read
         .include "../build/u/item_name9.asm"
         .include "../build/u/monster_name9.asm"
 
-BattleHi9:                              ; formations 0-511 (filled by M1)
-.export BattleHi9
-        .res    512, 0
+        .include "../build/u/battle9.asm"       ; BattleProp9, BattleHi9 (768)
 
 .a8
 .i16
@@ -2092,7 +2090,7 @@ BattleHi9:                              ; formations 0-511 (filled by M1)
         phx
         longa
         lda     a:$1800
-        and     #$01ff
+        and     #$03ff                  ; (10 bits: $1801 bit 1 = bit 9)
         tax
         shorta
         lda     f:BattleHi9,x
@@ -2335,6 +2333,18 @@ Done:   plx
         rtl
 .endproc
 
+; [ byte x of the formation records (x = id * 8 + k): ids 512+ from
+;   BattleProp9 ] a8 out
+.proc BattlePropByte
+        cpx     #$1000
+        bcs     :+
+        lda     f:BattleProp,x
+        rtl
+:       lda     f:BattleProp9 - $1000,x
+        rtl
+.endproc
+
+.export BattlePropByte
 .export BtlTypesHi, SameTypeXY, TypeHiBc, LoadMonster9, MonsterHpHi
 ; [ btlgfx: monster name byte x (x = id * 8 + k; ids $100+ from $800) ]
 .proc MonNameByte

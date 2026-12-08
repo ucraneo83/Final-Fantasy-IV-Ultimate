@@ -85,6 +85,7 @@ def main():
     item_mask9(g, outdir, proxies, eq)
     shops9(g, outdir)
     monsters9(g, outdir)
+    formations9(g, outdir)
 
 
 def item_proxy(g, outdir):
@@ -386,6 +387,79 @@ def monsters9(g, outdir):
     lines += ["", "MonsterGfxProp9:"] + ["        .byte   " + ",".join("$%02x" % v for v in gg) for gg in gp]
     lines += ["", ".export MonsterProp9, MonsterHpHi9, MonsterXP9, MonsterGil9, MonsterGfxProp9"]
     open(os.path.join(outdir, "monster9.asm"), "w").write("\n".join(lines) + "\n")
+
+
+FORMATIONS = 0x0FDEB8   # GBA formations: 751 u32 pointers to slot lists
+
+
+def gba_formation(g, n):
+    """[(group, GBA monster id, x, y)] of GBA formation n."""
+    p = struct.unpack_from("<I", g, FORMATIONS + n * 4)[0] - 0x08000000
+    out = []
+    while True:
+        grp, mid = struct.unpack_from("<HH", g, p)
+        if grp == 0xFF:
+            return out
+        out.append((grp, mid, g[p + 4], g[p + 5]))
+        p += 8
+
+
+def formations9(g, outdir):
+    """BattleProp9 (formations 512-767: the GBA's new ones 512-750) and
+    BattleHi9 (bit 8 of each formation's three types, 768 formations).
+    Types and counts from the GBA (more than 3 of a monster take further
+    type slots: the battle merges equal types and adds their counts);
+    flags, positions, music and cursor from the SNES formation with the
+    most similar layout (interim, until the placements are converted)."""
+    bp = rip_records("battle/data/battle_prop_jp.asm", "BattleProp")
+    prop = rip_records("battle/data/monster_prop_jp.asm", "MonsterProp")
+    recs, hi = [], [0] * 768
+    for n in range(512, 768):
+        if n > 750:
+            recs.append(bytes([0, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0]))
+            continue
+        groups = {}
+        for grp, mid, x, y in gba_formation(g, n):
+            e = groups.setdefault(grp & 0x0F, [mid, 0, grp & 0x10])
+            e[1] += 1
+        types = []
+        for k in sorted(groups):
+            mid, cnt, fl = groups[k]
+            while cnt > 0:
+                types.append((mid, min(cnt, 3), fl))
+                cnt -= 3
+        types = types[:3]
+        boss = any(g[MONSTERS + t[0] * 28 + 26] & 1 for t in types)
+        counts = tuple(t[1] for t in types)
+
+        def score(f):
+            r = bp[f]
+            ft = [t for t in r[1:4] if t != 0xFF]
+            fc = tuple((r[4] >> (6 - 2 * k)) & 3 for k in range(len(ft)))
+            fboss = any(prop[t][0] & 0x80 for t in ft if t < len(prop))
+            return (len(ft) != len(types)) * 100 + (fboss != boss) * 50 + \
+                sum(abs(a - b) for a, b in zip(fc, counts)) * 5 + (r[1] == 0) * 2
+        tpl = bp[min(range(1, 512), key=score)]
+        r = bytearray(tpl)
+        r[0] = (tpl[0] & 0x1F) | sum(0x80 >> k for k, t in enumerate(types) if t[2])
+        r[4] &= 0x03
+        for k in range(3):
+            if k < len(types):
+                mid = types[k][0]
+                ff = mid if mid < NEW_MONSTER_FIRST else 0x100 + mid - NEW_MONSTER_FIRST
+                r[1 + k] = ff & 0xFF
+                hi[n] |= (ff >> 8) << k
+                r[4] |= types[k][1] << (6 - 2 * k)
+            else:
+                r[1 + k] = 0xFF
+        recs.append(bytes(r))
+    lines = ["; formations 512-767 (the GBA's 512-750) and bit 8 of every formation's",
+             "; monster types (tools/gba_data.py)", "", "BattleProp9:"]
+    lines += ["        .byte   " + ",".join("$%02x" % v for v in rr) for rr in recs]
+    lines += ["", "BattleHi9:"] + ["        .byte   " + ",".join("$%02x" % v for v in hi[k:k + 16])
+                                    for k in range(0, 768, 16)]
+    lines.append(".export BattleProp9, BattleHi9")
+    open(os.path.join(outdir, "battle9.asm"), "w").write("\n".join(lines) + "\n")
 
 if __name__ == "__main__":
     main()

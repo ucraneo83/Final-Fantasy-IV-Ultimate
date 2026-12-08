@@ -178,6 +178,16 @@ table entries are the new items' effects.
   222 SNES monsters byte for byte. Still the proxy's: AI scripts, the
   reaction script, the drop set and the graphics.
 
+- Formations 512-767 (M1): the battle id gets a 10th bit ($1801 bit 1;
+  BattlePropByte reads BattleProp9 past $1000, also for btlgfx's music
+  byte; BattleHi9 768). `tools/gba_data.py` formations9 converts the GBA's
+  512-750: types and counts (more than 3 of a monster take further type
+  slots), bit 8, the per-type flags; mold, positions, flags/music and
+  cursor from the closest SNES formation (interim until the placements
+  are converted: docs/notes/monster_gfx.md). Tested: formation 727 ($2D7)
+  loads Brachioraidos alone (180000 HP). Events still need a way to start
+  battles 512+ (P4).
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |
