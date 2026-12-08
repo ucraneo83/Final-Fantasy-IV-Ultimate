@@ -240,6 +240,15 @@ table entries are the new items' effects.
   ULTIMATE); cursor set 0 (navigation by screen order); no inherited back
   attack. Tested: 512 (8 Soldier Monks in two rows), 703, 721, 724, 742.
 
+- Drops (M1): the new monsters drop the GBA's four items (MonsterItems9 /
+  MonsterItemsHi9, 9-bit) at the GBA's rate (MonsterProp9 +7 bits 6-7;
+  the set index is still the proxy's, for Steal); DropSet9 / DropPut put
+  a drop's bit 8 in the spoils mask $1815 (bits 0-6; bit 7 stays a monster
+  chest's) for the treasure screen. Fixed on the way: MonsterHpHi and the
+  XP/gil helpers left B non-zero, which InitMonster's `tax` turned into a
+  wrong per-type index. Tested: Lunar Odin (formation 731) drops Grimoire
+  LO; the inventory gets 1d 81.
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |

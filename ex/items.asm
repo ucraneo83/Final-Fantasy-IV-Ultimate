@@ -2216,6 +2216,7 @@ Max:    longa
 Put:    lda     f:BQ_T
         sta     a:$200b,x
         sta     a:$200d,x
+        lda     #0                      ; (b = 0: battle code transfers a to x)
         shorta
         plx
         ply
@@ -2238,6 +2239,8 @@ Add:    clc
         lda     a:$3593
         adc     #0
         sta     a:$3593
+        longa                           ; (b = 0)
+        lda     #0
         plp
         rtl
 .endproc
@@ -2257,6 +2260,8 @@ Add:    clc
         lda     a:$3596
         adc     #0
         sta     a:$3596
+        longa                           ; (b = 0)
+        lda     #0
         plp
         rtl
 .endproc
@@ -2670,3 +2675,80 @@ Hi:     sta     f:THR_HI
 .endproc
 
 .export BossByte0, BossByte1, BossByte2, BossTmPtr, GfxSize06, GfxSize00
+
+; ------------------------------------------------------------------------------
+
+; [ victory drops of monster type slot $b7 (x = set * 4): $289c-$289f =
+;   the four items, $28a0-$28a3 their bit 8 ] (db $7e)
+.a8
+.i16
+.proc DropSet9
+        phx
+        lda     #0
+        sta     a:$28a0
+        sta     a:$28a1
+        sta     a:$28a2
+        sta     a:$28a3
+        ldx     $b7
+        lda     f:TYPE_HI,x
+        bne     New
+        plx
+        ldy     #0
+:       lda     f:MonsterItems,x
+        sta     a:$289c,y
+        inx
+        iny
+        cpy     #4
+        bne     :-
+        rtl
+New:    lda     a:$358b,x               ; low id of the type
+        longa
+        and     #$00ff
+        asl
+        asl
+        tax
+        shorta
+        ldy     #0
+:       lda     f:MonsterItems9,x
+        sta     a:$289c,y
+        lda     f:MonsterItemsHi9,x
+        sta     a:$28a0,y
+        inx
+        iny
+        cpy     #4
+        bne     :-
+        plx
+        rtl
+.endproc
+
+; [ a = drop chosen (0-3): spoil $b5 (and its bit 8 in $1815, spoils 0-6) ]
+.proc DropPut
+        longa
+        and     #$00ff
+        tax
+        shorta
+        ldy     $b5
+        cpy     #8
+        beq     Done
+        lda     a:$289c,x
+        sta     a:$1804,y
+        lda     a:$28a0,x
+        beq     :+
+        cpy     #7
+        bcs     :+
+        lda     #1                      ; $1815 |= 1 << spoil
+        phx
+        tyx
+@sh:    cpx     #0
+        beq     @set
+        asl
+        dex
+        bra     @sh
+@set:   ora     a:$1815
+        sta     a:$1815
+        plx
+:       inc     $b5
+Done:   rtl
+.endproc
+
+.export DropSet9, DropPut

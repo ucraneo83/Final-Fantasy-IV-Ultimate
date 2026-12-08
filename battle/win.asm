@@ -92,6 +92,10 @@ WinUpdate:
         tax
         clr_ay
         sty     $a9
+.if ULTIMATE
+        jsl     DropSet9                ; new monsters' drops (ex/items.asm)
+        bra     @ed1b
+.endif
 @ed1a:  lda     f:MonsterItems,x
         sta     $289c,y
         inx
@@ -100,6 +104,9 @@ WinUpdate:
         lda     $a9
         cmp     #$04
         bne     @ed1a
+.if ULTIMATE
+@ed1b:
+.endif
         lda     $16a3
         adc     $97
         sta     $97
@@ -117,7 +124,12 @@ WinUpdate:
         lda     #$02
         bra     @ed4f
 @ed4d:  lda     #$03
-@ed4f:  tax
+@ed4f:
+.if ULTIMATE
+        jsl     DropPut                 ; + bit 8 in $1815 (ex/items.asm)
+        bra     @ed5f
+.endif
+        tax
         lda     $289c,x
         ldx     $b5
         cpx     #$0008

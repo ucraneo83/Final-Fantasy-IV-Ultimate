@@ -27,8 +27,8 @@
 .import BtlTypesHi, SameTypeXY, TypeHiBc, LoadMonster9, MonsterHpHi
 .import AddMonsterXP, AddMonsterGil, GilOfSlot, Grimoire9, BattlePropByte
 .import AiSelScript, AiSelCondScript, AiSelAction, AiRdScript, AiRdCondScript
-.import AiRdCond, AiRdAct1, AiRdAct2, AiHpThr, AiHpGe
-.export AIScript, AICondScript, AICond, AIAction1, AIAction2, AICondHP
+.import AiRdCond, AiRdAct1, AiRdAct2, AiHpThr, AiHpGe, DropSet9, DropPut
+.export AIScript, AICondScript, AICond, AIAction1, AIAction2, AICondHP, MonsterItems
 .import BtlInvKindX, BtlPtrKind, BtlDecQty, BtlInvProp, BtlHandProp, BtlCanUse9
 .endif
 
@@ -454,6 +454,11 @@ InitRAM:
 @8249:  stz     $1804,x     ; clear $1804-$180b
         dex
         bpl     @8249
+.if ULTIMATE
+        lda     $1815                   ; spoils' bit 8 (bit 7: a monster
+        and     #$80                    ; chest's, kept over its battle)
+        sta     $1815
+.endif
         ldx     #$0710
         lda     #$80
 @8254:  sta     $2c7a,x     ; disable all spells

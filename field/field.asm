@@ -1053,12 +1053,16 @@ ExecBattle:
         jmp     SoftReset
 @89b0:
 .if ULTIMATE
-        lda     $c6                     ; a monster chest's item: its bit 8
-        beq     :+                      ; was kept in $1815 bit 7
+        lda     $c6                     ; a monster chest's item (spoil 0):
+        beq     :+                      ; its bit 8 was kept in $1815 bit 7
         lda     $1815
-        rol
-        lda     #0
-        rol
+        and     #$7e
+        bit     $1815
+        bpl     :++
+        ora     #$01
+        bra     :++
+:       lda     $1815                   ; drops only (bits 0-6)
+        and     #$7f
 :       sta     $1815
 .endif
         lda     $c6

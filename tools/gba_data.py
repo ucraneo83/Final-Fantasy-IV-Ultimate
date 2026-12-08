@@ -287,6 +287,7 @@ def shops9(g, outdir):
 
 
 MONSTERS = 0x0F9110     # GBA monsters, 28 bytes (docs/notes/gba_data.md "Monsters")
+MON_ITEMS = 0x0FB0AC    # 12 bytes: u16 drop rate, 4 x u16 item ids
 MON_ELEM = 0x0FBE38     # 8 bytes: resist/absorb, weak, attack status x2, immunity x2
 NEW_MONSTER_FIRST, NEW_MONSTERS = 224, 59   # GBA 224-282 -> ff4u $100-$13A
 
@@ -370,7 +371,7 @@ def monsters9(g, outdir):
     import gba_ai
     scripts, csets, conds, acts, ai_refs, new_hp, notes = gba_ai.build(g)
     ai9(outdir, scripts, csets, conds, acts, new_hp)
-    recs, hp_hi, xp, gil, gp, ai_own = [], [], [], [], [], []
+    recs, hp_hi, xp, gil, gp, ai_own, drops = [], [], [], [], [], [], []
     for k in range(NEW_MONSTERS):
         i = NEW_MONSTER_FIRST + k
         r = g[MONSTERS + i * 28:MONSTERS + i * 28 + 28]
@@ -388,7 +389,9 @@ def monsters9(g, outdir):
         b[5] = nearest(bytes([r[18], stats[pr[5]][1], r[19]]))
         ag = [j for j in range(len(agil)) if agil[j][:2] == bytes([r[21], r[22]])]
         b[6] = (pr[6] & 0xC0) | (ag[0] if ag else pr[6] & 0x3F)
-        b[7] = pr[7]                                    # drop set: proxy's (interim)
+        rate = struct.unpack_from("<H", g, MON_ITEMS + i * 12)[0] & 3
+        b[7] = rate << 6 | (pr[7] & 0x3F)              # GBA rate; set (steal): proxy's
+        drops.append([struct.unpack_from("<H", g, MON_ITEMS + i * 12 + 2 + 2 * j)[0] for j in range(4)])
         own_ai = True             # all converted (unmappable entries are left out)
         ai_own.append(1 if own_ai else 0)
         b[8] = ai_refs[k][0] if own_ai else pr[8]       # AIScript9 or the proxy's
@@ -426,6 +429,9 @@ def monsters9(g, outdir):
                                      for k in range(0, NEW_MONSTERS, 8)]
     lines += ["", "MonsterGil9:"] + ["        .word   " + ",".join("$%04x" % v for v in gil[k:k + 8])
                                       for k in range(0, NEW_MONSTERS, 8)]
+    ff = [[d + NEW_ITEM_SHIFT if d >= NEW_ITEM_FIRST else d for d in dd] for dd in drops]
+    lines += ["", "MonsterItems9:"] + ["        .byte   " + ",".join("$%02x" % (d & 0xFF) for d in dd) for dd in ff]
+    lines += ["MonsterItemsHi9:"] + ["        .byte   " + ",".join("%d" % (d >> 8) for d in dd) for dd in ff]
     lines += ["", "MonsterAI9Own:", "        .byte   " + ",".join("%d" % v for v in ai_own)]
     lines += ["", ".export MonsterProp9, MonsterHpHi9, MonsterXP9, MonsterGil9, MonsterAI9Own"]
     open(os.path.join(outdir, "monster9.asm"), "w").write("\n".join(lines) + "\n")
