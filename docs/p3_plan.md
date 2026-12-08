@@ -171,6 +171,13 @@ table entries are the new items' effects.
   name (Bomb Fragment) and no summon animation plays; the Lunar versions'
   power and animations come with the Lunar summon monsters (M1).
 
+- New monster records (M1): rebuilt from the GBA's tables (corrected
+  base 0x0F9110): level and boss flag, HP, stats, elements and statuses
+  (resist/absorb, weakness, attack status, immunities), spell power and
+  creature type as SNES optional groups. The same rules rebuild 200 of the
+  222 SNES monsters byte for byte. Still the proxy's: AI scripts, the
+  reaction script, the drop set and the graphics.
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |

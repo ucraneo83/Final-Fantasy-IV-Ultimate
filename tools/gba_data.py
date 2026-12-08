@@ -285,8 +285,8 @@ def shops9(g, outdir):
 
 
 
-MONSTERS = 0x0F9114     # GBA monsters: 28 bytes (+0 HP u32, +4 XP, +6 gil,
-                        # +8 attack, +11 defense, +14 magic defense, +17 agility)
+MONSTERS = 0x0F9110     # GBA monsters, 28 bytes (docs/notes/gba_data.md "Monsters")
+MON_ELEM = 0x0FBE38     # 8 bytes: resist/absorb, weak, attack status x2, immunity x2
 NEW_MONSTER_FIRST, NEW_MONSTERS = 224, 59   # GBA 224-282 -> ff4u $100-$13A
 
 
@@ -300,53 +300,82 @@ def rip_records(path, label):
     return [out[k] for k in sorted(out)]
 
 
+def snes_optional(rec):
+    """The optional groups of an SNES MonsterProp record: flag -> bytes."""
+    out, k = {}, 10
+    for bit, n in ((0x80, 3), (0x40, 3), (0x20, 1), (0x10, 1), (0x08, 1), (0x04, 1)):
+        if rec[9] & bit:
+            out[bit] = rec[k:k + n]
+            k += n
+    return out
+
+
 def monsters9(g, outdir):
-    """Interim records for the GBA's new monsters (ids $100-$13A): HP (24
-    bits), XP, gil, attack, magic defense and agility from the GBA record,
-    defense the nearest SNES entry; the rest (level, AI, elements, items,
-    graphics) from a "proxy" SNES monster of similar attack and HP, until
-    M1 decodes the GBA's tables."""
+    """Records for the GBA's new monsters (ids $100-$13A): level, boss flag,
+    HP (24 bits), XP, gil, attack / defense / magic defense / agility,
+    elements and statuses, spell power and creature type from the GBA;
+    defense is the nearest SNES stat entry (the GBA keeps no evasion);
+    the AI scripts, the drop set and the graphics are still a "proxy"
+    SNES monster's (similar HP and attack) until their import (M1)."""
     prop = rip_records("battle/data/monster_prop_jp.asm", "MonsterProp")
     stats = rip_records("battle/data/monster_stats.asm", "MonsterStats")
     agil = rip_records("battle/data/monster_agility_jp.asm", "MonsterAgility")
     gfx = rip_records("btlgfx/data/monster_gfx_prop.asm", "MonsterGfxProp")
 
-    def gba(i):
-        return g[MONSTERS + i * 28:MONSTERS + i * 28 + 28]
-
-    def snes_attack(r):
-        return bytes([r[8], r[10], r[9]])
-
-    def nearest(t, fixed=()):
-        best = min(range(len(stats)), key=lambda k: sum(abs(stats[k][j] - t[j]) * (8 if j in fixed else 1)
-                                                         for j in range(3)))
-        return best
+    def nearest(t):
+        return min(range(len(stats)), key=lambda k: abs(stats[k][0] - t[0]) * 8 +
+                   abs(stats[k][2] - t[2]) * 8 + abs(stats[k][1] - t[1]))
 
     import math
     recs, hp_hi, xp, gil, gp = [], [], [], [], []
     for k in range(NEW_MONSTERS):
-        r = gba(NEW_MONSTER_FIRST + k)
-        hp, x, gl = struct.unpack_from("<IHH", r, 0)
-        atk = snes_attack(r)
-        proxy = min(range(1, 224), key=lambda i: abs(struct.unpack_from("<H", prop[i], 1)[0] and
-                                                     math.log(struct.unpack_from("<H", prop[i], 1)[0] + 1)
+        i = NEW_MONSTER_FIRST + k
+        r = g[MONSTERS + i * 28:MONSTERS + i * 28 + 28]
+        el = g[MON_ELEM + i * 8:MON_ELEM + i * 8 + 8]
+        hp = struct.unpack_from("<I", r, 4)[0]
+        x, gl = struct.unpack_from("<HH", r, 8)
+        atk = bytes([r[12], r[14], r[13]])             # SNES: multiplier, hit, power
+        proxy = min(range(1, 223), key=lambda j: abs(math.log(struct.unpack_from("<H", prop[j], 1)[0] + 1)
                                                      - math.log(hp + 1)) +
-                    abs(stats[prop[i][3]][2] - atk[2]) / 40)
-        b = bytearray(prop[proxy][:20].ljust(20, b"\0"))
+                    abs(stats[prop[j][3]][2] - atk[2]) / 40)
+        pr = prop[proxy]
+        b = bytearray(10)
+        b[0] = min(r[0], 127) | (0x80 if r[26] & 1 else 0)
         b[1:3] = struct.pack("<H", hp & 0xFFFF)
-        b[3] = nearest(atk, (0, 2))
-        b[4] = nearest(bytes([r[11], r[13], r[12]]), (0, 2))
-        md = nearest(bytes([r[14], stats[prop[proxy][5]][1], r[15]]), (0, 2))
-        b[5] = md
-        ag = [i for i in range(len(agil)) if agil[i][:2] == bytes([r[17], r[18]])]
-        if ag:
-            b[6] = (b[6] & 0xC0) | ag[0]
-        recs.append(bytes(b))
+        b[3] = nearest(atk)
+        b[4] = nearest(bytes([r[15], 0, r[16]]))
+        b[5] = nearest(bytes([r[18], stats[pr[5]][1], r[19]]))
+        ag = [j for j in range(len(agil)) if agil[j][:2] == bytes([r[21], r[22]])]
+        b[6] = (pr[6] & 0xC0) | (ag[0] if ag else pr[6] & 0x3F)
+        b[7] = pr[7]                                    # drop set: proxy's (interim)
+        b[8] = pr[8]                                    # AI script: proxy's (interim)
+        opt, flags = b"", 0
+        if el[2] or el[3] or el[6]:
+            flags |= 0x80
+            opt += bytes([el[6], el[2], el[3]])
+        if el[0] or el[4] or el[5]:
+            flags |= 0x40
+            opt += bytes([el[0], el[4], el[5]])
+        if el[1]:
+            flags |= 0x20
+            opt += bytes([el[1]])
+        if r[25]:
+            flags |= 0x10
+            opt += bytes([r[25]])
+        if r[27]:
+            flags |= 0x08
+            opt += bytes([r[27]])
+        react = snes_optional(pr).get(0x04)
+        if react:
+            flags |= 0x04
+            opt += react
+        b[9] = flags
+        recs.append(bytes(b + opt).ljust(20, b"\0"))
         hp_hi.append(min(hp >> 16, 255))
         xp.append(x)
         gil.append(gl)
         gp.append(gfx[proxy])
-    lines = ["; the GBA's new monsters, ids $100-$13A: interim records (tools/gba_data.py)", "",
+    lines = ["; the GBA's new monsters, ids $100-$13A (tools/gba_data.py)", "",
              "MonsterProp9:"]
     lines += ["        .byte   " + ",".join("$%02x" % v for v in rr) for rr in recs]
     lines += ["", "MonsterHpHi9:", "        .byte   " + ",".join("$%02x" % v for v in hp_hi)]
@@ -355,8 +384,7 @@ def monsters9(g, outdir):
     lines += ["", "MonsterGil9:"] + ["        .word   " + ",".join("$%04x" % v for v in gil[k:k + 8])
                                       for k in range(0, NEW_MONSTERS, 8)]
     lines += ["", "MonsterGfxProp9:"] + ["        .byte   " + ",".join("$%02x" % v for v in gg) for gg in gp]
-    lines += ["", "NEW_MONSTERS = %d" % NEW_MONSTERS,
-              ".export MonsterProp9, MonsterHpHi9, MonsterXP9, MonsterGil9, MonsterGfxProp9"]
+    lines += ["", ".export MonsterProp9, MonsterHpHi9, MonsterXP9, MonsterGil9, MonsterGfxProp9"]
     open(os.path.join(outdir, "monster9.asm"), "w").write("\n".join(lines) + "\n")
 
 if __name__ == "__main__":
