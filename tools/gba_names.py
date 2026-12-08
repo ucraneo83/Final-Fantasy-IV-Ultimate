@@ -10,6 +10,12 @@ Writes, under <outdir> (untracked: GBA names and graphics):
                     is longer (spaces dropped, then vowels from the right)
   long_names.asm    the full GBA names in GBA codes, by SNES id, for the
                     proportional text (LongItemName ... pointer tables)
+  menu_text.inc     the menu labels as references "$03, n" (the naming
+                    grid rows stay 10 raw codes)
+  menu_labels.asm   label n (tools/text_map.json: GBA label by index, or
+                    our wording): "$02, cells" (fit in the Japanese width,
+                    read by the menu VWF) + English codes + $00
+  menu_glyph.bin    SNES code -> GBA glyph code, u16 (0 = draw the 8x8 tile)
 
 English text in the SNES fields uses the Japanese character set's Latin
 codes ($42-$5B A-Z, $5C-$75 a-z, $80-$89 0-9, ! ? % / : . - and space) plus
@@ -160,7 +166,7 @@ def main():
     for i in range(256):
         icon = jp[i][0] if jp[i][0] != 0xFF else 0xFF
         ent.append(bytes([icon]) + encode_field(name(ITEM0 + i) if i else "", 8))
-    long_tables["LongItemName"] = [ITEM0 + i for i in range(256)]
+    long_tables["LongItemName"] = [None] + [ITEM0 + i for i in range(1, 256)]
     open(os.path.join(outdir, "item_name.asm"), "w").write(
         asm_table("ItemName", ent, "item names: GBA, shortened to icon + 8 (tools/gba_names.py)")
         .replace(".list off\n", ".list off\n\n.define ItemNameSize $0900\n.define ItemNameArrayLength 256\n", 1))
@@ -230,7 +236,9 @@ def main():
             ".list off\n", ".list off\n\n.define StatusNameSize $%04X\n.define StatusNameArrayLength 32\n"
             % sum(len(b) for b in ent), 1))
 
-    # full GBA names for the proportional text (GBA codes, 0x0C ends)
+    # full GBA names for the proportional text, in the menu VWF's codes:
+    # SNES codes where the character has one, else "$04, lo, hi" (a GBA
+    # glyph code); $00 ends
     lines = ["; full GBA names by SNES id (tools/gba_names.py)", ""]
     strings = {}
     for label, ids in long_tables.items():
@@ -239,19 +247,60 @@ def main():
             lines.append("        .faraddr %s" % ("LongNone" if t is None else "LongStr_%d" % t))
             if t is not None:
                 strings[t] = True
-    lines.append("LongNone:\n        .byte   $0c")
+    lines.append("LongNone:\n        .byte   $00")
     for t in sorted(strings):
         out = bytearray()
-        for c in gba_text.codes(g, ptrs[t], 0x0C):
-            if c < 0x80:
-                out.append(c)
+        codes = list(gba_text.codes(g, ptrs[t], 0x0C))
+        chars = [(c, chr(dec[c])) for c in codes if c in dec]
+        while chars and chars[0][1] == " ":
+            chars.pop(0)
+        while chars and chars[-1][1] == " ":
+            chars.pop()
+        for c, ch in chars:
+            if ch in SNES_CODE:
+                out.append(SNES_CODE[ch])
             else:
-                out += bytes((0xC0 | c >> 6, 0x80 | (c & 0x3F)))
-        out.append(0x0C)
+                out += bytes((0x04, c & 0xFF, c >> 8))
+        out.append(0x00)
         lines.append("LongStr_%d:\n        .byte   %s" % (t, ",".join("$%02x" % x for x in out)))
     lines.append(".export " + ", ".join(long_tables))
     open(os.path.join(outdir, "long_names.asm"), "w").write("\n".join(lines) + "\n")
-    print("names: %d tables, %d long names" % (len(long_tables), len(strings)))
+    # menu labels
+    import json
+    tm = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "text_map.json")))
+    lines = ["; menu labels (tools/gba_names.py from tools/text_map.json): each is",
+             "; \"$03, n\", label n of MenuLabel (build/u/menu_labels.asm, bank $B6)"]
+    labels = []
+    for key, v in sorted(tm["menu_label"].items()):
+        text = name(v["gba"]) if "gba" in v else v["en"]
+        text = text.replace("\\pad", "\x00")
+        if key.endswith(tuple("_ALPHA_STR%d" % i for i in range(1, 9))):
+            # naming grid: 10 raw codes a row, read by index ($00 = no letter)
+            b = [0x00 if ch == "\x00" else SNES_CODE.get(ch, SNES_CODE["?"]) for ch in text]
+            b = (b + [0x00] * 10)[:10]
+        else:
+            b = [0x02, v["cells"]]
+            for ch in text:
+                b.append(0xFF if ch == "\x00" else SNES_CODE.get(ch, SNES_CODE["?"]))
+            labels.append((key, b + [0x00]))
+            b = [0x03, len(labels) - 1]
+            if key.endswith("_SHOP_STR") or key.startswith("HANDEDNESS"):
+                # fixed 4-byte entries (shop.asm, equip.asm, status.asm)
+                b = b + [0x00, 0x00]
+        lines.append(".define %s %s" % (key, ",".join("$%02X" % x for x in b)))
+    open(os.path.join(outdir, "menu_text.inc"), "w").write("\n".join(lines) + "\n")
+    assert len(labels) <= 256
+    lines = ["; menu labels: \"$02, cells\" + SNES codes (tools/gba_names.py)", "", "MenuLabel:"]
+    lines += ["        .addr   ML_%s" % key for key, b in labels]
+    lines += ["ML_%s:\n        .byte   %s" % (key, ",".join("$%02X" % x for x in b)) for key, b in labels]
+    open(os.path.join(outdir, "menu_labels.asm"), "w").write("\n".join(lines) + "\n")
+    # SNES code -> GBA glyph code for the menu VWF
+    enc = {ch: code for code, ch in gba_text.load_table(g).items()}
+    glyph = [0] * 256
+    for ch, code in SNES_CODE.items():
+        glyph[code] = enc[ord(ch)]
+    open(os.path.join(outdir, "menu_glyph.bin"), "wb").write(struct.pack("<256H", *glyph))
+    print("names: %d tables, %d long names, %d labels" % (len(long_tables), len(strings), len(tm["menu_label"])))
 
 
 if __name__ == "__main__":

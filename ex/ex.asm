@@ -114,6 +114,16 @@ VwfBlankGfx:
 
 ; ------------------------------------------------------------------------------
 
+; proportional menu text (docs/menu_vwf_plan.md)
+
+.segment "ex_menu"
+
+.include "menu_vwf.asm"
+
+; ------------------------------------------------------------------------------
+
+; ------------------------------------------------------------------------------
+
 ; GBA dialogue (tools/gba_dlg.py --import: pointer tables + text, untracked)
 
 .include "../build/gba/dlg.asm"

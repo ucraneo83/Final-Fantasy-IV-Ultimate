@@ -557,6 +557,29 @@ DrawMagicName:
         tax
         shorta
         pla
+.if ULTIMATE
+        sta     $45                     ; spell id
+        phy
+        phx
+        xba
+        lda     #$00
+        xba
+        longa
+        asl
+        sta     $46
+        asl
+        adc     $46
+        tax
+        shorta
+        lda     f:MagicName,x           ; icon
+        sta     $46
+        plx
+        lda     $db
+        ldy     #$0105                  ; spells, 5 cells
+        jsl     MenuVwfIconName
+        ply
+        rts
+.endif
         phb
         phx
         phy

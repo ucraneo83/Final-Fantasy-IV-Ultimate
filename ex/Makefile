@@ -7,7 +7,7 @@ SRC_MAIN = $(NAME).asm
 SRC_FILES = $(wildcard *.asm)
 INC_DIR = ../include
 INC_FILES = $(wildcard $(INC_DIR)/*.inc)
-DATA_FILES = $(wildcard ../build/gba/font_*) $(wildcard ../build/gba/*.bin) $(wildcard ../build/gba/*.asm) $(wildcard ../build/u/*.asm)
+DATA_FILES = $(wildcard ../build/gba/font_*) $(wildcard ../build/gba/*.bin) $(wildcard ../build/gba/*.asm) $(wildcard ../build/u/*.asm) $(wildcard ../build/u/*.bin)
 GFX_FILES = $(wildcard gfx/*)
 TEXT_FILES = $(wildcard text/*)
 

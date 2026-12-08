@@ -179,7 +179,11 @@ SelectEquipSlot:
         jsr     DrawCharName
         lda     ($60)
         and     #$c0
+.if ULTIMATE
+        lsr4                    ; 4-byte entries (build/u/menu_text.inc)
+.else
         lsr3
+.endif
         sta     $45
         stz     $46
         longa

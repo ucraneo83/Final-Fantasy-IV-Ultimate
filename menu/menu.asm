@@ -17,13 +17,21 @@
 .include "hardware.inc"
 .include "macros.inc"
 
+.if ULTIMATE
+.include "../build/u/menu_text.inc"     ; English labels (tools/gba_names.py)
+.else
 .include .sprintf("text/menu_text_%s.inc", LANG_SUFFIX)
+.endif
 .include "menu_data.asm"
 
 .import Battle_ext
 .import ExecSound_ext
 
 .import ItemName
+.if ULTIMATE
+.import MenuVwfStr, MenuVwfFlush, MenuVwfEnter, MenuVwfExit, MenuVwfClear
+.import MenuVwfName, MenuVwfIconName, MenuVwfCharName
+.endif
 
 .import MiscBattleGfx
 .import MapSpritePal
@@ -201,6 +209,9 @@ UpdateCtrlBattle:
 ;  +$0122: size
 
 TfrVRAM:
+.if ULTIMATE
+        jsl     MenuVwfFlush    ; tiles of new text first
+.endif
 @8078:  phb
         tdc
         pha
@@ -697,6 +708,13 @@ _830b:  longa
 ; [ draw null-terminated string ]
 
 DrawTextString:
+.if ULTIMATE
+        jsl     MenuVwfStr      ; proportional GBA font (ex/menu_vwf.asm)
+        plx
+        pld
+        plb
+        rts
+.else
 @8318:  lda     a:$0000,y
         beq     @8332       ; branch if terminator
         iny
@@ -712,6 +730,7 @@ DrawTextString:
         pld
         plb
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -831,6 +850,16 @@ DrawCharName:
         adc     $29
         tay
         shorta
+.if ULTIMATE
+        longa
+        txa
+        clc
+        adc     #$1500
+        tax
+        shorta
+        jsl     MenuVwfCharName         ; proportional (ex/menu_vwf.asm)
+        rts
+.endif
         lda     #$06
         sta     $45
 @83ce:  lda     $1500,x     ; character names
@@ -1424,6 +1453,9 @@ _8725:  lda     $66
 
 SaveDlgGfx_far:
 @873a:  jsl     SaveDlgGfx_ext
+.if ULTIMATE
+        jsl     MenuVwfEnter
+.endif
         rts
 
 ; ------------------------------------------------------------------------------
@@ -1433,6 +1465,9 @@ SaveDlgGfx_far:
 RestoreDlgGfx_far:
 @873f:  phb
         jsl     RestoreDlgGfx_ext
+.if ULTIMATE
+        jsl     MenuVwfExit
+.endif
         jsr     TfrVRAM
         plb
         rts
@@ -1810,10 +1845,22 @@ DrawMainMenu:
         lda     $1a02
         bne     @8947       ; branch if tent/save is enabled
         lda     #$24        ; gray palette
+.if ULTIMATE
+        ldx     #0          ; 4 cells, tile bits 8-9 kept
+@gray:  lda     $ca31,x
+        and     #$03
+        ora     #$24
+        sta     $ca31,x
+        inx2
+        cpx     #8
+        bne     @gray
+.else
         sta     $ca31       ; bg4 (16,24)
         sta     $ca33
         sta     $ca35
-.if LANG_EN
+.endif
+.if ULTIMATE
+.elseif LANG_EN
         sta     $ca37       ; this is for the "e"
 .else
         sta     $c9f5       ; this is for the dakuten
@@ -2283,8 +2330,15 @@ SetTextColor:
         adc     $29
         tax
         shorta
+.if ULTIMATE
+@8c56:  lda     a:$0001,x   ; keep tile bits 8-9 (proportional text tiles)
+        and     #$03
+        ora     $45
+        sta     a:$0001,x
+.else
         lda     $45
 @8c56:  sta     a:$0001,x
+.endif
         inx2
         dec     $37
         bne     @8c56
@@ -2424,7 +2478,12 @@ ClearBG3Tiles:
 _8d4a:  stx     $73
         longa
         lda     #$2000
-_8d51:  ldy     $41         ; zero
+_8d51:
+.if ULTIMATE
+        ldx     $73
+        jsl     MenuVwfClear    ; free the BG's text tiles
+.endif
+        ldy     $41         ; zero
         ldx     #$0800
 @8d56:  sta     ($73),y
         iny2
@@ -2802,7 +2861,14 @@ DrawClassName:
         tay
         shorta
         pla
-.if LANG_EN
+.if ULTIMATE
+        sta     $45                     ; class id
+        tyx
+        lda     $34
+        ldy     #$8506                  ; classes, 6 cells, no icon
+        jsl     MenuVwfIconName
+        rts
+.elseif LANG_EN
         sta     $46
         asl
         sta     $45
@@ -2865,6 +2931,30 @@ DrawEquipItemName:
         lda     ($60),y
 
 _9017:  sta     $43
+.if ULTIMATE
+        sta     $45                     ; id
+        longa
+        lda     $43
+        asl3
+        adc     $43
+        tax
+        shorta
+        lda     f:ItemName,x            ; icon
+        sta     $46
+        longa
+        ply                             ; destination offset
+        tya
+        clc
+        adc     $29
+        tax
+        shorta
+        lda     $db
+        ora     $34
+        ldy     #$0008                  ; items, 8 cells
+        jsl     MenuVwfIconName         ; full GBA name (ex/menu_vwf.asm)
+        ply
+        rts
+.endif
         longa
         lda     $29
         clc

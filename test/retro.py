@@ -173,6 +173,23 @@ class Retro:
     def sram(self):
         return self._mem(MEM_SAVE_RAM)
 
+    def save_state(self, path):
+        """Write a core savestate (to resume a long test run later)."""
+        lib = self.lib
+        lib.retro_serialize_size.restype = C.c_size_t
+        n = lib.retro_serialize_size()
+        buf = C.create_string_buffer(n)
+        if not lib.retro_serialize(buf, C.c_size_t(n)):
+            raise RuntimeError("savestate failed")
+        open(path, "wb").write(buf.raw)
+
+    def load_state(self, path):
+        """Load a savestate made by save_state (the ROM may be a newer build)."""
+        data = open(path, "rb").read()
+        buf = C.create_string_buffer(data, len(data))
+        if not self.lib.retro_unserialize(buf, C.c_size_t(len(data))):
+            raise RuntimeError("loading the savestate failed")
+
     def vram(self):
         return self._mem(MEM_VIDEO_RAM)
 

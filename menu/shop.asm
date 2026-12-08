@@ -83,7 +83,9 @@ _01c30c:
         lda     #0
         xba
         lda     $1a01
-.if LANG_EN
+.if ULTIMATE
+        asl2                    ; 4-byte entries (build/u/menu_text.inc)
+.elseif LANG_EN
         asl3
 .else
         asl2

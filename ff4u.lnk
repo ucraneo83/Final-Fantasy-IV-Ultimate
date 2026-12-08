@@ -254,4 +254,5 @@ segments {
     ex_dlg13: load = bank_b2, type = ro;
     ex_dlg14: load = bank_b3, type = ro;
     ex_dlg15: load = bank_b4, type = ro;
+    ex_menu: load = bank_b6, type = ro;
 }
