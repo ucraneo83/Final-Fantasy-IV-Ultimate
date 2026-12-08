@@ -232,6 +232,14 @@ table entries are the new items' effects.
   fighting; SNES bosses (Mist Dragon, Scarmiglione, Dark Elf) unchanged. Tested:
   formations 513, 514, 729-735, 738-741 (Lunar Bahamut ... Titan).
 
+- Placements (M1): the new formations' monsters stand where the GBA puts
+  them: its (x, y) in 8-px tiles (field 20 x 12) -> SNES MonsterPos $XY
+  with X = 0.8 x, Y = y + 4, kept inside the 16 x 17-tile field by the
+  sprite's size; new position sets take unused MonsterPos indices (equal
+  sets shared; build/u/monster_pos9.asm replaces the table under
+  ULTIMATE); cursor set 0 (navigation by screen order); no inherited back
+  attack. Tested: 512 (8 Soldier Monks in two rows), 703, 721, 724, 742.
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |

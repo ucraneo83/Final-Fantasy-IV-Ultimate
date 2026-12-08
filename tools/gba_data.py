@@ -455,15 +455,19 @@ def formations9(g, outdir):
     most similar layout (interim, until the placements are converted)."""
     bp = rip_records("battle/data/battle_prop_jp.asm", "BattleProp")
     prop = rip_records("battle/data/monster_prop_jp.asm", "MonsterProp")
+    pos = rip_records("battle/data/monster_pos.asm", "MonsterPos")
+    free = [k for k in range(len(pos)) if k not in {r[5] for r in bp}]
+    import gba_monsters
     recs, hi = [], [0] * 768
     for n in range(512, 768):
         if n > 750:
             recs.append(bytes([0, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0]))
             continue
-        groups = {}
+        groups, places = {}, {}
         for grp, mid, x, y in gba_formation(g, n):
             e = groups.setdefault(grp & 0x0F, [mid, 0, grp & 0x10])
             e[1] += 1
+            places.setdefault(grp & 0x0F, []).append((mid, x, y))
         types = []
         for k in sorted(groups):
             mid, cnt, fl = groups[k]
@@ -486,7 +490,7 @@ def formations9(g, outdir):
         # VRAM mold by type count (1: one 256-tile region; 2: 256 + 256;
         # 3: 128 each), whatever the template's
         mold = (0, 0, 1, 2)[len(types)]
-        r[0] = (tpl[0] & 0x18) | mold | sum(0x80 >> k for k, t in enumerate(types) if t[2])
+        r[0] = (tpl[0] & 0x10) | mold | sum(0x80 >> k for k, t in enumerate(types) if t[2])  # (no back attack)
         r[4] &= 0x03
         for k in range(3):
             if k < len(types):
@@ -497,7 +501,28 @@ def formations9(g, outdir):
                 r[4] |= types[k][1] << (6 - 2 * k)
             else:
                 r[1 + k] = 0xFF
+        # positions: the GBA's (x, y) in 8-px tiles -> SNES $XY (top-left
+        # tile at column X + 2, row Y): X = 0.8 x, Y = y + 4, kept inside the
+        # battle field (16 x 17 tiles) by the sprite's size; a new MonsterPos
+        # set (unused indices, shared when equal); cursor set 0 (sorted order)
+        slots = []
+        for k in sorted(places):
+            for mid, x, y in places[k]:
+                w, h = gba_monsters.gfx_record(g, mid)[2:4]
+                X = max(0, min(round(x * 0.8), 16 - w))    # GBA field: 20 tiles wide
+                Y = max(0, min(y + 4, 17 - h))
+                slots.append(X << 4 | Y)
+        slots = (slots + [0xFF] * 8)[:8]
+        if bytes(slots) in pos:
+            r[5] = pos.index(bytes(slots))
+        elif free:
+            r[5] = free.pop(0)
+            pos[r[5]] = bytes(slots)
+        r[7] = 0
         recs.append(bytes(r))
+    lines = ["MonsterPos9:"] + ["        .byte   " + ",".join("$%02x" % v for v in pp) for pp in pos]
+    lines.append(".export MonsterPos9")
+    open(os.path.join(outdir, "monster_pos9.asm"), "w").write("\n".join(lines) + "\n")
     lines = ["; formations 512-767 (the GBA's 512-750) and bit 8 of every formation's",
              "; monster types (tools/gba_data.py)", "", "BattleProp9:"]
     lines += ["        .byte   " + ",".join("$%02x" % v for v in rr) for rr in recs]

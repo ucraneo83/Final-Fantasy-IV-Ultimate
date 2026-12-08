@@ -49,7 +49,12 @@
 .segment "monster_prop"
 
 ; 0e/9000
+.if ULTIMATE
+MonsterPos:                                     ; + the GBA formations' (tools/gba_data.py)
+        .include "../build/u/monster_pos9.asm"
+.else
         .include "data/monster_pos.asm"
+.endif
 
 ; 0e/9800
 .if ULTIMATE
