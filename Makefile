@@ -72,6 +72,12 @@ $(U_EVENTS) &: field/data/event_script_jp.asm tools/event_patch.py tools/movie_h
 	$(PYTHON) -I tools/event_patch.py $(U_EVENTS)
 gba-names: $(U_EVENTS)
 
+# FF4 Advance data changes (tools/gba_data.py, docs/notes/gba_data.md)
+U_DATA = build/u/attack_prop.asm build/u/item_price.asm
+$(U_DATA) &: $(GBA_ROM) tools/gba_data.py battle/data/attack_prop_jp.asm menu/data/item_price_jp.asm
+	$(PYTHON) -I tools/gba_data.py $(GBA_ROM) build/u
+gba-names: $(U_DATA)
+
 # build FF4 1.1 (J), the base of FF4 Ultimate, and check it against the
 # original ROM (regression base)
 check: ff4-jp1

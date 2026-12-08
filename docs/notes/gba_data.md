@@ -13,7 +13,9 @@ SNES byte most often). Offsets are file offsets in the USA ROM.
 | Characters (14) | 0x0F2ACF | 32 bytes, GBA party order (Cecil, Kain, Rosa, Rydia, Cid, Tellah, Edward, Yang, Palom, Porom, Edge, FuSoYa, child Rydia, Golbez) | +9 level, +11 HP, +13 MP, +15 stats x5 | identical |
 | Item prices (256) | 0x0ECBE8 | 20 bytes per item, u32 price at +0 | | **Holy Lance 74000 -> 37000**; Sword of Legend, Assassin Dagger, Hand Axe, item $46 -> 0 (not sold); $FC-$FF are GBA-only |
 | Shops | 0x0F0EEC | lists of u16: type (0 weapons, 1 armour, 2 items), items, $FF | | GBA shops 0-35 follow the SNES 0-32 with changes (Yoichi Arrow added to the shuriken shop; one item shop's stock differs); 36-42 are new and sell GBA-only items (Bestiary, Gysahl Whistle, Megalixir): after P3. SNES 33-47 are unused placeholders |
-| Formations, level-up, spell learning | to locate | | | |
+| Level-up (13 curves) | 0x0E783C (Cecil, dark knight) | 16 bytes per level: 5 absolute stats, HP gain min/max, u32 cumulative EXP at +12 | | identical (same stats and EXP; the GBA stores totals) |
+| Shops in use | | | | the SNES shops the events open (0-24, 26-31) are identical; SNES 25 and 32 are never opened |
+| Formations, spell learning | to locate (formations are not single bytes on the GBA) | | | |
 
 Notes
 - No SNES table was found verbatim (24-byte runs): the GBA stores its own
@@ -24,3 +26,11 @@ Notes
   gameplay differences are new content (P3, P4) and code fixes (D4).
 - tcrf.net (version differences) is not reachable from this environment;
   the ROM diff is the source.
+
+## Imported (D3, 2026-12-08)
+
+`tools/gba_data.py` writes `build/u/attack_prop.asm` and
+`build/u/item_price.asm` from the ripped tables with the GBA's values:
+Meteor ($5E) power 200 -> 250; Holy Lance 74000 -> 37000; Sword of Legend,
+Assassin Dagger, Hand Axe and item $46 priced 0. Checked in the built ROM
+(attack table at file 0x797A0, prices at 0x7A450).

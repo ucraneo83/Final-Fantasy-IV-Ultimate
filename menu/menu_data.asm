@@ -18,7 +18,11 @@
 .segment "item_misc"
 
 ; 0f/a450
+.if ULTIMATE
+        .include "../build/u/item_price.asm"    ; FF4 Advance (tools/gba_data.py)
+.else
         .include .sprintf("data/item_price_%s.asm", LANG_SUFFIX)
+.endif
 
 ; 0f/a550
         .include "data/item_classes.asm"

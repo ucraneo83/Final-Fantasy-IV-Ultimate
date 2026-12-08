@@ -33,7 +33,11 @@
         .include "data/item_prop.asm"
 
 ; 0f/97a0
+.if ULTIMATE
+        .include "../build/u/attack_prop.asm"   ; FF4 Advance (tools/gba_data.py)
+.else
         .include .sprintf("data/attack_prop_%s.asm", LANG_SUFFIX)
+.endif
         .res $0670+AttackProp-*
 
 ; ------------------------------------------------------------------------------
