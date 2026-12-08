@@ -1,0 +1,126 @@
+"""FF4 Advance monster sprites for ff4u (P3 M1).
+
+Reads the user's FF4 Advance (USA) ROM; writes nothing tracked (the output
+goes under build/u). Tables (docs/notes/gba_data.md "Monsters"):
+  graphics properties 0x0F8018: 12 bytes per record (monsters 0-282, then
+    extra records): +0 u16 graphics id (>= $20: record id - $20), +2 kind
+    (0 normal, 1, 2/3 Lunar summons and Zeromus EG, $FF battle character),
+    +3 width, +4 height (8x8 tiles)
+  graphics pointers 0x0F6FC8: 8 bytes per graphics record: palette
+    pointer, graphics pointer
+  palette: u32 3, u32 colour count, BGR555 colours (colour 0 clear)
+  graphics: BIOS LZ77 (header $10); decoded: u32 1, u32 tile count, then
+    4bpp tiles (low nibble = left pixel), row-major (width x height)
+
+Usage: python3 -I gba_monsters.py <gba> <outdir> [--png id ...]
+"""
+import os
+import struct
+import sys
+
+GFX_PROP = 0x0F8018
+GFX_PTRS = 0x0F6FC8
+ROM_BASE = 0x08000000
+
+
+def lz77(g, off):
+    """GBA BIOS LZ77 (type $10) at file offset off."""
+    assert g[off] == 0x10, hex(g[off])
+    size = g[off + 1] | g[off + 2] << 8 | g[off + 3] << 16
+    out = bytearray()
+    p = off + 4
+    while len(out) < size:
+        flags = g[p]
+        p += 1
+        for bit in range(8):
+            if len(out) >= size:
+                break
+            if flags & (0x80 >> bit):
+                n = (g[p] >> 4) + 3
+                d = ((g[p] & 0x0F) << 8 | g[p + 1]) + 1
+                p += 2
+                for _ in range(n):
+                    out.append(out[-d])
+            else:
+                out.append(g[p])
+                p += 1
+    return bytes(out[:size])
+
+
+def gfx_record(g, m):
+    """(graphics record index, kind, width, height) of monster m."""
+    r = g[GFX_PROP + m * 12:GFX_PROP + m * 12 + 12]
+    gid, kind, w, h = struct.unpack_from("<H", r, 0)[0], r[2], r[3], r[4]
+    return (gid - 0x20 if gid >= 0x20 else gid), kind, w, h
+
+
+def palette(g, rec):
+    p = struct.unpack_from("<I", g, GFX_PTRS + rec * 8)[0] - ROM_BASE
+    three, n = struct.unpack_from("<II", g, p)
+    return [struct.unpack_from("<H", g, p + 8 + 2 * k)[0] for k in range(n)]
+
+
+def tiles(g, rec):
+    """4bpp tiles as lists of 64 colour indices."""
+    p = struct.unpack_from("<I", g, GFX_PTRS + rec * 8 + 4)[0] - ROM_BASE
+    d = lz77(g, p)
+    one, n = struct.unpack_from("<II", d, 0)
+    out = []
+    for t in range(n):
+        b = d[8 + t * 32:8 + t * 32 + 32]
+        out.append([(b[k >> 1] >> (4 * (k & 1))) & 0x0F for k in range(64)])
+    return out
+
+
+def snes_4bpp(px):
+    """64 colour indices -> 32 bytes of an SNES 4bpp tile."""
+    out = bytearray(32)
+    for y in range(8):
+        for x in range(8):
+            c = px[y * 8 + x]
+            for plane in range(4):
+                if c >> plane & 1:
+                    out[(plane >> 1) * 16 + y * 2 + (plane & 1)] |= 0x80 >> x
+    return bytes(out)
+
+
+def snes_3bpp(px):
+    """64 colour indices (0-7) -> 24 bytes of an SNES 3bpp tile."""
+    out = bytearray(24)
+    for y in range(8):
+        for x in range(8):
+            c = px[y * 8 + x]
+            for plane in range(3):
+                if c >> plane & 1:
+                    out[(16 + y) if plane == 2 else (y * 2 + plane)] |= 0x80 >> x
+    return bytes(out)
+
+
+def png(g, m, path):
+    from PIL import Image
+    rec, kind, w, h = gfx_record(g, m)
+    pal = palette(g, rec)
+    ts = tiles(g, rec)
+    im = Image.new("RGB", (w * 8, h * 8), (0, 128, 128))
+    for t in range(min(len(ts), w * h)):
+        tx, ty = t % w, t // w
+        for k, c in enumerate(ts[t]):
+            if c:
+                v = pal[c]
+                im.putpixel((tx * 8 + k % 8, ty * 8 + k // 8),
+                            ((v & 31) << 3, (v >> 5 & 31) << 3, (v >> 10 & 31) << 3))
+    im.save(path)
+    return w, h, len(ts), len(pal)
+
+
+def main():
+    g = open(sys.argv[1], "rb").read()
+    outdir = sys.argv[2]
+    os.makedirs(outdir, exist_ok=True)
+    if "--png" in sys.argv:
+        for m in sys.argv[sys.argv.index("--png") + 1:]:
+            print(m, png(g, int(m), os.path.join(outdir, "mon%03d.png" % int(m))))
+
+
+if __name__ == "__main__":
+    main()
