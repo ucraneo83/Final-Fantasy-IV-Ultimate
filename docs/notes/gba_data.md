@@ -47,3 +47,14 @@ Assassin Dagger, Hand Axe and item $46 priced 0. Checked in the built ROM
   records with 54 new equipment records (176-229, e.g. 177: attack 98, hit
   90; 181: attack 255, hit 99). The link from a new item id to its record is
   still to find (I4).
+- New equipment -> record: the 54 new items with a non-zero icon class
+  ($FC-$10C, $116-$138, Scrap Metal $139, Requiem Harp $144; not the
+  Grimoires, key items, Megalixir or the Blood-Soaked Lance) take records
+  176-229 in item order (count matches exactly; attack values plausible:
+  Abel's Lance 230, Thor's Hammer 190, Apollo's Harp 98).
+- GBA equipment record (12 bytes): +1 attack/defense, +3 hit/evasion, +6-+10
+  stat bonuses (str, agi, vit, int, spi; signed). Every new item's bonuses
+  fit the SNES encoding (one value on the selected stats, or the second
+  value of a +n/-m pair on the rest). The other bytes (flags, element and
+  status, race, who can equip) do not map byte-for-byte onto the SNES
+  fields: bit-level decoding still to do (I4).
