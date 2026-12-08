@@ -25,7 +25,8 @@
 .if ULTIMATE
 .include "vwf.inc"
 .import DlgVwfMap, VwfBlankGfx
-.import VwfStartText, VwfDecodePage, VwfTfrText
+.import VwfStartMap, VwfStartE1L, VwfStartE1H, VwfStartE2
+.import VwfDecodePage, VwfTfrText
 .import PlayMovie_ext
 .endif
 

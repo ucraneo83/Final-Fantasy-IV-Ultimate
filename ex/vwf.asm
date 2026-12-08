@@ -18,19 +18,104 @@
 
 ; [ start a dialogue text ]
 
-; D3: every dialogue shows the test text (test/vwf_test.txt). D4 picks the
-; GBA string of the dialogue that the field asked for.
+; Called at the end of each GetDlgPtr (field code: d = field_dp, so $b2 is the
+; dialogue id and $18-$1a are free). Each finds the GBA text of the SNES
+; dialogue in the tables made by tools/gba_dlg.py --import:
+;   VwfStartMap   map dialogue: map $1702 (+256 if $1701), string $b2
+;   VwfStartE1L   event dialogue bank 1, id $b2
+;   VwfStartE1H   event dialogue bank 1, id $b2 + 256
+;   VwfStartE2    event dialogue bank 2, id $b2
 
 .a8
 .i16
-.proc VwfStartText
+.proc VwfStartE1L
         php
+        longa
+        lda     $b2
+        and     #$00ff
+        bra     VwfStartE1HE1
+.endproc
+
+.a8
+.i16
+.proc VwfStartE1H
+        php
+        longa
+        lda     $b2
+        and     #$00ff
+        ora     #$0100
+E1:     sta     $18                     ; id * 3
+        asl
+        adc     $18
+        tax
+        lda     f:DlgPtrE1,x
+        sta     f:VWF_RAM+(vwf_ptr & $ff)
+        lda     f:DlgPtrE1+1,x
+        jmp     VwfStartPtr
+.endproc
+VwfStartE1HE1 := VwfStartE1H::E1
+
+.a8
+.i16
+.proc VwfStartE2
+        php
+        longa
+        lda     $b2
+        and     #$00ff
+        sta     $18
+        asl
+        adc     $18
+        tax
+        lda     f:DlgPtrE2,x
+        sta     f:VWF_RAM+(vwf_ptr & $ff)
+        lda     f:DlgPtrE2+1,x
+        jmp     VwfStartPtr
+.endproc
+
+.a8
+.i16
+.proc VwfStartMap
+        php
+        longa
+        lda     $1702                   ; map id (+256 for $1701 != 0)
+        and     #$00ff
+        tax
+        lda     $1701
+        and     #$00ff
+        beq     :+
+        txa
+        ora     #$0100
+        tax
+:       txa
+        sta     $18                     ; * 3
+        asl
+        adc     $18
+        tax
+        lda     f:DlgPtrMap,x           ; that map's table -> $18-$1a
+        sta     $18
+        lda     f:DlgPtrMap+1,x
+        sta     $19
+        lda     $b2                     ; string * 3
+        and     #$00ff
+        sta     f:VWF_RAM+(vwf_tmp0 & $ff)
+        asl
+        adc     f:VWF_RAM+(vwf_tmp0 & $ff)
+        tay
+        lda     [$18],y
+        sta     f:VWF_RAM+(vwf_ptr & $ff)
+        iny
+        lda     [$18],y
+        jmp     VwfStartPtr
+.endproc
+
+; a16 on entry: A = bytes 1-2 of the 24-bit pointer (byte 2 = bank)
+.a16
+.i16
+.proc VwfStartPtr
+        xba
         shorta
-        lda     #.bankbyte(VwfTestText)
         sta     f:VWF_RAM+(vwf_ptr & $ff)+2
         longa
-        lda     #.loword(VwfTestText)
-        sta     f:VWF_RAM+(vwf_ptr & $ff)
         lda     #VWF_LINES | (VWF_LINES << 8)   ; vram content unknown
         sta     f:VWF_RAM+(vwf_vram_lines & $ff)
         shorta
@@ -77,9 +162,13 @@
 
 Loop:   jsr     GetCode                 ; a16 on return
         cmp     #$000c
-        beq     End
+        bne     :+
+        brl     End
+:
         cmp     #$016c
-        beq     PageEnd
+        bne     :+
+        brl     PageEnd
+:
         cmp     #$0156
         beq     Newline
         cmp     #$0155
@@ -87,7 +176,7 @@ Loop:   jsr     GetCode                 ; a16 on return
         cmp     #$0158
         bcc     Loop                    ; $155-$157: nothing
         cmp     #$0164
-        bcs     Loop                    ; portraits and the rest: nothing
+        bcs     Other
 ; character name: draw the default GBA name, then come back
         sec
         sbc     #$0158
@@ -95,23 +184,50 @@ Loop:   jsr     GetCode                 ; a16 on return
         clc
         adc     #.loword(VwfNames)
         tax
+        lda     #.bankbyte(VwfNames)
+        bra     Insert
+
+; $180: item name ($08fb), $17e: number ($08f8-$08fa); others draw nothing
+Other:  cmp     #$0180
+        beq     Item
+        cmp     #$017e
+        bne     Loop
+        jsr     MakeNumber
+        ldx     #.loword(VWF_NUMBER)
+        lda     #.bankbyte(VWF_NUMBER)
+        bra     Insert
+Item:   lda     f:$0008fb
+        and     #$00ff
+        sta     vwf_tmp0
+        asl
+        adc     vwf_tmp0
+        tax
+        lda     f:ItemNamePtr+2,x
+        pha
+        lda     f:ItemNamePtr,x
+        tax
+        pla
+
+; draw the string at A:X (A = bank) in place, then go on with the text
+Insert: pha
         lda     $18
         sta     vwf_save
         stx     $18
         shorta
         lda     $1a
         sta     vwf_save+2
-        lda     #.bankbyte(VwfNames)
+        pla
         sta     $1a
+        pla                             ; (high byte of the pushed word)
         lda     #1
         sta     vwf_in_name
         longa
-        bra     Loop
+        jmp     Loop
 
 Glyph:  sta     vwf_code
         jsr     DrawGlyph
         longa
-        bra     Loop
+        brl     Loop
 
 Newline:
         lda     #VWF_LEFT
@@ -119,7 +235,9 @@ Newline:
         inc     vwf_line
         lda     vwf_line
         cmp     #VWF_LINES
-        bne     Loop
+        beq     :+
+        brl     Loop
+:
         bra     Done                    ; window full: next page
 
 End:    shorta
@@ -131,7 +249,7 @@ End:    shorta
         sta     $18
         lda     vwf_save+2
         sta     $1a
-        bra     Loop
+        brl     Loop
 .a8                                     ; (reached with a8)
 :       lda     #1                      ; end of text: close after a key
         sta     $de
@@ -180,6 +298,65 @@ Done:   lda     vwf_line
         plp
         rtl
 .endproc
+
+; ------------------------------------------------------------------------------
+
+; [ write the number at $08f8-$08fa as GBA digits to VWF_NUMBER ]
+
+; db = $7f, a16. No leading zeros; "0" for zero.
+
+.a16
+.i16
+.proc MakeNumber
+        lda     f:$0008f8               ; value: tmp1 (low word), tmp0 (high byte)
+        sta     vwf_tmp1
+        lda     f:$0008fa
+        and     #$00ff
+        sta     vwf_tmp0
+        ldy     #0                      ; output offset
+        ldx     #0                      ; power index (4 bytes a power)
+        stz     vwf_code                ; 1 once a digit was written
+Power:  stz     vwf_width               ; digit
+Sub:    lda     vwf_tmp1                ; value - power, if not negative
+        sec
+        sbc     f:Powers,x
+        pha
+        lda     vwf_tmp0
+        sbc     f:Powers+2,x
+        bcc     Done1
+        sta     vwf_tmp0
+        pla
+        sta     vwf_tmp1
+        inc     vwf_width
+        bra     Sub
+Done1:  pla
+        lda     vwf_width
+        ora     vwf_code
+        bne     Put
+        cpx     #6 * 4                  ; always write the last digit
+        bne     Next
+Put:    lda     #1
+        sta     vwf_code
+        phx
+        lda     vwf_width
+        asl
+        tax
+        lda     f:VwfDigits,x           ; two-byte code
+        tyx
+        sta     .loword(VWF_NUMBER),x
+        plx
+        iny2
+Next:   inx_n   4
+        cpx     #7 * 4
+        bne     Power
+        tyx
+        lda     #$000c                  ; end
+        sta     .loword(VWF_NUMBER),x
+        rts
+.endproc
+
+Powers:
+        .dword  1000000, 100000, 10000, 1000, 100, 10, 1
 
 ; ------------------------------------------------------------------------------
 
@@ -478,10 +655,9 @@ VramLineOfs:
 VwfNames:
         .incbin "../build/gba/names.bin"
 
-; D3 test text (test/vwf_test.txt)
-VwfTestText:
-        .incbin "../build/gba/vwf_test.bin"
 
-.export VwfStartText, VwfDecodePage, VwfTfrText
+.export VwfStartE1L, VwfStartE1H, VwfStartE2, VwfStartMap
+.export VwfDecodePage, VwfTfrText
+
 
 ; ------------------------------------------------------------------------------

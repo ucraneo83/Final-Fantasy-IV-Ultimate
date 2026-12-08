@@ -54,6 +54,10 @@ gba-dlg: $(GBA_DLG)
 $(GBA_DLG) &: $(GBA_ROM) tools/gba_dlg.py tools/gba_text.py test/vwf_test.txt
 	$(PYTHON) -I tools/gba_dlg.py $(GBA_ROM) $(GBA_BUILD) test/vwf_test.txt
 
+# the GBA dialogue of the ff4u build (tools/dlg_map.json: reviewed matches)
+$(GBA_BUILD)/dlg.asm: $(GBA_ROM) tools/dlg_map.json tools/dlg_extra.txt tools/gba_dlg.py tools/gba_text.py
+	$(PYTHON) -I tools/gba_dlg.py --import $(GBA_ROM) tools/dlg_map.json $@
+
 # build FF4 1.1 (J), the base of FF4 Ultimate, and check it against the
 # original ROM (regression base)
 check: ff4-jp1
@@ -158,7 +162,7 @@ $(OBJ_FILES_EN): $(MODULES)
 $(OBJ_FILES_EN1): $(MODULES)
 $(OBJ_FILES_JPEZ): $(MODULES)
 $(OBJ_FILES_U): $(MODULES_U)
-ex: gba-fonts gba-dlg
+ex: gba-fonts gba-dlg $(GBA_BUILD)/dlg.asm
 
 # rules for making modules in subdirectories
 define MAKE_MODULE

@@ -1183,7 +1183,7 @@ GetDlgPtr0:
 @b3fc:  stx     $0772
         stz     $dd
         .if ULTIMATE
-        jsl     VwfStartText
+        jsl     VwfStartMap
 .endif
         rts
 
@@ -1202,7 +1202,7 @@ GetDlgPtr1L:
         lda     #1
         sta     $dd
         .if ULTIMATE
-        jsl     VwfStartText
+        jsl     VwfStartE1L
 .endif
         rts
 
@@ -1223,7 +1223,7 @@ GetDlgPtr1H:
         lda     #1
         sta     $dd
         .if ULTIMATE
-        jsl     VwfStartText
+        jsl     VwfStartE1H
 .endif
         rts
 
@@ -1242,7 +1242,7 @@ GetDlgPtr2:
         lda     #2
         sta     $dd
         .if ULTIMATE
-        jsl     VwfStartText
+        jsl     VwfStartE2
 .endif
         rts
 

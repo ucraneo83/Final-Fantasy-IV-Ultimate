@@ -55,5 +55,6 @@ vwf_lines_used  = $af2c                 ; 2
 VWF_NMI_BUSY    = $7faf30               ; 1: window tilemap sent this nmi
 VWF_WAIT        = $7faf31               ; 1: frames left to wait for upload
 VWF_NMI_TMP     = $7faf32               ; 2: nmi scratch
+VWF_NUMBER      = $7faf40               ; 16: a number as GBA codes ({17E})
 
 .endif

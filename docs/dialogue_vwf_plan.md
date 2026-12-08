@@ -109,5 +109,5 @@ Lunar/underground maps; D2 re-checks them (battle never draws field dialogue).
 | D1 ✓ | VRAM survey (libretro video RAM) in town, world, battle, menus: confirm the free BG3 tile area | dumps at 10 places show `$3800-$3FFF` unused, or name the free area | Sonnet · medium |
 | D2 ✓ | Wider window frame (27 text tiles), tilemap slots pointing at fixed VWF tile ids, test pattern drawn from ex code | screenshot: frame and a pattern in all 4 lines, map split still right | Opus · high |
 | D3 ✓ | VWF renderer in ex (glyph to tile buffer, DMA per line), GBA codes, newline, page end, names | the opening dialogue in English from a hand-made test string | Opus · high |
-| D4 | Import the GBA field dialogue (map and event banks) into the ff4u build; map each SNES dialogue id to its GBA string | every SNES dialogue id points at a GBA string; first hour plays in English | Opus · high |
+| D4 ✓ | Import the GBA field dialogue (map and event banks) into the ff4u build; map each SNES dialogue id to its GBA string | every SNES dialogue id points at a GBA string; first hour plays in English | Opus · high |
 | D5 | Commands kept from the SNES side (song, wait, item name, gil, yes/no, auto-scroll) | event sweep of the commands, screenshots | Sonnet · high |

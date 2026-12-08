@@ -38,8 +38,20 @@ ENV_GET_CAN_DUPE = 3
 ENV_GET_SYSTEM_DIRECTORY = 9
 ENV_SET_PIXEL_FORMAT = 10
 ENV_GET_SAVE_DIRECTORY = 31
+ENV_SET_MEMORY_MAPS = 36
 PIX_0RGB1555, PIX_XRGB8888, PIX_RGB565 = 0, 1, 2
 MEM_SAVE_RAM, MEM_SYSTEM_RAM, MEM_VIDEO_RAM = 0, 2, 3
+
+
+class MemDesc(C.Structure):
+    _fields_ = [("flags", C.c_uint64), ("ptr", C.c_void_p), ("offset", C.c_size_t),
+                ("start", C.c_size_t), ("select", C.c_size_t),
+                ("disconnect", C.c_size_t), ("len", C.c_size_t),
+                ("addrspace", C.c_char_p)]
+
+
+class MemMap(C.Structure):
+    _fields_ = [("descriptors", C.POINTER(MemDesc)), ("num", C.c_uint)]
 
 
 class GameInfo(C.Structure):
@@ -66,6 +78,7 @@ class Retro:
         self.fmt = PIX_0RGB1555
         self.frame = None
         self.held = set()
+        self.regions = []                   # (start, len, ptr) from the core's memory map
         self.count = 0
         self.audio_peak = 0                 # largest |sample| since reset
         self._cbs = [ENV_CB(self._env), VIDEO_CB(self._video),
@@ -91,6 +104,13 @@ class Retro:
 
     def _env(self, cmd, data):
         cmd &= 0xFFFF
+        if cmd == ENV_SET_MEMORY_MAPS and data:
+            m = C.cast(data, C.POINTER(MemMap))[0]
+            for i in range(m.num):
+                d = m.descriptors[i]
+                if d.ptr and d.len:
+                    self.regions.append((d.start, d.len, d.ptr + d.offset))
+            return True
         if cmd == ENV_GET_CAN_DUPE:
             C.cast(data, C.POINTER(C.c_bool))[0] = True
             return True
@@ -134,8 +154,21 @@ class Retro:
         n = self.lib.retro_get_memory_size(kind)
         return C.string_at(p, n) if p and n else b""
 
+    def poke(self, addr, data):
+        """Write bytes into work RAM (SNES: offset in $7E0000-$7FFFFF)."""
+        p = self.lib.retro_get_memory_data(MEM_SYSTEM_RAM)
+        C.memmove(p + addr, bytes(data), len(data))
+
     def wram(self):
         return self._mem(MEM_SYSTEM_RAM)
+
+    def read(self, addr, n):
+        """Bytes at a bus address, from the core's memory map (GBA: EWRAM
+        0x02000000, IWRAM 0x03000000; ROM is not mapped)."""
+        for start, length, ptr in self.regions:
+            if start <= addr and addr + n <= start + length:
+                return C.string_at(ptr + addr - start, n)
+        raise ValueError(f"address {addr:#x} not mapped")
 
     def sram(self):
         return self._mem(MEM_SAVE_RAM)

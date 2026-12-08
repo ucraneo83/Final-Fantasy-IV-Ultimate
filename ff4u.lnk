@@ -237,4 +237,21 @@ segments {
     ex_font2: load = bank_a1, type = ro, align = $100;
     ex_vwf: load = bank_a2, type = ro, align = $100;
     ex_movie: load = bank_a3, type = ro;
+    ex_dlgptr: load = bank_a4, type = ro;
+    ex_dlg0: load = bank_a5, type = ro;
+    ex_dlg1: load = bank_a6, type = ro;
+    ex_dlg2: load = bank_a7, type = ro;
+    ex_dlg3: load = bank_a8, type = ro;
+    ex_dlg4: load = bank_a9, type = ro;
+    ex_dlg5: load = bank_aa, type = ro;
+    ex_dlg6: load = bank_ab, type = ro;
+    ex_dlg7: load = bank_ac, type = ro;
+    ex_dlg8: load = bank_ad, type = ro;
+    ex_dlg9: load = bank_ae, type = ro;
+    ex_dlg10: load = bank_af, type = ro;
+    ex_dlg11: load = bank_b0, type = ro;
+    ex_dlg12: load = bank_b1, type = ro;
+    ex_dlg13: load = bank_b2, type = ro;
+    ex_dlg14: load = bank_b3, type = ro;
+    ex_dlg15: load = bank_b4, type = ro;
 }
