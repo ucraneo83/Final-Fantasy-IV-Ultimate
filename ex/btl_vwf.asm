@@ -108,6 +108,24 @@ BV_MAGIC        = $5642
         rtl
 .endproc
 
+; x = status (bit), the name is cells 0-7 of the text
+.proc BtlSpanStatus
+        php
+        longai
+        pha
+        phy
+        txa
+        and     #$00ff
+        sta     f:$7f0000+bv_tmp+2
+        ldy     #0
+        lda     #$0608                  ; statuses, 8 cells
+        jsr     BtlSpanAdd2
+        ply
+        pla
+        plp
+        rtl
+.endproc
+
 ; a = command, the name is cells 0-4 of the text
 .proc BtlSpanCmd
         php
@@ -1665,4 +1683,4 @@ MagicListPtrs:
 
 .export BtlListInv, BtlListDown, BtlListUp, BtlListMagic
 .export BtlVwfPost, BtlVwfNmi, BtlSpanMonster, BtlSpanItem, BtlSpanAttack
-.export BtlSpanMagic, BtlSpanCmd
+.export BtlSpanMagic, BtlSpanCmd, BtlSpanStatus

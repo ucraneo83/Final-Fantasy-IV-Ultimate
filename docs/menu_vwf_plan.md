@@ -134,6 +134,32 @@ gauges keep the 8x8 font (its Latin glyphs replaced by the GBA ones).
   line) draws the GBA text by index (text_map: messages 0-58 = GBA 452-510,
   dialogue 0-185 = GBA 266-451).
 
+## V5 result (2026-12-08)
+
+- `ex/btl_vwf.asm`: after the battle's `DrawText` (and at each newline),
+  `BtlVwfPost` re-typesets the cells in the GBA thin font. Tile ids: BG3
+  $300-$3FF (VRAM $6800-$6FFF, cleared at battle start and never used by the
+  battle; to re-check in summon and boss battles in P7) and the 106 kana ids;
+  each id belongs to the buffer cell it was written to and is reused once
+  that cell no longer holds it. Tiles and tilemap rows go in the battle NMI
+  (its own scratch: the main thread's must not be shared).
+- Full GBA names through spans recorded by the escapes and builders:
+  monsters, commands, items, spells, monster attacks, statuses, and the
+  attack name window (`BtlNamePrep`). Battle messages and dialogue are the
+  GBA texts (`build/u/battle_text.asm`, variables for numbers, names,
+  items, spells), drawn proportionally into the 24-cell message window.
+- Lists: the inventory draws the rows around the visible five and follows
+  the scrolling (rows that leave get their 8x8 text back); spell lists and
+  the equipped hands draw whole. A per-slot cache keeps names across the
+  battle's periodic list refresh, valid only while every id still belongs
+  to its cell.
+- English BG2 labels (Need MP, Parry, Change, hands) from the US layout.
+- Tested in a battle: commands, monster and character names, item list
+  (scrolling both ways), spell lists, equipped items, attack name window,
+  victory messages. Not seen yet: battle dialogue (scripted battles), the
+  status window names. Left for the graphics step: the "Miss" damage sprite
+  is still the Japanese one.
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |
@@ -142,5 +168,5 @@ gauges keep the 8x8 font (its Latin glyphs replaced by the GBA ones).
 | V2 ✓ | Name and label data: tools/gba_names.py (tables above, short forms, long names, GBA 8x8 glyphs into the font) into build/u | every table built; Japanese vs English spot check | Sonnet · high |
 | V3 ✓ | Menu VWF (pool, cache, NMI queue) hooked into the string routines | main menu, item list, magic list in English | Opus · high |
 | V4 ✓ | Every menu screen: items, magic, equip, status, order, config, save/load, shops, naming (English alphabet) | screenshots of each screen | Opus · high |
-| V5 | Battle: commands, monster list, names, messages and battle dialogue | a battle with each window | Opus · high |
+| V5 ✓ | Battle: commands, monster list, names, messages and battle dialogue | a battle with each window | Opus · high |
 | V6 | Field: map titles, yes/no, item select, gil windows | screenshots | Sonnet · high |

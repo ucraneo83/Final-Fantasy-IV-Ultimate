@@ -2400,7 +2400,12 @@ _a2e2:  ldx     #$d710      ; status tilemap buffer
         bne     @a312
         ldy     #0
         bra     @a349
+.if ULTIMATE
+@a327:  jsl     BtlSpanStatus           ; x = status: its GBA name
+        txa
+.else
 @a327:  txa
+.endif
         asl
         tax
         lda     f:StatusNamePtrs,x   ; pointers to status names
