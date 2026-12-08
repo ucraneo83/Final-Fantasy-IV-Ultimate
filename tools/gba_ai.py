@@ -314,7 +314,10 @@ def build(rom, first=224, count=59):
     reaction or None), new HP thresholds, notes). Entries whose conditions
     cannot be expressed are left out."""
     load(rom)
-    conds, csets, acts, scripts, refs, notes = [], [], [], [], [], {}
+    # condition set 0 = "always": the SNES AI skips evaluating set 0 (any
+    # other set with condition $FF... would dispatch through entry $FF)
+    always = bytes.fromhex("ffffffff")
+    conds, csets, acts, scripts, refs, notes = [always], [(0,)], [], [], [], {}
 
     def idx(lst, v):
         if v not in lst:
@@ -326,7 +329,7 @@ def build(rom, first=224, count=59):
         for cs, ac in entries:
             if any(isinstance(c, str) for c in cs):
                 continue
-            ids = tuple(idx(conds, c) for c in cs[:4]) or (idx(conds, bytes.fromhex("ffffffff")),)
+            ids = tuple(idx(conds, c) for c in cs[:4] if c != always) or (0,)
             out += bytes([idx(csets, ids), idx(acts, ac)])
             if not cs:
                 break

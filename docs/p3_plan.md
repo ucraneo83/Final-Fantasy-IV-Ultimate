@@ -209,12 +209,13 @@ table entries are the new items' effects.
   AICond9 / AIAction9 (the SNES ones are full), loaded at battle setup for
   ids $100+ (AI9); new HP thresholds in AICondHP9 with bits 16-23
   (AiHpThr / AiHpGe). A battle sweep of the 33 clean conversions (3 turns
-  each, build/test/v3/form9.py) passed 12 and crashed 21 at battle start
-  even with scripts as simple as "fight" (the copied AI is fine at setup;
-  the crash is in the running battle: to trace with a CPU-level debugger).
-  So only the 11 battle-tested monsters use their GBA AI (AI_VERIFIED in
-  tools/gba_data.py; Storm Dragon, Great Malboro, ...); the others keep a
-  proxy's SNES AI. Tested after: formations 719, 720, 721, 679, 742 run.
+  each, build/test/v3/form9.py) first crashed 21: the SNES AI treats
+  condition set 0 as "always" without evaluating it, and the converted
+  "always" sets had other indices, so their condition $FF dispatched
+  through entry $FF of the condition table. With set 0 reserved for
+  "always", all 59 new monsters (including the 26 whose unmappable
+  constructs are left out) run a 3-turn battle with their GBA AI: Zeromus
+  EG (200000 HP), the Lunar summons, Soldier Monk x8 and the others.
 
 ## Steps (suggested model · effort)
 
