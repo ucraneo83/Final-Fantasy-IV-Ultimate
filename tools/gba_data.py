@@ -483,7 +483,10 @@ def formations9(g, outdir):
                 sum(abs(a - b) for a, b in zip(fc, counts)) * 5 + (r[1] == 0) * 2
         tpl = bp[min(range(1, 512), key=score)]
         r = bytearray(tpl)
-        r[0] = (tpl[0] & 0x1F) | sum(0x80 >> k for k, t in enumerate(types) if t[2])
+        # VRAM mold by type count (1: one 256-tile region; 2: 256 + 256;
+        # 3: 128 each), whatever the template's
+        mold = (0, 0, 1, 2)[len(types)]
+        r[0] = (tpl[0] & 0x18) | mold | sum(0x80 >> k for k, t in enumerate(types) if t[2])
         r[4] &= 0x03
         for k in range(3):
             if k < len(types):

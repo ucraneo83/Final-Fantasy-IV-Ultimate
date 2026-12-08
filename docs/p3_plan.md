@@ -217,6 +217,16 @@ table entries are the new items' effects.
   constructs are left out) run a 3-turn battle with their GBA AI: Zeromus
   EG (200000 HP), the Lunar summons, Soldier Monk x8 and the others.
 
+- Multi-palette sprites (M1): the Lunar summons' GBA sprites are tilemaps
+  (graphics record +8: u32 2, u32 cells, w, h, then u16 per cell: tile |
+  palette << 12) over 3 palettes (48 colours); `flatten` composes them and
+  quantizes to 15 colours + clear, as normal 4bpp sprites (up to 256 tiles;
+  formations get the VRAM mold by type count, so one type has 256 tiles).
+  A blank placeholder graphics record (Lunar Ramuh -> 348) falls back to
+  the monster's own. 57 of 59 sprites are the GBA's now (left: Zeromus EG,
+  320 tiles, boss path; Dark Kain uses Kain's character sprite). Tested:
+  formations 513, 514, 729-735, 738-741 (Lunar Bahamut ... Titan).
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |

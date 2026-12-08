@@ -113,6 +113,35 @@ def png(g, m, path):
     return w, h, len(ts), len(pal)
 
 
+def flatten(g, m, ts, pal, w, h):
+    """Kinds 2/3: a tilemap (graphics record +8: u32 2, u32 cells, w, h, pad,
+    then u16 per cell: tile | palette << 12) over up to 3 palettes ->
+    w x h tiles in one 16-colour palette (15 colours + clear, quantized)."""
+    from PIL import Image
+    p = struct.unpack_from("<I", g, GFX_PROP + m * 12 + 8)[0] - ROM_BASE
+    cells = [struct.unpack_from("<H", g, p + 12 + 2 * i)[0] for i in range(w * h)]
+    rgb = Image.new("RGB", (w * 8, h * 8), (0, 0, 0))
+    mask = Image.new("1", (w * 8, h * 8), 0)
+    for i, c in enumerate(cells):
+        t, pl = ts[c & 0x3FF], (c >> 12) & 3
+        for kx, v in enumerate(t):
+            if v:
+                col = pal[pl * 16 + v]
+                xy = ((i % w) * 8 + kx % 8, (i // w) * 8 + kx // 8)
+                rgb.putpixel(xy, ((col & 31) << 3, (col >> 5 & 31) << 3, (col >> 10 & 31) << 3))
+                mask.putpixel(xy, 1)
+    q = rgb.quantize(colors=15, method=Image.Quantize.MEDIANCUT)
+    qp = (q.getpalette() + [0] * 45)[:45]
+    newpal = [0] + [(qp[3 * i] >> 3) | (qp[3 * i + 1] >> 3) << 5 | (qp[3 * i + 2] >> 3) << 10
+                    for i in range(15)]
+    out = []
+    for ty in range(h):
+        for tx in range(w):
+            out.append([(q.getpixel((tx * 8 + x, ty * 8 + y)) + 1) if mask.getpixel((tx * 8 + x, ty * 8 + y)) else 0
+                        for y in range(8) for x in range(8)])
+    return out, newpal
+
+
 NEW_FIRST, NEW_COUNT = 224, 59           # GBA monsters -> ff4u $100-$13A
 GFX_BANK0 = 0xB8                        # ff4u banks $B8-$BF (segments ex_mgfx0-7)
 KAIN_ENEMY = 0xCA                       # SNES monster "Dragoon" (enemy Kain)
@@ -140,7 +169,12 @@ def snes_gfx(g, outdir):
             continue
         ts = tiles(g, rec)
         pal = palette(g, rec)
-        if kind not in (0, 1) or len(ts) < w * h or w * h > 128 or len(pal) != 16:
+        if not any(any(t) for t in ts) and rec != NEW_FIRST + k:
+            rec = NEW_FIRST + k                         # a blank placeholder: its own
+            ts, pal = tiles(g, rec), palette(g, rec)
+        if kind in (2, 3) and w * h <= 256:            # Lunar summons: 3 palettes
+            ts, pal = flatten(g, NEW_FIRST + k, ts, pal, w, h)
+        if kind not in (0, 1, 2, 3) or len(ts) < w * h or w * h > 256 or len(pal) != 16:
             props.append(gfxprop[proxies[k]])   # Lunar summons, Zeromus EG: later
             sizes.append((w, h))
             pals.append([0] * 16)
