@@ -644,6 +644,11 @@ EquipItem:
         cmp     #$02
         bcc     @c157       ; branch if a weapon slot
 ; armor slot
+.if ULTIMATE
+        jsl     EquipArmor9             ; 9-bit ids (ex/items.asm)
+        bcs     @c154                   ; no room in the inventory
+        rts
+.endif
         lda     ($60),y
         bne     @c104       ; branch if slot is not empty
         lda     $1440,x

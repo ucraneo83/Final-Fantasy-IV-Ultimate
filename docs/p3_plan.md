@@ -58,6 +58,11 @@ table entries are the new items' effects.
   0-2) through BtlEquipGather / BtlEquipProp. Tested: Lightbringer poked in
   Cecil's hand gives record c0 ff 63.., strength/agility/vitality +15 in
   battle, a 60-damage hit.
+- Equip menu: slots drawn with bit 8 (EquipIdHi); armour slots move items
+  with bit 8 (EquipArmor9: equip, unequip, swap, stash; $103A bits).
+  Tested: Tabby Suit ($142) unequipped from the body into the inventory as
+  42 81 with $103A cleared. Hands next; who can equip a new item waits for
+  its class data (I4: the interim class is the proxy's).
 
 ## Steps (suggested model · effort)
 

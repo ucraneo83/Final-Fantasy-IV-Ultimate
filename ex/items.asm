@@ -375,3 +375,224 @@ Set:    sta     f:$7f0000+mv_idhi
 .endproc
 
 .export EquipIdHi
+
+; ------------------------------------------------------------------------------
+
+; [ equip menu: inventory slot x <-> armour slot y ($30-$32) of ($60) ]
+
+; As EquipItem's armour part, with 9-bit ids: the slot's bit 8 is bit
+; (y - $30) of $3A, the inventory's is quantity bit 7. Carry set: the old
+; item found no room in the inventory.
+
+EQ_SID          = $7fcaa0               ; slot item (9 bits)
+EQ_IID          = $7fcaa2               ; inventory item (9 bits)
+EQ_BIT          = $7fcaa4               ; the slot's bit in $3A
+EQ_X            = $7fcaa6               ; inventory slot offset
+EQ_Y            = $7fcaa8               ; record offset of the slot
+EQ_T            = $7fcaaa               ; scratch (6 bytes)
+
+.proc EquipArmor9
+        php
+        phb
+        shorta
+        longi
+        lda     #$7e
+        pha
+        plb
+        longa
+        txa
+        sta     f:EQ_X
+        tya
+        sta     f:EQ_Y
+        sec
+        sbc     #$0030
+        tax
+        lda     f:Bits,x
+        and     #$00ff
+        sta     f:EQ_BIT
+        ldy     #$003a                  ; the slot's item
+        lda     ($60),y
+        and     f:EQ_BIT
+        beq     :+
+        lda     #$0100
+:       sta     f:EQ_SID
+        lda     f:EQ_Y
+        tay
+        lda     ($60),y
+        and     #$00ff
+        ora     f:EQ_SID
+        sta     f:EQ_SID
+        lda     f:EQ_X                  ; the inventory's item
+        tax
+        lda     $1440,x
+        and     #$80ff
+        bpl     :+
+        and     #$00ff
+        ora     #$0100
+:       sta     f:EQ_IID
+        lda     f:EQ_SID
+        and     #$00ff
+        bne     Full
+        lda     f:EQ_IID                ; empty slot: equip
+        and     #$00ff
+        beq     Done
+        lda     f:EQ_IID
+        jsr     SetSlot
+        jsr     DecInv
+        bra     Done
+Full:   lda     f:EQ_IID
+        and     #$00ff
+        bne     :+
+        lda     f:EQ_SID                ; empty inventory slot: unequip
+        jsr     SetInv1
+        lda     #0
+        jsr     SetSlot
+        bra     Done
+:       lda     f:EQ_IID
+        cmp     f:EQ_SID
+        beq     Done                    ; the same item
+        lda     f:EQ_X
+        tax
+        lda     $1441,x
+        and     #$007f
+        cmp     #1
+        bne     Many
+        lda     f:EQ_SID                ; one: swap
+        pha
+        lda     f:EQ_IID
+        jsr     SetSlot
+        pla
+        jsr     SetInv1
+        bra     Done
+Many:   lda     f:EQ_SID                ; more: the old one goes elsewhere
+        jsr     Stash
+        bcs     Fail
+        lda     f:EQ_IID
+        jsr     SetSlot
+        jsr     DecInv
+Done:   jsr     Restore
+        plb
+        plp
+        clc
+        rtl
+Fail:   jsr     Restore
+        plb
+        plp
+        sec
+        rtl
+
+; x, y as on entry
+Restore:
+        lda     f:EQ_X
+        tax
+        lda     f:EQ_Y
+        tay
+        rts
+
+; the slot := a (9 bits)
+SetSlot:
+        pha
+        lda     f:EQ_Y
+        tay
+        pla
+        pha
+        shorta
+        sta     ($60),y
+        longa
+        ldy     #$003a
+        pla
+        and     #$0100
+        beq     :+
+        lda     ($60),y                 ; set the bit
+        ora     f:EQ_BIT
+        bra     :++
+:       lda     f:EQ_BIT                ; clear it
+        eor     #$ffff
+        and     ($60),y
+:       shorta
+        sta     ($60),y
+        longa
+        rts
+
+; the inventory slot := a (9 bits), quantity 1
+SetInv1:
+        pha
+        lda     f:EQ_X
+        tax
+        pla
+        jsr     Pair
+        ora     #$0100                  ; quantity 1
+        sta     $1440,x
+        rts
+
+; a (9 bits) -> id in the low byte, bit 8 as quantity bit 7 (bit 15)
+Pair:   bit     #$0100
+        beq     :+
+        and     #$00ff
+        ora     #$8000
+        rts
+:       and     #$00ff
+        rts
+
+; one less in the inventory slot (empty at 0)
+DecInv: lda     f:EQ_X
+        tax
+        shorta
+        lda     $1441,x
+        and     #$7f
+        dec
+        bne     :+
+        stz     $1440,x
+        stz     $1441,x
+        longa
+        rts
+:       sta     f:EQ_T
+        lda     $1441,x
+        and     #$80
+        ora     f:EQ_T
+        sta     $1441,x
+        longa
+        rts
+
+; a (9 bits) into the inventory: onto the same item (under 99), else an
+; empty slot; carry set if neither
+Stash:  jsr     Pair
+        sta     f:EQ_T+2
+        ldx     #0
+:       lda     $1440,x                 ; same id and bit 8?
+        eor     f:EQ_T+2
+        and     #$80ff
+        bne     :+
+        lda     $1441,x
+        and     #$007f
+        cmp     #99
+        bcs     :+
+        shorta
+        inc     $1441,x                 ; (below 99: bit 7 untouched)
+        longa
+        clc
+        rts
+:       inx
+        inx
+        cpx     #$005c                  ; 46 slots (not sort, trash)
+        bcc     :--
+        ldx     #0
+:       lda     $1440,x
+        and     #$00ff
+        beq     :+
+        inx
+        inx
+        cpx     #$005c
+        bcc     :-
+        sec
+        rts
+:       lda     f:EQ_T+2
+        ora     #$0100
+        sta     $1440,x
+        clc
+        rts
+
+Bits:   .byte   $01, $02, $04
+.endproc
+
+.export EquipArmor9

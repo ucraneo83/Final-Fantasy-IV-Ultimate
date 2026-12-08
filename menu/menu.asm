@@ -32,7 +32,7 @@
 .import MenuVwfStr, MenuVwfFlush, MenuVwfEnter, MenuVwfExit, MenuVwfClear
 .import MenuVwfName, MenuVwfIconName, MenuVwfCharName, MenuVwfStrRow, ItemDescU
 .import MenuIdHi, MenuItemIcon, MenuIdProxy, ItemProxy, MergeQty
-.import MenuSlotProxy, SameItemXY, MergeQtyXY, EquipIdHi
+.import MenuSlotProxy, SameItemXY, MergeQtyXY, EquipIdHi, EquipArmor9
 .endif
 
 .import MiscBattleGfx
