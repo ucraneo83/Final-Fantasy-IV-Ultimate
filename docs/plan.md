@@ -14,7 +14,10 @@ Collection*), not from the PSX:
 2. **GBA first:** everything else follows the GBA, as in FF3 and FF5
    Ultimate.
 3. **PSP extras last:** the PSP content that is not in the GBA version is
-   extracted and ported as the final step.
+   extracted and ported as the final step of the base game.
+4. **Then the sequels:** *Interlude* and *The After Years* are added only
+   after the base FF4 (GBA content plus the PSP movies and extras) is
+   finished (user, 2026-12-08).
 
 As in the other projects, no copyrighted data is committed: the SNES data is
 ripped from the user's Japanese ROM (`make rip`), the Advance data, text and
@@ -65,7 +68,9 @@ and the movies and PSP content are made from the user's PSP image
 | P5 Extras and menus | Bestiary, the Music Room (if the GBA has one: its title is in the script), dash, Advance's Config options, the GBA menu look, cleared-game flag. Quick save not ported (as in FF3 Ultimate). | Opus · high (Music Room: Sonnet · medium) |
 | P6 PSP movies | The PSP movies through MSU-1, when the PSP image is uploaded (can start any time after that; it does not depend on P1-P5). | Sonnet · high |
 | P7 Regression and play-tests | Vanilla build kept byte-exact (`make check`); data tables against both ROMs; event sweeps; full play-through. | Sonnet · medium |
-| P8 PSP extra content (final) | Survey the PSP image for content that is not in the GBA version, decide the scope with the user, port it, and test it. Candidates: *Interlude* (a short chapter between FF4 and *The After Years*), *The After Years* (a full sequel in several tales), the gallery. | Opus · high (survey and scope); per-tale split later |
+| P8 PSP extras for FF4 | The PSP content of the base FF4 game that is not in the GBA version (beyond the movies of P6): survey the PSP image, decide the scope with the user, port it, test it. This finishes the base game. | Opus · high (survey and scope) |
+| P9 Interlude | Only after the base game (P0-P8) is finished (user, 2026-12-08): *Interlude*, the short chapter between FF4 and *The After Years*, from the PSP data (`PAC1.BIN`). | Opus · high |
+| P10 The After Years | After *Interlude*: the full sequel in several tales, from the PSP data; its opening movie is already converted (movie 15). | Opus · high; split per tale when planned |
 
 Model and effort follow FF3 Ultimate: reverse engineering, engine code and
 events on Opus · high; table imports and porting existing tools on Sonnet ·

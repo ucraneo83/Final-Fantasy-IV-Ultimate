@@ -23,7 +23,7 @@ the files from your own UMD image.
 | 12 | ZOT | 0:04 | none | scene (to hook) |
 | 13 | Earth | 0:05 | none | scene (to hook) |
 | 14 | moon | 0:05 | none | scene (to hook) |
-| 15 | FF4TA_DEMO | 2:32 | 116 | *The After Years* opening (P8) |
+| 15 | FF4TA_DEMO | 2:32 | 116 | *The After Years* opening (P10, after the base game) |
 
 Movies without an audio stream (the PSP plays the game's music under them)
 play with no MSU-1 track: the SNES music goes on underneath.

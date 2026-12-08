@@ -24,7 +24,7 @@ offsets count from the block start; a glyph is width, bytes per row, then
 ## P6 PSP movies (started 2026-12-08)
 | Step | State |
 |---|---|
-| PSP image | `vanilla_psp/ff4cc.iso` (USA, En/Ja/Fr, CRC32 `44D6551B`); `tools/psp_iso.py` lists and extracts it. 16 movies in `PSP_GAME/USRDIR/movie`; the game data (*Interlude*, *The After Years*) is in `PAC1.BIN` (P8). |
+| PSP image | `vanilla_psp/ff4cc.iso` (USA, En/Ja/Fr, CRC32 `44D6551B`); `tools/psp_iso.py` lists and extracts it. 16 movies in `PSP_GAME/USRDIR/movie`; the sequels' data (*Interlude*, *The After Years*) is in `PAC1.BIN`: P9/P10, only after the base game is finished. |
 | Converter | **Done.** `tools/psp_movie.py` (PSMF demux: raw H.264 + ATRAC3plus in OMA) and `tools/movie_convert.py` (FF3 Ultimate's format): all 16 movies, 251 MB `.msu` + PCM tracks. |
 | Player | **Ported** from FF3 Ultimate (`ex/movie.asm`, bank `$A3`). |
 | Opening | **Hooked**: the PSP opening plays at power-on before the title (MSU-1 audio, Start skips). |
