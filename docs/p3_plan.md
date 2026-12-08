@@ -20,7 +20,10 @@ RAM and save layout kept:
   names, properties, prices, classes and equipability, descriptions, weapon
   animations), and every routine that reads an id reads the 9th bit too.
 
-GBA ids are kept as they are ($FC-$144), so the GBA tables import by index.
+New ids: GBA id + $10 ($10C-$154), so no new id has a low byte of $00,
+$60, $FE or $FF (the empty, battle-placeholder, sort and trash sentinels),
+and the GBA tables import with a fixed offset. Survey: docs/notes/item_ids.md
+(about 150 sites).
 
 ## Monsters: 59 new, HP over 65535
 
@@ -40,7 +43,7 @@ table entries are the new items' effects.
 
 | Step | Work | Test | Model |
 |---|---|---|---|
-| I1 | Survey: every RAM location and routine that holds or uses an item id (inventory, equipment, battle copies, shops, events, chests, drops, Fat Chocobo, item-select) | a list with file:line, in docs/notes/item_ids.md | Opus · high |
+| I1 ✓ | Survey: every RAM location and routine that holds or uses an item id (inventory, equipment, battle copies, shops, events, chests, drops, Fat Chocobo, item-select) | a list with file:line, in docs/notes/item_ids.md | Opus · high |
 | I2 | 9-bit id core: accessors (get/set id of an inventory slot or equipment slot), 512-entry tables in ex, inventory add/remove/sort | the existing game unchanged (make check; ff4u opening and menus) | Opus · high |
 | I3 | Menus, shops, battle, events, chests and drops on the accessors | an item $100+ (poked) shown, used, equipped, bought, sold, stored | Opus · high |
 | I4 | Import the GBA items: names, properties, equipment stats, prices, descriptions, classes, graphics (icons, weapon sprites) | each new item checked in menus and battle | Sonnet · high |
