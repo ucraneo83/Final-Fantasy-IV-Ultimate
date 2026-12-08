@@ -1,0 +1,2624 @@
+{
+"battle_dlg": {
+"0": {
+"gba": [
+266
+]
+},
+"1": {
+"gba": [
+267
+]
+},
+"10": {
+"gba": [
+276
+]
+},
+"100": {
+"gba": [
+366
+]
+},
+"101": {
+"gba": [
+367
+]
+},
+"102": {
+"gba": [
+368
+]
+},
+"103": {
+"gba": [
+369
+]
+},
+"104": {
+"gba": [
+370
+]
+},
+"105": {
+"gba": [
+371
+]
+},
+"106": {
+"gba": [
+372
+]
+},
+"107": {
+"gba": [
+373
+]
+},
+"108": {
+"gba": [
+374
+]
+},
+"109": {
+"gba": [
+375
+]
+},
+"11": {
+"gba": [
+277
+]
+},
+"110": {
+"gba": [
+376
+]
+},
+"111": {
+"gba": [
+377
+]
+},
+"112": {
+"gba": [
+378
+]
+},
+"113": {
+"gba": [
+379
+]
+},
+"114": {
+"gba": [
+380
+]
+},
+"115": {
+"gba": [
+381
+]
+},
+"116": {
+"gba": [
+382
+]
+},
+"117": {
+"gba": [
+383
+]
+},
+"118": {
+"gba": [
+384
+]
+},
+"119": {
+"gba": [
+385
+]
+},
+"12": {
+"gba": [
+278
+]
+},
+"120": {
+"gba": [
+386
+]
+},
+"121": {
+"gba": [
+387
+]
+},
+"122": {
+"gba": [
+388
+]
+},
+"123": {
+"gba": [
+389
+]
+},
+"124": {
+"gba": [
+390
+]
+},
+"125": {
+"gba": [
+391
+]
+},
+"126": {
+"gba": [
+392
+]
+},
+"127": {
+"gba": [
+393
+]
+},
+"128": {
+"gba": [
+394
+]
+},
+"129": {
+"gba": [
+395
+]
+},
+"13": {
+"gba": [
+279
+]
+},
+"130": {
+"gba": [
+396
+]
+},
+"131": {
+"gba": [
+397
+]
+},
+"132": {
+"gba": [
+398
+]
+},
+"133": {
+"gba": [
+399
+]
+},
+"134": {
+"gba": [
+400
+]
+},
+"135": {
+"gba": [
+401
+]
+},
+"136": {
+"gba": [
+402
+]
+},
+"137": {
+"gba": [
+403
+]
+},
+"138": {
+"gba": [
+404
+]
+},
+"139": {
+"gba": [
+405
+]
+},
+"14": {
+"gba": [
+280
+]
+},
+"140": {
+"gba": [
+406
+]
+},
+"141": {
+"gba": [
+407
+]
+},
+"142": {
+"gba": [
+408
+]
+},
+"143": {
+"gba": [
+409
+]
+},
+"144": {
+"gba": [
+410
+]
+},
+"145": {
+"gba": [
+411
+]
+},
+"146": {
+"gba": [
+412
+]
+},
+"147": {
+"gba": [
+413
+]
+},
+"148": {
+"gba": [
+414
+]
+},
+"149": {
+"gba": [
+415
+]
+},
+"15": {
+"gba": [
+281
+]
+},
+"150": {
+"gba": [
+416
+]
+},
+"151": {
+"gba": [
+417
+]
+},
+"152": {
+"gba": [
+418
+]
+},
+"153": {
+"gba": [
+419
+]
+},
+"154": {
+"gba": [
+420
+]
+},
+"155": {
+"gba": [
+421
+]
+},
+"156": {
+"gba": [
+422
+]
+},
+"157": {
+"gba": [
+423
+]
+},
+"158": {
+"gba": [
+424
+]
+},
+"159": {
+"gba": [
+425
+]
+},
+"16": {
+"gba": [
+282
+]
+},
+"160": {
+"gba": [
+426
+]
+},
+"161": {
+"gba": [
+427
+]
+},
+"162": {
+"gba": [
+428
+]
+},
+"163": {
+"gba": [
+429
+]
+},
+"164": {
+"gba": [
+430
+]
+},
+"165": {
+"gba": [
+431
+]
+},
+"166": {
+"gba": [
+432
+]
+},
+"167": {
+"gba": [
+433
+]
+},
+"168": {
+"gba": [
+434
+]
+},
+"169": {
+"gba": [
+435
+]
+},
+"17": {
+"gba": [
+283
+]
+},
+"170": {
+"gba": [
+436
+]
+},
+"171": {
+"gba": [
+437
+]
+},
+"172": {
+"gba": [
+438
+]
+},
+"173": {
+"gba": [
+439
+]
+},
+"174": {
+"gba": [
+440
+]
+},
+"175": {
+"gba": [
+441
+]
+},
+"176": {
+"gba": [
+442
+]
+},
+"177": {
+"gba": [
+443
+]
+},
+"178": {
+"gba": [
+444
+]
+},
+"179": {
+"gba": [
+445
+]
+},
+"18": {
+"gba": [
+284
+]
+},
+"180": {
+"gba": [
+446
+]
+},
+"181": {
+"gba": [
+447
+]
+},
+"182": {
+"gba": [
+448
+]
+},
+"183": {
+"gba": [
+449
+]
+},
+"184": {
+"gba": [
+450
+]
+},
+"185": {
+"gba": [
+451
+]
+},
+"19": {
+"gba": [
+285
+]
+},
+"2": {
+"gba": [
+268
+]
+},
+"20": {
+"gba": [
+286
+]
+},
+"21": {
+"gba": [
+287
+]
+},
+"22": {
+"gba": [
+288
+]
+},
+"23": {
+"gba": [
+289
+]
+},
+"24": {
+"gba": [
+290
+]
+},
+"25": {
+"gba": [
+291
+]
+},
+"26": {
+"gba": [
+292
+]
+},
+"27": {
+"gba": [
+293
+]
+},
+"28": {
+"gba": [
+294
+]
+},
+"29": {
+"gba": [
+295
+]
+},
+"3": {
+"gba": [
+269
+]
+},
+"30": {
+"gba": [
+296
+]
+},
+"31": {
+"gba": [
+297
+]
+},
+"32": {
+"gba": [
+298
+]
+},
+"33": {
+"gba": [
+299
+]
+},
+"34": {
+"gba": [
+300
+]
+},
+"35": {
+"gba": [
+301
+]
+},
+"36": {
+"gba": [
+302
+]
+},
+"37": {
+"gba": [
+303
+]
+},
+"38": {
+"gba": [
+304
+]
+},
+"39": {
+"gba": [
+305
+]
+},
+"4": {
+"gba": [
+270
+]
+},
+"40": {
+"gba": [
+306
+]
+},
+"41": {
+"gba": [
+307
+]
+},
+"42": {
+"gba": [
+308
+]
+},
+"43": {
+"gba": [
+309
+]
+},
+"44": {
+"gba": [
+310
+]
+},
+"45": {
+"gba": [
+311
+]
+},
+"46": {
+"gba": [
+312
+]
+},
+"47": {
+"gba": [
+313
+]
+},
+"48": {
+"gba": [
+314
+]
+},
+"49": {
+"gba": [
+315
+]
+},
+"5": {
+"gba": [
+271
+]
+},
+"50": {
+"gba": [
+316
+]
+},
+"51": {
+"gba": [
+317
+]
+},
+"52": {
+"gba": [
+318
+]
+},
+"53": {
+"gba": [
+319
+]
+},
+"54": {
+"gba": [
+320
+]
+},
+"55": {
+"gba": [
+321
+]
+},
+"56": {
+"gba": [
+322
+]
+},
+"57": {
+"gba": [
+323
+]
+},
+"58": {
+"gba": [
+324
+]
+},
+"59": {
+"gba": [
+325
+]
+},
+"6": {
+"gba": [
+272
+]
+},
+"60": {
+"gba": [
+326
+]
+},
+"61": {
+"gba": [
+327
+]
+},
+"62": {
+"gba": [
+328
+]
+},
+"63": {
+"gba": [
+329
+]
+},
+"64": {
+"gba": [
+330
+]
+},
+"65": {
+"gba": [
+331
+]
+},
+"66": {
+"gba": [
+332
+]
+},
+"67": {
+"gba": [
+333
+]
+},
+"68": {
+"gba": [
+334
+]
+},
+"69": {
+"gba": [
+335
+]
+},
+"7": {
+"gba": [
+273
+]
+},
+"70": {
+"gba": [
+336
+]
+},
+"71": {
+"gba": [
+337
+]
+},
+"72": {
+"gba": [
+338
+]
+},
+"73": {
+"gba": [
+339
+]
+},
+"74": {
+"gba": [
+340
+]
+},
+"75": {
+"gba": [
+341
+]
+},
+"76": {
+"gba": [
+342
+]
+},
+"77": {
+"gba": [
+343
+]
+},
+"78": {
+"gba": [
+344
+]
+},
+"79": {
+"gba": [
+345
+]
+},
+"8": {
+"gba": [
+274
+]
+},
+"80": {
+"gba": [
+346
+]
+},
+"81": {
+"gba": [
+347
+]
+},
+"82": {
+"gba": [
+348
+]
+},
+"83": {
+"gba": [
+349
+]
+},
+"84": {
+"gba": [
+350
+]
+},
+"85": {
+"gba": [
+351
+]
+},
+"86": {
+"gba": [
+352
+]
+},
+"87": {
+"gba": [
+353
+]
+},
+"88": {
+"gba": [
+354
+]
+},
+"89": {
+"gba": [
+355
+]
+},
+"9": {
+"gba": [
+275
+]
+},
+"90": {
+"gba": [
+356
+]
+},
+"91": {
+"gba": [
+357
+]
+},
+"92": {
+"gba": [
+358
+]
+},
+"93": {
+"gba": [
+359
+]
+},
+"94": {
+"gba": [
+360
+]
+},
+"95": {
+"gba": [
+361
+]
+},
+"96": {
+"gba": [
+362
+]
+},
+"97": {
+"gba": [
+363
+]
+},
+"98": {
+"gba": [
+364
+]
+},
+"99": {
+"gba": [
+365
+]
+}
+},
+"battle_msg": {
+"0": {
+"gba": [
+452
+]
+},
+"1": {
+"gba": [
+453
+]
+},
+"10": {
+"gba": [
+462
+]
+},
+"11": {
+"gba": [
+463
+]
+},
+"12": {
+"gba": [
+464
+]
+},
+"13": {
+"gba": [
+465
+]
+},
+"14": {
+"gba": [
+466
+]
+},
+"15": {
+"gba": [
+467
+]
+},
+"16": {
+"gba": [
+468
+]
+},
+"17": {
+"gba": [
+469
+]
+},
+"18": {
+"gba": [
+470
+]
+},
+"19": {
+"gba": [
+471
+]
+},
+"2": {
+"gba": [
+454
+]
+},
+"20": {
+"gba": [
+472
+]
+},
+"21": {
+"gba": [
+473
+]
+},
+"22": {
+"gba": [
+474
+]
+},
+"23": {
+"gba": [
+475
+]
+},
+"24": {
+"gba": [
+476
+]
+},
+"25": {
+"gba": [
+477
+]
+},
+"26": {
+"gba": [
+478
+]
+},
+"27": {
+"gba": [
+479
+]
+},
+"28": {
+"gba": [
+480
+]
+},
+"29": {
+"gba": [
+481
+]
+},
+"3": {
+"gba": [
+455
+]
+},
+"30": {
+"gba": [
+482
+]
+},
+"31": {
+"gba": [
+483
+]
+},
+"32": {
+"gba": [
+484
+]
+},
+"33": {
+"gba": [
+485
+]
+},
+"34": {
+"gba": [
+486
+]
+},
+"35": {
+"gba": [
+487
+]
+},
+"36": {
+"gba": [
+488
+]
+},
+"37": {
+"gba": [
+489
+]
+},
+"38": {
+"gba": [
+490
+]
+},
+"39": {
+"gba": [
+491
+]
+},
+"4": {
+"gba": [
+456
+]
+},
+"40": {
+"gba": [
+492
+]
+},
+"41": {
+"gba": [
+493
+]
+},
+"42": {
+"gba": [
+494
+]
+},
+"43": {
+"gba": [
+495
+]
+},
+"44": {
+"gba": [
+496
+]
+},
+"45": {
+"gba": [
+497
+]
+},
+"46": {
+"gba": [
+498
+]
+},
+"47": {
+"gba": [
+499
+]
+},
+"48": {
+"gba": [
+500
+]
+},
+"49": {
+"gba": [
+501
+]
+},
+"5": {
+"gba": [
+457
+]
+},
+"50": {
+"gba": [
+502
+]
+},
+"51": {
+"gba": [
+503
+]
+},
+"52": {
+"gba": [
+504
+]
+},
+"53": {
+"gba": [
+505
+]
+},
+"54": {
+"gba": [
+506
+]
+},
+"55": {
+"gba": [
+507
+]
+},
+"56": {
+"gba": [
+508
+]
+},
+"57": {
+"gba": [
+509
+]
+},
+"58": {
+"gba": [
+510
+]
+},
+"6": {
+"gba": [
+458
+]
+},
+"7": {
+"gba": [
+459
+]
+},
+"8": {
+"gba": [
+460
+]
+},
+"9": {
+"gba": [
+461
+]
+}
+},
+"item_desc": {
+"0": {
+"en": "Cannot be used from the menu."
+},
+"1": {
+"gba": [
+2155
+]
+},
+"10": {
+"gba": [
+2167
+]
+},
+"11": {
+"gba": [
+2168
+]
+},
+"12": {
+"gba": [
+2169
+]
+},
+"13": {
+"gba": [
+2170
+]
+},
+"14": {
+"gba": [
+2175
+]
+},
+"15": {
+"en": "Returns to the previous floor."
+},
+"16": {
+"gba": [
+2178
+]
+},
+"17": {
+"gba": [
+2179
+]
+},
+"18": {
+"en": "Makes the party float."
+},
+"19": {
+"gba": [
+2177
+]
+},
+"2": {
+"gba": [
+2158
+]
+},
+"20": {
+"en": "Summon magic."
+},
+"21": {
+"gba": [
+2164
+]
+},
+"22": {
+"gba": [
+2163
+]
+},
+"23": {
+"gba": [
+2165
+]
+},
+"24": {
+"gba": [
+2134
+]
+},
+"25": {
+"gba": [
+2172
+]
+},
+"26": {
+"gba": [
+2173
+]
+},
+"27": {
+"gba": [
+2171
+]
+},
+"28": {
+"en": "Test"
+},
+"29": {
+"en": "Test"
+},
+"3": {
+"gba": [
+2160
+]
+},
+"30": {
+"en": "Test"
+},
+"31": {
+"en": "Test"
+},
+"32": {
+"en": "Test"
+},
+"33": {
+"en": "Test"
+},
+"34": {
+"en": "Test"
+},
+"35": {
+"en": "Test"
+},
+"36": {
+"en": "Test"
+},
+"37": {
+"en": "Test"
+},
+"38": {
+"en": "Test"
+},
+"39": {
+"en": "Test"
+},
+"4": {
+"gba": [
+2161
+]
+},
+"40": {
+"en": "Test"
+},
+"41": {
+"en": "Test"
+},
+"42": {
+"en": "Test"
+},
+"43": {
+"en": "Test"
+},
+"44": {
+"en": "Test"
+},
+"45": {
+"en": "Test"
+},
+"46": {
+"en": "Test"
+},
+"47": {
+"en": "Test"
+},
+"5": {
+"gba": [
+2162
+]
+},
+"6": {
+"gba": [
+2163
+]
+},
+"7": {
+"gba": [
+2164
+]
+},
+"8": {
+"gba": [
+2165
+]
+},
+"9": {
+"gba": [
+2166
+]
+}
+},
+"map_title": {
+"0": {
+"en": "1F"
+},
+"1": {
+"en": "2F"
+},
+"10": {
+"en": "B3"
+},
+"100": {
+"gba": [
+2634
+]
+},
+"101": {
+"gba": [
+2637
+]
+},
+"102": {
+"gba": [
+2642
+]
+},
+"103": {
+"gba": [
+2644
+]
+},
+"104": {
+"en": "Lunar Core"
+},
+"105": {
+"gba": [
+2626
+]
+},
+"106": {
+"en": "Zeromus"
+},
+"107": {
+"gba": [
+1765
+]
+},
+"108": {
+"gba": [
+2560
+]
+},
+"109": {
+"gba": [
+2564
+]
+},
+"11": {
+"en": "B4"
+},
+"110": {
+"gba": [
+2565
+]
+},
+"111": {
+"gba": [
+2615
+]
+},
+"112": {
+"gba": [
+2618
+]
+},
+"113": {
+"en": "Rydia's House"
+},
+"114": {
+"gba": [
+2545
+]
+},
+"115": {
+"gba": [
+2546
+]
+},
+"116": {
+"gba": [
+2547
+]
+},
+"117": {
+"gba": [
+2548
+]
+},
+"118": {
+"gba": [
+2549
+]
+},
+"119": {
+"gba": [
+2550
+]
+},
+"12": {
+"en": "B5"
+},
+"120": {
+"en": "Lunarian Cave"
+},
+"13": {
+"en": "B6"
+},
+"14": {
+"en": "B7"
+},
+"15": {
+"en": "B8"
+},
+"16": {
+"gba": [
+2360
+]
+},
+"17": {
+"gba": [
+2377
+]
+},
+"18": {
+"gba": [
+2378
+]
+},
+"19": {
+"gba": [
+2361
+]
+},
+"2": {
+"en": "3F"
+},
+"20": {
+"gba": [
+2382
+]
+},
+"21": {
+"en": "Camp"
+},
+"22": {
+"en": "Throne Room"
+},
+"23": {
+"en": "Dungeon"
+},
+"24": {
+"gba": [
+2424
+]
+},
+"25": {
+"gba": [
+2366
+]
+},
+"26": {
+"gba": [
+2367
+]
+},
+"27": {
+"gba": [
+2362
+]
+},
+"28": {
+"en": "West Tower"
+},
+"29": {
+"en": "East Tower"
+},
+"3": {
+"en": "4F"
+},
+"30": {
+"gba": [
+2387
+]
+},
+"31": {
+"gba": [
+2364
+]
+},
+"32": {
+"gba": [
+2332
+]
+},
+"33": {
+"gba": [
+2338
+]
+},
+"34": {
+"gba": [
+2337
+]
+},
+"35": {
+"gba": [
+2345
+]
+},
+"36": {
+"gba": [
+2357
+]
+},
+"37": {
+"gba": [
+1735
+]
+},
+"38": {
+"gba": [
+1736
+]
+},
+"39": {
+"gba": [
+2373
+]
+},
+"4": {
+"en": "5F"
+},
+"40": {
+"gba": [
+2374
+]
+},
+"41": {
+"en": "Rydia's House"
+},
+"42": {
+"gba": [
+2380
+]
+},
+"43": {
+"gba": [
+1732
+]
+},
+"44": {
+"gba": [
+2393
+]
+},
+"45": {
+"gba": [
+2397
+]
+},
+"46": {
+"gba": [
+2401
+]
+},
+"47": {
+"gba": [
+2403
+]
+},
+"48": {
+"gba": [
+2407
+]
+},
+"49": {
+"gba": [
+2408
+]
+},
+"5": {
+"en": "6F"
+},
+"50": {
+"en": "Summit"
+},
+"51": {
+"gba": [
+1740
+]
+},
+"52": {
+"gba": [
+2411
+]
+},
+"53": {
+"en": "Fabul Harbor"
+},
+"54": {
+"en": "Ship to Baron"
+},
+"55": {
+"en": "Old Waterway"
+},
+"56": {
+"gba": [
+2428
+]
+},
+"57": {
+"gba": [
+2435
+]
+},
+"58": {
+"gba": [
+2363
+]
+},
+"59": {
+"gba": [
+2437
+]
+},
+"6": {
+"en": "7F"
+},
+"60": {
+"gba": [
+2438
+]
+},
+"61": {
+"gba": [
+2455
+]
+},
+"62": {
+"en": "Beach"
+},
+"63": {
+"en": "Dummy"
+},
+"64": {
+"gba": [
+2469
+]
+},
+"65": {
+"gba": [
+2480
+]
+},
+"66": {
+"gba": [
+2563
+]
+},
+"67": {
+"gba": [
+2488
+]
+},
+"68": {
+"gba": [
+2448
+]
+},
+"69": {
+"gba": [
+2449
+]
+},
+"7": {
+"en": "8F"
+},
+"70": {
+"gba": [
+2450
+]
+},
+"71": {
+"gba": [
+1747
+]
+},
+"72": {
+"gba": [
+2460
+]
+},
+"73": {
+"gba": [
+1749
+]
+},
+"74": {
+"gba": [
+2522
+]
+},
+"75": {
+"en": "Tower of Zot"
+},
+"76": {
+"gba": [
+2544
+]
+},
+"77": {
+"gba": [
+2554
+]
+},
+"78": {
+"en": "Back Room"
+},
+"79": {
+"gba": [
+2513
+]
+},
+"8": {
+"en": "B1"
+},
+"80": {
+"gba": [
+2439
+]
+},
+"81": {
+"gba": [
+2440
+]
+},
+"82": {
+"gba": [
+2466
+]
+},
+"83": {
+"en": "Red Cap"
+},
+"84": {
+"gba": [
+1722
+]
+},
+"85": {
+"gba": [
+2551
+]
+},
+"86": {
+"gba": [
+2487
+]
+},
+"87": {
+"gba": [
+2623
+]
+},
+"88": {
+"gba": [
+2575
+]
+},
+"89": {
+"gba": [
+1762
+]
+},
+"9": {
+"en": "B2"
+},
+"90": {
+"gba": [
+2581
+]
+},
+"91": {
+"gba": [
+2668
+]
+},
+"92": {
+"gba": [
+1759
+]
+},
+"93": {
+"gba": [
+2530
+]
+},
+"94": {
+"gba": [
+1766
+]
+},
+"95": {
+"gba": [
+2665
+]
+},
+"96": {
+"gba": [
+2608
+]
+},
+"97": {
+"gba": [
+2631
+]
+},
+"98": {
+"gba": [
+2632
+]
+},
+"99": {
+"gba": [
+2633
+]
+}
+},
+"menu_label": {
+"ABC_STR": {
+"cells": 3,
+"en": "ABC"
+},
+"ABILITY_STR": {
+"cells": 6,
+"gba": 2719
+},
+"AGILITY_STR": {
+"cells": 4,
+"gba": 2721
+},
+"ARMOR_SHOP_STR": {
+"cells": 5,
+"en": "Armor  \\pad",
+"from_gba": 3304
+},
+"ATTACK_STR": {
+"cells": 4,
+"gba": 2725
+},
+"BATTLE_MODE_STR": {
+"cells": 6,
+"gba": 2739
+},
+"BATTLE_MSG_STR": {
+"cells": 8,
+"gba": 2743
+},
+"BATTLE_NUM_STR": {
+"cells": 11,
+"en": "1 2 3 4 5 6"
+},
+"BATTLE_SPEED_STR": {
+"cells": 7,
+"gba": 2740
+},
+"BTN_LIST1_STR": {
+"cells": 19,
+"en": "None OK   Back Menu"
+},
+"BTN_LIST2_STR": {
+"cells": 18,
+"en": "A  B  X  Y  SELECT"
+},
+"BUY_SELL_STR": {
+"cells": 12,
+"en": "Buy  Sell Exit",
+"from_gba": 3301
+},
+"CANCEL_STR": {
+"cells": 4,
+"gba": 2774
+},
+"CANT_FIGHT_STR": {
+"cells": 7,
+"gba": 2699
+},
+"CANT_USE_HERE_STR": {
+"cells": 10,
+"gba": 2702
+},
+"CANT_USE_MAGIC_STR": {
+"cells": 10,
+"gba": 2704
+},
+"CONFIG_STR": {
+"cells": 5,
+"gba": 2759
+},
+"CONFIRM_STR": {
+"cells": 4,
+"gba": 2773
+},
+"CTRL_SELECT_STR": {
+"cells": 7,
+"en": "Pad Select"
+},
+"CURSOR_POS_STR": {
+"cells": 6,
+"gba": 2744
+},
+"CUSTOMIZER_STR": {
+"cells": 6,
+"en": "Customize"
+},
+"DEFENSE_STR": {
+"cells": 4,
+"gba": 2727
+},
+"DOESNT_WORK_STR": {
+"cells": 11,
+"gba": 2285
+},
+"EMPTY_STR": {
+"cells": 5,
+"gba": 3254
+},
+"END_STR": {
+"cells": 3,
+"gba": 3220
+},
+"EQUIP_2HAND_STR1": {
+"cells": 10,
+"en": " Two-handed.",
+"from_gba": 2711
+},
+"EQUIP_2HAND_STR2": {
+"cells": 6,
+"en": "Cannot equip",
+"from_gba": 2711
+},
+"EQUIP_2HAND_STR3": {
+"cells": 11,
+"en": "anything else.",
+"from_gba": 2711
+},
+"EQUIP_SLOT1_STR": {
+"cells": 3,
+"gba": 2712
+},
+"EQUIP_SLOT2_STR": {
+"cells": 4,
+"gba": 2713
+},
+"EQUIP_SLOT3_STR": {
+"cells": 3,
+"gba": 2714
+},
+"EQUIP_SLOT4_STR": {
+"cells": 3,
+"gba": 2715
+},
+"EQUIP_SLOT5_STR": {
+"cells": 2,
+"gba": 2716
+},
+"EQUIP_STR": {
+"cells": 4,
+"en": "Equip ",
+"from_gba": 2756
+},
+"EVADE_STR": {
+"cells": 5,
+"gba": 2728
+},
+"EXPEND_STR": {
+"cells": 6,
+"en": "EXPEND"
+},
+"EXP_STR": {
+"cells": 5,
+"gba": 2717
+},
+"FAST_STR": {
+"cells": 3,
+"gba": 2741
+},
+"FAT_CHOCO_CHOICE_STR": {
+"cells": 10,
+"en": "Deposit Withdraw",
+"from_gba": 1210
+},
+"FAT_CHOCO_MSG1_STR": {
+"cells": 14,
+"gba": 1209
+},
+"FAT_CHOCO_MSG2_STR": {
+"cells": 14,
+"gba": 1212
+},
+"FAT_CHOCO_MSG3_STR": {
+"cells": 14,
+"gba": 1213
+},
+"FAT_CHOCO_MSG4_STR": {
+"cells": 14,
+"gba": 1214
+},
+"FAT_CHOCO_MSG5_STR": {
+"cells": 14,
+"gba": 1217
+},
+"FAT_CHOCO_MSG6_STR": {
+"cells": 14,
+"gba": 1216
+},
+"FAT_CHOCO_NAME_STR": {
+"cells": 6,
+"en": "Fat Chocobo",
+"from_gba": 1208
+},
+"GIL_STR": {
+"cells": 2,
+"gba": 2695
+},
+"HANDEDNESS1_STR": {
+"cells": 8,
+"en": "Clumsy\\pad\\pad"
+},
+"HANDEDNESS2_STR": {
+"cells": 8,
+"en": "L-handed",
+"from_gba": 2736
+},
+"HANDEDNESS3_STR": {
+"cells": 8,
+"en": "R-handed",
+"from_gba": 2735
+},
+"HANDEDNESS4_STR": {
+"cells": 8,
+"en": "Both\\pad\\pad\\pad\\pad",
+"from_gba": 2737
+},
+"HIRAGANA_ALPHA_STR1": {
+"cells": 10,
+"en": "ABCDEFGHIJ"
+},
+"HIRAGANA_ALPHA_STR2": {
+"cells": 10,
+"en": "KLMNOPQRST"
+},
+"HIRAGANA_ALPHA_STR3": {
+"cells": 10,
+"en": "UVWXYZ!?%/"
+},
+"HIRAGANA_ALPHA_STR4": {
+"cells": 10,
+"en": "0123456789"
+},
+"HIRAGANA_ALPHA_STR5": {
+"cells": 10,
+"en": ":'.-…\\pad\\pad\\pad\\pad\\pad"
+},
+"HIRAGANA_ALPHA_STR6": {
+"cells": 10,
+"en": "\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad"
+},
+"HIRAGANA_ALPHA_STR7": {
+"cells": 10,
+"en": "\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad"
+},
+"HIRAGANA_ALPHA_STR8": {
+"cells": 10,
+"en": "\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad"
+},
+"HIRAGANA_STR": {
+"cells": 4,
+"en": "Hiragana",
+"from_gba": 2988
+},
+"HIT_RATE_STR": {
+"cells": 7,
+"gba": 2726
+},
+"HP_STR": {
+"cells": 2,
+"gba": 2696
+},
+"INTELLECT_STR": {
+"cells": 3,
+"gba": 2723
+},
+"INVENTORY_FULL_STR": {
+"cells": 11,
+"gba": 2809
+},
+"ITEM_SHOP_STR": {
+"cells": 5,
+"en": "Items  \\pad",
+"from_gba": 3305
+},
+"ITEM_STR": {
+"cells": 4,
+"gba": 2754
+},
+"ITEM_WHOM_STR": {
+"cells": 9,
+"gba": 2701
+},
+"KATAKANA_ALPHA_STR1": {
+"cells": 10,
+"en": "abcdefghij"
+},
+"KATAKANA_ALPHA_STR2": {
+"cells": 10,
+"en": "klmnopqrst"
+},
+"KATAKANA_ALPHA_STR3": {
+"cells": 10,
+"en": "uvwxyz!?%/"
+},
+"KATAKANA_ALPHA_STR4": {
+"cells": 10,
+"en": "0123456789"
+},
+"KATAKANA_ALPHA_STR5": {
+"cells": 10,
+"en": ":'.-…\\pad\\pad\\pad\\pad\\pad"
+},
+"KATAKANA_ALPHA_STR6": {
+"cells": 10,
+"en": "\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad"
+},
+"KATAKANA_ALPHA_STR7": {
+"cells": 10,
+"en": "\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad"
+},
+"KATAKANA_ALPHA_STR8": {
+"cells": 10,
+"en": "\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad"
+},
+"KATAKANA_STR": {
+"cells": 4,
+"en": "Katakana",
+"from_gba": 2988
+},
+"LATIN_ALPHA_STR1": {
+"cells": 10,
+"en": "ABCDEabcde"
+},
+"LATIN_ALPHA_STR2": {
+"cells": 10,
+"en": "FGHIJfghij"
+},
+"LATIN_ALPHA_STR3": {
+"cells": 10,
+"en": "KLMNOklmno"
+},
+"LATIN_ALPHA_STR4": {
+"cells": 10,
+"en": "PQRSTpqrst"
+},
+"LATIN_ALPHA_STR5": {
+"cells": 10,
+"en": "UVWXYuvwxy"
+},
+"LATIN_ALPHA_STR6": {
+"cells": 10,
+"en": "Z0123z!?%/"
+},
+"LATIN_ALPHA_STR7": {
+"cells": 10,
+"en": "45678:\\pad\\pad\\pad\\pad"
+},
+"LATIN_ALPHA_STR8": {
+"cells": 10,
+"en": "9'.-…\\pad\\pad\\pad\\pad\\pad"
+},
+"LOAD_CONFIRM_STR1": {
+"cells": 6,
+"en": "Load",
+"from_gba": 3268
+},
+"LOAD_CONFIRM_STR2": {
+"cells": 6,
+"en": "game?",
+"from_gba": 3268
+},
+"L_BUTTON_STR": {
+"cells": 5,
+"en": "L Button"
+},
+"MAGIC_STR": {
+"cells": 4,
+"gba": 2755
+},
+"MAGIC_WHOM_STR": {
+"cells": 6,
+"en": "On who?",
+"from_gba": 2705
+},
+"MAG_DEF_STR": {
+"cells": 7,
+"gba": 2729
+},
+"MAG_EVADE_STR": {
+"cells": 8,
+"gba": 2730
+},
+"MENU_STR": {
+"cells": 4,
+"gba": 2753
+},
+"MP_NEEDED_STR": {
+"cells": 6,
+"en": "MP Use",
+"from_gba": 2705
+},
+"MP_STR": {
+"cells": 2,
+"gba": 2697
+},
+"MULTI_CTRL_STR": {
+"cells": 7,
+"en": "Controller"
+},
+"MULT_STR": {
+"cells": 2,
+"en": "x"
+},
+"NAMINGWAY_CHOICE_STR": {
+"cells": 10,
+"en": "Yes   No",
+"from_gba": 2985
+},
+"NAMINGWAY_MSG1_STR": {
+"cells": 23,
+"gba": 2984
+},
+"NAMINGWAY_MSG2_STR": {
+"cells": 20,
+"gba": 2986
+},
+"NAMINGWAY_MSG3_STR": {
+"cells": 16,
+"en": "And the new name?"
+},
+"NAMINGWAY_MSG4_STR": {
+"cells": 13,
+"en": "Is that correct?"
+},
+"NAMINGWAY_MSG5_STR": {
+"cells": 18,
+"en": "Very well.",
+"from_gba": 1854
+},
+"NEW_GAME_STR": {
+"cells": 6,
+"gba": 2689
+},
+"NEXT_LEVEL_STR": {
+"cells": 11,
+"en": "For next level:",
+"from_gba": 2718
+},
+"NORMAL_CUSTOM_STR": {
+"cells": 11,
+"en": "Normal Custom"
+},
+"NOTHING_HERE_STR": {
+"cells": 8,
+"gba": 2703
+},
+"NOT_ENOUGH_GIL_STR1": {
+"cells": 16,
+"en": "You don't have enough gil!",
+"from_gba": 3309
+},
+"NOT_ENOUGH_GIL_STR2": {
+"cells": 12,
+"en": "Come back when you have enough.",
+"from_gba": 3309
+},
+"NO_STR": {
+"cells": 3,
+"en": "No",
+"from_gba": 1799
+},
+"ORDER_STR": {
+"cells": 5,
+"gba": 2758
+},
+"RECOVER_HP_STR": {
+"cells": 10,
+"en": "Restores HP."
+},
+"RESET_MEMORY_STR": {
+"cells": 10,
+"en": "Reset  Memory"
+},
+"ROW_STR": {
+"cells": 4,
+"en": "Row",
+"from_gba": 2692
+},
+"SAVE_CANCELLED_STR": {
+"cells": 14,
+"en": "Save canceled."
+},
+"SAVE_CANCEL_MSG_STR": {
+"cells": 5,
+"gba": 2774
+},
+"SAVE_COMPLETE_STR": {
+"cells": 7,
+"gba": 3262
+},
+"SAVE_CONFIRM_STR1": {
+"cells": 7,
+"en": "Overwrite",
+"from_gba": 3261
+},
+"SAVE_CONFIRM_STR2": {
+"cells": 6,
+"en": "data?",
+"from_gba": 3261
+},
+"SAVE_STR": {
+"cells": 3,
+"gba": 2761
+},
+"SELL_MSG_STR": {
+"cells": 18,
+"en": "I'll buy most anything."
+},
+"SELL_STR1": {
+"cells": 4,
+"en": "is worth",
+"from_gba": 3311
+},
+"SELL_STR2": {
+"cells": 3,
+"en": "gil.",
+"from_gba": 3311
+},
+"SELL_STR3": {
+"cells": 11,
+"en": "I'll buy it."
+},
+"SELL_STR4": {
+"cells": 8,
+"en": "Sell?",
+"from_gba": 3312
+},
+"SELL_STR5": {
+"cells": 7,
+"en": "Yes No",
+"from_gba": 3312
+},
+"SHOP_INVENTORY_FULL_STR1": {
+"cells": 20,
+"en": "Your inventory is full.",
+"from_gba": 3310
+},
+"SHOP_INVENTORY_FULL_STR2": {
+"cells": 14,
+"en": "Come back when you've sorted it out.",
+"from_gba": 3310
+},
+"SHOP_QTY_STR": {
+"cells": 8,
+"gba": 3306
+},
+"SHOP_WELCOME_STR": {
+"cells": 18,
+"gba": 3300
+},
+"SHOP_WHICH_ITEM_STR": {
+"cells": 11,
+"gba": 3307
+},
+"SINGLE_MULTI_STR": {
+"cells": 10,
+"en": "Single Multi"
+},
+"SLOW_STR": {
+"cells": 3,
+"gba": 2742
+},
+"SOUND_STR": {
+"cells": 4,
+"en": "Sound"
+},
+"SPIRIT_STR": {
+"cells": 4,
+"gba": 2724
+},
+"STAMINA_STR": {
+"cells": 5,
+"gba": 2722
+},
+"START_STR": {
+"cells": 5,
+"en": "START"
+},
+"STATUS_LEVEL_STR": {
+"cells": 3,
+"gba": 2811
+},
+"STATUS_STR": {
+"cells": 5,
+"gba": 2757
+},
+"STEREO_MONO_STR": {
+"cells": 11,
+"en": "Stereo Mono"
+},
+"STRENGTH_STR": {
+"cells": 3,
+"gba": 2720
+},
+"SUMMON_MSG_STR1": {
+"cells": 1,
+"en": " "
+},
+"SUMMON_MSG_STR2": {
+"cells": 5,
+"en": "learned",
+"from_gba": 2286
+},
+"THANK_YOU_STR": {
+"cells": 11,
+"gba": 3308
+},
+"TIME_STR": {
+"cells": 4,
+"en": "TIME",
+"from_gba": 4340
+},
+"TREASURE_EXCHANGE_STR": {
+"cells": 8,
+"gba": 2279
+},
+"TREASURE_EXIT_STR": {
+"cells": 3,
+"gba": 2276
+},
+"TREASURE_STR": {
+"cells": 4,
+"gba": 4690
+},
+"TREASURE_TAKE_ALL_STR": {
+"cells": 8,
+"gba": 2275
+},
+"TREASURE_WARNING_STR1": {
+"cells": 11,
+"en": "Important",
+"from_gba": 2282
+},
+"TREASURE_WARNING_STR2": {
+"cells": 8,
+"en": "items left!",
+"from_gba": 2282
+},
+"UNNECESSARY_STR": {
+"cells": 13,
+"gba": 2284
+},
+"WAIT_ACTIVE_STR": {
+"cells": 12,
+"en": "Wait   Active",
+"from_gba": 2763
+},
+"WEAPON_SHOP_STR": {
+"cells": 5,
+"en": "Weapons\\pad",
+"from_gba": 3303
+},
+"WINDOW_COLOR_STR": {
+"cells": 8,
+"gba": 2747
+},
+"YES_STR": {
+"cells": 2,
+"en": "Yes",
+"from_gba": 1799
+}
+}
+}

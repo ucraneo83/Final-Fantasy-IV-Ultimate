@@ -66,12 +66,25 @@ fields (an English short form, auto-truncated) for the engine, and the VWF
 draws the full GBA name by id from a long-name table. Digits, icons and
 gauges keep the 8x8 font (its Latin glyphs replaced by the GBA ones).
 
+## V2 result (2026-12-08)
+
+- `tools/gba_names.py`: names in English in the SNES fields (shortened),
+  the full GBA names by id (`build/u/long_names.asm`), GBA glyphs on the
+  8x8 font's Latin tiles; the ff4u build includes them (status names moved
+  to bank $B5).
+- `tools/text_map.json` (committed, reviewed by reading): battle messages
+  0-58 = GBA 452-510 and battle dialogue 0-185 = GBA 266-451 (one to one),
+  map titles and the 48 item descriptions (GBA index or our own English),
+  menu labels (GBA index, or our wording where it is not the GBA's verbatim;
+  cells = the Japanese width). The long texts are drawn by the VWF steps
+  (V3-V6) from GBA-coded tables, not squeezed into the SNES fields.
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |
 |---|---|---|---|
 | V1 ✓ | Survey: every menu/battle/field routine that writes text tiles; BG3 (and BG1) tile and VRAM layout of each module; free tile ranges for a pool | a list of routines and a tile map per module | Opus · high |
-| V2 | Name and label data: tools/gba_names.py (tables above, short forms, long names, GBA 8x8 glyphs into the font) into build/u | every table built; Japanese vs English spot check | Sonnet · high |
+| V2 ✓ | Name and label data: tools/gba_names.py (tables above, short forms, long names, GBA 8x8 glyphs into the font) into build/u | every table built; Japanese vs English spot check | Sonnet · high |
 | V3 | Menu VWF (pool, cache, NMI queue) hooked into the string routines | main menu, item list, magic list in English | Opus · high |
 | V4 | Every menu screen: items, magic, equip, status, order, config, save/load, shops, naming (English alphabet) | screenshots of each screen | Opus · high |
 | V5 | Battle: commands, monster list, names, messages and battle dialogue | a battle with each window | Opus · high |
