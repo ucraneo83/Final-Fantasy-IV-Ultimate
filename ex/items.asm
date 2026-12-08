@@ -2025,6 +2025,44 @@ Put:    sta     a:$3945
         rtl
 .endproc
 
+; [ Cmd_01: carry set and a = the summon attack if the item used (slot
+;   $26d5) is a Grimoire ($11D-$125: Lunar Odin, Leviathan, Asura, Shiva,
+;   Ifrit, Ramuh, Titan, Bahamut, Dragon; interim: the SNES summons'
+;   attacks) ]
+.a8
+.proc Grimoire9
+        php
+        phx
+        longa
+        lda     a:$26d5
+        sec
+        sbc     #$321a
+        cmp     #$00c0
+        bcs     No
+        tax
+        lda     f:BQ_USE,x
+        sec
+        sbc     #$011d
+        cmp     #9
+        bcs     No
+        tax
+        shorta
+        lda     f:GrimoireAtk,x
+        plx
+        plp
+        sec
+        rtl
+No:     shorta
+        plx
+        plp
+        clc
+        rtl
+.endproc
+
+GrimoireAtk:
+        .byte   $58,$59,$5a,$52,$54,$53,$55,$5d,$56
+
+.export Grimoire9
 .export BtlApplyHp9, HpDiffA4, AtkHpSat, ObjMaxSat, AtkHp3945, TgtMax3945, TgtCur3945
 
 ; ------------------------------------------------------------------------------

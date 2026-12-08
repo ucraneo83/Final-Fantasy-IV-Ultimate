@@ -1426,6 +1426,13 @@ Cmd_01:
         bne     @ec11
         lda     $26d2
         pha
+.if ULTIMATE
+        jsl     Grimoire9               ; carry: a = its summon's attack
+        bcc     :+
+        jsr     FixedSummon
+        bra     @ebfa
+:
+.endif
         lda     $26d2
         cmp     #$ca        ; summon book (call)
         bne     @ebc7
@@ -1467,6 +1474,31 @@ Cmd_01:
 ; ------------------------------------------------------------------------------
 
 ; [ choose a random summon ]
+
+.if ULTIMATE
+; [ Grimoire (ff4u): summon attack a, all monsters (Asura: the party) ]
+FixedSummon:
+        pha
+        lda     #$e5
+        sta     $33c4
+        inc     $38ed
+        inc     $3584
+        pla
+        sta     $26d2
+        sta     $33c5
+        cmp     #$5a                    ; Asura: the party
+        bne     :+
+        stz     $ce
+        stz     $26d3
+        lda     #$f8
+        sta     $26d4
+        rts
+:       lda     #$80
+        sta     $ce
+        lda     #$ff
+        sta     $26d3
+        rts
+.endif
 
 RandSummon:
 @ec12:  lda     #$e5

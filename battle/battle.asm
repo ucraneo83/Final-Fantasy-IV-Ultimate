@@ -25,7 +25,7 @@
 .import BtlItemProp9, BtlApplyHp9, HpDiffA4, AtkHp3945, TgtMax3945, TgtCur3945
 .import AtkHpSat, ObjMaxSat
 .import BtlTypesHi, SameTypeXY, TypeHiBc, LoadMonster9, MonsterHpHi
-.import AddMonsterXP, AddMonsterGil, GilOfSlot
+.import AddMonsterXP, AddMonsterGil, GilOfSlot, Grimoire9
 .import BtlInvKindX, BtlPtrKind, BtlDecQty, BtlInvProp, BtlHandProp, BtlCanUse9
 .endif
 

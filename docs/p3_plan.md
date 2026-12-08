@@ -160,6 +160,17 @@ table entries are the new items' effects.
   Brachioraidos with 180000 HP and 11250 MP, named, fought to the end;
   victory gives 2 x 65000 XP and gil (the GBA's numbers).
 
+- Grimoires (S1, interim): the GBA has no new attack table entries
+  (Double Meteor $AD was only a new name); its Grimoires call Lunar
+  summons through ARM code. Here a Grimoire runs the matching SNES summon
+  attack through the Summon Book's path (Grimoire9 + FixedSummon: LO
+  Zantetsuken, LL Tsunami, LA Asura on the party, LS Diamond Dust, LI
+  Hellfire, LR Bolt of Judgment, LT Gaia's Wrath, LB Mega Flare, LD Mist
+  Breath). Tested: Grimoire LO switches the action to Zantetsuken and a
+  Flying Eye dies. Still wrong: the name window shows the proxy item's
+  name (Bomb Fragment) and no summon animation plays; the Lunar versions'
+  power and animations come with the Lunar summon monsters (M1).
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |
