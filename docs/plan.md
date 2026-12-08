@@ -61,7 +61,7 @@ and the movies and PSP content are made from the user's PSP image
 | Phase | Content | Model |
 |---|---|---|
 | P0 Foundation | Disassembly (everything8215/ff4) building FF4 1.1 (J) byte for byte; GBA script decoder; plan. **Done.** | Opus · high |
-| P1 English game | ROM expanded (LoROM, 4 MB); GBA fonts (dialogue, menu, 8x8) read at build; VWF for dialogue, field menus and battle; the whole GBA script imported (names, menu labels, dialogue, battle messages, descriptions, map titles). Result: the SNES game, fully in Advance's English. | Opus · high |
+| P1 English game | ROM expanded (LoROM, 4 MB); GBA fonts (dialogue, menu, 8x8) read at build; VWF for dialogue, field menus and battle; the whole GBA script imported (names, menu labels, dialogue, battle messages, descriptions, map titles). Result: the SNES game, fully in Advance's English. **Done** (2026-12-08; the "Miss" sprite is left for the graphics work of P5). | Opus · high |
 | P2 GBA data and fixes | Advance's changes to characters, spells, items, monsters, shops and formations (table diffs against the GBA ROM); the SNES bugs Advance fixed. | Sonnet · high |
 | P3 New items, spells, monsters | Advance's new equipment (the characters' best weapons and armour), new monsters and bosses (stats, AI, graphics). | Opus · high |
 | P4 New content | Cave of Trials (B1-B8) and the party changes of the late game; Lunar Ruins and its trials and bosses; maps, events, dialogue, formations, chests, as in the GBA. | Opus · high |

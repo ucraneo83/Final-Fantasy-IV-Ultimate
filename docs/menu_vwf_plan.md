@@ -160,6 +160,21 @@ gauges keep the 8x8 font (its Latin glyphs replaced by the GBA ones).
   status window names. Left for the graphics step: the "Miss" damage sprite
   is still the Japanese one.
 
+## V6 result (2026-12-08)
+
+- `ex/fld_vwf.asm`: map titles (text_map: GBA or our English) drawn
+  proportionally on the field font's unused kana tiles ($8A-$9F) and
+  centred in the US-style 22-cell window; the item select window (US
+  layout) draws the page's 8 full GBA names on kana tiles ($8A-$C1,
+  $CA-$E7), sent with the window. Yes, No and Gil are drawn in the GBA font
+  at build time on tiles $E8-$ED (tools/gba_names.py).
+- Item descriptions (menu, items $CE-$E6) are the GBA texts
+  (`build/u/item_desc.asm`, our short wording for Remedy, Tent/Cottage and
+  the Magazine, which do not fit 17 cells), drawn by the menu VWF.
+- The dialogue VWF now prints the inn's price (GBA code {181}).
+- Tested: map title (Baron 1F), the inn's Yes/No and Gil windows, the item
+  select window (scrolling), item descriptions.
+
 ## Steps (suggested model · effort)
 
 | Step | Work | Test | Model |
@@ -169,4 +184,4 @@ gauges keep the 8x8 font (its Latin glyphs replaced by the GBA ones).
 | V3 ✓ | Menu VWF (pool, cache, NMI queue) hooked into the string routines | main menu, item list, magic list in English | Opus · high |
 | V4 ✓ | Every menu screen: items, magic, equip, status, order, config, save/load, shops, naming (English alphabet) | screenshots of each screen | Opus · high |
 | V5 ✓ | Battle: commands, monster list, names, messages and battle dialogue | a battle with each window | Opus · high |
-| V6 | Field: map titles, yes/no, item select, gil windows | screenshots | Sonnet · high |
+| V6 ✓ | Field: map titles, yes/no, item select, gil windows | screenshots | Sonnet · high |

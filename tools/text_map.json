@@ -1253,14 +1253,10 @@
 ]
 },
 "13": {
-"gba": [
-2170
-]
+"en": "Cures all ailments but KO."
 },
 "14": {
-"gba": [
-2175
-]
+"en": "Restores the party's HP and MP."
 },
 "15": {
 "en": "Returns to the previous floor."
@@ -1279,9 +1275,7 @@
 "en": "Makes the party float."
 },
 "19": {
-"gba": [
-2177
-]
+"en": "A well-read magazine."
 },
 "2": {
 "gba": [

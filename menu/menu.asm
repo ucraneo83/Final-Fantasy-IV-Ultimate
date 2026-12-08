@@ -30,7 +30,7 @@
 .import ItemName
 .if ULTIMATE
 .import MenuVwfStr, MenuVwfFlush, MenuVwfEnter, MenuVwfExit, MenuVwfClear
-.import MenuVwfName, MenuVwfIconName, MenuVwfCharName, MenuVwfStrRow
+.import MenuVwfName, MenuVwfIconName, MenuVwfCharName, MenuVwfStrRow, ItemDescU
 .endif
 
 .import MiscBattleGfx

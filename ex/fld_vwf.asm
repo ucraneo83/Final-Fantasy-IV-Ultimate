@@ -400,5 +400,6 @@ FldIds:
         .endrepeat
 
         .include "../build/u/map_title.asm"
+        .include "../build/u/item_desc.asm"
 
 .export FldMapTitleLoad, FldMapTitleTfr, FldItemText, FldItemTiles

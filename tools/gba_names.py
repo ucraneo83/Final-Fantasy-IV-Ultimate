@@ -379,6 +379,30 @@ def main():
         out.append(0)
         lines.append("FldMapTitle_%d:\n        .byte   %s" % (i, ",".join("$%02X" % x for x in out)))
     open(os.path.join(outdir, "map_title.asm"), "w").write("\n".join(lines) + "\n")
+    # item descriptions (menu, items $CE-$E6): "$02 17" (the window's cells)
+    # + SNES codes / $04, $00 ends; the GBA's soft breaks {183} are spaces
+    lines = ["; item descriptions (tools/gba_names.py)", "", "ItemDescU:"]
+    lines += ["        .faraddr ItemDescU_%d" % i for i in range(48)]
+    for i in range(48):
+        v = tm["item_desc"].get(str(i), {"en": ""})
+        if "en" in v:
+            text = v["en"]
+        else:
+            text = gba_text.decode(g, ptrs[v["gba"][0]], dec).replace("{183}", "")
+            text = re.sub(r"\{[0-9A-F]{3}\}", " ", text)
+            text = re.sub(r" {2,}", " ", text).strip()
+        if text == "Test":
+            text = ""
+        out = bytearray((0x02, 17))
+        for ch in text:
+            if ch in SNES_CODE:
+                out.append(SNES_CODE[ch])
+            elif ord(ch) in enc:
+                out += bytes((0x04, enc[ord(ch)] & 0xFF, enc[ord(ch)] >> 8))
+        out.append(0)
+        lines.append("ItemDescU_%d:\n        .byte   %s" % (i, ",".join("$%02X" % x for x in out)))
+    lines.append(".export ItemDescU")
+    open(os.path.join(outdir, "item_desc.asm"), "w").write("\n".join(lines) + "\n")
     # SNES code -> GBA glyph code for the menu VWF
     enc = {ch: code for code, ch in gba_text.load_table(g).items()}
     glyph = [0] * 256

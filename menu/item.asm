@@ -1233,6 +1233,21 @@ DrawItemDesc:
         sbc     #$ce
         jsr     Tax16
         lda     f:ItemDescID,x
+.if ULTIMATE
+        sta     $45                     ; GBA text (build/u/item_desc.asm)
+        stz     $46
+        longa
+        lda     $45
+        asl
+        adc     $45
+        tax
+        lda     f:ItemDescU,x
+        tay
+        shorta
+        lda     f:ItemDescU+2,x
+        ldx     #$0054
+        jmp     DrawText
+.endif
         sta     $45
         ldx     #.loword(ItemDesc)-1
 @a7f9:  beq     @a807
