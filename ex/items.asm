@@ -1387,3 +1387,261 @@ Done:   phx                             ; swap back
 .endproc
 
 .export GiveItem9, TakeItem9, FldSelId8, TreasQty, TreasMerge, TreasMergeYX
+
+; ------------------------------------------------------------------------------
+
+; Shops (menu, db $7e): stock from ShopTbl9 (9-bit ids); SHOP_HI[row] is
+; bit 8 of shop row n; prices from ItemPriceU24 (24-bit, all 512 ids).
+
+SHOP_HI         = $7fcab0               ; 9 bytes
+SELL_UNIT       = $7fcaba               ; 3: unit sell price
+
+        .include "../build/u/shop9.asm"
+
+.a8
+.i16
+
+; [ shop row y: a = low id ($FF: end); SHOP_HI[y] = bit 8 ]
+.proc ShopItem9
+        php
+        phx
+        longa
+        lda     a:$1a00
+        and     #$00ff
+        asl
+        asl
+        asl
+        asl
+        sta     f:$7f0000+mv_tmp9
+        tya
+        asl
+        clc
+        adc     f:$7f0000+mv_tmp9
+        tax
+        lda     f:ShopTbl9,x
+        tyx
+        xba
+        sta     f:SHOP_HI,x             ; (+1 gets the low id: rewritten)
+        xba
+        and     #$00ff
+        plx
+        plp
+        rtl
+.endproc
+
+; [ x = 3 * (9-bit id: low a8 + SHOP_HI[row x]) ] (internal, a16 out)
+.a8
+.proc Id9Times3
+        pha
+        lda     f:SHOP_HI,x
+        and     #$01
+        xba
+        pla
+        longa
+        sta     f:$7f0000+mv_tmp9
+        asl
+        clc
+        adc     f:$7f0000+mv_tmp9
+        tax
+        rts
+.endproc
+
+; [ shop row $1a80, id $5d: ($51) = its 24-bit price, $51 += 2; x = low
+;   16 bits, a = high byte ]
+.proc ShopPrice9
+        php
+        shorta
+        longi
+        ldx     a:$1a80
+        lda     $5d
+        jsr     Id9Times3
+        lda     f:ItemPriceU24,x
+        sta     ($51)
+        inc     $51
+        inc     $51
+        pha
+        shorta
+        lda     f:ItemPriceU24+2,x
+        sta     ($51)
+        plx
+        plp
+        rtl
+.endproc
+
+; [ shop list: mv_idhi = bit 8 of row $1a80 (a kept) ]
+.proc ShopIdHi
+        php
+        longa
+        pha
+        lda     a:$1a80
+        and     #$00ff
+        tax
+        lda     f:SHOP_HI,x
+        and     #$0001
+        sta     f:$7f0000+mv_idhi
+        pla
+        plp
+        rtl
+.endproc
+
+; [ shop: the item under the cursor ($1b7b) for CheckClassEquip: a = low
+;   id in, its kind out; mv_id9 = the 9-bit id ]
+.proc ShopClassId
+        php
+        phx
+        shorta
+        longi
+        pha
+        lda     a:$1b7b
+        longa
+        and     #$00ff
+        tax
+        shorta
+        lda     f:SHOP_HI,x
+        and     #$01
+        xba
+        pla
+        longa
+        sta     f:$7f0000+mv_id9
+        jsl     ItemProxy
+        and     #$00ff
+        plx
+        plp
+        rtl
+.endproc
+
+; [ buy: inventory pair x gets bit 8 of the row bought ($1b7b) ]
+.proc ShopBuyHi
+        php
+        shorta
+        longi
+        phx
+        lda     a:$1b7b
+        longa
+        and     #$00ff
+        tax
+        shorta
+        lda     f:SHOP_HI,x
+        plx
+        lsr
+        bcc     :+
+        lda     a:$1441,x
+        ora     #$80
+        sta     a:$1441,x
+:       plp
+        rtl
+.endproc
+
+; [ sell: SELL_UNIT = half the price of inventory pair $1b98 (1 for the
+;   ethers $D1-$D3) ]
+.proc SellUnit9
+        php
+        shorta
+        longi
+        phx
+        ldx     a:$1b98
+        lda     a:$1441,x
+        rol
+        lda     #0
+        rol
+        xba
+        lda     a:$1440,x
+        longa
+        sta     f:$7f0000+mv_tmp9
+        cmp     #$00d1
+        bcc     :+
+        cmp     #$00d4
+        bcs     :+
+        lda     #1
+        sta     f:SELL_UNIT
+        lda     #0
+        sta     f:SELL_UNIT+2
+        bra     Done
+:       lda     f:$7f0000+mv_tmp9
+        asl
+        clc
+        adc     f:$7f0000+mv_tmp9
+        tax
+        shorta                          ; price >> 1, 24 bits
+        lda     f:ItemPriceU24+2,x
+        lsr
+        sta     f:SELL_UNIT+2
+        lda     f:ItemPriceU24+1,x
+        ror
+        sta     f:SELL_UNIT+1
+        lda     f:ItemPriceU24,x
+        ror
+        sta     f:SELL_UNIT
+Done:   plx
+        plp
+        rtl
+.endproc
+
+; [ sell: $37-$39 = SELL_UNIT x $60 (24 bits) ]
+.proc SellTotal9
+        php
+        shorta
+        longi
+        stz     $37
+        stz     $38
+        stz     $39
+        lda     $60
+        beq     Done
+Add:    longa
+        lda     $37
+        clc
+        adc     f:SELL_UNIT
+        sta     $37
+        shorta
+        lda     $39
+        adc     f:SELL_UNIT+2
+        sta     $39
+        dec     $60
+        bne     Add
+Done:   plp
+        rtl
+.endproc
+
+; [ sell: mv_idhi = bit 8 of inventory pair $1b98 (a kept) ]
+.proc SellIdHi
+        php
+        longa
+        pha
+        ldx     a:$1b98
+        lda     a:$1441,x
+        and     #$0080
+        beq     :+
+        lda     #1
+:       sta     f:$7f0000+mv_idhi
+        pla
+        plp
+        rtl
+.endproc
+
+; [ sell: inventory pair $1b98 loses $1b97 items (bit 8 kept) ]
+.proc SellQty9
+        php
+        shorta
+        longi
+        ldx     a:$1b98
+        lda     a:$1441,x
+        sec
+        sbc     a:$1b97
+        sta     a:$1441,x
+        and     #$7f
+        bne     :+
+        sta     a:$1441,x
+        sta     a:$1440,x
+:       plp
+        rtl
+.endproc
+
+; shop kinds (0 weapons, 1 armour, 2 items): the SNES 0-31, then the GBA's
+ShopTypeTbl9:
+        .byte   0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1
+        .byte   1,1,2,2,2,2,0,1,2,2,0,1,0,1,2,2
+        .byte   1,2,2,0,2,2,2,0,1,2,0,2,2,2,2,2
+
+.export ShopTypeTbl9
+.export ShopItem9, ShopPrice9, ShopIdHi, ShopClassId, ShopBuyHi
+.export SellUnit9, SellTotal9, SellIdHi, SellQty9

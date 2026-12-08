@@ -111,6 +111,15 @@ table entries are the new items' effects.
   `e0 11, fc 11, fc 11, fc 42, fc 91` gives Mythril Staff x1, Lightbringer
   x2 (then taken) and the Tabby Suit (42 81). Not yet tested in a game: a
   9-bit chest and the full-inventory treasure menu.
+- Shops (I3): `ShopTbl9` (tools/gba_data.py: 48 shops x 8 u16 ids; the
+  SNES lists for 0-32 and 43-47, the GBA's new shops 33-42, key items
+  dropped first past 8 entries) and `ItemPriceU24` (24-bit prices of all
+  512 ids; Megalixir's 650000 does not fit the SNES price byte);
+  ShopTypeTbl9 (48 kinds) for event $ED; the list, prices, class marks,
+  buying (bit 8 into the quantity) and selling (24-bit unit and total,
+  bit 8 kept) read them (ShopItem9, ShopPrice9, ShopClassId, ShopBuyHi,
+  SellUnit9, SellTotal9, SellQty9). Tested: shop 41 lists Megalixir at
+  650000; bought one (52 81, gil -650000); sold one of two (52 81, +325000).
 - Attack power: the battle/menu stat calculation capped only the last
   addition, so Lightbringer (attack 255) + strength/4 wrapped to 9; every
   addition is now capped at 255 (`battle/equip.asm`, ULTIMATE). The earlier

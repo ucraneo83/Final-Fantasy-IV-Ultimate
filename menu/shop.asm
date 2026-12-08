@@ -311,7 +311,11 @@ LoadShopList:
         ldy     $41         ; zero
 ; start of item loop
 @c4ce:  sty     $1a80
+.if ULTIMATE
+        jsl     ShopItem9               ; 9-bit stock (ex/items.asm)
+.else
         lda     [$5a],y
+.endif
         cmp     #$ff
         bne     @c4d8
         rts
@@ -319,6 +323,22 @@ LoadShopList:
         sta     ($51)
         jsr     IncShopPtr
         phy
+.if ULTIMATE
+        jsl     ShopPrice9              ; 24-bit price (ex/items.asm)
+        phx
+        pha
+        longa
+        tya
+        asl
+        tax
+        lda     f:_01c59e,x
+        tay
+        shorta
+        pla
+        plx
+        jsr     IncShopPtr
+        bra     @c55b
+.endif
         jsr     Tax16
         lda     f:ItemPrice,x   ; item prices
         bpl     @c533
@@ -396,6 +416,9 @@ LoadShopList:
         tay
         shorta
         lda     $5d
+.if ULTIMATE
+        jsl     ShopIdHi                ; bit 8 for the name
+.endif
         jsr     DrawItemName
         ply
         iny
@@ -610,6 +633,9 @@ BuyItem:
         sta     $1440,x
         lda     $1b75
         sta     $1441,x
+.if ULTIMATE
+        jsl     ShopBuyHi               ; bit 8 of the item bought
+.endif
         jsr     SelectBG1
         ldy     #.loword(ThankYouWindow)
         jsr     DrawWindowText
@@ -645,10 +671,10 @@ _01c772:
 @c78e:  rts
 @c78f:  cmp     #$ce
         bcs     @c78e
-        sta     $1b39
 .if ULTIMATE
-        jsl     MenuId8                 ; shop ids are 8-bit (ex/items.asm)
+        jsl     ShopClassId             ; 9-bit id -> its kind (ex/items.asm)
 .endif
+        sta     $1b39
         lda     #$00
 @c798:  jsr     _01c7a1
         inc
@@ -887,7 +913,14 @@ ConfirmSell:
 @c970:  sta     $5d
         sta     $43
         lda     $1441,x
+.if ULTIMATE
+        and     #$7f                    ; (bit 7: id bit 8)
+.endif
         sta     $5e
+.if ULTIMATE
+        jsl     SellUnit9               ; 24-bit unit price (ex/items.asm)
+        bra     @c9b8
+.endif
         ldx     $43
         lda     f:ItemPrice,x
         bmi     @c991
@@ -938,6 +971,11 @@ ConfirmSell:
         ldy     #$0396
 .endif
         jsr     DrawNum2
+.if ULTIMATE
+        jsl     SellTotal9              ; $37-$39 = unit x count
+        longa
+        bra     @tot9
+.endif
         longa
         lda     #0
 @c9e2:  clc
@@ -947,6 +985,9 @@ ConfirmSell:
 @c9e9:  dec     $60
         bne     @c9e2
         sta     $37
+.if ULTIMATE
+@tot9:
+.endif
         lda     $39
         ldx     $37
 .if LANG_EN
@@ -959,6 +1000,9 @@ ConfirmSell:
         stz     $db
         lda     $5d
         ldy     #$02d4
+.if ULTIMATE
+        jsl     SellIdHi
+.endif
         jsr     DrawItemName
         lda     $1b95
         bne     @ca10
@@ -1020,7 +1064,12 @@ ConfirmSell:
         stx     $16a0
         lda     #$98
         sta     $16a2
-@ca75:  ldx     $1b98
+@ca75:
+.if ULTIMATE
+        jsl     SellQty9                ; bit 8 kept (ex/items.asm)
+        bra     @ca87
+.endif
+        ldx     $1b98
         lda     $1441,x
         sec
         sbc     $1b97

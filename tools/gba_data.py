@@ -83,6 +83,7 @@ def main():
     es_index = element_status(g, outdir, eq, atk)
     equip_prop9(g, outdir, proxies, eq, es_index)
     item_mask9(g, outdir, proxies, eq)
+    shops9(g, outdir)
 
 
 def item_proxy(g, outdir):
@@ -226,5 +227,62 @@ def item_mask9(g, outdir, proxies, eq):
     open(os.path.join(outdir, "item_mask9.asm"), "w").write("\n".join(lines) + "\n")
 
 
+SHOPS = 0x0F0EEC        # GBA shops: u16 lists (kind, items..., $FF)
+
+
+def price_byte(p):
+    """SNES ItemPrice encoding: bit 7 set = x1000, else x10 (rounded)."""
+    if p % 1000 == 0 and 0 < p // 1000 < 128 and (p >= 1280 or p % 10):
+        return 0x80 | p // 1000
+    if p // 10 < 128:
+        return max(1, p // 10) if p else 0
+    return 0x80 | min(127, round(p / 1000))
+
+
+def shops9(g, outdir):
+    """ShopTbl9: 48 shops x 8 u16 ids ($FFFF ends): SNES shops 0-32 and
+    43-47 as ripped, GBA shops 33-42 (new; GBA ids $FC+ -> + $10; key
+    items dropped first past 8). ItemPriceU24: 24-bit prices of ids 0-511."""
+    src = open("menu/data/shop_prop_jp.asm").read()
+    snes = [bytes(int(x, 16) for x in re.findall(r"\$([0-9a-f]{2})", m))
+            for m in re.findall(r"^ShopProp_[0-9a-f]{4}:\n((?:\s+\.byte[^\n]*\n)+)", src, flags=re.M)]
+    o, gba, cur = SHOPS, [], []
+    while len(gba) < 43:
+        v = struct.unpack_from("<H", g, o)[0]
+        o += 2
+        if v == 0xFF:
+            gba.append(cur)
+            cur = []
+        else:
+            cur.append(v)
+    out = []
+    for k in range(48):
+        if 33 <= k <= 42:
+            ids = [i + NEW_ITEM_SHIFT if i >= NEW_ITEM_FIRST else i for i in gba[k][1:]]
+            while len(ids) > 8:
+                key = [i for i in ids if 0xEC <= i < 0x100]
+                ids.remove(key[-1] if key else ids[-2])
+        else:
+            ids = [b for b in snes[k] if b != 0xFF]
+        out.append(ids + [0xFFFF] * (8 - len(ids)))
+    lines = ["; shop stock, 9-bit ids (tools/gba_data.py)", "", "ShopTbl9:"]
+    lines += ["        .word   " + ",".join("$%04x" % x for x in r) for r in out]
+    enc = [bytes(int(x, 16) for x in re.findall(r"\$([0-9a-f]{2})", m))[0]
+           for m in re.findall(r"^ItemPrice_[0-9a-f]{4}:\n(?:[A-Za-z_]\w*:\n)*((?:\s+\.byte[^\n]*\n)+)",
+                               open(os.path.join(outdir, "item_price.asm")).read(), flags=re.M)]
+    assert len(enc) == 256, len(enc)
+    pr = [(b & 0x7F) * 1000 if b & 0x80 else b * 10 for b in enc]
+    for i in range(0x100, 0x200):
+        gi = i - NEW_ITEM_SHIFT
+        pr.append(struct.unpack_from("<I", g, PRICE + gi * 20)[0]
+                  if NEW_ITEM_FIRST <= gi <= NEW_ITEM_LAST else 0)
+    lines += ["", "; prices of ids $000-$1FF, 24-bit (the SNES ones as ItemPrice encodes them)",
+              "ItemPriceU24:"]
+    lines += ["        .faraddr " + ",".join("$%06x" % min(x, 0xFFFFFF) for x in pr[k:k + 8]) for k in range(0, 512, 8)]
+    lines.append(".export ShopTbl9, ItemPriceU24")
+    open(os.path.join(outdir, "shop9.asm"), "w").write("\n".join(lines) + "\n")
+
+
 if __name__ == "__main__":
     main()
+

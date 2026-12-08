@@ -34,6 +34,8 @@
 .import MenuIdHi, MenuItemIcon, MenuIdProxy, ItemProxy, MergeQty
 .import MenuSlotProxy, SameItemXY, MergeQtyXY, EquipIdHi, EquipArmor9, EquipHand9
 .import FatSlotProxy, MenuId8, ClassMask9, TreasQty, TreasMerge, TreasMergeYX
+.import ShopItem9, ShopPrice9, ShopIdHi, ShopClassId, ShopBuyHi
+.import SellUnit9, SellTotal9, SellIdHi, SellQty9
 .endif
 
 .import MiscBattleGfx

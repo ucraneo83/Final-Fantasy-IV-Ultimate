@@ -12,6 +12,9 @@
 ; +----------------------------------------------------------------------------+
 
 .import ShopMenu_ext, NamingwayMenu_ext2, FatChocoMenu_ext2
+.if ULTIMATE
+.import ShopTypeTbl9
+.endif
 .import UpdateEquip_ext
 
 ; ------------------------------------------------------------------------------
@@ -564,7 +567,11 @@ EventCmd_ed:
 @e5e6:  jsr     GetNextEventByte
         sta     $1a00
         tax
+.if ULTIMATE
+        lda     f:ShopTypeTbl9,x        ; 48 shops (ex/items.asm)
+.else
         lda     f:ShopTypeTbl,x
+.endif
         sta     $1a01
         jsr     FadeOutMenu
         jsl     ShopMenu_ext
