@@ -1064,7 +1064,7 @@ WeaponGfxOffset:
 ;       $FF: blank
 
 BG2MenuTiles:
-.if LANG_EN
+.if LANG_EN .or ULTIMATE
 @fb87:  .byte                                               $76,$78,$c7,$4f,$60
         .byte   $60,$5f,$4e,$51,$51,$5c,$6d,$74,$44,$63,$69,$62,$60,$80,$81,$82
         .byte   $83,$84,$85,$86,$87,$88,$89,$16,$17,$18,$fa,$fb,$fc,$fd,$fe,$ff
@@ -1316,7 +1316,7 @@ MenuTextUpdateTbl:
 ;   $02: width
 ;   $03: height
 
-.if LANG_EN
+.if LANG_EN .or ULTIMATE
 .define DEF_WINDOW $00,$09,$08,$04
 .define ROW_WINDOW $18,$09,$08,$04
 .else
@@ -1379,7 +1379,7 @@ EquipDataPtrs:
 ; 2: right handed
 ; 3: ambidextrous
 
-.if !LANG_EN
+.if !(LANG_EN .or ULTIMATE)
 RLHandText:
 @fed5:  .byte   $ff,$c0,$ff,$c0,$ff,$a9,$90,$8c,$9c,$ff  ; みぎうで (right hand)
         .byte   $ff,$c0,$ff,$ff,$c0,$a4,$99,$b1,$8c,$9c  ; ひだりうで (left hand)
@@ -1403,7 +1403,7 @@ MagicListTextPtrs:
 MagicListPtrs:
 @ff39:  .addr   $2c7a,$2d9a,$2eba,$2fda,$30fa
 
-.if LANG_EN
+.if LANG_EN .or ULTIMATE
 RLHandText:
 @fef3:  .byte   $ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff
         .byte   $ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff

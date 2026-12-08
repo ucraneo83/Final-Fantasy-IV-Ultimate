@@ -6001,7 +6001,7 @@ InitScrollHDMA:
         sta     $8972,x
         sta     $89f2,x
         sta     $8a72,x
-.if LANG_EN
+.if LANG_EN .or ULTIMATE
         lda     #$01ac                  ; scroll position for row change window
 .else
         lda     #$01bc

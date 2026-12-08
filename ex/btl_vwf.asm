@@ -46,7 +46,8 @@ bv_k            = $de34
 bv_id           = $de36
 bv_tmp          = $de38                 ; 4
 bv_spans        = $de40                 ; BV_SPANS x 8: start, cells, table, id
-bv_magic        = $de80                 ; BV_MAGIC while a battle runs
+bv_magic        = $de80
+bv_ntmp         = $de3c                 ; nmi scratch (never the main thread's)                 ; BV_MAGIC while a battle runs
 BV_MAGIC        = $5642
 
 ; ------------------------------------------------------------------------------
@@ -672,12 +673,12 @@ Room:   lda     bv_qtail                ; entry address
 Tile:   lda     bv_qhead
         cmp     bv_qtail
         beq     Rows
-        sta     bv_tmp+2
+        sta     bv_ntmp
         asl
         asl
         asl
         clc
-        adc     bv_tmp+2
+        adc     bv_ntmp
         asl
         clc
         adc     #bv_q

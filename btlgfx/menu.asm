@@ -1186,7 +1186,7 @@ InitMenuWindows:
 DrawDefendRow:
 @9a8b:  ldx     #$d5e8
         stx     $00
-.if LANG_EN
+.if LANG_EN .or ULTIMATE
         ldx     #$d618
 .else
         ldx     #$d61c
@@ -1209,7 +1209,7 @@ DrawDefendRow:
 
 ; ------------------------------------------------------------------------------
 
-.if LANG_EN
+.if LANG_EN .or ULTIMATE
 
 DefendRowTextLength = 6
 
