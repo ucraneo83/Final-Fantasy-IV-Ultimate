@@ -69,3 +69,10 @@ GBA map:
   +12) replace BGAnimTbl / UpdateAnimPal for these maps (to survey in G0).
 - Event tile changes (event command $D5 and the secret doors) refer to
   SNES metatile ids: each such map gets those ids mapped to GBA metatiles.
+- G2 prototype (2026-12-08): MapRep9 / RepExt9 and F9_GFX: a vanilla map
+  keeps its record, triggers, NPCs and events and is drawn with its GBA map
+  shifted into the SNES frame. Tested on Baron (SNES 0 <- GBA 30, offset
+  +1,+1 from a passability match): GBA picture, SNES townspeople in place.
+  To check: the entry position (the player started on the south wall: the
+  offset or the levels), doors, chests, animations; the full id/offset table
+  comes from G0.

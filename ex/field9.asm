@@ -16,6 +16,9 @@ F9_ON           = $7fcba0               ; 1 on a new map
 F9_IDX          = $7fcba1               ; its index (map id - $17F)
 SUB_W           = $7fcba2               ; map width (32 on vanilla maps)
 SUB_H           = $7fcba3               ; map height
+F9_GFX          = $7fcba4               ; 1: the map's picture comes from
+                                        ; F9_EXT (a new map, or a vanilla map
+                                        ; drawn with its GBA map: MapRep9)
 F9_EXT          = $7fcbb0               ; its MapExt9 record (32 bytes):
                                         ; +0 w, +1 h, +2 graphics (24-bit),
                                         ; +5 graphics size, +7 tile set
@@ -67,7 +70,7 @@ F9_SET_PAL      = $0a00
 ; $200 apart) and $100 bytes of MapTileProp; new map: its tile set as is.
 
 .proc CopyTileset
-        lda     f:F9_ON
+        lda     f:F9_GFX
         bne     New
         lda     #.bankbyte(MapTileset)
         sta     $1a
@@ -153,6 +156,7 @@ Prop:   ldx     #.loword(PROP9)
         phx
         lda     #0
         sta     f:F9_ON
+        sta     f:F9_GFX
         lda     #32
         sta     f:SUB_W
         sta     f:SUB_H
@@ -187,6 +191,7 @@ Prop:   ldx     #.loword(PROP9)
         sta     f:SUB_H
         lda     #1
         sta     f:F9_ON
+        sta     f:F9_GFX
         lda     f:F9_EXT+16             ; triggers
         sta     $18
         lda     f:F9_EXT+17
@@ -198,8 +203,39 @@ Prop:   ldx     #.loword(PROP9)
         tax
         shorta
         jmp     Copy
-; vanilla: MapTriggers1 + MapTriggersPtrs[id], up to the next pointer
+; vanilla: MapTriggers1 + MapTriggersPtrs[id], up to the next pointer;
+; drawn with its GBA map if MapRep9[id] (record n - 1 of RepExt9)
 Vanilla:
+        lda     $1701
+        and     #1
+        xba
+        lda     $1702
+        longa
+        tax
+        lda     f:MapRep9,x
+        and     #$00ff
+        beq     NoRep
+        dec
+        asl5
+        tax
+        shorta
+        ldy     #0
+:       lda     f:RepExt9,x
+        phx
+        tyx
+        sta     f:F9_EXT,x
+        plx
+        inx
+        iny
+        cpy     #32
+        bne     :-
+        lda     f:F9_EXT
+        sta     f:SUB_W
+        lda     f:F9_EXT+1
+        sta     f:SUB_H
+        lda     #1
+        sta     f:F9_GFX
+NoRep:  shorta
         lda     #.bankbyte(MapTriggers1)
         sta     $1a
         lda     $1701
@@ -350,7 +386,7 @@ CopyProp:                               ; 13 bytes [$18] -> $0fdb
 
 .a8
 .proc LoadBGGfx9
-        lda     f:F9_ON
+        lda     f:F9_GFX
         bne     New
         jml     LoadBGGfx
 New:    php
@@ -386,7 +422,7 @@ New:    php
 
 .a8
 .proc LoadMapPal9
-        lda     f:F9_ON
+        lda     f:F9_GFX
         bne     New
         jml     LoadMapPal
 New:    php
@@ -421,7 +457,7 @@ New:    php
 
 .a8
 .proc LoadBGAnimGfx9
-        lda     f:F9_ON
+        lda     f:F9_GFX
         bne     :+
         jml     LoadBGAnimGfx
 :       rtl
@@ -429,7 +465,7 @@ New:    php
 
 .a8
 .proc TfrBGAnimGfx9
-        lda     f:F9_ON
+        lda     f:F9_GFX
         bne     :+
         jml     TfrBGAnimGfx
 :       rtl
@@ -446,7 +482,7 @@ New:    php
 .a8
 .proc DecodeSub9
         pha
-        lda     f:F9_ON
+        lda     f:F9_GFX
         bne     New
         pla
         clc
@@ -539,7 +575,7 @@ Done:   plp
         inx
         cpx     #$0400
         bne     :-
-        lda     f:F9_ON                 ; new map: up to $0C00 bytes
+        lda     f:F9_GFX                 ; new map: up to $0C00 bytes
         beq     Done
         lda     #0
 :       sta     f:$7f4c00,x
@@ -728,6 +764,6 @@ Done:   pla
 .export SubBattleRate9, SubBattleGrp9, SubBattles9, SubBattlesHi9
 .export LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
 .export DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
-.export F9_ON, SUB_W, SUB_H, F9_ROW
+.export F9_ON, SUB_W, SUB_H, F9_ROW, F9_GFX
 
         .include "../build/u/field9.asm"
