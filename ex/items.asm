@@ -1642,6 +1642,47 @@ ShopTypeTbl9:
         .byte   1,1,2,2,2,2,0,1,2,2,0,1,0,1,2,2
         .byte   1,2,2,0,2,2,2,0,1,2,0,2,2,2,2,2
 
+; [ Fat Chocobo: carry set if pair y ($1340) holds inventory pair x's item
+;   (bit 8 too) and the sum fits in 99 ]
+.proc FatSame
+        lda     a:$1340,y
+        cmp     a:$1440,x
+        bne     No
+        lda     a:$1341,y
+        eor     a:$1441,x
+        bmi     No
+        lda     a:$1341,y
+        and     #$7f
+        sta     f:$7f0000+mv_tmp9
+        lda     a:$1441,x
+        and     #$7f
+        clc
+        adc     f:$7f0000+mv_tmp9
+        cmp     #100
+        bcs     No
+        sec
+        rtl
+No:     clc
+        rtl
+.endproc
+
+; [ Fat Chocobo: a = quantity of pair y + inventory pair x, bit 8 of x ]
+.proc FatPut
+        lda     a:$1341,y
+        and     #$7f
+        sta     f:$7f0000+mv_tmp9
+        lda     a:$1441,x
+        and     #$7f
+        clc
+        adc     f:$7f0000+mv_tmp9
+        sta     f:$7f0000+mv_tmp9
+        lda     a:$1441,x
+        and     #$80
+        ora     f:$7f0000+mv_tmp9
+        rtl
+.endproc
+
+.export FatSame, FatPut
 .export ShopTypeTbl9
 .export ShopItem9, ShopPrice9, ShopIdHi, ShopClassId, ShopBuyHi
 .export SellUnit9, SellTotal9, SellIdHi, SellQty9

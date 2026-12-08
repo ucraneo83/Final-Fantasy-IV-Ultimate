@@ -120,6 +120,10 @@ table entries are the new items' effects.
   bit 8 kept) read them (ShopItem9, ShopPrice9, ShopClassId, ShopBuyHi,
   SellUnit9, SellTotal9, SellQty9). Tested: shop 41 lists Megalixir at
   650000; bought one (52 81, gil -650000); sold one of two (52 81, +325000).
+- Fat Chocobo (I3): giving merges only the same 9-bit item, quantities
+  summed with bit 8 kept (FatSame, FatPut); taking moves whole pairs.
+  Tested: Lightbringer given onto Mythril Staff x1 + Lightbringer x1 gives
+  11 01 / 11 82.
 - Attack power: the battle/menu stat calculation capped only the last
   addition, so Lightbringer (attack 255) + strength/4 wrapped to 9; every
   addition is now capped at 255 (`battle/equip.asm`, ULTIMATE). The earlier

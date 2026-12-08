@@ -447,6 +447,10 @@ FatChocoGiveItem:
         ldy     $41         ; zero
 @cfd3:  lda     $1340,y
         beq     _cffb
+.if ULTIMATE
+        jsl     FatSame                 ; same 9-bit item, sum < 100
+        bcs     _cffb
+.else
         cmp     $1440,x
         bne     @cfe8
         lda     $1341,y
@@ -454,6 +458,7 @@ FatChocoGiveItem:
         adc     $1441,x
         cmp     #$64
         bcc     _cffb
+.endif
 @cfe8:  iny2
         dec     $45
         bne     @cfd3
@@ -464,9 +469,13 @@ FatChocoGiveItem:
 _cffa:  rts
 _cffb:  lda     $1440,x
         sta     $1340,y
+.if ULTIMATE
+        jsl     FatPut                  ; quantities summed, bit 8 kept
+.else
         lda     $1441,x
         clc
         adc     $1341,y
+.endif
         sta     $1341,y
         stz     $1440,x
         stz     $1441,x
