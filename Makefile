@@ -73,7 +73,7 @@ $(U_EVENTS) &: field/data/event_script_jp.asm tools/event_patch.py tools/movie_h
 gba-names: $(U_EVENTS)
 
 # FF4 Advance data changes (tools/gba_data.py, docs/notes/gba_data.md)
-U_DATA = build/u/attack_prop.asm build/u/item_price.asm build/u/item_proxy.asm build/u/equip_prop9.asm build/u/item_mask9.asm
+U_DATA = build/u/attack_prop.asm build/u/item_price.asm build/u/item_proxy.asm build/u/equip_prop9.asm build/u/item_mask9.asm build/u/element_status.asm
 $(U_DATA) &: $(GBA_ROM) tools/gba_data.py battle/data/attack_prop_jp.asm menu/data/item_price_jp.asm battle/data/equip_prop_jp.asm
 	$(PYTHON) -I tools/gba_data.py $(GBA_ROM) build/u
 gba-names: $(U_DATA)

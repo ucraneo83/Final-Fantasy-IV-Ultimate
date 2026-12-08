@@ -77,7 +77,11 @@ def main():
     eq = [bytes(int(x, 16) for x in re.findall(r"\$([0-9a-f]{2})", m))
           for m in re.findall(r"^EquipProp_[0-9a-f]{4}:\n(?:[A-Za-z_]\w*:\n)*((?:\s+\.byte[^\n]*\n)+)",
                               open("battle/data/equip_prop_jp.asm").read(), flags=re.M)]
-    equip_prop9(g, outdir, proxies, eq)
+    atk = [bytes(int(x, 16) for x in re.findall(r"\$([0-9a-f]{2})", m))
+           for m in re.findall(r"^AttackProp_[0-9a-f]{4}:\n(?:[A-Za-z_]\w*:\n)*((?:\s+\.byte[^\n]*\n)+)",
+                               open("battle/data/attack_prop_jp.asm").read(), flags=re.M)]
+    es_index = element_status(g, outdir, eq, atk)
+    equip_prop9(g, outdir, proxies, eq, es_index)
     item_mask9(g, outdir, proxies, eq)
 
 
@@ -128,27 +132,74 @@ def stat_byte(bonus):
     return None
 
 
-def equip_prop9(g, outdir, proxies, eq):
-    """EquipProp9: 8-byte SNES equipment records for ids $100-$1FF (interim:
-    the proxy's record with the GBA attack/defense, hit/evasion and stat
-    bonuses; element, status, race and who-can-equip follow in P3 I4)."""
-    rec = lambda i, o: g[PRICE + i * 20 - 4 + o]     # noqa: E731
+ELEM = 0x0EC1BC         # 8 bytes per GBA item id: +0 element, +2/+3 status,
+                        # +6 creature type, +7 flags (bits 0-2 = SNES +0 bits 7-5)
+
+
+def gba_elem(g, gi):
+    t = g[ELEM + gi * 8:ELEM + gi * 8 + 8]
+    return bytes([t[0], t[2], t[3]]), t[6], t[7]
+
+
+def new_equipment(g):
+    """(ff4u id, GBA id, GBA equipment record offset) of the new equipment:
+    the new items with an icon class take records 176-229 in item order."""
     out, n = [], 176
-    for i in range(0x100, 0x200):
-        gi = i - NEW_ITEM_SHIFT
-        if NEW_ITEM_FIRST <= gi <= NEW_ITEM_LAST and rec(gi, 0) and gi != 0x143:
-            r = bytearray(eq[proxies[i - 0x100]])
-            q = g[EQUIP + n * 12:EQUIP + n * 12 + 12]
+    for gi in range(NEW_ITEM_FIRST, NEW_ITEM_LAST + 1):
+        if g[PRICE + gi * 20 - 4] and gi != 0x143:
+            out.append((gi + NEW_ITEM_SHIFT, gi, EQUIP + n * 12))
             n += 1
-            r[1] = q[1]
-            r[2] = (r[2] & 0x80) | (q[3] & 0x7F)
-            sb = stat_byte([v - 256 if v > 127 else v for v in q[6:11]])
-            if sb is not None:
-                r[7] = sb
-            out.append(bytes(r))
-        else:
-            out.append(bytes(8))
     assert n == 230, n
+    return out
+
+
+def element_status(g, outdir, eq, atk):
+    """ElementStatus with the new equipment's element/status sets added in
+    slots no equipment or attack uses (from the top); returns triple -> index."""
+    src = open("menu/data/element_status.asm").read()
+    es = [bytes(int(x, 16) for x in re.findall(r"\$([0-9a-f]{2})", m))
+          for m in re.findall(r"^ElementStatus_[0-9a-f]{4}:\n((?:\s+\.byte[^\n]*\n)+)", src, flags=re.M)]
+    used = {r[4] & 0x7F for r in eq} | {r[4] & 0x7F for r in atk}
+    index = {}
+    for k in range(len(es)):
+        if k in used:
+            index.setdefault(es[k], k)
+    free = [k for k in range(len(es) - 1, 0, -1) if k not in used]
+    for _, gi, _ in new_equipment(g):
+        t = gba_elem(g, gi)[0]
+        if t not in index:
+            k = free.pop(0)
+            es[k] = t
+            index[t] = k
+    patch_table("menu/data/element_status.asm", "ElementStatus",
+                lambda i, b: b.__setitem__(slice(0, 3), es[i]),
+                os.path.join(outdir, "element_status.asm"))
+    return index
+
+
+def equip_prop9(g, outdir, proxies, eq, es_index):
+    """EquipProp9: 8-byte SNES equipment records for ids $100-$1FF, from the
+    GBA records (equipment table, 0x0EC1BC table, item record +16 spell);
+    the proxy's record gives what the GBA keeps elsewhere (weapon +0 bits
+    0-4, +4 bit 7 shield, +6 bow/arrow bits and class index)."""
+    rec = lambda gi, o: g[PRICE + gi * 20 - 4 + o]     # noqa: E731
+    out = [bytes(8)] * 256
+    for i, gi, eo in new_equipment(g):
+        r = bytearray(eq[proxies[i - 0x100]])
+        q = g[eo:eo + 12]
+        t, race, fl = gba_elem(g, gi)
+        armour = rec(gi, 0) >= 0x13            # shields, helmets, armour, arms
+        r[0] = (fl & 1) << 7 | (fl & 2) << 5 | (fl & 4) << 3 | (q[5] & 0x1F if armour else r[0] & 0x1F)
+        r[1] = q[1]
+        spell = 0 if armour else rec(gi, 16)
+        r[2] = (0x80 if spell else 0) | (q[3] & 0x7F)
+        r[3] = q[4] if armour else spell
+        r[4] = (r[4] & 0x80) | es_index[t]
+        r[5] = race
+        sb = stat_byte([v - 256 if v > 127 else v for v in q[6:11]])
+        if sb is not None:
+            r[7] = sb
+        out[i - 0x100] = bytes(r)
     lines = ["; equipment records of ids $100-$1FF (tools/gba_data.py)", "", "EquipProp9:"]
     lines += ["        .byte   " + ",".join("$%02x" % x for x in r) for r in out]
     lines.append(".export EquipProp9")
@@ -165,16 +216,10 @@ GBA_JOB_BITS = [0, 1, 5, 2, 10, 3, 4, 6, 7, 8, 12, 13, 9, 11]
 def item_mask9(g, outdir, proxies, eq):
     """ItemMask9: who can equip ids $100-$1FF (16-bit SNES job masks).
     From the GBA equipment record's u16 job mask."""
-    rec = lambda i, o: g[PRICE + i * 20 - 4 + o]     # noqa: E731
-    out, n = [], 176
-    for i in range(0x100, 0x200):
-        gi = i - NEW_ITEM_SHIFT
-        if NEW_ITEM_FIRST <= gi <= NEW_ITEM_LAST and rec(gi, 0) and gi != 0x143:
-            gm = g[EQUIP + n * 12 + 11] | g[EQUIP + n * 12 + 12] << 8
-            n += 1
-            out.append(sum(1 << GBA_JOB_BITS[k] for k in range(14) if gm >> k & 1))
-        else:
-            out.append(0)
+    out = [0] * 256
+    for i, gi, eo in new_equipment(g):
+        gm = g[eo + 11] | g[eo + 12] << 8
+        out[i - 0x100] = sum(1 << GBA_JOB_BITS[k] for k in range(14) if gm >> k & 1)
     lines = ["; who can equip ids $100-$1FF (tools/gba_data.py)", "", "ItemMask9:"]
     lines += ["        .word   " + ",".join("$%04x" % x for x in out[k:k + 8]) for k in range(0, 256, 8)]
     lines.append(".export ItemMask9")

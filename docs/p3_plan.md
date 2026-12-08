@@ -73,6 +73,15 @@ table entries are the new items' effects.
   list's A button checks the proxy (it read the low byte). Tested: as a
   paladin Lightbringer, Flandango and Caliburn are white and the rest grey;
   as a ninja the Hanzo Gloves; Lightbringer equipped from the list.
+- Equipment records: `EquipProp9` is now built from the GBA data: the
+  equipment table (attack/defense, hit/evasion, magic defense and evasion,
+  stat bonuses), a second 8-byte table by GBA item id at 0x0EC1BC (element,
+  status, creature type, the flag bits), and the item record's +16 (the
+  spell a weapon casts). New element/status sets go in ElementStatus slots
+  no equipment or attack uses (`build/u/element_status.asm`, 8 added). The
+  proxy still gives the weapon-kind bits the GBA keeps elsewhere (+0 bits
+  0-4, +4 bit 7, +6 bow/arrow and class index). Tested: Lightbringer
+  (holy, 255) kills an Insectus in one hit.
 - Attack power: the battle/menu stat calculation capped only the last
   addition, so Lightbringer (attack 255) + strength/4 wrapped to 9; every
   addition is now capped at 255 (`battle/equip.asm`, ULTIMATE). The earlier

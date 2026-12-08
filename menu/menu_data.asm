@@ -28,7 +28,11 @@
         .include "data/item_classes.asm"
 
 ; 0f/a590
+.if ULTIMATE
+        .include "../build/u/element_status.asm"        ; + the new equipment's sets (tools/gba_data.py)
+.else
         .include "data/element_status.asm"
+.endif
 
 .segment "char_name"
 

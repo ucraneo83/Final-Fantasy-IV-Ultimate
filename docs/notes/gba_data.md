@@ -65,3 +65,10 @@ Assassin Dagger, Hand Axe and item $46 priced 0. Checked in the built ROM
   (SNES jobs 0, 1, 5, 2, 10, 3, 4, 6, 7, 8, 12, 13, 9, 11). It matches the
   SNES class of every item but three ($A3 loses the adult summoner, $AA adds
   the white mages, $AF is 14 bits instead of all 16).
+- Element, status, creature type: a table of 8 bytes per item (GBA id) at
+  0x0EC1BC: +0 element, +2 and +3 the two status bytes (SNES ElementStatus
+  order), +6 creature type, +7 flags (bits 0-2 = SNES EquipProp +0 bits
+  7-5). Identical to the SNES for every item but the Gorgon Blade (status
+  $02 -> $03) and two armours. Armour: SNES +0 bits 0-4 = GBA record +5
+  (magic evasion), SNES +3 = GBA +4 (magic defense); weapons: SNES +3 = the
+  item record's +16 (spell cast, +2 bit 7 set).
