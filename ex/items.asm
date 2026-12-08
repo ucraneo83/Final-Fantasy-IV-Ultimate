@@ -888,3 +888,272 @@ StashN: lda     f:EQ_T+4
 .endproc
 
 .export EquipHand9
+
+; ------------------------------------------------------------------------------
+
+; Battle inventory ($321A: flags, id, quantity, spell) and hands ($32DA,
+; same layout): bit 8 of an id is bit 7 of its quantity, as in the menu.
+; Range checks use the item's kind (ItemProxy); B is left 0 (battle code
+; transfers A to X with 16-bit index registers). Callers: a8 i16, db $7e.
+
+bq_icon         = $caa0 - 2             ; bank $7f: bit 8 of the text drawn
+.a8
+.i16
+
+; [ kind of inventory slot x / y (offset), of hand x ] a8 out, n/z set
+.proc BtlInvKindX
+        lda     a:$321c,x
+        rol
+        lda     #0
+        rol
+        xba
+        lda     a:$321b,x
+        jmp     Kind
+.endproc
+
+.proc BtlInvKindY
+        lda     a:$321c,y
+        rol
+        lda     #0
+        rol
+        xba
+        lda     a:$321b,y
+        jmp     Kind
+.endproc
+
+.proc BtlHandKindX
+        lda     a:$32dc,x
+        rol
+        lda     #0
+        rol
+        xba
+        lda     a:$32db,x
+        jmp     Kind
+.endproc
+
+; [ kind of the slot at ($80) (y = 1: id, y + 1: quantity) ]
+.proc BtlPtrKind
+        iny
+        lda     ($80),y
+        dey
+        rol
+        lda     #0
+        rol
+        xba
+        lda     ($80),y
+        jmp     Kind
+.endproc
+
+; b:a = 9-bit id -> a = kind, b = 0
+.proc Kind
+        jsl     ItemProxy
+        xba
+        lda     #0
+        xba
+        rtl
+.endproc
+
+; [ use one of the slot at ($80) (y = quantity offset) ] z set if empty
+.proc BtlDecQty
+        lda     ($80),y
+        dec
+        sta     ($80),y
+        and     #$7f
+        bne     :+
+        sta     ($80),y                 ; none left: quantity 0, bit 8 too
+:       rtl
+.endproc
+
+; [ equipment record of inventory slot x / hand x -> $289c (8 bytes) ]
+.proc BtlInvProp
+        phx
+        phy
+        lda     a:$321c,x
+        pha
+        lda     a:$321b,x
+        jmp     Prop9
+.endproc
+
+.proc BtlHandProp
+        phx
+        phy
+        lda     a:$32dc,x
+        pha
+        lda     a:$32db,x
+        jmp     Prop9
+.endproc
+
+; a = low id; stack: quantity (bit 7 = bit 8), y, x
+.proc Prop9
+        longa
+        and     #$00ff
+        asl
+        asl
+        asl
+        tax
+        shorta
+        ldy     #0
+        pla
+        bmi     Hi
+:       lda     f:EquipProp,x
+        sta     a:$289c,y
+        inx
+        iny
+        cpy     #8
+        bne     :-
+        bra     Done
+Hi:     lda     f:EquipProp9,x
+        sta     a:$289c,y
+        inx
+        iny
+        cpy     #8
+        bne     Hi
+Done:   longa
+        lda     #0
+        shorta
+        ply
+        plx
+        rtl
+.endproc
+
+; [ UpdateEnabledItems: who can equip inventory slot x (a = its kind) ]
+
+; carry set and $353d = 0 (can) / 1 (cannot) for equipment with bit 8
+; (ItemMask9 & the character's bit in $a9); else carry clear, a kept
+.proc BtlCanUse9
+        pha
+        lda     a:$321c,x
+        bpl     No
+        lda     1,s
+        cmp     #$b0
+        bcs     No
+        phx
+        longa
+        lda     a:$321b,x
+        and     #$00ff
+        asl
+        tax
+        lda     f:ItemMask9,x
+        and     $a9
+        tax                             ; (x16: z kept as the mask test)
+        shorta
+        beq     Cant
+        stz     $353d
+        bra     Yes
+Cant:   lda     #1
+        sta     $353d
+Yes:    plx
+        pla
+        sec
+        rtl
+No:     pla
+        clc
+        rtl
+.endproc
+
+; [ equip change: z set if hand x and inventory slot y hold the same item ]
+.proc BtlSameHandInv
+        lda     a:$32db,x
+        cmp     a:$321b,y
+        bne     :+
+        lda     a:$32dc,x
+        eor     a:$321c,y
+        and     #$80
+:       rtl
+.endproc
+
+; [ battle item text: keep bit 8 of quantity a for the icon/name; a = count ]
+.proc BtlQtyFlag
+        pha
+        and     #$80
+        sta     f:$7f0000+bq_icon
+        pla
+        and     #$7f
+        rtl
+.endproc
+
+; [ icon / name byte x of the item text (x = low id * 9 + k) ]
+.proc BtlItemByte
+        lda     f:$7f0000+bq_icon
+        bne     :+
+        lda     f:ItemName,x
+        rtl
+:       lda     f:ItemName9,x
+        rtl
+.endproc
+
+.export BtlInvKindX, BtlInvKindY, BtlHandKindX, BtlPtrKind, BtlDecQty
+.export BtlInvProp, BtlHandProp, BtlCanUse9, BtlSameHandInv, BtlQtyFlag
+.proc BtlItemByte1
+        lda     f:$7f0000+bq_icon
+        bne     :+
+        lda     f:ItemName+1,x
+        rtl
+:       lda     f:ItemName9+1,x
+        rtl
+.endproc
+
+; [ equip change: hand x back onto inventory slot y (the same item) ]
+.proc BtlHandOntoInv
+        lda     a:$32dc,x
+        and     #$7f
+        sta     f:$7f0000+mv_tmp9
+        lda     a:$321c,y
+        and     #$7f
+        clc
+        adc     f:$7f0000+mv_tmp9
+        cmp     #100
+        bcc     :+
+        lda     #99
+:       sta     f:$7f0000+mv_tmp9
+        lda     a:$321c,y
+        and     #$80
+        ora     f:$7f0000+mv_tmp9
+        sta     a:$321c,y
+        rtl
+.endproc
+
+; [ equip change: the hand's quantity $04 with bit 8 of slot y ] a out
+.proc BtlHandQty
+        lda     a:$321c,y
+        and     #$80
+        ora     $04
+        rtl
+.endproc
+
+; [ equip change: more of the same arrows from slot y onto hand x (to 20) ]
+.proc BtlArrowsOntoHand
+        lda     a:$32dc,x
+        and     #$7f
+        eor     #$ff
+        sec
+        adc     #20                     ; room = 20 - hand
+        sta     $00
+        lda     a:$321c,y
+        and     #$7f
+        sta     $01                     ; count in the slot
+        cmp     $00
+        bcc     All
+        beq     All
+        lda     a:$32dc,x               ; part: fill the hand
+        clc
+        adc     $00
+        sta     a:$32dc,x
+        lda     a:$321c,y
+        sec
+        sbc     $00                     ; (bit 7 kept: count > room)
+        sta     a:$321c,y
+        rtl
+All:    lda     a:$32dc,x               ; all of the slot
+        clc
+        adc     $01
+        sta     a:$32dc,x
+        lda     #$80
+        sta     a:$321a,y
+        lda     #0
+        sta     a:$321b,y
+        sta     a:$321c,y
+        rtl
+.endproc
+
+.export BtlItemByte, BtlItemByte1, BtlHandOntoInv, BtlHandQty, BtlArrowsOntoHand

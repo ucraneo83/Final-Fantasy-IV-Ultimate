@@ -914,16 +914,27 @@ CheckInventoryToEquip:
         beq     @b23d                   ; branch if equipment slot is empty
         lda     $32da,x
         bmi     @b286                   ; branch if equipment is disabled
-@b23d:  lda     $32db,x
+@b23d:
+.if ULTIMATE
+        jsl     BtlSameHandInv          ; 9-bit ids (ex/items.asm)
+.else
+        lda     $32db,x
         cmp     $321b,y
+.endif
         beq     @b272                   ; branch if items are the same
         lda     $321c,y
+.if ULTIMATE
+        and     #$7f                    ; (bit 7: id bit 8)
+.endif
         cmp     #1
         beq     @b26c
         lda     $0e
         and     #$08
         beq     @b259
         lda     $321c,y
+.if ULTIMATE
+        and     #$7f
+.endif
         cmp     #21
         bcc     @b26c
 @b259:  lda     $32db,x
@@ -947,6 +958,9 @@ CheckInventoryToEquip:
         and     #$08
         beq     @b286                   ; fail if not arrows
         lda     $32dc,y
+.if ULTIMATE
+        and     #$7f
+.endif
         cmp     #20
         beq     @b286
         lda     #$03
@@ -989,16 +1003,27 @@ CheckEquipToInventory:
         beq     @b2bd
         lda     $32da,x
         bmi     @b2ec
-@b2bd:  lda     $32db,x
+@b2bd:
+.if ULTIMATE
+        jsl     BtlSameHandInv          ; 9-bit ids (ex/items.asm)
+.else
+        lda     $32db,x
         cmp     $321b,y
+.endif
         beq     @b2f4
         lda     $321c,y
+.if ULTIMATE
+        and     #$7f                    ; (bit 7: id bit 8)
+.endif
         cmp     #1
         beq     @b2ee
         lda     $0e
         and     #$08
         beq     @b2d9
         lda     $321c,y
+.if ULTIMATE
+        and     #$7f
+.endif
         cmp     #21
         bcc     @b2ee
 @b2d9:  lda     $32db,x
@@ -1112,7 +1137,11 @@ UpdateCursor_0b:
 ; use item
         lda     $63
         jsr     GetEquipPtr
+.if ULTIMATE
+        jsl     BtlHandKindX            ; 9-bit ids: the kind
+.else
         lda     $32db,x
+.endif
         sta     $dc
         lda     $ef9a
         beq     @b3b0
@@ -1156,14 +1185,22 @@ UpdateCursor_0b:
         and     #$7f
         asl2
         tax
+.if ULTIMATE
+        jsl     BtlInvKindX
+.else
         lda     $321b,x
+.endif
         sta     $2894,y
         lda     $ef96
         and     #$01
         eor     #$01
         tay
         jsr     GetEquipPtr
+.if ULTIMATE
+        jsl     BtlHandKindX
+.else
         lda     $32db,x
+.endif
         sta     $2894,y
         jsr     ValidateEquip_near
         lda     $2893
@@ -1409,7 +1446,11 @@ UpdateCursor_05:
         lda     $63
         asl2
         tax
+.if ULTIMATE
+        jsl     BtlInvKindX
+.else
         lda     $321b,x
+.endif
         sta     $dc
         lda     $ef9a
         beq     @b601                   ; branch if not using throw
@@ -1419,7 +1460,12 @@ UpdateCursor_05:
         lda     $321a,x
         ora     #$40
         bra     @b616
-@b601:  lda     $321b,x
+@b601:
+.if ULTIMATE
+        jsl     BtlInvKindX
+.else
+        lda     $321b,x
+.endif
         cmp     #$b0
         bcc     @b60d                   ; branch if item is equipment
         lda     $321a,x
@@ -1462,14 +1508,22 @@ UpdateCursor_05:
         and     #$7f
         asl2
         tax
+.if ULTIMATE
+        jsl     BtlInvKindX
+.else
         lda     $321b,x
+.endif
         sta     $2894,y
         lda     $ef95
         and     #$01
         eor     #$01
         tay
         jsr     GetEquipPtr
+.if ULTIMATE
+        jsl     BtlHandKindX
+.else
         lda     $32db,x
+.endif
         sta     $2894,y
         jsr     ValidateEquip_near
         lda     $2893

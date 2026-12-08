@@ -24,6 +24,8 @@
 .import BtlSpanMagic, BtlSpanCmd
 .import BtlListInv, BtlListDown, BtlListUp, BtlListMagic
 .import BtlNamePrep, BtlMsgPrep, BtlDlgPrep, BtlListEquip, BtlSpanStatus
+.import BtlInvKindX, BtlInvKindY, BtlHandKindX, BtlSameHandInv, BtlQtyFlag
+.import BtlItemByte, BtlItemByte1, BtlHandOntoInv, BtlHandQty, BtlArrowsOntoHand
 .endif
 
 .export ExecBtlGfx_ext

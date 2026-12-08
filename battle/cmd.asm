@@ -158,7 +158,13 @@ Cmd_17:
         txy
 @e270:  lda     $321b,x     ; find item in inventory
         cmp     $a9
+.if ULTIMATE
+        bne     @e277
+        lda     $321c,x
+        bpl     @e2a4                   ; (bit 7: an id $1xx)
+.else
         beq     @e2a4
+.endif
 @e277:  inx4
         iny
         cpy     #$0030

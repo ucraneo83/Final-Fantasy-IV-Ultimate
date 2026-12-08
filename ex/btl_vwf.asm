@@ -1362,8 +1362,11 @@ DrawRow:
         sta     bv_tmp+2
 @item:  jsr     Slot                    ; x = slot * 4, bv_base = cells
         lda     f:$7e0000+BV_INV_DATA+1,x
+        and     #$80ff                  ; id, quantity bit 7 = id bit 8
+        bpl     :+
         and     #$00ff
-        beq     @next                   ; no item
+        ora     #$0100
+:       beq     @next                   ; no item
         sta     bv_nid
         txa
         lsr
@@ -1642,8 +1645,11 @@ Hand:   lda     f:$7e1822               ; character
         adc     f:EquipDataPtrs,x
         tax
         lda     $7e0001,x               ; item
+        and     #$80ff                  ; quantity bit 7 = id bit 8
+        bpl     :+
         and     #$00ff
-        beq     Next
+        ora     #$0100
+:       beq     Next
         sta     bv_nid
         stz     bv_tbl
         lda     bv_c

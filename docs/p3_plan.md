@@ -82,6 +82,23 @@ table entries are the new items' effects.
   proxy still gives the weapon-kind bits the GBA keeps elsewhere (+0 bits
   0-4, +4 bit 7, +6 bow/arrow and class index). Tested: Lightbringer
   (holy, 255) kills an Insectus in one hit.
+- Battle inventory and hands (I3): quantity bit 7 carries id bit 8 in
+  battle too. Range checks read the item's kind (BtlInvKindX/Y,
+  BtlHandKindX, BtlPtrKind: init flags and spell, usability, arrows, item
+  and throw use, equip-change checks, the weapon sprite); usability of
+  9-bit equipment comes from ItemMask9 (BtlCanUse9); records from
+  EquipProp9 (BtlInvProp/BtlHandProp); quantity arithmetic keeps bit 8
+  (use/throw BtlDecQty, arrows, equip changes BtlHandQty /
+  BtlArrowsOntoHand / BtlHandOntoInv, steal merges only bit-8-clear
+  slots); the list draws GBA names and icons with bit 8 (DrawRow,
+  BtlListEquip, BtlItemByte) and counts without it. Exact-id checks ($C8
+  Crystal, $CE Potion...) need nothing: new ids have low bytes $0C-$54.
+  Tested: Lightbringer x1, Perseus Arrow x20, Hero's Shield listed with
+  their names, icons and counts, greyed for a dark knight and white for a
+  paladin; Lightbringer equipped mid-battle (hand 11 81, Dark Sword back
+  to the list) and an Insectus killed with it. Still 8-bit in battle: the
+  message variable (the used/stolen item's name shows the proxy's), steal
+  and drop ids (SNES monsters only until M1).
 - Attack power: the battle/menu stat calculation capped only the last
   addition, so Lightbringer (attack 255) + strength/4 wrapped to 9; every
   addition is now capped at 255 (`battle/equip.asm`, ULTIMATE). The earlier

@@ -579,6 +579,9 @@ DecArrows:
 @c962:  sec
         lda     $32dc,x     ; decrement item quantity
         sbc     #$01
+.if ULTIMATE
+        bit     #$7f                    ; (bit 7: id bit 8)
+.endif
         bne     @c978
 
 ; ran out of arrows

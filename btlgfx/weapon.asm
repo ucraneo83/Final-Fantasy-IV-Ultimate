@@ -402,10 +402,18 @@ DoFightAnim:
         lda     $48
         asl3
         tax
+.if ULTIMATE
+        jsl     BtlHandKindX            ; 9-bit ids: the kind (ex/items.asm)
+        sta     $50
+        inx4
+        jsl     BtlHandKindX
+        sta     $51
+.else
         lda     $32db,x                 ; right hand item
         sta     $50
         lda     $32df,x                 ; left hand item
         sta     $51
+.endif
 
 DoItemAnim:
 @cfcb:  lda     $49

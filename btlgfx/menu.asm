@@ -287,7 +287,12 @@ UpdateMenuText_00:
 ; set carry if arrows (never used)
 
 GetMaxQty:
-@949b:  lda     $321b,y                 ; item id
+@949b:
+.if ULTIMATE
+        jsl     BtlInvKindY             ; 9-bit ids: the kind (ex/items.asm)
+.else
+        lda     $321b,y                 ; item id
+.endif
         cmp     #$61
         bcc     @94a4
         bra     @94ae
@@ -387,7 +392,11 @@ EquipItem:
         sta     $32da,x
         lda     $321b,y
         sta     $32db,x
+.if ULTIMATE
+        jsl     BtlHandQty              ; $04 + bit 8 of slot y (ex/items.asm)
+.else
         lda     $04
+.endif
         sta     $32dc,x
         lda     $321d,y
         sta     $32dd,x
@@ -396,7 +405,12 @@ EquipItem:
 @9543:  jmp     @95e0
 
 ; 3: equip more of same type of arrows
-@9546:  lda     $321c,y
+@9546:
+.if ULTIMATE
+        jsl     BtlArrowsOntoHand       ; 9-bit ids (ex/items.asm)
+        jmp     @9616
+.endif
+        lda     $321c,y
         sta     $01
         lda     #20
         sec
@@ -446,7 +460,11 @@ EquipItem:
         sta     $32da,x
         lda     $321b,y
         sta     $32db,x
+.if ULTIMATE
+        jsl     BtlHandQty              ; $04 + bit 8 of slot y (ex/items.asm)
+.else
         lda     $04
+.endif
         sta     $32dc,x
         lda     $321d,y
         sta     $32dd,x
@@ -467,13 +485,18 @@ EquipItem:
         jmp     @9616
 
 ; 1: equipment slot -> inventory slot with same item
-@95e0:  lda     $321c,y
+@95e0:
+.if ULTIMATE
+        jsl     BtlHandOntoInv          ; sum to 99, bit 8 kept (ex/items.asm)
+.else
+        lda     $321c,y
         clc
         adc     $32dc,x
         cmp     #100
         bcc     @95ed
         lda     #99
 @95ed:  sta     $321c,y
+.endif
         lda     #$80
         sta     $32da,x
         stz     $32db,x
@@ -1703,6 +1726,9 @@ DrawEquipItemText:
         sta     $26
         sta     $02
         lda     a:$0002,x
+.if ULTIMATE
+        jsl     BtlQtyFlag
+.endif
         pha
         lda     #$09
         sta     $28
@@ -1724,7 +1750,11 @@ DrawEquipItemText:
         lda     #$03
         sta     $74fd,y
         iny
+.if ULTIMATE
+        jsl     BtlItemByte             ; ItemName or ItemName9 (bit 8)
+.else
         lda     f:ItemName,x   ; item symbol
+.endif
         sta     $74fd,y
         iny
         lda     #$0e
@@ -1735,7 +1765,12 @@ DrawEquipItemText:
         iny
         lda     #$08
         sta     $00
-@9e5c:  lda     f:ItemName+1,x   ; item name
+@9e5c:
+.if ULTIMATE
+        jsl     BtlItemByte1
+.else
+        lda     f:ItemName+1,x   ; item name
+.endif
         sta     $74fd,y
         iny
         inx
@@ -1937,6 +1972,9 @@ DrawInventoryItemText:
         sta     $02
         sta     $26
         lda     $321c,x     ; item quantity
+.if ULTIMATE
+        jsl     BtlQtyFlag              ; bit 8 for the icon; a = count
+.endif
         pha
         lda     #$00        ; use white palette
         sta     $00
@@ -1962,7 +2000,11 @@ DrawInventoryItemText:
         lda     #$03
         sta     $74fd,y
         iny
+.if ULTIMATE
+        jsl     BtlItemByte             ; ItemName or ItemName9 (bit 8)
+.else
         lda     f:ItemName,x   ; item symbol
+.endif
         sta     $74fd,y
         iny
         lda     #$0e
@@ -1973,7 +2015,12 @@ DrawInventoryItemText:
         iny
         lda     #$08
         sta     $00
-@a024:  lda     f:ItemName+1,x   ; item name
+@a024:
+.if ULTIMATE
+        jsl     BtlItemByte1
+.else
+        lda     f:ItemName+1,x   ; item name
+.endif
         sta     $74fd,y
         iny
         inx

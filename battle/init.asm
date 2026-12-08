@@ -181,7 +181,11 @@ InitObjects:
         stx     $a9
 @8a98:  stz     $c7
         ldx     $a9
+.if ULTIMATE
+        jsl     BtlInvKindX             ; 9-bit ids: the kind (ex/items.asm)
+.else
         lda     $321b,x
+.endif
         beq     @8b14
         cmp     #$de
         bcs     @8b14
@@ -193,7 +197,11 @@ InitObjects:
         bcc     @8ab5
         lda     #$00
         beq     @8b11
-@8ab5:  tax
+@8ab5:
+.if ULTIMATE
+        jsl     BtlInvProp              ; EquipProp or EquipProp9 -> $289c
+.else
+        tax
         stx     $e5
         ldx     #.loword(EquipProp)
         stx     $80
@@ -201,6 +209,7 @@ InitObjects:
         sta     $82
         lda     #$08        ; size: 8 bytes
         jsr     LoadArrayItem
+.endif
         lda     $289c
         jsr     Lsr_3
         and     #$08
@@ -248,6 +257,9 @@ InitObjects:
         ldx     $a9
         lda     $32db,x
         beq     @8b70
+.if ULTIMATE
+        jsl     BtlHandProp             ; EquipProp or EquipProp9 -> $289c
+.else
         tax
         stx     $e5
         ldx     #.loword(EquipProp)
@@ -256,6 +268,7 @@ InitObjects:
         sta     $82
         lda     #$08
         jsr     LoadArrayItem
+.endif
         lda     $289c
         jsr     Lsr_3
         and     #$08

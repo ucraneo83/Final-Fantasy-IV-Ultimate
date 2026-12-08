@@ -32,7 +32,11 @@ UpdateEnabledItems:
         stx     $af
 ; start of item loop
 @a116:  ldx     $af
+.if ULTIMATE
+        jsl     BtlInvKindX             ; 9-bit ids: the kind (ex/items.asm)
+.else
         lda     $321b,x     ; inventory item id
+.endif
         beq     @a14c       ; branch if empty
         cmp     #$c8
         bne     @a12e       ; branch if not crystal
@@ -42,7 +46,15 @@ UpdateEnabledItems:
         cmp     #$0b
         bne     @a136       ; branch if not paladin cecil
         beq     @a142
-@a12e:  jsr     CheckCanUseItem
+@a12e:
+.if ULTIMATE
+        jsl     BtlCanUse9              ; bit 8: ItemMask9
+        bcs     :+
+.endif
+        jsr     CheckCanUseItem
+.if ULTIMATE
+:
+.endif
         lda     $353d
         beq     @a142       ; branch if character can use item
 @a136:  ldx     $af
@@ -722,12 +734,19 @@ ValidateCmd:
         lda     #$02
         sta     $d6
         ldy     #1
+.if ULTIMATE
+        jsl     BtlPtrKind              ; 9-bit ids (ex/items.asm)
+        sta     $2052,x
+        iny
+        jsl     BtlDecQty
+.else
         lda     ($80),y
         sta     $2052,x
         iny
         lda     ($80),y
         dec
         sta     ($80),y
+.endif
         jsr     RedrawItemText
         lda     #$16
         jmp     @a6f0
@@ -736,7 +755,11 @@ ValidateCmd:
         lda     $dc
         bra     @a66f
 @a66a:  ldy     #1
+.if ULTIMATE
+        jsl     BtlPtrKind
+.else
         lda     ($80),y
+.endif
 @a66f:  cmp     #$b0
         bcs     @a67c
         sta     $2052,x
@@ -753,9 +776,13 @@ ValidateCmd:
         cmp     #$c8
         beq     @a69d
         ldy     #2
+.if ULTIMATE
+        jsl     BtlDecQty               ; quantity bit 7 is id bit 8
+.else
         lda     ($80),y     ; decrement item quantity
         dec
         sta     ($80),y
+.endif
         jsr     RedrawItemText
 @a69d:  lda     #$01
 @a69f:  bra     @a6f0

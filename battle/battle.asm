@@ -22,6 +22,7 @@
 .import ExecSound_ext
 .if ULTIMATE
 .import BtlEquipGather, BtlEquipProp
+.import BtlInvKindX, BtlPtrKind, BtlDecQty, BtlInvProp, BtlHandProp, BtlCanUse9
 .endif
 
 .export Battle_ext, Battle_ext2, UpdateEquip_ext
