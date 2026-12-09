@@ -34,7 +34,7 @@ for _a, _b in ((0x871, 0x87F), (0x881, 0x881), (0x885, 0x890), (0x89D, 0x8A6), (
 PER_RUN = list(range(0xA0, 0xE0))       # SNES switches cleared by special $BD
 REGS = {0x67, 0x69, 0x6A, 0x31, 0x65, 0x66, 0x61, 0x63}   # registrations, objects
 KEPT = set(MSG_OPS) | {0x7F, 0x2F, 0x30, 0x03, 0x04, 0x72, 0x74, 0x1C, 0x6E,
-                       0x95, 0x8D, 0x8B, 0x20, 0x27, 0x96, 0x19, 0x3E, 0x6F, 0x1A, 0x15}   # ops with
+                       0x95, 0x8D, 0x8B, 0x20, 0x27, 0x96, 0x19, 0x3E, 0x6F, 0x1A, 0x15, 0x42}   # ops with
                                                             # effects
 VAR = 0x10000                           # GBA variable v (ops 20/25/27/96): the
                                         # per-run switch of flag VAR + v, set
@@ -131,6 +131,23 @@ class Translator:
                 conds = conds + [("set", sw)]
                 p = after
                 continue
+            if not setup and op == 0x41 and self.is_code(s, u16(a, 2)):
+                subs = []                                   # an object script that
+                saved = self.cur                            # is event code (Kain's
+                self.cur = []                               # 352: the leader's runs
+                self.calls += 1                             # a scene, sets a flag):
+                self.in_call += 1                           # (its 3E ffff: a move's,
+                self.walk(s, u16(a, 2), list(conds), False, subs, depth, seen)
+                self.in_call -= 1                           # not "this object gone")
+                self.calls -= 1                             # a call; then on after
+                mv = tuple(self.moves(s, u16(a, 2))) if self.player(u16(a, 0)) else ()
+                for c2, cmds in subs:                       # op 41, per path (the
+                    self.cur = list(saved) + list(cmds)     # leader's steps after:
+                    if mv:                                  # a gate's push back)
+                        self.cur.append(("pmove", mv))
+                    self.walk(s, nxt, list(c2), False, out, depth, seen + (p,))
+                self.cur = saved
+                return
             if not setup and op == 0x19:                    # an item asked for (op
                 it = u16(a, 0)                              # 18 opens the window):
                 it = it + 0x10 if it >= 0xFC else it        # $F7 takes one, the
@@ -157,7 +174,7 @@ class Translator:
             if not setup and op == 0x43:                    # a jump (0x080D84: the
                 p = u16(a, 0)                               # script reference
                 continue                                    # replaced)
-            if not setup and op == 0x3E and u16(a, 0) == 0xFFFF:   # this object
+            if not setup and op == 0x3E and u16(a, 0) == 0xFFFF and not self.in_call:
                 sw = self.switch(GONE + (self.sid << 16) + self.start)   # gone:
                 self.gone[self.start] = sw                  # its talk trigger off
                 self.cur.append(("set", sw))                # until the map loads
@@ -269,8 +286,9 @@ class Translator:
                 continue
             if op == 0xA5:
                 if (not setup and not self.auto and ("special", RERUN) not in self.cur
-                        and any(c[0] in ("set", "clear") and c[1] in self.load_sws
-                                for c in self.cur)):
+                        and any(c[0] in ("set", "clear") and c[1] in {
+                            self.flags[f] for f in self.load_all if f in self.flags}
+                            for c in self.cur)):
                     self.cur.append(("special", RERUN))     # (the script starts
                 break                                       # over: its tests see it)
             if setup and op in (0x67, 0x69):                # tile / leave trigger
@@ -279,11 +297,20 @@ class Translator:
                             list(conds) + [gd[2] for gd in guards if gd[0] <= p]))
             elif setup and op in (0x65, 0x66):              # an object: its handler
                 tgt = u16(a, 8)                             # (talk): its tile and
+                self.objrec[a[1]] = a                       # (where it stands: op 42)
                 if tgt:
                     self.kinds[tgt] = a[0]
                 if tgt and tgt in s.ops:                    # the one in front of it
                     out.append(("object",) + self.rect(a) + (tgt,
                                 list(conds) + [gd[2] for gd in guards if gd[0] <= p]))
+            elif op == 0x42 and a[0] in self.objrec and u16(a, 2) in s.ops:
+                rec, tgt = self.objrec[a[0]], u16(a, 2)     # an object's new talk
+                self.kinds[tgt] = rec[0]                    # handler (op 42 id, 0,
+                if setup:                                   # handler): where it was
+                    out.append(("object",) + self.rect(rec) + (tgt,   # last placed
+                                list(conds) + [gd[2] for gd in guards if gd[0] <= p]))
+                else:
+                    self.cur.append(("place",) + self.rect(rec) + (tgt,))
             elif not setup and op == 0x41 and self.player(u16(a, 0)):
                 mv = tuple(self.moves(s, u16(a, 2)))
                 if mv:                                      # (none: no command)
@@ -425,6 +452,17 @@ class Translator:
             p = nxt
         return p == end
 
+    @staticmethod
+    def is_code(s, p):
+        """An object script (op 41) that does more than move: flags, tests,
+        messages, battles, warps up to its end (op A5)."""
+        while p in s.ops and s.ops[p][0] != 0xA5:
+            op = s.ops[p][0]
+            if op in (0x2F, 0x30, 0x31, 0x7F, 0x03, 0x04) or op in MSG_OPS:
+                return True
+            p = s.ops[p][2]
+        return False
+
     def sets_load_flag(self, s, p):
         """After a battle: the event sets (or clears) a flag that a test run
         only on a map load reads (Yang's trial: the next foes come on)."""
@@ -534,6 +572,7 @@ class Translator:
             m, x, y, f = u16(a, 0), a[2], a[3], a[4]
             self.cur.append(("gbawarp_any", m, x, y, FACING.get(f, 2)))
         elif op in (0x65, 0x66) and u16(a, 8):
+            self.objrec[a[1]] = a
             self.cur.append(("place",) + self.rect(a) + (u16(a, 8),))
         elif (op in (0x65, 0x66) and a[0] == 2 and a[1] in FIRE
               and 385 <= getattr(self, "k", 0) <= 389):     # a wall of fire: the
@@ -615,9 +654,11 @@ class Translator:
                            if op == 0x31 and q < label}                  # load
         # no label to come back to: a handler's end (op A5) starts the
         # script over, every test in it sees the flags the handler set
-        self.load_sws = set() if backs else {
-            self.switch(u16(a, 1)) for op, a, n in s.ops.values() if op == 0x31}
+        self.load_all = set() if backs else {     # (GBA flags: switches only
+            u16(a, 1) for op, a, n in s.ops.values() if op == 0x31}   # as used)
         self.gone, self.kinds = {}, {}
+        self.objrec = {}                            # object id -> its last record
+        self.in_call = 0                            # inside an object script (op 41)
         self.budget = 3000
         regs = []
         self.walk(s, 0, [], True, regs)

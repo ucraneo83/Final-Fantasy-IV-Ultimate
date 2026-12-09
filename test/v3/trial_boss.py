@@ -108,6 +108,14 @@ def run(who):
                 if e.wram()[0x1000 + 0x40 * s]:
                     e.poke(0x1007 + 0x40 * s, (9999).to_bytes(2, 'little') * 2)
         e.run()
+    no = any(c[0] == "yesno" and ("set", ge.SW_DONE[who]) in ge.flat(c[3])
+             for c in ge.EVENTS[ev])            # (the done switch: a "no" answer)
+    for i in range(100):                         # the room's entry event (a
+        W = e.wram()                             # scene) first: then the step
+        if W[0x6D5] and not W[0x6B1]:
+            break
+        e.press('b' if no else 'a', 4)
+        e.run(20)
     if step:
         e.press('up', 16)
         e.run(20)
@@ -116,8 +124,6 @@ def run(who):
         return W[0x1280 + n // 8] >> (n % 8) & 1
 
     battle, hub = 0, SNES[HUB[who]]
-    no = any(c[0] == "yesno" and ("set", ge.SW_DONE[who]) in ge.flat(c[3])
-             for c in ge.EVENTS[ev])            # (the done switch: a "no" answer)
     for i in range(400):
         W = e.wram()
         bid = W[0x1800] | W[0x1801] << 8

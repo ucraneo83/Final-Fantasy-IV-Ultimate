@@ -89,6 +89,7 @@ class Walker:
         self.e, self.log, self.battles, self.assist = e, log, battles, assist
         from battle import Battler
         self.battler = Battler(e)                # (a plan: self.battler.plan)
+        self.answer = 'a'                        # events' pages, a yes / no
 
     def help_battle(self, W):
         if not (W[0x1800] or W[0x1801]):
@@ -141,8 +142,8 @@ class Walker:
                     return True
             else:
                 calm = 0
-                if i % 6 == 5:
-                    self.e.press('a', 4)
+                if i % 6 == 5:                   # (answer: 'b' says no to a
+                    self.e.press(self.answer, 4)  # yes / no, turning pages too)
             self.e.run(4)
         return False
 

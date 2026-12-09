@@ -268,7 +268,7 @@ segments {
     ex_dlg3: load = bank_a8, type = ro;
     ex_dlg4: load = bank_a9, type = ro;
     ex_evt9e: load = bank_b5, type = ro;        # R5: extended events (tools/gba_field.py)
-    ex_txt9: load = bank_a9, type = ro;         # R5: the new maps' GBA strings (tools/gba_field.py)
+    ex_txt9: load = bank_b1, type = ro;         # R5: the new maps' GBA strings (tools/gba_field.py; bank_a9 got full)
     ex_dlg5: load = bank_aa, type = ro;
     ex_dlg6: load = bank_ab, type = ro;
     ex_dlg7: load = bank_ac, type = ro;
