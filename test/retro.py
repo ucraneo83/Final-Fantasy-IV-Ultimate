@@ -25,11 +25,13 @@ import struct
 import sys
 import zlib
 
-CORES = {
-    ".sfc": "/usr/lib/x86_64-linux-gnu/libretro/snes9x_libretro.so",
-    ".smc": "/usr/lib/x86_64-linux-gnu/libretro/snes9x_libretro.so",
-    ".gba": "/usr/lib/x86_64-linux-gnu/libretro/mgba_libretro.so",
-}
+import os
+
+# FF4U_SNES_CORE / FF4U_GBA_CORE: the cores' paths when they are not the
+# Debian/Ubuntu ones (e.g. a libretro build under Windows or macOS)
+_SNES = os.environ.get("FF4U_SNES_CORE", "/usr/lib/x86_64-linux-gnu/libretro/snes9x_libretro.so")
+_GBA = os.environ.get("FF4U_GBA_CORE", "/usr/lib/x86_64-linux-gnu/libretro/mgba_libretro.so")
+CORES = {".sfc": _SNES, ".smc": _SNES, ".gba": _GBA}
 
 BUTTONS = {"b": 0, "y": 1, "select": 2, "start": 3, "up": 4, "down": 5,
            "left": 6, "right": 7, "a": 8, "x": 9, "l": 10, "r": 11}

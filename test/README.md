@@ -21,6 +21,13 @@ never committed): `--system` defaults to `vanilla_gba` for `.gba` files.
 As a module, `Retro(core, rom)` gives `run(n)`, `press(btn)`, `rgb()`,
 `frame_png(path)`, `wram()` and `sram()` for scripted tests.
 
+`test/v3/` holds the scenario scripts used during development (save and
+reload, a whole Lunar Ruins run, hub doors, the credits, battle backgrounds,
+formations ...). Run them from the repository root after
+`mkdir -p build/test/v3/{world,pool,bbg,sweepf,open}`; `test/form_sweep.py`
+renders every GBA formation. Set `FF4U_SNES_CORE` / `FF4U_GBA_CORE` when the
+libretro cores are not the Debian/Ubuntu ones. Local setup: docs/local_setup.md.
+
 ## Checks so far
 
 - `make check`: the 1.1 (J) build matches the original ROM.

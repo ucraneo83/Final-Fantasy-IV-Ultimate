@@ -347,3 +347,5 @@ instructions and macros begin in column 9, operands begin in column 17, and
 comments can begin in column 41. Long comments that would extend beyond the
 80-character limit should be placed on their own line before the assembly
 code that they describe.
+
+Working on it locally (and from the phone): docs/local_setup.md.
