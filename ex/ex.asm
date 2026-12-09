@@ -158,6 +158,12 @@ VwfBlankGfx:
 
 .include "../build/u/portrait9.asm"
 
+; P4G G5: the field sprites from the GBA (ex/sprite9.asm)
+
+.segment "ex_field"
+
+.include "sprite9.asm"
+
 ; ------------------------------------------------------------------------------
 
 ; ------------------------------------------------------------------------------

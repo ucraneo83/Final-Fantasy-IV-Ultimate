@@ -127,6 +127,22 @@ after G1, or in parallel with G2.
   Silhouette match SNES graphic -> GBA sprite: most at IoU 0.95-1.00, colour
   variants tie (the SNES palette picks the variant).
 
+- G5 field sprites ✓ (2026-12-09, full 4bpp import, the user's choice):
+  each (SNES graphic, palette entry) used by the party or by a map's NPCs
+  (static analysis of every map's NPC list, its +6 pair nibbles and
+  PlayerPalTbl: 174 pairs) gets a 4bpp variant: the matched GBA sprite's
+  frames in SNES order (of its colour variants, the one nearest to the
+  SNES colours of that entry), or the SNES art below a 0.8 fit, re-indexed
+  to the entry's 15 colours (weighted k-means over the distinct colours
+  of its sprites, farthest-point seeds). MapSpritePal9 (37 x 32 bytes);
+  LoadPlayerPal9 / LoadNPCPal9 copy 16 colours; LoadNPC9 / LoadPlayer9
+  pick the variant and dma it (vram and OAM unchanged); a graphic without
+  a variant takes the vanilla path. Data in banks $F8-$FA. Tested: Baron
+  town, inn and castle against vanilla. Known: the 3bpp effect tiles
+  (tent, HP restore, explosions) borrow palettes 0-4, whose colours 1-7
+  are now the GBA ones; vehicles, the menu's fat chocobo and Namingway and
+  the ending crowd keep the SNES art and palettes.
+
 ## G2 design (2026-12-08)
 
 Every vanilla sub-map keeps its SNES data (MapProp record, triggers,

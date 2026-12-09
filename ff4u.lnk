@@ -187,6 +187,9 @@ segments {
     ex_wrow0: load = bank_be, type = ro;
     ex_wrow1: load = bank_bf, type = ro;
     ex_wrow2: load = bank_bf, type = ro;
+    ex_spr0: load = bank_f8, type = ro;         # G5: field sprites (tools/gba_sprites.py)
+    ex_spr1: load = bank_f9, type = ro;
+    ex_spr2: load = bank_fa, type = ro;
     ex_bbg0: load = bank_fb, type = ro;         # G4: battle backgrounds (tools/gba_battle_bg.py)
     ex_bbg1: load = bank_fc, type = ro;
     ex_bbg2: load = bank_fd, type = ro;

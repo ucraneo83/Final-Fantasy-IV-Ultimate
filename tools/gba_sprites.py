@@ -101,13 +101,15 @@ def sprite_match(g, root):
     for i, b in sorted(snes.items()):
         nf = len(b) // 96
         sm = [smask(b, f) for f in range(nf)]
-        best = (0, None, [])
+        cands = []
         for pr, G in gm.items():
             fr = [max(range(len(G)), key=lambda j: iou(sm[f], G[j])) for f in range(nf)]
             sc = float(np.mean([iou(sm[f], G[fr[f]]) for f in range(nf)])) if nf else 0
-            if sc > best[0]:
-                best = (sc, pr, fr)
-        out[i] = best
+            cands.append((sc, pr, fr))
+        cands.sort(key=lambda c: -c[0])
+        best = cands[0] if cands else (0, None, [])
+        # colour variants (same shape): all within 0.02 of the best
+        out[i] = best + ([c for c in cands if c[0] >= best[0] - 0.02],)
     return out, snes
 
 
@@ -122,7 +124,7 @@ def sprites(g, root):
     spal = bytes(int(x, 16) for x in re.findall(r"\$([0-9a-fA-F]{2})", src[src.index("MapSpritePal_0000:"):]))
     out = {}
     for i, b in sorted(snes.items()):
-        fit, pr, fr = match[i]
+        fit, pr, fr = match[i][:3]
         if fit >= MIN_FIT:
             tiles = bytearray()
             for f in fr:
@@ -139,6 +141,148 @@ def sprites(g, root):
                 tiles += tb[:16] + bytes(tb[16 + y] if k == 0 else 0 for y in range(8) for k in (0, 1))
             out[i] = (bytes(tiles), None, False)
     return out
+
+
+PLAYER_PAL = [0, 0, 1, 2, 2, 2, 0, 1, 1, 3, 0, 1, 0, 0, 0, 0, 0, 0]   # PlayerPalTbl
+
+
+def sprite_usage(root):
+    """{MapSpritePal entry: {SNES graphic}}: the party's (entries 0-3) and
+    every map's NPCs (13-30: the map's pairs, by the NPC's palette bits)."""
+    sys.path.insert(0, __file__.rsplit("/", 1)[0])
+    import gba_field as gf
+    d = root + "/field/data/"
+    prop = gf.asm_blocks(d + "map_prop_jp.asm", "MapProp")
+    npcs = gf.asm_blocks(d + "npc_prop_jp.asm", "NPCProp")
+    gid = gf.asm_blocks(d + "npc_gfx_id_jp.asm", "NPCGfxID")
+    use = {}
+    for c in range(0x0E):
+        use.setdefault(PLAYER_PAL[c], set()).add(c)
+    for c in (0x0E, 0x0F, 0x10):                  # toad, pig, mini: any member
+        for e in range(4):
+            use.setdefault(e, set()).add(c)
+    for mid, p in prop.items():
+        half = 1 if mid >= 256 or p[10] & 0x80 else 0
+        rec = npcs.get(p[3] + 256 * half, b"")
+        for j in range(0, len(rec) - 3, 4):
+            if rec[j] == 0:
+                break
+            g = gid.get(rec[j] + 256 * half, b"\0")[0]
+            if g < 0x0E:
+                e = PLAYER_PAL[g]
+            else:
+                sel = (rec[j + 3] & 0x0C) >> 2
+                nib = p[6] & 15 if sel < 2 else p[6] >> 4
+                e = 13 + 2 * nib + (sel & 1)
+            use.setdefault(e, set()).add(g)
+    return use
+
+
+def palette15(px, k=15, it=30):
+    """k colours for pixels px (n x 3): weighted k-means over the distinct
+    colours, seeded by farthest points (no empty or repeated centres)."""
+    import numpy as np
+    cols, cnt = np.unique(px, axis=0, return_counts=True)
+    if len(cols) <= k:
+        return cols
+    w = cnt.astype(float)
+    c = [cols[w.argmax()]]
+    d = ((cols - c[0]) ** 2).sum(1)
+    while len(c) < k:
+        j = (d * np.sqrt(w)).argmax()
+        c.append(cols[j])
+        d = np.minimum(d, ((cols - cols[j]) ** 2).sum(1))
+    c = np.array(c, float)
+    for _ in range(it):
+        a = ((cols[:, None, :] - c[None]) ** 2).sum(-1).argmin(1)
+        for j in range(k):
+            m = a == j
+            if m.any():
+                c[j] = np.average(cols[m], axis=0, weights=w[m])
+    return c
+
+
+def sprite_variants(g, root):
+    """MapSpritePal9 (37 entries x 16 colours) and per SNES graphic its 4bpp
+    variants by palette entry: each used entry's colours by k-means over the
+    sprites drawn with it (GBA art and palette, or the SNES art in that
+    entry's SNES colours), each sprite re-indexed to them."""
+    import re
+    import numpy as np
+    sys.path.insert(0, __file__.rsplit("/", 1)[0])
+    import gba_field as gf
+    from gba_battle_bg import kmeans
+    rom = gf.Rom(g)
+    match, snes = sprite_match(g, root)
+    src = open(root + "/field/gfx/map_sprite_pal.asm").read()
+    spal = bytes(int(x, 16) for x in re.findall(r"\$([0-9a-fA-F]{2})", src[src.index("MapSpritePal_0000:"):]))
+    rgb = lambda c: ((c & 31) << 3, (c >> 5 & 31) << 3, (c >> 10 & 31) << 3)  # noqa: E731
+    scol = lambda e, i: rgb(spal[e * 16 + 2 * i] | spal[e * 16 + 2 * i + 1] << 8) if e * 16 + 2 * i + 1 < len(spal) else (0, 0, 0)  # noqa: E731
+
+    def source(gr, e):
+        """per tile: 64 colours (None: see-through); of the GBA colour
+        variants, the one nearest to the SNES colours of entry e"""
+        fit, pr, fr, alts = match[gr]
+        if fit >= MIN_FIT and len(alts) > 1:
+            want = [scol(e, i) for i in range(1, 8)]
+
+            def far(c):
+                pp = rom.res(c[1])
+                have = [rgb(rom.u16(pp + 2 * i)) for i in range(1, 16)]
+                return sum(min(sum((a - b) ** 2 for a, b in zip(w, h)) for h in have) for w in want)
+            fit, pr, fr = min(alts, key=far)[:3]
+        tiles = []
+        if fit >= MIN_FIT:
+            pp = rom.res(pr)
+            pal = [rgb(rom.u16(pp + 2 * i)) for i in range(16)]
+            for f in fr:
+                p = rom.res(pr + 1 + f)
+                for t in range(4):
+                    tb = g[p + 32 * t:p + 32 * t + 32]
+                    tiles.append([pal[c] if c else None for c in
+                                  (tb[y * 4 + x // 2] >> (4 * (x & 1)) & 15 for y in range(8) for x in range(8))])
+        else:
+            b = snes[gr]
+            for t in range(len(b) // 24):
+                tb = b[24 * t:24 * t + 24]
+                px = []
+                for y in range(8):
+                    for x in range(8):
+                        m = 0x80 >> x
+                        c = (1 if tb[2 * y] & m else 0) | (2 if tb[2 * y + 1] & m else 0) | (4 if tb[16 + y] & m else 0)
+                        px.append(scol(e, c) if c else None)
+                tiles.append(px)
+        return tiles
+    use = sprite_usage(root)
+    pal9 = bytearray()
+    pals = {}
+    for e in range(37):
+        if e not in use:
+            cols = [0] + [spal[e * 16 + 2 * i] | spal[e * 16 + 2 * i + 1] << 8 if e * 16 + 2 * i + 1 < len(spal) else 0
+                          for i in range(1, 8)] + [0] * 8
+            pal9 += b"".join(struct.pack("<H", c) for c in cols)
+            continue
+        px = [c for gr in sorted(use[e]) for t in source(gr, e) for c in t if c is not None]
+        cents = palette15(np.array(px, float))
+        pals[e] = cents
+        cols = [0] + [(int(r) >> 3) | (int(gg) >> 3) << 5 | (int(b) >> 3) << 10 for r, gg, b in cents]
+        cols += [0] * (16 - len(cols))
+        pal9 += b"".join(struct.pack("<H", c) for c in cols)
+    variants = {}
+    for e, grs in use.items():
+        P = pals[e]
+        for gr in grs:
+            data = bytearray()
+            for t in source(gr, e):
+                idx = []
+                for c in t:
+                    if c is None:
+                        idx.append(0)
+                    else:
+                        idx.append(int(((P - np.array(c, float)) ** 2).sum(1).argmin()) + 1)
+                data += planar([idx[y * 8:y * 8 + 8] for y in range(8)])
+            variants.setdefault(gr, []).append((e, bytes(data)))
+    return bytes(pal9), variants
 
 
 def portraits(g, root):
@@ -178,23 +322,36 @@ def main():
         lines.append("        .byte   " + ",".join("$%02x" % v for v in g[pp + 8:pp + 40]))
     open(out + "/battle_char_pal9.asm", "w").write("\n".join(lines) + "\n")
     root = __file__.rsplit("/", 2)[0]
-    spr = sprites(g, root)
+    pal9, variants = sprite_variants(g, root)
     lines = ["; generated by tools/gba_sprites.py from the GBA ROM: do not edit", ""]
-    lines += ['.segment "ex_spr9"', "; per SNES graphic: 4bpp tiles, size, 16 colours (0: the SNES palette)",
-              "Sprite9Ptrs:"]
-    lines += ["        .faraddr Sprite9_%02x" % i for i in sorted(spr)]
-    lines.append("Sprite9Size:")
-    lines += ["        .word   $%04x" % len(spr[i][0]) for i in sorted(spr)]
-    lines.append("Sprite9PalPtrs:")
-    lines += ["        .faraddr %s" % ("Sprite9Pal_%02x" % i if spr[i][1] else "0") for i in sorted(spr)]
-    for i in sorted(spr):
-        tiles, pal, _ = spr[i]
-        lines.append("Sprite9_%02x:" % i)
-        for j in range(0, len(tiles), 16):
-            lines.append("        .byte   " + ",".join("$%02x" % v for v in tiles[j:j + 16]))
-        if pal:
-            lines.append("Sprite9Pal_%02x:" % i)
-            lines.append("        .byte   " + ",".join("$%02x" % v for v in pal))
+    lines += ['.segment "ex_field"', "; 37 entries x 16 colours (MapSpritePal with the GBA's colours)",
+              "MapSpritePal9:"]
+    for j in range(0, len(pal9), 16):
+        lines.append("        .byte   " + ",".join("$%02x" % v for v in pal9[j:j + 16]))
+    lines.append("; per SNES graphic: its variants (palette entry, 4bpp tiles, size)")
+    lines.append("Sprite9Var:")
+    lines += ["        .faraddr %s" % ("Spr9V_%02x" % i if i in variants else "Spr9None") for i in range(0x6B)]
+    lines.append("Spr9None:")
+    lines.append("        .byte   0")
+    for i in sorted(variants):
+        lines.append("Spr9V_%02x:" % i)
+        lines.append("        .byte   %d" % len(variants[i]))
+        for e, data in variants[i]:
+            lines.append("        .byte   %d" % e)
+            lines.append("        .faraddr Spr9_%02x_%d" % (i, e))
+            lines.append("        .word   $%04x" % len(data))
+    bank, size = 0, 0
+    for i in sorted(variants):
+        for e, data in variants[i]:
+            if size + len(data) > 0x8000:
+                bank, size = bank + 1, 0
+            if size == 0:
+                lines.append('.segment "ex_spr%d"' % bank)
+            size += len(data)
+            lines.append("Spr9_%02x_%d:" % (i, e))
+            for j in range(0, len(data), 16):
+                lines.append("        .byte   " + ",".join("$%02x" % v for v in data[j:j + 16]))
+    print("sprite variants: %d, banks %d" % (sum(map(len, variants.values())), bank + 1))
     open(out + "/sprite9.asm", "w").write("\n".join(lines) + "\n")
     gfx, pal = portraits(g, root)
     lines = ["; generated by tools/gba_sprites.py from the GBA ROM: do not edit", "",

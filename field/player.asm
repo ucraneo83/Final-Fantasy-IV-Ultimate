@@ -30,6 +30,9 @@
 ; [ load player sprite palettes ]
 
 LoadPlayerPal:
+.if ULTIMATE
+        jml     LoadPlayerPal9          ; G5: 16 colours
+.endif
 @c827:  ldy     #0
         ldx     #0
 @c82d:  lda     f:MapSpritePal,x
@@ -139,6 +142,12 @@ LoadPlayerGfx:
         stx     $4e
         lda     #.bankbyte(MapSpriteGfx)
         sta     $49
+.if ULTIMATE
+        jsl     LoadPlayer9             ; G5: the GBA's (ex/sprite9.asm)
+        bcc     :+
+        rtl
+:
+.endif
         jsl     Tfr3bppGfx
         rtl
 

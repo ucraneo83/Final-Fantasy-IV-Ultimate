@@ -1097,6 +1097,10 @@ InitNPCs:
 ; [ load npc palette ]
 
 LoadNPCPal:
+.if ULTIMATE
+        jsl     LoadNPCPal9             ; G5: 16 colours
+        rts
+.endif
 @c2bc:  sta     $3e
         stz     $3d
         lsr     $3e
@@ -1282,6 +1286,12 @@ LoadNPCGfx:
 @c37f:  ldx     $3d
         lda     f:NPCGfxID,x
         sta     $06
+.if ULTIMATE
+        jsl     LoadNPC9                ; G5: the GBA's (ex/sprite9.asm)
+        bcc     :+
+        rts
+:       lda     $06
+.endif
         jsr     LoadSpriteGfx
         rts
 
