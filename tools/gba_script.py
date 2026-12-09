@@ -32,7 +32,7 @@ for _a, _b in ((0x871, 0x87F), (0x881, 0x881), (0x885, 0x890), (0x89D, 0x8A6), (
     RUN_FLAGS.update(range(_a, _b + 1))
 PER_RUN = list(range(0xA0, 0xE0))       # SNES switches cleared by special $BD
 REGS = {0x67, 0x69, 0x6A, 0x31, 0x65, 0x66, 0x61, 0x63}   # registrations, objects
-KEPT = set(MSG_OPS) | {0x7F, 0x2F, 0x30, 0x03, 0x04, 0x72, 0x74}   # ops with effects
+KEPT = set(MSG_OPS) | {0x7F, 0x2F, 0x30, 0x03, 0x04, 0x72, 0x74, 0x1C}   # ops with effects
 RERUN = 0xBB                            # special: run the map's entry script
                                         # again once the event ends
 PERMANENT = list(range(0x73, 0xA0))
@@ -44,6 +44,8 @@ CHAR_ID = {0: 11, 1: 20, 2: 16, 3: 17, 4: 14, 6: 5, 7: 7, 8: 8, 9: 9, 10: 18, 13
 TRIAL_OUT = 0xC0                        # special $C0 + id: leaves (stored, marked)
 TRIAL_BACK = 0xBA                       # special $BA, $E7 id: back if it left
 PARTY_OPS = {0x72, 0x74}
+TWIN_DEST = 0xB7                        # special $B7 / $B8: GBA native 0xFB:
+TWIN_FLAG = 0x9D8                       # flag set: Porom's start, else Palom's
 
 
 class Script:
@@ -173,6 +175,18 @@ class Translator:
                 if tgt and tgt in s.ops:                    # the one in front of it
                     out.append(("object",) + obj_rect(a) + (tgt,
                                 list(conds) + [gd[2] for gd in guards if gd[0] <= p]))
+            elif not setup and op == 0x1C and a[0] == 0xFB:  # the twins' swap
+                sw = self.switch(TWIN_FLAG)                 # point: known if this
+                known = [c[0] for c in self.cur if c[0] in ("set", "clear")  # path
+                         and c[1] == sw]                    # set or cleared it
+                if known:
+                    self.cur.append(("special", TWIN_DEST + (known[-1] == "set")))
+                else:
+                    saved = list(self.cur)
+                    self.cur.append(("special", TWIN_DEST + 1))
+                    self.walk(s, nxt, conds + [("set", sw)], False, out, depth, seen)
+                    self.cur = saved + [("special", TWIN_DEST)]
+                    conds = conds + [sw]
             elif not setup:
                 self.effect(op, a)
                 if op == 0x7F and s.ops.get(nxt, (0,))[0] == 0xA5:

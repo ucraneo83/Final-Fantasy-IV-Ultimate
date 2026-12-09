@@ -270,6 +270,14 @@ FIXED_FLAGS.update({0x989 + i: SW_BEAT[w] for i, w in enumerate(
 FIXED_FLAGS.update({0x9BC + i: SW_DONE[w] for i, w in enumerate(
     ("cid", "edge", "edward", "yang", "palom", "rosa", "kain", "cecil", "rydia"))})
 TRANSLATE_WARN = []
+# Palom and Porom: L/R swaps the twins (ex/sram9.asm TwinCheck9). Its event
+# is built in save ram (RAM_EVENTS: no bytes in the ROM); the first
+# destinations (GBA native 0xFB): Palom's 400 (11,10), Porom's 406 (5,10).
+TWIN_SW = None
+TWIN_PRESETS = [(400, 11, 10), (406, 5, 10)]
+RAM_EVENTS = {"twin_swap": 0x7046F0}
+EVENTS["twin_swap"] = []
+EVENT_MAP["twin_swap"] = 398
 # no auto (entry) events: Cid's towns warp to his world map (GBA 350, not
 # imported) when the trial's time runs out
 NO_AUTO = set(range(378, 383))
@@ -286,6 +294,9 @@ def add_translated(g):
         add_maps(gs, g, t, maps)
         if who == "kain":
             add_kain_hub(gs, g, t)
+        if who == "palom":                      # the L/R swap is on (ex/sram9.asm)
+            global TWIN_SW
+            TWIN_SW = t.switch(0x95E)
         TRANSLATE_WARN.extend("%s: %s" % (who, w) for w in sorted(set(t.warn)))
     TRANSLATE_WARN.append("done")
 

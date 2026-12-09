@@ -1131,6 +1131,11 @@ def main():
     lines += ["", "; extended events and trigger scripts (tools/gba_events.py)", "EvtPtr9:"]
     lines += ["        .faraddr F9Evt_%s" % n for n in ev_names]
     lines += ["EV9_%s = %d" % (n.upper(), i) for n, i in ev_index.items()]
+    lines.append("TwinPreset9:")                    # the twins' swap (ex/sram9.asm)
+    for gm, gx, gy in ev.TWIN_PRESETS:
+        m, x, y, half = warp_resolve(gm, gx, gy)
+        lines.append("        .byte   $%02x,%d,%d,%d,0" % (m, half, x, y))
+    lines.append("TWIN_SW = $%02x" % ev.TWIN_SW)
     lines.append("ExtTrig9Ptrs:")
     lines += ["        .faraddr F9Trg_%s" % n for n in tr_names]
     # the scripts (24-bit pointers): events in ex_evt9e, trigger scripts in
@@ -1141,6 +1146,9 @@ def main():
         lines.append('.segment "%s"' % seg)
         first = {}
         for n in names:
+            if prefix == "F9Evt_" and n in ev.RAM_EVENTS:   # built at run time
+                lines.append("%s%s = $%06x" % (prefix, n, ev.RAM_EVENTS[n]))
+                continue
             b = bytes(data(n))
             if b in first:
                 lines.append("%s%s = %s%s" % (prefix, n, prefix, first[b]))

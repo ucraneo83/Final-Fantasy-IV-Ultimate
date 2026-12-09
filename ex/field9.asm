@@ -914,7 +914,11 @@ Done:   plp
 :       shorta                          ; (sep keeps z)
         rtl
 None:   shorta
-        sep     #$40                    ; v set
+        jsl     TwinCheck9              ; L/R: the twins' swap (ex/sram9.asm)
+        bcc     :+
+        clv
+        rtl
+:       sep     #$40                    ; v set
         rtl
 .endproc
 
@@ -1559,7 +1563,11 @@ CharBeat9:
 ; switches $a0-$df cleared); $bd: a new run (RuinBuild9) ]
 
 .proc RuinSpecial9
-        cmp     #$ba
+        cmp     #$b9
+        bcs     :+
+        sbc     #$b6                    ; (carry clear: n - $b7)
+        jml     TwinDest9               ; $b7/$b8: the other twin (ex/sram9.asm)
+:       cmp     #$ba
         bne     :+
         jml     TrialAdd9               ; (ex/sram9.asm)
 :       cmp     #$bd

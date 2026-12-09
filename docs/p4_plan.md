@@ -256,9 +256,24 @@ next entry at its arrival point (the destination's own GBA exit 0).
   for an easy formation in the test ROM (the events' flow; `-hard` keeps
   it: the level-1 test party cannot beat the Lunar bosses). Commands after
   a battle run (Yang's and Edge's done switch is set after theirs).
+- R5 twins' swap ✓ (2026-12-09): GBA script 1031 (L or R while flag
+  0x95E is set) calls native 0xF7 (0x03EC00): the other twin's map, cell
+  and facing (game state +0x7900/+0x7902/+0x7904) become the warp, the
+  current ones are stored instead, the leader twin leaves and the other
+  joins. Native 0xFB sets the first destination: Porom's 406 (5,10) if
+  flag 0x9D8 is set, else Palom's 400 (11,10). SNES (ex/sram9.asm):
+  TwinCheck9, from EntryTrig9 when nothing is pending (the trigger check,
+  player control on), reads L/R from $4218 (the field's $02 has no L),
+  and with the swap switch (TWIN_SW, GBA 0x95E) set builds an event in
+  save ram (TWIN_EVT: FD $C0+n, FD $BA, E7 other, FE destination) and
+  returns its index (EV9_TWIN_SWAP: EvtPtr9 points at $70:46F0; events
+  run from any bank through EVT9_BANK). Specials $B7/$B8 = native 0xFB
+  (TwinPreset9, from tools/gba_field.py); the translator resolves 0x9D8
+  when the path sets it, else branches. TWIN_DEST in the extension: kept
+  by saves. Tested: test/v3/trial_twins.py (L: Porom at 406 (5,10), R:
+  Palom back, a step, again: back on the new cell).
   Open: Cid's trial needs his world map (GBA 350; his towns' entries are
-  off: NO_AUTO); Palom/Porom need the GBA's L/R swap between the twins
-  (native 0xFB; each twin's side: 400-405 Palom, 406-411 Porom); Rydia's
+  off: NO_AUTO); the twins' trial walked through (paths, panels); Rydia's
   child form (GBA id 3, summons lost and won back) is not emulated: she
   stays adult; yes/no (op 15, Kain); Edge's traps (op 96); each trial
   played through in the emulator.

@@ -315,7 +315,136 @@ TRIAL_ADD       = EXT9+$6e7             ; the next $E7 is a trial's return
 :       rts
 .endproc
 
-.export PartyStore9, PartyAdd9, TrialStore9, TrialAdd9
+; ------------------------------------------------------------------------------
+
+; Palom and Porom's trial (GBA maps 398-412): L or R swaps the twins while
+; the swap switch (GBA flag 0x95E, TWIN_SW from tools/gba_field.py) is set.
+; The one in the party leaves (as special $C0+n), the other comes back
+; (special $BA, $E7 n) where it was left, and the cell just left becomes the
+; next destination. GBA: script 1031 calls native 0xF7 (0x03EC00); native
+; 0xFB (specials $B7/$B8 here) sets the first destination.
+
+TWIN_DEST       = EXT9+$6e8             ; 5: the other twin's map (low byte,
+                                        ; half), x, y, facing
+TWIN_PREV       = EXT9+$6ed             ; L/R as last seen
+TWIN_TMP        = EXT9+$6ee
+TWIN_EVT        = EXT9+$6f0             ; 12: the swap's event (built here)
+
+; [ special $B7 + a: the other twin is at TwinPreset9 entry a (0/1) ]
+
+.proc TwinDest9
+        php
+        shorta
+        longi
+        phx
+        ldx     #0
+        cmp     #0
+        beq     :+
+        ldx     #5
+:       lda     f:TwinPreset9,x
+        sta     f:TWIN_DEST
+        lda     f:TwinPreset9+1,x
+        sta     f:TWIN_DEST+1
+        lda     f:TwinPreset9+2,x
+        sta     f:TWIN_DEST+2
+        lda     f:TwinPreset9+3,x
+        sta     f:TWIN_DEST+3
+        lda     f:TwinPreset9+4,x
+        sta     f:TWIN_DEST+4
+        plx
+        plp
+        rtl
+.endproc
+
+; [ L/R on the field (EntryTrig9, nothing pending) ] -> carry set: b:a the
+; swap's event (EV9_TWIN_SWAP, built at TWIN_EVT)
+
+.proc TwinCheck9
+        php
+        shorta
+        longi
+        phx
+        phy
+        lda     f:hSTDCNTRL1L           ; buttons now (the field's $02 has
+        and     #JOY_L|JOY_R            ; no L)
+        pha
+        lda     f:TWIN_PREV
+        eor     #$ff
+        and     1,s                     ; newly pressed
+        sta     f:TWIN_TMP
+        pla
+        sta     f:TWIN_PREV
+        lda     f:TWIN_TMP
+        beq     No1
+        lda     f:$7e1280+TWIN_SW/8     ; the swap is on
+        and     #1 << (TWIN_SW & 7)
+        beq     No1
+        lda     #8                      ; Palom in the party: Porom's turn
+        jsr     FindChar9
+        bcc     :+
+        lda     #8
+        ldx     #9
+        bra     Build
+No1:    brl     No
+:       lda     #9
+        jsr     FindChar9
+        bcc     No1
+        lda     #9
+        ldx     #8
+Build:  clc
+        adc     #$c0
+        sta     f:TWIN_EVT+1            ; FD $C0+n: leaves
+        txa
+        sta     f:TWIN_EVT+5            ; FD $BA, E7 n: comes back
+        lda     #$fd
+        sta     f:TWIN_EVT
+        sta     f:TWIN_EVT+2
+        lda     #$ba
+        sta     f:TWIN_EVT+3
+        lda     #$e7
+        sta     f:TWIN_EVT+4
+        lda     #$fe                    ; FE map, x | facing << 6, y, half
+        sta     f:TWIN_EVT+6
+        lda     f:TWIN_DEST
+        sta     f:TWIN_EVT+7
+        lda     f:TWIN_DEST+4
+        asl6
+        ora     f:TWIN_DEST+2
+        sta     f:TWIN_EVT+8
+        lda     f:TWIN_DEST+3
+        sta     f:TWIN_EVT+9
+        lda     f:TWIN_DEST+1
+        beq     :+
+        lda     #$80
+:       sta     f:TWIN_EVT+10
+        lda     #$ff
+        sta     f:TWIN_EVT+11
+        lda     $1702                   ; here: the next destination
+        sta     f:TWIN_DEST
+        lda     $1701
+        sta     f:TWIN_DEST+1
+        lda     $1706
+        sta     f:TWIN_DEST+2
+        lda     $1707
+        sta     f:TWIN_DEST+3
+        lda     $1705
+        sta     f:TWIN_DEST+4
+        ply
+        plx
+        plp
+        longa
+        lda     #EV9_TWIN_SWAP
+        shorta
+        sec
+        rtl
+No:     ply
+        plx
+        plp
+        clc
+        rtl
+.endproc
+
+.export PartyStore9, PartyAdd9, TrialStore9, TrialAdd9, TwinDest9, TwinCheck9
 
 ; ------------------------------------------------------------------------------
 

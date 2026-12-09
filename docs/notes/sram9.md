@@ -32,6 +32,10 @@ Live extension layout:
 | +$6E0 | 4 | RUIN_TMP: scratch |
 | +$6E4 | 3 | TRIAL_OUT: a bit per character id, left the party for a trial (special $C0+n) |
 | +$6E7 | 1 | TRIAL_ADD: the next $E7 is a trial's return (special $BA) |
-| +$6E8 | $F6 | free |
+| +$6E8 | 5 | TWIN_DEST: the other twin's map (low byte, half), x, y, facing |
+| +$6ED | 1 | TWIN_PREV: L/R as last seen |
+| +$6EE | 1 | TWIN_TMP |
+| +$6F0 | 12 | TWIN_EVT: the swap's event (run from here, bank $70) |
+| +$6FC | $E4 | free |
 | +$7E0 | 8 | R9_*: roster menu scratch |
 | +$7FE | 2 | $1BE4 when saved |
