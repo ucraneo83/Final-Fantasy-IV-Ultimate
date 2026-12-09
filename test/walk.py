@@ -44,7 +44,8 @@ SPELL_SETS = {2: (2, 3, 4), 3: (5, 6, None), 5: (7, None, None), 7: (None, 8, No
 SPELLS = (list(range(1, 25)), list(range(25, 49)), list(range(49, 64)))
 PALADIN_SETS = {0}
 PALADIN = [14, 23, 13, 15, 22, 18]               # Cure, Sight, Scan, Cura, Teleport, Esuna
-CLASS = {16: 5}                                  # Rosa: white magic (set 7)
+CLASS = {16: 5, 20: 1, 17: 11, 18: 12, 7: 6, 11: 9, 5: 4,   # by SNES character id
+         14: 10, 8: 7, 9: 8}                     # (join records without one)
 NINJA_SET = 12                                  # (class 12's black set: Ninjutsu)
 
 

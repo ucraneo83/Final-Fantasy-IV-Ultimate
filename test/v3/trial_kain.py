@@ -50,7 +50,9 @@ for step in range(300):
                 e.poke(0x2000 + k * 0x80 + 7, b'\x01\x00')
     if bid:
         battle = max(battle, bid)
-    e.press('a', 4)
+    # "Fight Cecil?": no (the trial passes by refusing): B, which also
+    # turns the pages before it (A there would answer yes)
+    e.press('a' if battle else 'b', 4)
     e.run(26)
     W = e.wram()
     mid = W[0x1702] | W[0x1701] << 8

@@ -34,7 +34,7 @@ for _a, _b in ((0x871, 0x87F), (0x881, 0x881), (0x885, 0x890), (0x89D, 0x8A6), (
 PER_RUN = list(range(0xA0, 0xE0))       # SNES switches cleared by special $BD
 REGS = {0x67, 0x69, 0x6A, 0x31, 0x65, 0x66, 0x61, 0x63}   # registrations, objects
 KEPT = set(MSG_OPS) | {0x7F, 0x2F, 0x30, 0x03, 0x04, 0x72, 0x74, 0x1C, 0x6E,
-                       0x95, 0x8D, 0x8B, 0x20, 0x27, 0x96, 0x19, 0x3E, 0x6F, 0x1A}   # ops with
+                       0x95, 0x8D, 0x8B, 0x20, 0x27, 0x96, 0x19, 0x3E, 0x6F, 0x1A, 0x15}   # ops with
                                                             # effects
 VAR = 0x10000                           # GBA variable v (ops 20/25/27/96): the
                                         # per-run switch of flag VAR + v, set
@@ -142,6 +142,18 @@ class Translator:
                 self.cur.append(("useitem", it, None, None))   # (its own fail
                 p = u16(a, 6)                               # message, the end)
                 continue
+            if not setup and op == 0x15:                    # yes / no: the message
+                q = self.cur.pop()[1] if self.cur and self.cur[-1][0] == "text" else None
+                yes = self.sub_path(s, u16(a, 0), conds, depth, seen)   # before it
+                no = self.sub_path(s, nxt, conds, depth, seen)   # asks; "yes"
+                if q is not None and yes is not None and no is not None:   # jumps
+                    self.cur.append(("yesno", q, tuple(yes), tuple(no)))
+                    break
+                if q is not None:
+                    self.cur.append(("text", q))
+                self.warn.append("op 15 %s: no single path" % a.hex())
+                p = nxt
+                continue
             if not setup and op == 0x43:                    # a jump (0x080D84: the
                 p = u16(a, 0)                               # script reference
                 continue                                    # replaced)
@@ -242,9 +254,10 @@ class Translator:
                 if setup and op == 0x1F and tgt == p:
                     break
                 if not setup and op == 0x1F:                # back to the setup
-                    if tgt and s.ops.get(tgt, (None,))[0] == 0x00:   # (or into
-                        p = tgt                             # another handler: they
-                        continue                            # start with op 00)
+                    if tgt and (s.ops.get(tgt, (None,))[0] == 0x00   # (or into
+                                or tgt > self.setup_end):   # another handler: they
+                        p = tgt                             # start with op 00 and
+                        continue                            # follow the setup)
                     q = tgt                                 # (the flags the setup
                     while q in s.ops and s.ops[q][0] in AFTER_WARP | {0x67, 0x69, 0x6A}:
                         o2, a2, q2 = s.ops[q]               # sets there, before its
@@ -592,8 +605,11 @@ class Translator:
         self.multi -= {u16(a, 2) for op, a, n in s.ops.values() if op == 0x96}   # (but
                                                 # not a random warp's variable)
         self.fallgoto = set()
+        self.setup_end = min([q for q, (op, a, n) in s.ops.items() if op == 0x00],
+                             default=1 << 20)    # (the first handler's op 00)
         backs = {u16(a, 0) for op, a, n in s.ops.values()          # the setup's
-                 if op == 0x1F and s.ops.get(u16(a, 0), (0,))[0] != 0x00}   # label:
+                 if op == 0x1F and s.ops.get(u16(a, 0), (0,))[0] != 0x00   # label:
+                 and u16(a, 0) <= self.setup_end}
         label = min(backs) if backs else 0          # the tests before it run only
         self.load_flags = {u16(a, 1) for q, (op, a, n) in s.ops.items()   # on a map
                            if op == 0x31 and q < label}                  # load

@@ -37,7 +37,7 @@ def crop(k):
 
 def plan(who):
     done = ge.SW_DONE[who]
-    evs = [n for n, c in ge.EVENTS.items() if ("set", done) in c and n.startswith("gs")]
+    evs = [n for n, c in ge.EVENTS.items() if ("set", done) in ge.flat(c) and n.startswith("gs")]
     for tname, blocks in ge.TRIGGERS.items():
         for conds, ev in blocks:
             if ev in evs:
@@ -87,7 +87,7 @@ def run(who):
     subprocess.run(['python3', '-I', 'test/patch_event.py', 'rom/ff4u.sfc', rom, script], check=True)
     if not HARD:                                 # the event's flow, not the boss:
         b = bytearray(open(rom, 'rb').read())   # its battle -> vanilla formation 1
-        bt = [c[1] for c in ge.EVENTS[ev] if c[0] == 'battle' and c[1] >= 512]
+        bt = [c[1] for c in ge.flat(ge.EVENTS[ev]) if c[0] == 'battle' and c[1] >= 512]
         n = 0
         for f in bt:
             pat = bytes((0xFD, 0xF0, 0xEC, f & 0xFF))
@@ -116,6 +116,8 @@ def run(who):
         return W[0x1280 + n // 8] >> (n % 8) & 1
 
     battle, hub = 0, SNES[HUB[who]]
+    no = any(c[0] == "yesno" and ("set", ge.SW_DONE[who]) in ge.flat(c[3])
+             for c in ge.EVENTS[ev])            # (the done switch: a "no" answer)
     for i in range(400):
         W = e.wram()
         bid = W[0x1800] | W[0x1801] << 8
@@ -134,7 +136,8 @@ def run(who):
                     e.poke(b + 7, KILL.to_bytes(2, 'little'))
                     if not KILL:                         # KO status
                         e.poke(b + 3, bytes([W[b + 3] | 0x80]))
-        e.press('a', 4)
+        e.press('b' if no and not battle else 'a', 4)   # (B: "no"; it turns
+                                                         # pages too)
         for f in range(26):
             if bid:                                  # (a boss may hit for 9999)
                 for m in range(5):
@@ -152,7 +155,7 @@ def run(who):
     W = e.wram()
     e.frame_png('build/test/v3/pool/boss_%s.png' % who)
     at = W[0x1701] << 8 | W[0x1702]
-    fights = any(c[0] == 'battle' for c in ge.EVENTS[ev])
+    fights = any(c[0] == 'battle' for c in ge.flat(ge.EVENTS[ev]))
     ok = (battle or not fights) and sw(W, ge.SW_DONE[who])
     print('   battle seen %d, done %d, end map $%03x pos %d,%d%s -> %s' % (
         battle, sw(W, ge.SW_DONE[who]), at, W[0x1706], W[0x1707],

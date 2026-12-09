@@ -327,7 +327,7 @@ NO_AUTO = set(range(378, 383))
 
 
 def flat(cmds):
-    """Commands with the ones nested in ifsw / useitem."""
+    """Commands with the ones nested in ifsw / useitem / yesno."""
     for c in cmds:
         yield c
         if c[0] == "ifsw":
@@ -335,6 +335,9 @@ def flat(cmds):
         elif c[0] == "useitem":
             for sub in c[2:]:
                 yield from flat(sub or ())
+        elif c[0] == "yesno":
+            for sub in c[2:]:
+                yield from flat(sub)
 
 
 def warp_dests():
