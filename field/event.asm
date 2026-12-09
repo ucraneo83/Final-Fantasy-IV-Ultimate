@@ -944,6 +944,12 @@ EventCmd_fb:
 ; [ event command $e7: add character to party ]
 
 EventCmd_e7:
+.if ULTIMATE
+        jsl     PartyAdd9               ; a record the Hall keeps (ex/sram9.asm)
+        bcc     :+
+        jmp     WaitVblankEvent
+:
+.endif
 @e800:  inx
         stx     $b3
         ldx     #0

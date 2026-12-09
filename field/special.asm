@@ -39,7 +39,14 @@
 EventCmd_fd:
 @c434:  jsr     GetNextEventByte
 .if ULTIMATE
-        cmp     #$f0                    ; ff4u: the next $ec n is battle 512 + n
+        cmp     #$c0                    ; ff4u: $c0 + n: store character n
+        bcc     :+                      ; (the Hall of Prayers, ex/sram9.asm)
+        cmp     #$e0
+        bcs     :+
+        sbc     #$bf                    ; (carry clear: n)
+        jsl     PartyStore9
+        rts
+:       cmp     #$f0                    ; ff4u: the next $ec n is battle 512 + n
         bne     :+
         lda     #1
         sta     f:FLD_B10

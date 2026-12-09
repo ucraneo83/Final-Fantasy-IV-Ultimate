@@ -84,3 +84,127 @@ None:   plb
 .endproc
 
 .export SaveExt9, LoadExt9, ClearExt9
+
+; ------------------------------------------------------------------------------
+
+; Hall of Prayers party change (docs/p4_plan.md): EXT9 + id * $40 holds a
+; character's party record ($1000 format) while the Hall keeps it; byte 0
+; is 0 when empty.
+
+; [ store character a: its party record -> EXT9, slot freed ] (special $F1)
+
+.proc PartyStore9
+        php
+        shorta
+        longi
+        sta     $07
+        ldy     #0
+Find:   lda     $1000,y
+        and     #$1f
+        cmp     $07
+        beq     Got
+        longa
+        tya
+        clc
+        adc     #$40
+        tay
+        shorta
+        cpy     #$0140
+        bne     Find
+        bra     Done                    ; not in the party
+Got:    lda     #0
+        xba
+        lda     $07
+        longa
+        asl6
+        tax
+        shorta
+        lda     #$40
+        sta     $07
+:       lda     $1000,y
+        sta     f:EXT9,x
+        inx
+        iny
+        dec     $07
+        bne     :-
+        longa
+        tya
+        sec
+        sbc     #$40
+        tay
+        shorta
+        lda     #0
+        sta     $1000,y                 ; the slot is free (as event $E8)
+Done:   lda     #0
+        xba
+        plp
+        rtl
+.endproc
+
+; [ event $E7 (add character): restore a record the Hall keeps ]
+
+; x = the event buffer index of $E7 (its argument at $09d5 + x + 1). Carry
+; set: done ($b3 moved on); clear: the vanilla $E7.
+
+.proc PartyAdd9
+        php
+        shorta
+        longi
+        phx
+        inx
+        lda     $09d5,x                 ; character id
+        sta     $07
+        lda     #0
+        xba
+        lda     $07
+        longa
+        asl6
+        tax
+        shorta
+        lda     f:EXT9,x
+        beq     No                      ; not kept: the vanilla $E7
+        ldy     #0
+Find:   lda     $1000,y
+        beq     Slot
+        longa
+        tya
+        clc
+        adc     #$40
+        tay
+        shorta
+        cpy     #$0140
+        bne     Find
+        bra     No                      ; no free slot
+Slot:   lda     #$40
+        sta     $07
+:       lda     f:EXT9,x
+        sta     $1000,y
+        inx
+        iny
+        dec     $07
+        bne     :-
+        longa
+        txa
+        sec
+        sbc     #$40
+        tax
+        shorta
+        lda     #0
+        sta     f:EXT9,x                ; no longer kept
+        plx
+        inx
+        stx     $b3
+        lda     #0
+        xba
+        plp
+        sec
+        rtl
+No:     plx
+        lda     #0
+        xba
+        plp
+        clc
+        rtl
+.endproc
+
+.export PartyStore9, PartyAdd9

@@ -36,7 +36,7 @@
 .import WorldProp9_0: far, WorldProp9_1: far, WorldProp9_2: far
 .import DecodeWorldRow9, ModOverworld9
 .export ModOverworldTilemap
-.import LoadNPC9, LoadPlayer9, LoadPlayerPal9, LoadNPCPal9
+.import LoadNPC9, LoadPlayer9, LoadPlayerPal9, LoadNPCPal9, PartyStore9, PartyAdd9
 .export NPCProp, PlayerPalTbl, GetTopCharPtr
 .import DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
 .import F9_ON: far, SUB_W: far, SUB_H: far, F9_ROW: far, TRIG_RAM: far

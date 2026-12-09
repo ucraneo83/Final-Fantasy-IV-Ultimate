@@ -110,8 +110,13 @@ party; characters keep what they had (level, stats, equipment).
   copies it back. A character never stored yet comes from the vanilla
   reserve records ($1140, CharAddTbl) if it has one, otherwise from its
   initial data (LoadCharProp), as the SNES's own rejoins do.
-- Engine: two event specials (free specials $41-$5F): store / restore the
-  character named by the next event byte, run from extended events.
+- Engine ✓ (2026-12-09): special `FD $C0+n` stores character n (its party
+  record to EXT9 + n * $40, the slot freed); event `$E7 n` (add character)
+  restores a record the Hall keeps and otherwise does the vanilla add
+  (PartyStore9 / PartyAdd9, ex/sram9.asm). The event loader copies one
+  command at a time, so a special takes no extra byte: the id is in the
+  special's number. Tested: store, then add back with the stored record
+  (a poked HP came back).
 - UI, first version: an extended event at the altar asks, for each
   member but Cecil, whether they stay, then for each available character
   whether they join while a slot is free (yes/no prompts with our own
