@@ -25,7 +25,11 @@ F9_EXT          = $7fcbb0               ; its MapExt9 record (32 bytes):
                                         ; (24-bit), +10 layout (24-bit),
                                         ; +13 treasures, +16 triggers
                                         ; (24-bit), +19 their size (16),
-                                        ; +21 half of exits to ids < $7F
+                                        ; +21 half of exits to ids < $7F,
+                                        ; +22 entry event, +23 title,
+                                        ; +24 Anim9Data + 1, +26 encounter
+                                        ; rate, +27 group, +28 1: per-run
+                                        ; chests (a Lunar Ruins pool floor)
 F9_ROW          = $7fcbe0               ; 64 words: y * SUB_W (npc map rows)
 ; $7fc000-$7fdfff is the menu's tile stage: all of the above is set again
 ; by F9Refresh when the map is reloaded.
@@ -42,6 +46,11 @@ F9_BG1          = $7f9c7a               ; 1: DecodeSub9 decodes BG1, 0: BG2
 F9_PENDING      = $7f9c79               ; entry trigger script + 1 of a new
                                         ; map just loaded (0: none)
 F9_FIRST        = $7f                   ; $1702 of the first new map
+
+; The Lunar Ruins (docs/p4_plan.md): the save ram extension keeps the run.
+; Id $17F + F9_VIRT stands for whichever pool floor RUIN_SEL names.
+RUIN_SEL        = $704600               ; the pool floor shown by the virtual id
+RUIN_CHESTS     = $704660               ; 32: per-run chest flags (pool floors)
 
 ; tile set: formation ($800), properties ($200), BG palettes 1-7 ($e0)
 F9_SET_PROP     = $0800
@@ -254,9 +263,14 @@ Prop:   ldx     #.loword(PROP9)
         sec
         sbc     #F9_FIRST
         bcc     Vanilla
-        cmp     #F9_COUNT
+        cmp     #F9_IDS
         bcs     Vanilla
-        sta     f:F9_IDX
+        cmp     #F9_VIRT
+        bne     :+
+        lda     f:RUIN_SEL              ; a pool floor: its own record
+        clc
+        adc     #F9_VIRT
+:       sta     f:F9_IDX
         longa
         and     #$00ff
         asl5
@@ -996,6 +1010,86 @@ Switch: pha
 Done:   pla
         rtl
 .endproc
+
+; ------------------------------------------------------------------------------
+
+; [ encounter rate / group of the current sub-map ] (x = map id; a8)
+; New maps keep theirs in MapExt9 (+26, +27): the pool floors share an id.
+
+.proc SubRate9
+        lda     f:F9_ON
+        beq     :+
+        lda     f:F9_EXT+26
+        rtl
+:       lda     f:SubBattleRate9,x
+        rtl
+.endproc
+
+.proc SubGrp9
+        lda     f:F9_ON
+        beq     :+
+        lda     f:F9_EXT+27
+        rtl
+:       lda     f:SubBattleGrp9,x
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ per-run chests ] ($08fc = treasure index; a8, i16)
+; Carry clear: not a pool floor (the vanilla flags apply). Carry set: a =
+; the flag (check), or its old value after setting it (set); b = 0.
+
+.proc RunChestCheck9
+        jsr     RunBit
+        bcc     :+
+        and     f:RUIN_CHESTS,x
+        beq     Set
+        lda     #1
+Set:    sec
+:       rtl
+.endproc
+
+.proc RunChestSet9
+        jsr     RunBit
+        bcc     :+
+        pha
+        and     f:RUIN_CHESTS,x
+        sta     $07
+        pla
+        ora     f:RUIN_CHESTS,x
+        sta     f:RUIN_CHESTS,x
+        lda     $07
+        sec
+:       rtl
+.endproc
+
+; -> carry set and x = byte, a = mask on a pool floor; else carry clear
+.proc RunBit
+        lda     f:F9_ON
+        beq     No
+        lda     f:F9_EXT+28
+        beq     No
+        lda     #0
+        xba
+        lda     $08fc
+        lsr3
+        tax
+        lda     $08fc
+        and     #7
+        tay
+        lda     #1
+:       dey
+        bmi     :+
+        asl
+        bra     :-
+:       sec
+        rts
+No:     clc
+        rts
+.endproc
+
+.export SubRate9, SubGrp9, RunChestCheck9, RunChestSet9, RUIN_SEL, RUIN_CHESTS
 
 .export ExitHalf9, TRIG_RAM, FORM9, PROP9, EVT9_BANK, F9_PENDING
 .export EvtStart9, ExtTrigger9

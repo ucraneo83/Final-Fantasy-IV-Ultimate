@@ -195,7 +195,7 @@ segments {
     ex_bbg2: load = bank_fd, type = ro;
     ex_bbg3: load = bank_fe, type = ro;
     ex_bbg4: load = bank_ff, type = ro;          # G2: MapRep9, RepExt9 (tools/gba_field.py)
-    ex_bbg5: load = bank_f3, type = ro;          # G4: tiered backgrounds (shared with ex_map50-54 / ex_dlg14-15)
+    ex_bbg5: load = bank_f3, type = ro;          # G4: tiered backgrounds (b3-b4 shared with ex_dlg14-15)
     ex_bbg6: load = bank_f4, type = ro;
     ex_bbg7: load = bank_f5, type = ro;
     ex_bbg8: load = bank_f6, type = ro;
@@ -337,13 +337,13 @@ segments {
     ex_map47: load = bank_f0, type = ro;
     ex_map48: load = bank_f1, type = ro;
     ex_map49: load = bank_f2, type = ro;
-    ex_map50: load = bank_f3, type = ro;
-    ex_map51: load = bank_f4, type = ro;
-    ex_map52: load = bank_f5, type = ro;
-    ex_map53: load = bank_f6, type = ro;
-    ex_map54: load = bank_f7, type = ro;
-    ex_map55: load = bank_f8, type = ro;
-    ex_map56: load = bank_f9, type = ro;
+    ex_map50: load = bank_aa, type = ro;          # shares the empty ex_dlg5-11 banks
+    ex_map51: load = bank_ab, type = ro;
+    ex_map52: load = bank_ac, type = ro;
+    ex_map53: load = bank_ad, type = ro;
+    ex_map54: load = bank_ae, type = ro;
+    ex_map55: load = bank_af, type = ro;
+    ex_map56: load = bank_b0, type = ro;
     ex_map57: load = bank_fa, type = ro;
     ex_map58: load = bank_fb, type = ro;
     ex_map59: load = bank_fc, type = ro;

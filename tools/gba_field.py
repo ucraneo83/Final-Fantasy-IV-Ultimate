@@ -46,7 +46,19 @@ NMETA = 256              # metatiles per map (ex/field9.asm: FORM9, PROP9)
 # (GBA map, template SNES map for the properties)
 COT = [(m, 0x085) for m in range(424, 433)]                 # Cave of Trials
 LR = [(422, 0x167)] + [(m, 0x167) for m in range(351, 422)]  # Lunar Ruins
-NEW_MAPS = COT + LR
+# the Lunar Ruins' side rooms (reached by normal exits from pool floors)
+SIDE = [(m, 0x167) for m in (454, 455, 469, 470, 471, 472, 491, 492, 493, 494, 475)]
+# the Lunar Ruins' random floors: pools 0-9 (docs/notes/lunar_ruins.md),
+# all behind one virtual id (VIRT_ID): F9_IDX = N_REAL + the floor's index
+POOLS = 0x0EBE14
+POOL_MAPS = [433, 434, 435, 436, 437, 439, 440, 443, 444, 445, 446, 447, 448, 449, 450,
+             451, 441, 452, 438, 453, 459, 458, 442, 457, 456, 477, 476, 466, 480, 465,
+             473, 460, 468, 481, 461, 464, 463, 474, 495, 490, 462, 483, 467, 489, 479,
+             482, 478]
+N_REAL = len(COT) + len(LR) + len(SIDE)
+VIRT_ID = FIRST_ID + N_REAL
+NEW_MAPS = COT + LR + SIDE + [(m, 0x167) for m in POOL_MAPS]
+RUN_CHESTS = 256         # per-run chest flags of the pool floors (EXT9, ex/field9.asm)
 
 # G2: vanilla sub-maps drawn with their GBA map: (SNES id, GBA map, dx, dy),
 # GBA cell (gx, gy) at SNES (gx - dx, gy - dy) (docs/gba_graphics_plan.md)
@@ -795,6 +807,31 @@ def encounters(rom, root, conv_maps, snes_id):
     return out
 
 
+def read_pool(rom, n):
+    """GBA Lunar Ruins pool n: its maps (u16 list ending in FFFF)."""
+    p = rom.u32(POOLS + 4 * n) - 0x08000000
+    out = []
+    while rom.u16(p) != 0xFFFF:
+        out.append(rom.u16(p))
+        p += 2
+    return out
+
+
+def encounter_groups(rom, conv_maps):
+    """GBA map -> (rate, group) for the new maps, groups numbered as
+    encounters() numbers them (after the vanilla 80)."""
+    seen, out = {}, {}
+    for k in conv_maps:
+        p = rom.u32(MAPT + 28 * k + 24)
+        if not p:
+            continue
+        p -= 0x08000000
+        forms = tuple(rom.u16(p + 2 * j) for j in range(8))
+        seen.setdefault(forms, 80 + len(seen))
+        out[k] = (rom.u16(p + 16), seen[forms])
+    return out
+
+
 def rip_bytes(path, label):
     s = open(path).read()
     s = s[s.index(label + ":"):]
@@ -863,7 +900,9 @@ def main():
             conv_maps[k] = conv.convert(k, over)
         except ValueError as e:       # too many metatiles or tiles: later
             skipped.append(str(e))
-    snes_id = {k: FIRST_ID + i for i, (k, _) in enumerate(NEW_MAPS) if k in conv_maps}
+    snes_id = {k: FIRST_ID + min(i, N_REAL) for i, (k, _) in enumerate(NEW_MAPS) if k in conv_maps}
+    pools = [read_pool(rom, n) for n in range(10)]
+    assert sorted(m for p in pools for m in p) == sorted(POOL_MAPS), pools
     # map dialogue: the GBA strings each map's events show (EF n)
     map_strings = {}
 
@@ -877,9 +916,12 @@ def main():
     ev_index = {n: i for i, n in enumerate(ev_names)}
     tr_names = sorted(ev.TRIGGERS)
     tr_index = {n: i for i, n in enumerate(tr_names)}
+    run_chest = 0
+    enc = encounter_groups(rom, conv_maps)
     for i, (k, tmpl) in enumerate(NEW_MAPS):
-        mid = FIRST_ID + i
+        mid = FIRST_ID + min(i, N_REAL)
         assert mid & 0xFF < 0xFB
+        pool = i >= N_REAL
         c = conv_maps.get(k)
         if c is None:
             props.append(None)
@@ -890,7 +932,7 @@ def main():
             x0, y0 = c["crop"]
             trig += [x - x0, y - y0, 0xFF, tr_index[tname], 0]
         entry = tr_index[ev.MAP_ENTRY[k]] + 1 if k in ev.MAP_ENTRY else 0
-        if treasure + nchest > 0x100:
+        if (run_chest if pool else treasure) + nchest > (RUN_CHESTS if pool else 0x100):
             report.append("map %d: no treasure flags left, chests dropped" % k)
             trig = trig[5 * nchest:]
             nchest = 0
@@ -911,16 +953,20 @@ def main():
         else:
             title = 128                                      # Lunar Ruins
         p[11] = 0x00 if title else 0x80   # title from MapExt9 +23
-        p[12] = treasure & 0xFF
-        treasure += nchest
+        if pool:                      # per-run flags (EXT9)
+            p[12] = run_chest
+            run_chest += nchest
+        else:
+            p[12] = treasure & 0xFF
+            treasure += nchest
         props.append(bytes(p))
         half = 0 if (k, tmpl) in COT else 1
         exts.append((c["w"], c["h"], g, len(c["gfx"]), t, lay, nchest, tr, len(trig), half,
-                     entry, k, title, animtab.add(c["anim"])))
+                     entry, k, title, animtab.add(c["anim"])) + enc.get(k, (0, 0)) + (int(pool),))
         report.append("%03x gba %d: %dx%d, %d metatiles, %d tiles, %d chests, %d triggers%s" % (
             mid, k, c["w"], c["h"], c["nmeta"], c["ntiles"], nchest, len(trig) // 5,
             ", palette rows %s used as 1" % sorted(c["warn"]) if c["warn"] else ""))
-    report.append("treasure flags used: $%02x-$%02x" % (TREASURE_BASE, treasure - 1))
+    report.append("treasure flags used: $%02x-$%02x, run chests %d" % (TREASURE_BASE, treasure - 1, run_chest))
     # G2: vanilla maps drawn with their GBA maps
     snes = SnesMaps(root)
     rep_index, rep_lines = [0] * 512, ["RepExt9:"]
@@ -954,7 +1000,10 @@ def main():
             lines.append("%s:" % label)
             for j in range(0, len(data), 16):
                 lines.append("        .byte   " + ",".join("$%02x" % v for v in data[j:j + 16]))
-    lines += ['', '.segment "ex_field"', "", "F9_COUNT = %d" % len(NEW_MAPS), "", "MapProp9:"]
+    lines += ['', '.segment "ex_field"', "",
+              "F9_IDS = %d                     ; ids $17F + 0 .. F9_IDS - 1" % (N_REAL + 1),
+              "F9_VIRT = %d                    ; the pool floors' id: index F9_VIRT + floor" % N_REAL,
+              "", "MapProp9:"]
     for p in props:
         if p is None:                 # skipped map: an empty record
             p = bytes(13)
@@ -965,13 +1014,14 @@ def main():
     lines.append("")
     lines.append("; 32 bytes: w, h, graphics (24-bit), its size, tile set, layout,")
     lines.append("; treasures, 0, 0, triggers (24-bit), their size, exit half,")
-    lines.append("; entry trigger script + 1, title (FldMapTitleTbl, 0: none), 0 x 8")
+    lines.append("; entry trigger script + 1, title (FldMapTitleTbl, 0: none), Anim9Data + 1,")
+    lines.append("; encounter rate, encounter group, 1 = per-run chests (pool floor), 0 x 3")
     lines.append("MapExt9:")
     for e in exts:
         if e is None:
             lines.append("        .res    32")
             continue
-        w, h, g, gs, t, lay, tc, tr, tl, half, entry, gk, title, an = e
+        w, h, g, gs, t, lay, tc, tr, tl, half, entry, gk, title, an, erate, egrp, runc = e
         lines.append("        .byte   %d,%d" % (w, h))
         lines.append("        .faraddr %s" % g)
         lines.append("        .word   $%04x" % gs)
@@ -982,7 +1032,8 @@ def main():
         lines.append("        .word   $%04x" % tl)
         lines.append("        .byte   %d,%d,%d" % (half, entry, title))
         lines.append("        .word   $%04x" % an)             # +24: Anim9Data + 1
-        lines.append("        .res    6")
+        lines.append("        .byte   %d,%d,%d" % (erate, egrp, runc))   # +26
+        lines.append("        .res    3")
     lines += ['.segment "ex_rep"', "MapRep9:"]
     for j in range(0, 512, 16):
         lines.append("        .word   " + ",".join("$%04x" % v for v in rep_index[j:j + 16]))

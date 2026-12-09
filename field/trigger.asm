@@ -517,6 +517,11 @@ GetTreasureTiles:
 ; [ check treasure switch ]
 
 CheckTreasureSwitch:
+.if ULTIMATE
+        jsl     RunChestCheck9          ; a Lunar Ruins pool floor's chest
+        bcc     @9b0d
+        rts
+.endif
 @9b0d:  jsr     GetTreasureID
         lda     $12a0,x
         sta     $07
@@ -532,6 +537,11 @@ CheckTreasureSwitch:
 ; [ set treasure switch ]
 
 SetTreasureSwitch:
+.if ULTIMATE
+        jsl     RunChestSet9            ; a Lunar Ruins pool floor's chest
+        bcc     @9b1f
+        rts
+.endif
 @9b1f:  jsr     GetTreasureID
         lda     #$01
 @9b24:  dey

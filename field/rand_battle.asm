@@ -208,7 +208,7 @@ CheckBattle:
 @8c5f:  sta     $3e
         ldx     $3d
 .if ULTIMATE
-        lda     f:SubBattleRate9,x      ; vanilla + new maps (ex/field9.asm)
+        jsl     SubRate9                ; vanilla + new maps (ex/field9.asm)
 .else
         lda     f:SubBattleRate,x
 .endif
@@ -233,7 +233,7 @@ CheckBattle:
 @8c90:  rts
 @8c91:  ldx     $3d
 .if ULTIMATE
-        lda     f:SubBattleGrp9,x
+        jsl     SubGrp9
         jsr     ChooseRandBattle
         ldx     $3d
         lda     f:SubBattlesHi9,x       ; formations 512+ (FLD_B10)
