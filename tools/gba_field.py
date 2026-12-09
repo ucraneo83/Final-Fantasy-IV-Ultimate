@@ -1113,6 +1113,7 @@ def main():
     lines += ['.segment "ex_field"']
     lines += ["", "; extended events and trigger scripts (tools/gba_events.py)", "EvtPtr9:"]
     lines += ["        .faraddr F9Evt_%s" % n for n in ev_names]
+    lines += ["EV9_%s = %d" % (n.upper(), i) for n, i in ev_index.items()]
     lines.append("ExtTrig9Ptrs:")
     lines += ["        .faraddr F9Trg_%s" % n for n in tr_names]
     for n in ev_names:

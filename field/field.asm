@@ -44,7 +44,7 @@
 .import F9_BG1: far, FORM9: far, PROP9: far, EVT9_BANK: far, F9_PENDING: far
 .import EvtStart9, ExtTrigger9
 .import ExitHalf9, SubBattleRate9, SubBattleGrp9, SubBattles9, SubBattlesHi9
-.import SubRate9, SubGrp9, RunChestCheck9, RunChestSet9, RuinBuild9, RuinExit9
+.import SubRate9, SubGrp9, RunChestCheck9, RunChestSet9, RuinBuild9, RuinExit9, RuinGate9
 .export MapProp, MapTileProp, MapTileset, LoadBGGfx, LoadMapPal
 .export LoadBGAnimGfx, TfrBGAnimGfx, MapTriggers1, MapTriggersPtrs
 FLD_ID8 = $7fca88                       ; bit 8 of $08FB (ex/items.asm)

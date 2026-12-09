@@ -172,3 +172,14 @@ next entry at its arrival point (the destination's own GBA exit 0).
   ruins map loads, RuinExit9 commits the pool floor when it is taken.
   Tested: a whole run, floors 1-41 in list order through the nine hubs to
   the Zeromus EG room.
+- R3 ✓ (2026-12-09): after the credits, "The End" ends on a button
+  (cutscene.asm) and special $39 goes on with ClearedGame9: switch $60
+  (cleared, GBA 0x988) and $61-$69 ("Zeromus beaten with" Kain, Rosa,
+  Rydia, Edward, Yang, Palom, Porom, Cid, Edge: GBA 0x989-0x991) from the
+  party, then the extended event "ending_clear": the party in the Lunar
+  Whale on the moon by the Lunar Ruins (46,61), where the world map lets
+  it save the cleared game. The entrance: GBA moon (40,7) = SNES (46,59)
+  (cell properties of a moon entrance, gba_world.PROP_FROM; a world
+  trigger to $188 (14,15), closed until switch $60: RuinGate9). Tested:
+  the credits to the moon with the switches; the entrance closed, then
+  open once cleared.

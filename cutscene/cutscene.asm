@@ -2798,6 +2798,21 @@ _13ef65:
 
 ; "THE END" infinite loop
 @efe9:  jsr     WaitVBlank
+.if ULTIMATE
+        lda     f:hSTDCNTRL1L           ; FF4 Ultimate: a button ends it, and
+        ora     f:hSTDCNTRL1L+1         ; the game goes on as a cleared game
+        beq     @efe9                   ; (field/special.asm Special_39)
+        lda     #$80                    ; screen off at once (FadeOut takes
+        sta     f:hINIDISP              ; a minute here: every frame is slow)
+        clr_a
+        sta     f:hNMITIMEN
+        sta     f:hMDMAEN
+        sta     f:hHDMAEN
+        pld
+        plb
+        plp
+        rtl
+.endif
         jmp     @efe9
 
 ; ------------------------------------------------------------------------------

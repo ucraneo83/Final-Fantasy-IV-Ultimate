@@ -12,6 +12,9 @@
 ; +----------------------------------------------------------------------------+
 
 .import SolarSystem1_ext, SolarSystem2_ext, EndCredits_ext
+.if ULTIMATE
+.import ClearedGame9
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -291,6 +294,9 @@ Special_39:
         sei
         jsl     EndCredits_ext
         jsr     AfterCutscene
+.if ULTIMATE
+        jsl     ClearedGame9            ; the cleared game (ex/sram9.asm)
+.endif
         jmp     WaitVblankEvent
 
 ; ------------------------------------------------------------------------------

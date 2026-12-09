@@ -1396,6 +1396,94 @@ Rand:   longa
 :       rts
 .endproc
 
+; ------------------------------------------------------------------------------
+
+; The cleared game (docs/p4_plan.md R3): after the credits the game goes on
+; on the moon, in the Lunar Whale by the Lunar Ruins, with the GBA's flags:
+; cleared (0x988) and "Zeromus beaten with X" (0x989-0x991) for the party.
+
+SW_CLEARED      = $60                   ; event switches (tools/gba_events.py)
+
+; [ moon world entrance: a = destination ] -> carry set: closed
+
+.proc RuinGate9
+        cmp     #$88                    ; the Lunar Ruins' entrance ($188)
+        bne     Open
+        pha
+        lda     f:$7e1700
+        cmp     #2                      ; (the moon)
+        bne     :+
+        lda     f:$7e1280+SW_CLEARED/8
+        and     #1 << (SW_CLEARED & 7)
+        bne     :+
+        pla
+        sec
+        rtl
+:       pla
+Open:   clc
+        rtl
+.endproc
+
+; [ the credits are over ] (special $39; a8, i16)
+
+.proc ClearedGame9
+        php
+        shorta
+        longi
+        phx
+        lda     f:$7e1280+SW_CLEARED/8
+        ora     #1 << (SW_CLEARED & 7)
+        sta     f:$7e1280+SW_CLEARED/8
+        ldx     #0                      ; the party: who beat Zeromus
+Slot:   lda     #0                      ; (b = 0 for tax)
+        xba
+        lda     f:$7e1000,x
+        and     #$1f
+        phx
+        tax
+        lda     f:CharBeat9,x
+        beq     :+
+        jsr     SetSw
+:       plx
+        longa
+        txa
+        clc
+        adc     #$40
+        tax
+        shorta
+        cpx     #$0140
+        bne     Slot
+        lda     #EV9_ENDING_CLEAR       ; the event goes on with this one
+        jsl     EvtStart9
+        plx
+        plp
+        rtl
+
+; set event switch a (b = 0)
+SetSw:  pha
+        lsr3
+        tax
+        pla
+        and     #7
+        tay
+        lda     #1
+:       dey
+        bmi     :+
+        asl
+        bra     :-
+:       ora     f:$7e1280,x
+        sta     f:$7e1280,x
+        rts
+.endproc
+
+; character id -> "Zeromus beaten with" switch (0: none): Kain 2/20,
+; Rydia 3/17, Edward 5, Rosa 6/16, Yang 7, Palom 8, Porom 9, Cid 14, Edge 18
+CharBeat9:
+        .byte   0, 0, $61, $63, 0, $64, $62, $65, $66, $67, 0, 0, 0, 0, $68, 0
+        .byte   $62, $63, $69, 0, $61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+
+.export RuinGate9, ClearedGame9
+
 .export RuinBuild9, RuinExit9
 .export SubRate9, SubGrp9, RunChestCheck9, RunChestSet9, RUIN_SEL, RUIN_CHESTS
 

@@ -14,7 +14,8 @@ Event commands (SNES event bytes, field/event.asm):
   ("set", sw) / ("clear", sw) F2 sw / F3 sw
   ("battle", formation)       EC n, with FD F0 first for 512+
   ("give", snes_item)         E0 n (< $100) or FC n ($100+)
-  ("warp", snes_map, x, y, dir, half)   FE map x|dir<<6 y flags
+  ("warp", snes_map, x, y, dir, half[, vehicle])   FE map x|dir<<6 y flags
+                              (world maps: map $FB + world; vehicle 6 = whale)
   ("wait", frames8)           E9 n (n x 8 frames)
   ("special", n)              FD n
   ("song", n)                 FA n
@@ -112,8 +113,9 @@ def cmd_bytes(cmds, gmap, strings_of_map):
                 it = c[1]
                 b += bytes((0xFC, it - 0x100) if it >= 0x100 else (0xE0, it))
             elif op == "warp":
-                _, m, x, y, d, half = c
-                b += bytes((0xFE, m, (d << 6) | x, y, 0x80 if half else 0))
+                _, m, x, y, d, half = c[:6]
+                veh = c[6] if len(c) > 6 else 0        # 6: in the Lunar Whale
+                b += bytes((0xFE, m, (d << 6) | x, y, (0x80 if half else 0) | veh))
             elif op == "wait":
                 b += bytes((0xE9, c[1]))
             elif op == "special":
@@ -166,8 +168,19 @@ EVENTS["ruin_entry"] = [("special", 0xBD)]
 TRIGGERS["ruin_entry"] = [([], "ruin_entry")]
 MAP_ENTRY[422] = "ruin_entry"
 
+# The cleared game (docs/p4_plan.md R3): GBA flags 0x988 (cleared) and
+# 0x989-0x991 (Zeromus beaten with Kain, Rosa, Rydia, Edward, Yang, Palom,
+# Porom, Cid, Edge), set after the credits by ClearedGame9 (ex/field9.asm).
+SW_CLEARED = 0x60
+SW_BEAT = {"kain": 0x61, "rosa": 0x62, "rydia": 0x63, "edward": 0x64, "yang": 0x65,
+           "palom": 0x66, "porom": 0x67, "cid": 0x68, "edge": 0x69}
+# the event goes on after the credits: in the Lunar Whale on the moon, by the
+# Lunar Ruins' entrance (GBA moon 40,7 = SNES 46,59; the world trigger is in
+# field/trigger.asm)
+EVENTS["ending_clear"] = [("warp", 0xFD, 46, 61, 0, 0, 6)]     # (world: x only)
+
 # the map each event runs on (its dialogue table)
 EVENT_MAP = {"cot_entry": 424, "cot_warp": 432, "cot_door": 424, "roster": 424,
-             "ruin_entry": 422}
+             "ruin_entry": 422, "ending_clear": 422}
 EVENT_MAP.update({"cot_gate_" + r[0]: 432 for r in COT_GATES})
 EVENT_MAP.update({"cot_gate_" + r[0] + "_no": 432 for r in COT_GATES})

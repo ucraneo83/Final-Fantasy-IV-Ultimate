@@ -117,6 +117,12 @@ for _y, _xs in ((210, [106]), (211, [105, 106, 107]), (212, [104, 105, 106, 107,
 MODS.update({(118, 57): 0x2D, (119, 57): 0x2E, (118, 58): 0x3D, (119, 58): 0x3E})
 
 
+# cells that take another cell's properties: (world, x, y) -> (x, y). The
+# Lunar Ruins' entrance on the moon (GBA 40,7) gets those of a moon
+# entrance (61,23) so that its world trigger runs (field/trigger.asm).
+PROP_FROM = {(2, 46, 59): (61, 23)}
+
+
 def convert(g, root, w):
     rk, dx, dy, pins = WORLDS[w]
     S = snes_world(root, w)
@@ -150,7 +156,8 @@ def convert(g, root, w):
             pair = cell[y][x] or best.get(sid)
             if pair is None:
                 continue
-            k = (pair, P[2 * sid], P[2 * sid + 1])
+            psid = S[PROP_FROM[(w, x, y)][1]][PROP_FROM[(w, x, y)][0]] if (w, x, y) in PROP_FROM else sid
+            k = (pair, P[2 * psid], P[2 * psid + 1])
             cell[y][x] = k
             keys[k] += 1
             sid_of[k][sid] += 1

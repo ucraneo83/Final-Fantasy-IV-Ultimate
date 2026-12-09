@@ -39,6 +39,11 @@ WorldTriggers:
         .include "data/world_triggers1.asm"
         .include "data/world_triggers2.asm"
         .include "data/world_triggers3.asm"
+.if ULTIMATE
+; FF4 Ultimate: the Lunar Ruins' entrance (GBA moon 40,7), open once the
+; game is cleared (RuinGate9)
+        .byte   46,59,$88,$80|14,15
+.endif
 
 .segment "triggers"
 .align $80
@@ -940,7 +945,14 @@ CheckTriggerWorld:
         lda     f:WorldTriggers+3,x
 @9dd0:  jsr     ExecTriggerScript
         rts
-@9dd4:  phx
+@9dd4:
+.if ULTIMATE
+        jsl     RuinGate9               ; a: destination; carry: closed
+        bcc     :+
+        rts
+:
+.endif
+        phx
         ldx     $172c                   ; push current world map to stack
         lda     $1700
         beq     @9ddf
