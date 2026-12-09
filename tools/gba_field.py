@@ -530,22 +530,33 @@ class Converter:
         # key; a patch that takes the upper layer's tile off an exit opens a
         # door: shut (impassable) until then
         patched = []
-        for px, py, layer, pw, ph, src in patches:
-            A2, B2 = [r[:] for r in A], [r[:] for r in B]
-            L = A2 if layer == 1 else B2
-            data = rom.g[patch_src(src):patch_src(src) + pw * ph]
-            for i, v in enumerate(data):
-                L[py + i // pw][px + i % pw] = v
+        for patch in patches:                   # (x, y, layer, w, h, source) or
+            subs = patch[1] if patch[0] == "combo" else [("T",) + tuple(patch)]   # a
+            A2, B2 = [r[:] for r in A], [r[:] for r in B]        # combination (GBA op
+            Q1, Q2 = [r[:] for r in P1], [r[:] for r in P2]      # 6F: attributes)
+            order, attr = [], set()
+            for kind, px, py, layer, pw, ph, src in subs:
+                L = (A2 if layer == 1 else B2) if kind == "T" else (Q1 if layer == 1 else Q2)
+                data = rom.g[patch_src(src):patch_src(src) + pw * ph]
+                for i, v in enumerate(data):
+                    L[py + i // pw][px + i % pw] = v
+                    c = (px + i % pw, py + i // pw)
+                    if c not in order:
+                        order.append(c)
+                    if kind == "A":
+                        attr.add(c)
             cells = []
-            for i in range(pw * ph):
-                gx, gy = px + i % pw, py + i // pw
+            for gx, gy in order:
                 x, y = gx - x0, gy - y0
                 if not (0 <= x < w and 0 <= y < h) or keys[y][x] == "chest":
                     continue
                 pr = keys[y][x][1]
+                if (gx, gy) in attr:                        # its collision too
+                    pr = (cell_props(Q1[gy][gx], Q2[gy][gx], enc)[0], pr[1])
                 cells.append((x, y, (quads(A2[gy][gx], B2[gy][gx]), pr)))
                 exit_ = 0x40 <= P1[gy][gx] < 0x80 or 0x40 <= P2[gy][gx] < 0x80
-                if layer == 2 and B[gy][gx] and not B2[gy][gx] and exit_:
+                tl2 = any(k_ == "T" and l_ == 2 for k_, _, _, l_, _, _, _ in subs)
+                if tl2 and B[gy][gx] and not B2[gy][gx] and exit_:
                     keys[y][x] = (keys[y][x][0], (0, 0))
             patched.append(cells)
         layout, gfx_out, tset, nmeta, ntiles, warn = self.assemble(
@@ -1000,10 +1011,26 @@ def main():
     import gba_events as ev
     ev.add_translated(rom.g)                # R5: the trials' scripts
     conv_maps = {}
+    dests = ev.warp_dests()
     for i, (k, tmpl) in enumerate(NEW_MAPS):
         over = dict(ev.MAP_PROPS.get(k, {}))
         for x, y, _ in ev.MAP_TILES.get(k, []):
             over.setdefault((x, y), (0x03, 0x80))      # event tile: trigger
+        if dests.get(k):                                # a warp onto a wall
+            gm = load_map(rom, k)                       # cell (the GBA puts
+            P1, P2 = gm["planes"]                       # the party there): its
+            for x, y in sorted(dests[k]):               # neighbours' levels
+                if (x, y) in over or cell_props(P1[y][x], P2[y][x])[0] & 3:
+                    continue
+                bits = 0
+                for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < gm["w"] and 0 <= ny < gm["h"]:
+                        p = cell_props(P1[ny][nx], P2[ny][nx])
+                        if not p[1] & 0x80:
+                            bits |= p[0] & 3
+                if bits:
+                    over[(x, y)] = (bits, 0)
         try:
             conv_maps[k] = conv.convert(k, over, ev.PATCHES.get(k, ()))
         except ValueError as e:       # too many metatiles or tiles: later

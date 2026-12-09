@@ -693,6 +693,10 @@ EventCmd_ec:
         lda     #$01
 @e626:  sta     $1801
         stz     $e4         ; disable solo character battle
+.if ULTIMATE
+        lda     f:FLD_B10               ; battle 512 + n (special $f0): never
+        bne     @e645                   ; a solo battle ($1801 is not its bank)
+.endif
         ldy     #$0000
 @e62e:  lda     $1800
         cmp     SoloBattleTbl,y

@@ -1,0 +1,123 @@
+"""Fight battles through the battle menus, as a player would, with the
+strategies of a boss guide: a healer casts Curaja when someone is hurt,
+Kain jumps, mages cast what the plan names, the others Fight.
+
+    from battle import Battler
+    b = Battler(e, plan={'mage': ('black', THUNDAGA)})
+    while in_battle: b.tick()           # one input (or none) per call
+
+Battle RAM (btlgfx/cursor.asm): $1823 cursor mode (0 none: also outside
+battles; 1 command list, 6 spell list, 4/7/$0C/$0F target select), $1822 the
+slot choosing, $60 the command cursor, $63 the spell cursor (3 columns).
+Commands: $3302 + slot * $1C + 4 * i: +0 flags (bit 7 unusable), +1 id.
+Spells: $2C7A + slot * $120 + type ($00 white, $60 black, $C0 summon) +
+4 * i: +0 flags (bit 7 unusable), +1 id. Characters: $2000 + slot * $80,
++7 HP, +9 max HP (+3 status 1 bit 7: KO).
+"""
+
+FIGHT, ITEM, WHITE, BLACK, SUMMON, JUMP = 0, 1, 2, 3, 4, 6
+NINJA, THROW = 0x18, 0x16
+CURAJA, CURAGA, CURA, HOLY, FLOAT, REFLECT = 17, 16, 15, 11, 24, 10
+BLIZZAGA, THUNDAGA, FIRAGA, FLARE, BAHAMUT = 34, 37, 31, 48, 63
+TYPE = {WHITE: 0x00, BLACK: 0x60, SUMMON: 0xC0, NINJA: 0x60}
+# SNES character id (record +0 & $1F) -> role
+ROLE = {16: 'healer', 9: 'healer', 6: 'healer', 2: 'jumper', 15: 'jumper', 20: 'jumper',
+        17: 'mage', 8: 'mage', 19: 'mage', 3: 'mage'}
+
+
+class Battler:
+    def __init__(self, e, plan=None, log=None):
+        """plan: role -> action, overriding the defaults: ('fight',),
+        ('cmd', id), (WHITE / BLACK / SUMMON / NINJA, spell)."""
+        self.e, self.log = e, log
+        self.plan = {'healer': ('fight',), 'jumper': ('cmd', JUMP), 'mage': ('fight',),
+                     'fighter': ('fight',)}
+        self.plan.update(plan or {})
+        self.want = None                         # (slot, action) being entered
+
+    @staticmethod
+    def active(W):
+        return 0 < W[0x1823] <= 0x10
+
+    def hurt(self, W):
+        """True if a living party member is under half HP."""
+        for s in range(5):
+            b = 0x2000 + s * 0x80
+            hp, mx = W[b + 7] | W[b + 8] << 8, W[b + 9] | W[b + 10] << 8
+            if mx and hp and hp * 2 < mx:
+                return True
+        return False
+
+    def choose(self, W, slot):
+        cid = W[0x1000 + 0x40 * slot] & 0x1F    # (battle slot = party slot)
+        role = ROLE.get(cid, 'fighter')
+        if role == 'healer' and self.hurt(W):
+            return (WHITE, CURAJA)
+        return self.plan.get(role, ('fight',))
+
+    def cmds(self, W, slot):
+        base = 0x3302 + slot * 0x1C
+        return [(W[base + 4 * i], W[base + 4 * i + 1]) for i in range(5)]
+
+    def spells(self, W, slot, kind):
+        base = 0x2C7A + slot * 0x120 + TYPE[kind]
+        return [(W[base + 4 * i], W[base + 4 * i + 1]) for i in range(24)]
+
+    def press(self, key):
+        self.e.press(key, 2)
+        self.e.run(6)
+
+    def tick(self):
+        """One step through the menus; False when no menu wants input."""
+        W = self.e.wram()
+        mode = W[0x1823]
+        if not self.active(W):
+            return False
+        slot = W[0x1822]
+        if mode == 1:                            # the command list
+            if not self.want or self.want[0] != slot:
+                self.want = (slot, self.choose(W, slot))
+            act = self.want[1]
+            cid = {'fight': FIGHT, 'cmd': act[1] if act[0] == 'cmd' else None}.get(act[0], act[0])
+            cmds = self.cmds(W, slot)
+            ok = [i for i, (f, c) in enumerate(cmds) if c == cid and not f & 0x80]
+            if act[0] not in ('fight', 'cmd'):  # a spell: its list must have it
+                sp = [i for i, (f, s) in enumerate(self.spells(W, slot, act[0]))
+                      if s == act[1] and not f & 0x80]
+                if not sp:
+                    ok = []
+            if not ok:                           # not possible: Fight
+                self.want = (slot, ('fight',))
+                ok = [0]
+            i = ok[0]
+            if W[0x60] != i:
+                self.press('down' if (i - W[0x60]) % 5 <= 2 else 'up')
+            else:
+                if self.log:
+                    self.log('  battle: slot %d %s' % (slot, self.want[1]))
+                self.press('a')
+            return True
+        if mode == 6 and self.want and self.want[1][0] in TYPE:   # the spell list
+            kind, spell = self.want[1]
+            sp = [i for i, (f, s) in enumerate(self.spells(W, slot, kind))
+                  if s == spell and not f & 0x80]
+            if not sp:
+                self.press('b')
+                return True
+            i, cur = sp[0], W[0x63]
+            if i // 3 != cur // 3:
+                self.press('down' if i // 3 > cur // 3 else 'up')
+            elif i % 3 != cur % 3:
+                self.press('right' if i % 3 > cur % 3 else 'left')
+            else:
+                self.press('a')
+            return True
+        if mode in (4, 7, 0x0C, 0x0F):          # targets: the default one
+            self.press('a')
+            self.want = None
+            return True
+        if mode == 6:                            # a spell list nobody wanted
+            self.press('b')
+            return True
+        self.e.run(4)                            # windows opening / closing
+        return True

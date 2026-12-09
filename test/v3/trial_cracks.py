@@ -20,8 +20,8 @@ import gba_field as gf  # noqa: E402
 
 SNES = {k: gf.FIRST_ID + i for i, (k, _) in enumerate(gf.NEW_MAPS)}
 POOL = 'build/test/v3/pool/'
-DROPS = {(SNES[389], 23, 18), (SNES[389], 41, 18), (SNES[389], 32, 2),
-         (SNES[385], 40, 34), (SNES[385], 6, 30)}
+DROPS = {(SNES[389], 23, 22), (SNES[389], 41, 22), (SNES[389], 32, 6),    # (the
+         (SNES[385], 40, 38), (SNES[385], 6, 34)}     # drop point, then 4 cells down)
 FLOOR = (13, 3)
 DIR = {(1, 0): 'left', (-1, 0): 'right', (0, 1): 'up', (0, -1): 'down'}
 

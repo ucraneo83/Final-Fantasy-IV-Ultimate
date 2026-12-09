@@ -21,7 +21,8 @@ import struct
 
 SCRIPTS, SCRIPT_BASE, SCRIPT_COUNT = 0x392A60, 0x393DC4, 0x392A5C
 OP_SIZE = 0xF3AB0
-MSG_OPS = {0x0B: 4, 0x0C: 2, 0x0D: 4, 0x0E: 2, 0x0F: 4, 0x10: 2}   # message id: u16 first
+MSG_OPS = {0x0B: 4, 0x0C: 2, 0x0D: 4, 0x0E: 2, 0x0F: 4, 0x10: 2, 0x12: 4}   # message id:
+                                        # u16 first
 # the Lunar Ruins' per-run flags (cleared by the entrance's script 1208)
 RUN_FLAGS = set()
 for _a, _b in ((0x871, 0x87F), (0x881, 0x881), (0x885, 0x890), (0x89D, 0x8A6), (0x8AD, 0x8E8),
@@ -33,7 +34,7 @@ for _a, _b in ((0x871, 0x87F), (0x881, 0x881), (0x885, 0x890), (0x89D, 0x8A6), (
 PER_RUN = list(range(0xA0, 0xE0))       # SNES switches cleared by special $BD
 REGS = {0x67, 0x69, 0x6A, 0x31, 0x65, 0x66, 0x61, 0x63}   # registrations, objects
 KEPT = set(MSG_OPS) | {0x7F, 0x2F, 0x30, 0x03, 0x04, 0x72, 0x74, 0x1C, 0x6E,
-                       0x95, 0x8D, 0x8B, 0x20, 0x27, 0x96, 0x19, 0x3E}   # ops with
+                       0x95, 0x8D, 0x8B, 0x20, 0x27, 0x96, 0x19, 0x3E, 0x6F, 0x1A}   # ops with
                                                             # effects
 VAR = 0x10000                           # GBA variable v (ops 20/25/27/96): the
                                         # per-run switch of flag VAR + v, set
@@ -44,6 +45,10 @@ GONE = 0x100000                         # op 3E ffff (this object gone): the
                                         # switch of flag GONE + sid << 16 + handler
 SW_IF = 0xAA                            # special $AA / $AB s L: the next L bytes
                                         # run if switch s is set / clear
+FIRE = {0x94, 0x95}                     # Edge's wall of fire (387) sprites
+WALL_SRC = 0x10                         # GBA patch source byte 01: a wall
+AFTER_WARP = {0x2F, 0x30, 0x4E, 0x78, 0x37, 0x01, 0x5C, 0x59}   # flags, and
+                                        # fades / sounds / waits between them
 RERUN = 0xBB                            # special: run the map's entry script
                                         # again once the event ends
 PERMANENT = list(range(0x73, 0xA0))
@@ -89,6 +94,7 @@ class Translator:
         self.budget = 0
         self.multi = set()                      # counters (op 25 tests > 1)
         self.gone, self.sid = {}, 0             # handler -> its op 3E switch
+        self.kinds, self.calls = {}, 0          # handler -> object kind; depth
 
     def switch(self, flag):
         if flag not in self.flags:
@@ -136,6 +142,9 @@ class Translator:
                 self.cur.append(("useitem", it, None, None))   # (its own fail
                 p = u16(a, 6)                               # message, the end)
                 continue
+            if not setup and op == 0x43:                    # a jump (0x080D84: the
+                p = u16(a, 0)                               # script reference
+                continue                                    # replaced)
             if not setup and op == 0x3E and u16(a, 0) == 0xFFFF:   # this object
                 sw = self.switch(GONE + (self.sid << 16) + self.start)   # gone:
                 self.gone[self.start] = sw                  # its talk trigger off
@@ -236,6 +245,12 @@ class Translator:
                     if tgt and s.ops.get(tgt, (None,))[0] == 0x00:   # (or into
                         p = tgt                             # another handler: they
                         continue                            # start with op 00)
+                    q = tgt                                 # (the flags the setup
+                    while q in s.ops and s.ops[q][0] in AFTER_WARP | {0x67, 0x69, 0x6A}:
+                        o2, a2, q2 = s.ops[q]               # sets there, before its
+                        if o2 in (0x2F, 0x30):              # next test, count)
+                            self.effect(o2, a2)
+                        q = q2
                     break
                 p = tgt
                 continue
@@ -247,11 +262,15 @@ class Translator:
                             list(conds) + [gd[2] for gd in guards if gd[0] <= p]))
             elif setup and op in (0x65, 0x66):              # an object: its handler
                 tgt = u16(a, 8)                             # (talk): its tile and
+                if tgt:
+                    self.kinds[tgt] = a[0]
                 if tgt and tgt in s.ops:                    # the one in front of it
-                    out.append(("object",) + obj_rect(a) + (tgt,
+                    out.append(("object",) + self.rect(a) + (tgt,
                                 list(conds) + [gd[2] for gd in guards if gd[0] <= p]))
             elif not setup and op == 0x41 and self.player(u16(a, 0)):
-                self.cur.append(("pmove", tuple(self.moves(s, u16(a, 2)))))   # the
+                mv = tuple(self.moves(s, u16(a, 2)))
+                if mv:                                      # (none: no command)
+                    self.cur.append(("pmove", mv))       # the
                                                             # player's own steps
             elif not setup and op == 0x1C and a[0] == 0xFB:  # the twins' swap
                 sw = self.switch(TWIN_FLAG)                 # point: known if this
@@ -266,6 +285,13 @@ class Translator:
                     self.cur = saved + [("special", TWIN_DEST)]
                     conds = conds + [sw]
             elif not setup:
+                if op in (0x03, 0x04):                      # a warp: the flags
+                    q = nxt                                 # set after it count
+                    while q in s.ops and s.ops[q][0] in AFTER_WARP:   # too: the
+                        o2, a2, q2 = s.ops[q]               # map loads when the
+                        if o2 in (0x2F, 0x30):              # script ends (before
+                            self.effect(o2, a2)             # the SNES warp)
+                        q = q2
                 self.effect(op, a)
                 if op == 0x7F and s.ops.get(nxt, (0,))[0] == 0xA5:
                     self.cur.append(("special", RERUN))
@@ -273,6 +299,9 @@ class Translator:
                     break                                   # its script) changes
             p = nxt
         if not setup:
+            if (getattr(self, "block", False) and self.cur and not self.calls
+                    and all(c[0] == "text" for c in self.cur)):   # a blocking object
+                self.cur.append(("back",))                  # refuses: a step back
             out.append((conds, self.cur))
 
     @staticmethod
@@ -380,7 +409,9 @@ class Translator:
         """The commands of the one path from p (None if it branches)."""
         saved, out = self.cur, []
         self.cur = []
+        self.calls += 1
         self.walk(s, p, list(conds), False, out, depth, seen)
+        self.calls -= 1
         self.cur = saved
         return out[0][1] if len(out) == 1 else None
 
@@ -425,11 +456,20 @@ class Translator:
             p = tgt
         return alts if len(alts) == n else None
 
+    def rect(self, a):
+        """An object's trigger cells: its own and the one it faces; Edge's
+        doors and locks (kind 4) their own only (the object blocks it)."""
+        if a[0] == 4 and 385 <= getattr(self, "k", 0) <= 389:
+            return (a[2], a[3], 1, 1)
+        return obj_rect(a)
+
     def player(self, obj):
         """True if object obj (op 41) is the party leader whose steps count:
         in the twins' own rooms (GBA 400-412: their gates), 0x8000 or the
         twin there. Elsewhere the leader's steps are cutscenes: dropped."""
-        return obj in (8, 9, 0x8000) and 400 <= getattr(self, "k", 0) <= 412
+        k = getattr(self, "k", 0)
+        return (obj in (8, 9, 0x8000) and 400 <= k <= 412
+                or obj in (0x0A, 0x8000) and 385 <= k <= 389)   # (Edge: GBA 10)
 
     @staticmethod
     def moves(s, p):
@@ -462,9 +502,20 @@ class Translator:
             m, x, y, f = u16(a, 0), a[2], a[3], a[4]
             self.cur.append(("gbawarp_any", m, x, y, FACING.get(f, 2)))
         elif op in (0x65, 0x66) and u16(a, 8):
-            self.cur.append(("place",) + obj_rect(a) + (u16(a, 8),))
+            self.cur.append(("place",) + self.rect(a) + (u16(a, 8),))
+        elif (op in (0x65, 0x66) and a[0] == 2 and a[1] in FIRE
+              and 385 <= getattr(self, "k", 0) <= 389):     # a wall of fire: the
+            wall = ("A", a[2], a[3], 1, 1, 1, WALL_SRC)     # cell a wall (the GBA
+            if self.cur and self.cur[-1][:2] == ("patch", "combo"):   # object
+                c = self.cur.pop()                          # blocks it)
+                self.cur.append(("patch", "combo", c[2] + (wall,)))
+            else:
+                self.cur.append(("patch", "combo", (wall,)))
         elif op in (0x20, 0x27) and u16(a, 0) in self.multi:   # (a counter: not
             pass                                            # translated)
+        elif op == 0x1A:                                    # an item given (the
+            it = u16(a, 0)                                  # trials' rewards; GBA
+            self.cur.append(("give", it + 0x10 if it >= 0xFC else it))   # $FC+: +$10)
         elif op == 0x20:                                    # a variable = value
             sw = self.switch(VAR + u16(a, 0))
             self.cur.append(("set", sw) if a[2] else ("clear", sw))
@@ -474,6 +525,17 @@ class Translator:
             self.cur += [("special", 0xA8), ("add", CHAR_ID[a[0]])]   # $A8, $E7 n
         elif op in (0x95, 0x8D):                            # status on / off:
             self.cur.append(("status_on" if op == 0x95 else "status_off", u16(a, 1)))
+        elif op == 0x6F:                                    # attributes (collision):
+            subs = []                                       # merged with the tile
+            while self.cur and self.cur[-1][0] == "patch":  # patches just before
+                c = self.cur.pop()                          # it: one patch, applied
+                subs[:0] = list(c[2]) if c[1] == "combo" else [("T",) + c[1:]]   # in order
+            subs.append(("A", a[0], a[1], a[2], a[3], a[4], u16(a, 5)))
+            self.cur.append(("patch", "combo", tuple(subs)))
+        elif op == 0x6E and self.cur and self.cur[-1][:2] == ("patch", "combo"):
+            c = self.cur.pop()                              # (after an op 6F: the
+            self.cur.append(("patch", "combo", c[2] + (     # same patch)
+                ("T", a[0], a[1], a[2], a[3], a[4], u16(a, 5)),)))
         elif op == 0x6E:                                    # map tiles: x, y,
             self.cur.append(("patch", a[0], a[1], a[2], a[3], a[4], u16(a, 5)))  # layer,
                                                             # w, h, source
@@ -491,6 +553,9 @@ class Translator:
         out = []
         self.cur = []
         self.start = p
+        self.block = (self.kinds.get(p) == 4 and 385 <= getattr(self, "k", 0) <= 389
+                      and not self.auto)            # (Edge's doors: the GBA object
+                                                    # blocks its cell)
         self.walk(s, p, list(conds), False, out)
         return out
 
@@ -508,7 +573,7 @@ class Translator:
         self.multi -= {u16(a, 2) for op, a, n in s.ops.values() if op == 0x96}   # (but
                                                 # not a random warp's variable)
         self.fallgoto = set()
-        self.gone = {}
+        self.gone, self.kinds = {}, {}
         self.budget = 3000
         regs = []
         self.walk(s, 0, [], True, regs)

@@ -166,13 +166,14 @@ def cmd_bytes(cmds, gmap, strings_of_map):
                     yes = cmd_bytes(ok, gmap, strings_of_map) + b"\xff"
                     assert len(yes) < 256
                     b += bytes((0xFD, 0xAD, 0xF7, it & 0xFF, len(yes))) + yes
-                    b += cmd_bytes(no, gmap, strings_of_map)
-                    b += b"\xfd\xae\xc8\xc2\xc9\xff\xc8\xc3\xc9\xff\xc8\xc0\xc9\xff\xc8\xc1\xc9"   # (+ $ff)
+                    b += cmd_bytes(tuple(no) + (("back",),), gmap, strings_of_map)
             elif op == "ifsw":                          # GBA op 25: FD $AA s L
                 body = cmd_bytes(c[2], gmap, strings_of_map)   # (s set) / $AB
                 on = isinstance(c[1], tuple)                    # (clear), then
                 sw = c[1][1] if on else c[1]                    # L bytes
                 b += bytes((0xFD, 0xAA if on else 0xAB, sw, len(body))) + body
+            elif op == "back":                          # a step back: FD $AE
+                b += b"\xfd\xae\xc8\xc2\xc9\xff\xc8\xc3\xc9\xff\xc8\xc0\xc9\xff\xc8\xc1\xc9"
             elif op == "song":
                 b += bytes((0xFA, c[1]))
             elif op == "yesno":
@@ -334,6 +335,17 @@ def flat(cmds):
         elif c[0] == "useitem":
             for sub in c[2:]:
                 yield from flat(sub or ())
+
+
+def warp_dests():
+    """GBA map -> {(x, y)}: the cells the translated events warp to."""
+    out = {}
+    for cmds in EVENTS.values():
+        for c in flat(cmds):
+            ws = c[1] if c[0] == "randwarp" else (c,) if c[0] in ("gbawarp", "gbawarp_any") else ()
+            for w in ws:
+                out.setdefault(w[1], set()).add((w[2], w[3]))
+    return out
 
 
 def add_translated(g):

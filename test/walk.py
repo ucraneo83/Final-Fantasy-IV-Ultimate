@@ -14,6 +14,66 @@ LAYOUT, PROP, EXT = 0x15C71, 0x19C80, 0x1CBB0
 DIRS = {(0, -1): 'up', (1, 0): 'right', (0, 1): 'down', (-1, 0): 'left'}
 
 
+# endgame gear by SNES character id: head, body, arms, hand A, hand B
+GEAR = {
+    11: (0x76, 0x9A, 0xA6, 0x3F, 0x6C),     # Cecil: Crystal helm / gloves /
+                                            # shield, Adamant Armor, Ragnarok
+    18: (0x7C, 0x9B, 0xAE, 0x30, 0x2F),     # Edge: Ribbon, Black Garb, Protect
+                                            # Ring, Masamune, Murasame
+    20: (0x75, 0x8B, 0xA5, 0x28, 0x6B),     # Kain: Dragon set, Holy Lance
+    7: (0x7C, 0x94, 0xAE, 0x06, 0x05),      # Yang: Ribbon, Power Sash, Protect
+                                            # Ring, Cat / Hell Claw
+    14: (0x76, 0x8C, 0xA6, 0x4A, 0x00),     # Cid: Crystal helm / mail /
+                                            # gloves, Gaia Hammer
+    16: (0x7C, 0x93, 0xAE, 0x53, 0x5F),     # Rosa: Ribbon, White Robe, Protect
+                                            # Ring, Artemis's Bow / Arrow
+    17: (0x7C, 0x92, 0xAE, 0x0D, 0x00),     # Rydia: Ribbon, Light Robe, Protect
+                                            # Ring, Stardust Rod
+    8: (0x7C, 0x91, 0xAE, 0x0D, 0x00),      # Palom: Ribbon, Black Robe, Protect
+                                            # Ring, Stardust Rod
+    9: (0x7C, 0x90, 0xAE, 0x14, 0x00),      # Porom: Ribbon, Sage's Surplice,
+                                            # Protect Ring, Sage's Staff
+}
+
+
+# spell sets by class (battle/battle_data.asm SpellListTbl: white, black,
+# summon), the spells a set holds at its fullest
+SPELL_SETS = {2: (2, 3, 4), 3: (5, 6, None), 5: (7, None, None), 7: (None, 8, None),
+              8: (9, None, None), 9: (0, None, None), 11: (None, 3, 4), 12: (None, 12, None),
+              13: (10, 11, None), 14: (10, 11, None)}
+SPELLS = (list(range(1, 25)), list(range(25, 49)), list(range(49, 64)))
+PALADIN_SETS = {0}
+PALADIN = [14, 23, 13, 15, 22, 18]               # Cure, Sight, Scan, Cura, Teleport, Esuna
+NINJA_SET = 12                                   # (class 12's black set: Ninjutsu)
+
+
+def max_party(e, gear=True, status=True):
+    """Every character in the party at level 99, HP 9999, MP 999 and every
+    stat 99 (records $1000 + $40 * slot: +2 level, +7/+9 HP, +11/+13 MP,
+    +15-19 base stats, +20-24 the stats in use), and endgame gear (GEAR:
+    +$30 head, +$31 body, +$32 arms, +$33/$35 hands with quantities)."""
+    W = e.wram()
+    for k in range(5):
+        b = 0x1000 + 0x40 * k
+        if not W[b] & 0x1F:
+            continue
+        e.poke(b + 2, bytes((99,)))
+        if status:
+            e.poke(b + 3, bytes(4))              # no status (some join KO'd)
+        e.poke(b + 7, (9999).to_bytes(2, 'little') * 2 + (999).to_bytes(2, 'little') * 2)
+        e.poke(b + 15, bytes((99,)) * 10)
+        for k3, st in enumerate(SPELL_SETS.get(W[b + 1] & 0x1F, ())):   # all its
+            if st is not None:                   # class's spells ($1560 + set
+                ids = (PALADIN if st in PALADIN_SETS else          # * 24)
+                       list(range(66, 72)) if st == NINJA_SET else SPELLS[k3])
+                e.poke(0x1560 + st * 24, bytes(ids).ljust(24, b'\x00'))
+        g = GEAR.get(W[b] & 0x1F)
+        if gear and g:
+            qa = 99 if 0x54 <= g[3] < 0x60 else 1          # (arrows: a stack)
+            qb = 99 if 0x54 <= g[4] < 0x60 else (1 if g[4] else 0)
+            e.poke(b + 0x30, bytes((g[0], g[1], g[2], g[3], qa, g[4], qb)))
+
+
 class Walker:
     def __init__(self, e, log=print, battles=False, assist=False):
         """battles: False sets the map's encounter rate (F9_EXT + 26) to 0
@@ -21,6 +81,8 @@ class Walker:
         battle, the party's HP kept, the monsters' at 1, the party's hits
         sure (attack multiplier 16, hit 99; the monsters' defense 0)."""
         self.e, self.log, self.battles, self.assist = e, log, battles, assist
+        from battle import Battler
+        self.battler = Battler(e)                # (a plan: self.battler.plan)
 
     def help_battle(self, W):
         if not (W[0x1800] or W[0x1801]):
@@ -45,12 +107,28 @@ class Walker:
         return W[PROP + 2 * m], W[PROP + 2 * m + 1]
 
     def idle(self, limit=60):
-        """Until the player has control (no event) for a while."""
-        calm = 0
-        for i in range(limit * 4):
+        """Until the player has control (no event) for a while; battles are
+        fought through their menus by self.battler (test/battle.py) and do
+        not count toward the limit (up to 40000 frames each)."""
+        calm, fought = 0, 0                      # fought: battle steps (a fight
+        i = 0                                    # runs from its first menu to
+        while i < limit * 4:                     # the field's control)
+            i += 1
             W = self.e.wram()
             if self.assist:
                 self.help_battle(W)
+            if self.battler and fought < 10000 and (fought or self.battler.active(W)):
+                if W[0x6D5] and not W[0x6B1]:
+                    fought = 0                   # (back on the field)
+                else:
+                    if not self.battler.tick():
+                        if fought % 6 == 5:      # (messages, the victory)
+                            self.e.press('a', 4)
+                        self.e.run(4)
+                    fought += 1
+                    i -= 1
+                    calm = 0
+                    continue
             if W[0x6D5] and not W[0x6B1]:
                 calm += 1
                 if calm >= 6:

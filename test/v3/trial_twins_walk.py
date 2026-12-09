@@ -13,7 +13,7 @@ import sys
 sys.path.insert(0, 'test')
 sys.path.insert(0, 'tools')
 from retro import Retro, CORES  # noqa: E402
-from walk import Walker  # noqa: E402
+from walk import Walker, max_party  # noqa: E402
 import gba_field as gf  # noqa: E402
 
 SNES = {k: gf.FIRST_ID + i for i, (k, _) in enumerate(gf.NEW_MAPS)}
@@ -65,7 +65,7 @@ LEGS = [
     ('go', (38, 29), 411, (38, 24), 'the gap, as a toad'),
     ('go', (38, 17), 411, (38, 12), 'the next gap'),
     ('go', (26, 4), 399, (22, 26), "Porom's end: the twins meet, all back, 399"),
-    ('go', (22, 9), 399, None, 'the boss (battle 730: formation 1 here)'),
+    ('go', (22, 9), 399, None, 'the boss (battle 730, Lunar Leviathan)'),
     ('go', (22, 8), 399, None, "the twins' last words: the trial done"),
     ('go', (22, 3), 397, None, 'out (22,3): back at the hub'),
 ]
@@ -78,12 +78,6 @@ def main():
     script = 'e70be801e708e709fdbc' + 'fe%02x162b80ff' % (SNES[398] & 0xFF)
     subprocess.run(['python3', '-I', 'test/patch_event.py', 'rom/ff4u.sfc', rom, script],
                    check=True)
-    b = bytearray(open(rom, 'rb').read())        # the boss (730): formation 1
-    i = b.find(b'\xfd\xf0\xec\xda', 0x100000)    # (the route, not the fight)
-    while i >= 0:
-        b[i:i + 4] = b'\xe9\x01\xec\x01'
-        i = b.find(b'\xfd\xf0\xec\xda', i + 4)
-    open(rom, 'wb').write(b)
     e = Retro(CORES['.sfc'], rom, 'build/test/v3')
     if start:
         e.load_state(POOL + 'tw_%d.st' % start)
@@ -94,7 +88,10 @@ def main():
             if f in seq:
                 e.press(seq[f])
             e.run()
-    w = Walker(e, assist=True)
+    w = Walker(e)
+    max_party(e)                                 # (level 99, stats, gear)
+    from battle import BLACK, THUNDAGA           # the guide (Lunar Leviathan):
+    w.battler.plan['mage'] = (BLACK, THUNDAGA)   # Palom Thundaga, Porom heals
     w.idle()
     for i in range(start, len(LEGS)):
         what, args, want, cell, note = LEGS[i]
@@ -106,6 +103,7 @@ def main():
         w.idle()
         e.run(150)                               # (a new map: fully in)
         w.idle()
+        max_party(e, status=False)               # (a twin rejoins as he was)
         W = e.wram()
         m, x, y = w.pos()
         ids = sorted(W[0x1000 + 0x40 * k] & 0x1F for k in range(5) if W[0x1000 + 0x40 * k])
