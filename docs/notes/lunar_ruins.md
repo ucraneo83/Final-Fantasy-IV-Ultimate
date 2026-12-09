@@ -21,7 +21,9 @@ the same script. "?" = not decoded.
 | 03 | 6 | u16 map, u8 x, u8 y, u8 facing | warp (sets field state bit 3, like a map exit) |
 | 04 | 6 | same as 03 | warp, other transition (sets bit 4; difference unknown) |
 | 1E / 1F | 5 | u16 target, u16 ? (FFFF) | goto (1F is also the "wait and loop" at the end of map setup) |
-| 25 | 9 | u8 mode, u8 ?, u16 var, u16 value, u16 target | compare: mode 1 jump if var == value, mode 0 jump if not equal |
+| 20 | 4 | u16 var, u8 value | var = value (0x0811C0) |
+| 25 | 9 | u8 kind (0: ==), u8 jump, u16 var, u16 value, u16 target | compare: jump 0 jumps if equal, 1 if not equal (0x07F2B8) |
+| 27 | 3 | u16 var | var += 1 (0x0810F4) |
 | 2F / 30 | 3 | u16 flag | set / clear flag |
 | 31 | 8 | u8 mode, u16 flag, u16 target, u16 ? | mode 1 jump if flag set, mode 0 jump if clear |
 | 67 | 9 | u8 x, y, w, h, u16 target, u16 ? (FFFF) | tile trigger: stepping into the w×h area runs target |
@@ -34,7 +36,7 @@ the same script. "?" = not decoded.
 | 41 | 7 | u16 object, u16 move script, u16 ? | an object runs a move script (op 3B: u8 speed, direction, count); 0x8000 the leader |
 | 6E | 8 | u8 x, y, layer (1/2), w, h, u16 source | replace a layer's tiles (source 0x0D2DB4 + v; v 0x2DC-0x2DE fixed blocks); SNES: special $72 + k |
 | 7F | 3 | u16 formation | battle |
-| 96 | 5 | u16 n, u16 var | var = random 0..n−1 (map 473's teleport tiles) |
+| 96 | 5 | u16 n, u16 var | var = random (0x0804A4; Edge's 386 tests 0-4 and rolls again on 5; map 473's teleport tiles) |
 | 97 / 98 | 4 | u8 character, u16 target | jump if the character is / is not in the party |
 | 1C | 5 | u32 n | native function n (table 0x0D30B8, 8 bytes: s16, pad, u32 code) |
 | A5 | 1 | | end |
@@ -244,3 +246,39 @@ done once per save.
 - Maps 484-488 have no link from the ruins found so far.
 - Boss ↔ formation assignment follows the walkthrough's trial list; the
   formations themselves were not decoded.
+
+## Script variables (Edge's cracked floors, GBA 385-389)
+
+Room 386's cracked floors each have a counter (variables 0x2F-0x3E): the
+first step (op 27, then op 25 "jump if 1") cracks the floor (a layer 1
+patch), the second breaks it (layer 2) and the party falls (handler
+0x3B1: flag 0x89F, op 96 5 into var 0x2F, then one of five warps: 389
+(23,18) / (41,18) / (32,2), 385 (40,34) / (6,30)). 386's entry cracks the
+floors whose counter is 1 again; 385's entry sets all 16 to 0 (the floor
+"regenerates" when the party goes back through 385).
+
+The translator (tools/gba_script.py) keeps a variable that its script only
+compares with 0 or 1 as a per-run switch (set: not 0; flag VAR + v):
+op 20 sets / clears it, op 27 sets it, op 25 tests it like op 31, and a
+counter's step (op 27 then "== 1") branches on the switch before the
+step. A test that only skips patches becomes `ifsw` (special $AA / $AB),
+so 386's 16 entry tests are one event, not 2^16 paths. Op 96 with its
+chain of tests becomes `randwarp` (special $A9). Variables compared with
+larger values (Cecil's trial: tests passed 0-12; Rosa's: villagers healed
+0-13) are counters for the reward and are not translated yet.
+
+SNES specials (ex/field9.asm):
+
+| Special | Event bytes | Effect |
+|---|---|---|
+| $A9 | `FD A9 n L` + n alternatives of L bytes | the event goes on with a random one (RNGTbl at $78, as Rand); each is `FE ... FF` |
+| $AA / $AB | `FD AA s L` + L bytes | those bytes run only if switch s is set ($AB: clear) |
+
+Both move the script pointer $09d3 (the loader copies one command at a
+time), so they work in extended events only (EVT9_BANK != 0), outside
+`EB` repeat blocks.
+
+The trigger list (TRIG_RAM) moved to $7FD400 ($400 bytes, 204 records):
+386 has 113 (102 tiles, 11 exits) and the old $7F9E80 held 76; the scan
+(field/trigger.asm) has no end bound, so a cut list read garbage records
+(a warp to map $100). tools/gba_field.py asserts each map fits.

@@ -1075,6 +1075,7 @@ def main():
         props.append(bytes(p))
         half = 0 if (k, tmpl) in COT else 1
         n0 = sum(1 for xi, _, _ in c["exit_cells"] if xi == 0)
+        assert len(trig) <= 0x400, "map %d: %d trigger records (TRIG_MAX)" % (k, len(trig) // 5)
         exts.append((c["w"], c["h"], g, len(c["gfx"]), t, lay, nchest, tr, len(trig), half,
                      entry, k, title, animtab.add(c["anim"])) + enc.get(k, (0, 0)) + (int(pool),)
                     + ((ruin_kind[k], nchest, n0) if k in ruin_kind and n0 else (0, 0, 0)))

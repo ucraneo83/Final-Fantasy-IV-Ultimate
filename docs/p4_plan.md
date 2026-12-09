@@ -48,7 +48,7 @@ the new monsters' AI and sprites.
   Left: the 6 maps over 125 metatiles (352, 378, 381, 382, 385, 415),
   level crossings (bridge bit), sprite priority, animations; then A3.
 - A3 (in progress, 2026-12-08): trigger lists are copied to TRIG_RAM
-  ($7F:9D00) on every map load, so new maps have chests (9-bit items, gil;
+  ($7F:D400 since R5, $400 bytes) on every map load, so new maps have chests (9-bit items, gil;
   treasure flags $AA-$C8) and exits (to other new maps, or to the other
   half via MapExt9 +21); random battles use SubBattleRate9/Grp9/
   SubBattles9/SubBattlesHi9 (formations 512+ through FLD_B10) and the
@@ -327,3 +327,11 @@ next entry at its arrival point (the destination's own GBA exit 0).
   child form (GBA id 3, summons lost and won back) is not emulated: she
   stays adult; yes/no (op 15, Kain); Edge's traps (op 96); each trial
   played through in the emulator.
+
+- R5 (2026-12-09): GBA op 8B (full restore: `FD $A8, E7 n`; the twins'
+  reunion clears their statuses), 91ebf27. Edge's cracked floors: GBA
+  script variables (ops 20 / 25 / 27 / 96) as per-run switches; specials
+  $A9 (random warp), $AA / $AB (bytes run if a switch is set / clear);
+  TRIG_RAM moved to $7FD400 ($400; 386 has 113 records).
+  test/v3/trial_cracks.py. Still open in Edge's trial: keys (GBA ops
+  6C / 6F / 70, Palace Guards), the yes/no in 387 (ops 18 / 19).

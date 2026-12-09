@@ -151,6 +151,16 @@ def cmd_bytes(cmds, gmap, strings_of_map):
                     b += bytes((0xE4, st) if op == "status_on" else (0xE3, ~st & 0xFF))
             elif op == "patch":                         # GBA op 6E: FD $72 + k,
                 b += bytes((0xFD, PATCH_SPECIAL + PATCHES[gmap].index(c[1:])))
+            elif op == "randwarp":                      # GBA op 96: FD $A9 n L,
+                alts = [cmd_bytes([w], gmap, strings_of_map) + b"\xff" for w in c[1]]
+                n = len(alts[0])                        # then n warps (each
+                assert all(len(x) == n for x in alts) and n * len(alts) < 250  # ends)
+                b += bytes((0xFD, 0xA9, len(alts), n)) + b"".join(alts)
+            elif op == "ifsw":                          # GBA op 25: FD $AA s L
+                body = cmd_bytes(c[2], gmap, strings_of_map)   # (s set) / $AB
+                on = isinstance(c[1], tuple)                    # (clear), then
+                sw = c[1][1] if on else c[1]                    # L bytes
+                b += bytes((0xFD, 0xAA if on else 0xAB, sw, len(body))) + body
             elif op == "song":
                 b += bytes((0xFA, c[1]))
             elif op == "yesno":
@@ -319,7 +329,7 @@ def add_translated(g):
             TWIN_SW = t.switch(0x95E)
         TRANSLATE_WARN.extend("%s: %s" % (who, w) for w in sorted(set(t.warn)))
     for name, cmds in EVENTS.items():           # each map's patches, numbered
-        for c in cmds:
+        for c in [d for c in cmds for d in (c[2] if c[0] == "ifsw" else (c,))]:
             if c[0] == "patch":
                 lst = PATCHES.setdefault(EVENT_MAP[name], [])
                 if c[1:] not in lst:

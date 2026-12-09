@@ -23,7 +23,7 @@ for step in range(n):
     W, idx, cur = here()
     seen.append(cur)
     ext = W[0x1cbb0:0x1cbd0]; first, cnt = ext[30], ext[31]
-    rec = W[0x19e80 + first * 5:0x19e80 + first * 5 + 5]
+    rec = W[0x1d400 + first * 5:0x1d400 + first * 5 + 5]
     print('floor %d: map %03x idx %d entry %02x pos %d,%d exit0 %s x%d' % (
         step + 1, W[0x1701] << 8 | W[0x1702], idx, cur, W[0x1706], W[0x1707], rec.hex(), cnt), flush=True)
     if cnt == 0: break

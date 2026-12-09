@@ -33,7 +33,13 @@ for _a, _b in ((0x871, 0x87F), (0x881, 0x881), (0x885, 0x890), (0x89D, 0x8A6), (
 PER_RUN = list(range(0xA0, 0xE0))       # SNES switches cleared by special $BD
 REGS = {0x67, 0x69, 0x6A, 0x31, 0x65, 0x66, 0x61, 0x63}   # registrations, objects
 KEPT = set(MSG_OPS) | {0x7F, 0x2F, 0x30, 0x03, 0x04, 0x72, 0x74, 0x1C, 0x6E,
-                       0x95, 0x8D, 0x8B}            # ops with effects
+                       0x95, 0x8D, 0x8B, 0x20, 0x27, 0x96}   # ops with effects
+VAR = 0x10000                           # GBA variable v (ops 20/25/27/96): the
+                                        # per-run switch of flag VAR + v, set
+                                        # when the variable is not 0
+RAND_WARP = 0xA9                        # special: FD $A9 n L, n warps of L bytes
+SW_IF = 0xAA                            # special $AA / $AB s L: the next L bytes
+                                        # run if switch s is set / clear
 RERUN = 0xBB                            # special: run the map's entry script
                                         # again once the event ends
 PERMANENT = list(range(0x73, 0xA0))
@@ -77,10 +83,11 @@ class Translator:
         self.g, self.flags, self.warn = g, dict(fixed), []
         self.run, self.perm = list(PER_RUN), list(PERMANENT)
         self.budget = 0
+        self.multi = set()                      # counters (op 25 tests > 1)
 
     def switch(self, flag):
         if flag not in self.flags:
-            pool = self.run if flag in RUN_FLAGS else self.perm
+            pool = self.run if flag in RUN_FLAGS or flag >= VAR else self.perm
             if not pool:
                 raise ValueError("no switch left for GBA flag 0x%X" % flag)
             self.flags[flag] = pool.pop(0)
@@ -103,11 +110,43 @@ class Translator:
                 if q is not None:                           # who leaves / comes back:
                     p = q                                   # the specials test that
                     continue
+            if not setup and op == 0x27 and u16(a, 0) not in self.multi and self.step(s, a, nxt):   # a counter's
+                v, (_, b, after) = u16(a, 0), s.ops[nxt]    # step, then "if it is
+                sw = self.switch(VAR + v)                   # 1 now": by the switch
+                saved = self.cur                            # before the step
+                self.cur = saved + [("set", sw)]
+                self.walk(s, u16(b, 6), conds + [sw], False, out, depth, seen)
+                self.cur = saved                            # (it was 1: now 2)
+                conds = conds + [("set", sw)]
+                p = after
+                continue
+            if not setup and op == 0x96:                    # a random number: the
+                alts = self.randwarps(s, nxt, u16(a, 2), u16(a, 0))   # warp it picks
+                if alts:
+                    self.cur.append(("randwarp", tuple(alts)))
+                    break
+                self.warn.append("op 96 %s not translated" % a.hex())
+            test = None
             if op == 0x31:                                  # flag test
                 mode, flag, tgt = a[0], u16(a, 1), u16(a, 3)
                 sw = self.switch(flag)
                 set_c, clr_c = ("set", sw), sw
-                jump_c, fall_c = (set_c, clr_c) if mode == 1 else (clr_c, set_c)
+                test = (set_c, clr_c) if mode == 1 else (clr_c, set_c)
+            elif op == 0x25 and a[0] == 0 and u16(a, 2) not in self.multi:   # a variable is
+                sw, tgt = self.switch(VAR + u16(a, 2)), u16(a, 6)    # (not) 0 / 1:
+                eq = ("set", sw) if u16(a, 4) else sw                # its switch
+                ne = sw if u16(a, 4) else ("set", sw)                # (a[1] 0: jump
+                test = (eq, ne) if a[1] == 0 else (ne, eq)           # if equal)
+                if not setup and self.patches_only(s, nxt, tgt):     # patches that
+                    sub_ = [("patch", b[0], b[1], b[2], b[3], b[4], u16(b, 5))   # the
+                            for q, (o, b, n) in sorted(s.ops.items()) if nxt <= q < tgt]
+                    self.cur.append(("ifsw", test[1], tuple(sub_)))  # event tests
+                    p = tgt
+                    continue
+            elif op == 0x25:
+                self.warn.append("op 25 %s not translated" % a.hex())
+            if test:
+                jump_c, fall_c = test
                 if setup and self.local(s, nxt, tgt):       # skips registrations only
                     guards.append((nxt, tgt, fall_c))
                     p = nxt
@@ -172,6 +211,9 @@ class Translator:
                 if setup and op == 0x1F and tgt == p:
                     break
                 if not setup and op == 0x1F:                # back to the setup
+                    if tgt and s.ops.get(tgt, (None,))[0] == 0x00:   # (or into
+                        p = tgt                             # another handler: they
+                        continue                            # start with op 00)
                     break
                 p = tgt
                 continue
@@ -248,7 +290,7 @@ class Translator:
             if p not in s.ops:
                 return False
             op, a, nxt = s.ops[p]
-            if op == 0x31 and not p < u16(a, 3) <= end:
+            if op in (0x31, 0x25) and not p < u16(a, 3 if op == 0x31 else 6) <= end:
                 return False
             if op not in REGS:
                 return False
@@ -286,7 +328,7 @@ class Translator:
                 return False
             if op in (0x65, 0x66) and u16(a, 8):
                 return False
-            if op == 0x31 and not p < u16(a, 3) <= end:
+            if op in (0x31, 0x25) and not p < u16(a, 3 if op == 0x31 else 6) <= end:
                 return False
             p = nxt
         return p == end
@@ -300,16 +342,58 @@ class Translator:
             if p not in s.ops:
                 return False
             op, a, nxt = s.ops[p]
-            if op in KEPT or op in (0x1E, 0x1F, 0xA5, 0x97, 0x98, 0x9A):
+            if (op in KEPT or op in (0x1E, 0x1F, 0xA5, 0x97, 0x98, 0x9A)) and not (
+                    op in (0x20, 0x27) and u16(a, 0) in self.multi):
                 return False
             if op in (0x65, 0x66) and u16(a, 8) and not self.auto:
                 return False                    # (the setup's objects: registered)
             if op == 0x41 and self.player(u16(a, 0)):
                 return False                    # the player's steps
-            if op == 0x31 and not p < u16(a, 3) <= end:
+            if op in (0x31, 0x25) and not p < u16(a, 3 if op == 0x31 else 6) <= end:
                 return False
             p = nxt
         return p == end
+
+    @staticmethod
+    def step(s, a, nxt):
+        """Op 27 v (v += 1) then op 25 "jump if v == 1": a counter's step."""
+        t = s.ops.get(nxt)
+        return (t is not None and t[0] == 0x25 and t[1][:2] == b"\0\0"
+                and u16(t[1], 2) == u16(a, 0) and u16(t[1], 4) == 1)
+
+    @staticmethod
+    def patches_only(s, p, end):
+        """True if ops p..end are op 6E map patches only."""
+        if end <= p:
+            return False
+        while p < end:
+            if p not in s.ops or s.ops[p][0] != 0x6E:
+                return False
+            p = s.ops[p][2]
+        return p == end
+
+    @staticmethod
+    def randwarps(s, p, v, n):
+        """Op 96 n, v then tests "v != k: skip a warp", k = 0..n-1 (and a
+        reroll): -> the n warps, or None."""
+        alts = []
+        while p in s.ops and s.ops[p][0] == 0x25 and u16(s.ops[p][1], 2) == v:
+            b = s.ops[p][1]
+            if b[1] == 0:                       # "v == n: again" (the reroll)
+                break
+            k, tgt, q, w = u16(b, 4), u16(b, 6), s.ops[p][2], None
+            if k != len(alts):
+                return None
+            while q < tgt and q in s.ops:
+                o, c, q2 = s.ops[q]
+                if o in (0x03, 0x04):
+                    w = ("gbawarp_any", u16(c, 0), c[2], c[3], FACING.get(c[4], 2))
+                q = q2
+            if w is None:
+                return None
+            alts.append(w)
+            p = tgt
+        return alts if len(alts) == n else None
 
     def player(self, obj):
         """True if object obj (op 41) is the party leader whose steps count:
@@ -349,6 +433,13 @@ class Translator:
             self.cur.append(("gbawarp_any", m, x, y, FACING.get(f, 2)))
         elif op in (0x65, 0x66) and u16(a, 8):
             self.cur.append(("place",) + obj_rect(a) + (u16(a, 8),))
+        elif op in (0x20, 0x27) and u16(a, 0) in self.multi:   # (a counter: not
+            pass                                            # translated)
+        elif op == 0x20:                                    # a variable = value
+            sw = self.switch(VAR + u16(a, 0))
+            self.cur.append(("set", sw) if a[2] else ("clear", sw))
+        elif op == 0x27:                                    # v += 1 (not 0 now)
+            self.cur.append(("set", self.switch(VAR + u16(a, 0))))
         elif op == 0x8B and a[0] in CHAR_ID:                # fully restored:
             self.cur += [("special", 0xA8), ("add", CHAR_ID[a[0]])]   # $A8, $E7 n
         elif op in (0x95, 0x8D):                            # status on / off:
@@ -382,6 +473,10 @@ class Translator:
         not matter are merged)."""
         s = Script(self.g, sid)
         self.sid, self.start, self.auto = sid, 0, False
+        self.multi = {u16(a, 2) for op, a, n in s.ops.values()   # variables with
+                      if op == 0x25 and (a[0] or u16(a, 4) > 1)}  # values past 1
+        self.multi -= {u16(a, 2) for op, a, n in s.ops.values() if op == 0x96}   # (but
+                                                # not a random warp's variable)
         self.fallgoto = set()
         self.budget = 3000
         regs = []

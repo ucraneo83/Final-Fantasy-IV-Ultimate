@@ -18,7 +18,7 @@
 .include "macros.inc"
 .include "vwf.inc"
 
-.import ExecSound_ext, ItemName, EquipProp
+.import ExecSound_ext, ItemName, EquipProp, RNGTbl
 .import MonsterXP, MonsterGil, MonsterGfxProp, MonsterName, BattleProp, MonsterGfxSize
 .import AIScript, AICondScript, AICond, AIAction1, AIAction2, AICondHP
 .import BossGfxProp, BossTilemapPtrs, MonsterItems

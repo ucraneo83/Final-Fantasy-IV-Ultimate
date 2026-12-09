@@ -35,8 +35,9 @@ F9_EXT          = $7fcbb0               ; its MapExt9 record (32 bytes):
 F9_ROW          = $7fcbe0               ; 64 words: y * SUB_W (npc map rows)
 ; $7fc000-$7fdfff is the menu's tile stage: all of the above is set again
 ; by F9Refresh when the map is reloaded.
-TRIG_RAM        = $7f9e80               ; the map's trigger list ($180 bytes)
-TRIG_MAX        = $0180
+TRIG_RAM        = $7fd400               ; the map's trigger list ($400 bytes, in
+TRIG_MAX        = $0400                 ; the menu's tile stage: F9Refresh
+                                        ; copies it again; was $7f9e80, $180)
 FORM9           = $7f4400               ; tile formation: 4 planes of 256
                                         ; words, $200 apart (was $7f4800,
                                         ; 128 words, $100 apart)
@@ -1667,7 +1668,13 @@ CharBeat9:
         jml     Float9                  ; $a6 / $a7: float on / off
 :       bne     :+
         jml     TrialRestore9           ; $a8: a full restore (ex/sram9.asm)
-:       cmp     #$b7                    ; ($a9-$b6: free)
+:       cmp     #$a9
+        bne     :+
+        jml     RandJump9               ; $a9: a random warp
+:       cmp     #$ac
+        bcs     :+
+        jml     SwSkip9                 ; $aa / $ab: if a switch is set / clear
+:       cmp     #$b7                    ; ($ac-$b6: free)
         bcc     None
         cmp     #$b9
         beq     None                    ; ($b9: free)
@@ -1704,6 +1711,138 @@ None:   rtl
 
 ; [ special $a6 / $a7: the party floats / stops floating ] (GBA ops 95 / 8D
 ; with status 0x4000: status 2 bit $40)
+
+; [ special $a9: FD $A9 n L, then n alternatives of L bytes: the event
+; goes on with a random one (GBA op 96, a random warp) ]
+
+; The event loader copies a command at a time from the script ($09d3, now
+; past this command): moving $09d3 skips script bytes.
+
+.a8
+.proc RandJump9
+        php
+        longai
+        phx
+        lda     f:$0009d3
+        tax
+        shorta
+        lda     f:EVT9_BANK
+        beq     Done                    ; (an extended event only)
+        phb
+        pha
+        plb
+        lda     a:$0001,x
+        xba                             ; b = L
+        lda     a:$0000,x               ; a = n
+        plb
+        pha                             ; 2,s: n
+        xba
+        pha                             ; 1,s: L
+        longa                           ; a random byte (as Rand)
+        lda     $78
+        and     #$00ff
+        tax
+        shorta
+        inc     $78
+        lda     f:RNGTbl,x
+Mod:    cmp     2,s                     ; mod n
+        bcc     :+
+        sbc     2,s
+        bra     Mod
+:       xba                             ; b = r
+        lda     #2                      ; a = 2 + r * L
+Mul:    xba
+        beq     :+
+        dec     a
+        xba
+        clc
+        adc     1,s
+        bra     Mul
+:       xba
+        longa
+        and     #$00ff
+        clc
+        adc     f:$0009d3
+        sta     f:$0009d3
+        shorta
+        pla
+        pla
+Done:   plx
+        plp
+        rtl
+.endproc
+
+; [ special $aa / $ab: FD $AA s L: the next L script bytes run only if
+; switch s is set ($ab: clear) (GBA op 25: a variable's test) ]
+
+.a8
+.proc SwSkip9
+        php
+        shorta
+        longi
+        phx
+        phy
+        pha                             ; 3,s: $aa / $ab
+        longa
+        lda     f:$0009d3
+        tax
+        shorta
+        lda     f:EVT9_BANK
+        beq     Out
+        phb
+        pha
+        plb
+        lda     a:$0001,x
+        xba                             ; b = L
+        lda     a:$0000,x               ; a = s
+        plb
+        pha                             ; 2,s: s
+        xba
+        pha                             ; 1,s: L
+        lda     2,s
+        lsr3
+        longa
+        and     #$001f
+        tax
+        shorta
+        lda     2,s
+        longa
+        and     #$0007
+        tay
+        shorta
+        lda     f:$7e1280,x
+:       cpy     #0
+        beq     :+
+        lsr
+        dey
+        bra     :-
+:       and     #$01
+        sta     2,s                     ; the switch
+        lda     3,s                     ; the special
+        and     #$01
+        eor     2,s
+        beq     Skip                    ; $aa and clear, $ab and set: skip
+        lda     #2
+        bra     Add
+Skip:   lda     1,s
+        clc
+        adc     #2
+Add:    longa
+        and     #$00ff
+        clc
+        adc     f:$0009d3
+        sta     f:$0009d3
+        shorta
+        pla
+        pla
+Out:    pla
+        ply
+        plx
+        plp
+        rtl
+.endproc
+
+; ------------------------------------------------------------------------------
 
 .proc Float9
         php
