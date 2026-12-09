@@ -169,9 +169,9 @@ class Translator:
                 out.append(("tile" if op == 0x67 else "leave", x, y, w, h, tgt,
                             list(conds) + [gd[2] for gd in guards if gd[0] <= p]))
             elif setup and op in (0x65, 0x66):              # an object: its handler
-                x, y, tgt = a[3], a[4] & 0x7F, u16(a, 8)    # (talk): its tile and
+                tgt = u16(a, 8)                             # (talk): its tile and
                 if tgt and tgt in s.ops:                    # the one in front of it
-                    out.append(("object", x, y, 1, 2, tgt,
+                    out.append(("object",) + obj_rect(a) + (tgt,
                                 list(conds) + [gd[2] for gd in guards if gd[0] <= p]))
             elif not setup:
                 self.effect(op, a)
@@ -300,7 +300,7 @@ class Translator:
             m, x, y, f = u16(a, 0), a[2], a[3], a[4]
             self.cur.append(("gbawarp_any", m, x, y, FACING.get(f, 2)))
         elif op in (0x65, 0x66) and u16(a, 8):
-            self.cur.append(("place", a[3], a[4] & 0x7F, u16(a, 8)))
+            self.cur.append(("place",) + obj_rect(a) + (u16(a, 8),))
         elif op in PARTY_OPS and a[0] in CHAR_ID:
             n = CHAR_ID[a[0]]
             if op == 0x74:
@@ -348,10 +348,10 @@ class Translator:
                 for c, cmds in self.handler(s, tgt, conds):
                     cmds, placed = strip_place(cmds)
                     trig.setdefault(key, {}).setdefault(tuple(cmds), []).append(frozenset(c))
-                    for x2, y2, t2 in placed:           # its conditions without the
+                    for x2, y2, w2, h2, t2 in placed:   # its conditions without the
                         touched = {v[1] for v in cmds if v[0] in ("set", "clear")}
                         c2 = [v for v in c if (v[1] if isinstance(v, tuple) else v) not in touched]
-                        late.append(("object", x2, y2, 1, 2, t2, c2))
+                        late.append(("object", x2, y2, w2, h2, t2, c2))
             regs, first = late, False
         # the setup's own effects (cutscenes, boss battles, the way back):
         # run on entry, as the GBA runs the script whenever the map loads
@@ -375,8 +375,15 @@ class Translator:
         return out
 
 
+def obj_rect(a):
+    """An object record (ops 65/66: u8 kind, sprite, x, y, facing | flags,
+    ..., u16 handler at 8) -> (x, y, w, h): its cell and the one it faces."""
+    x, y, f = a[2], a[3], a[4] & 7
+    return {0: (x, y - 1, 1, 2), 2: (x, y, 2, 1), 6: (x - 1, y, 2, 1)}.get(f, (x, y, 1, 2))
+
+
 def strip_place(cmds):
-    """-> (cmds without the object placements, [(x, y, handler)])."""
+    """-> (cmds without the object placements, [(x, y, w, h, handler)])."""
     return ([c for c in cmds if c[0] != "place"],
             [c[1:] for c in cmds if c[0] == "place"])
 

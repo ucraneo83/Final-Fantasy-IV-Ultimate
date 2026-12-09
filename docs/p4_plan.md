@@ -246,6 +246,16 @@ next entry at its arrival point (the destination's own GBA exit 0).
   Tested: test/v3/trial_party.py in/back (Kain alone at GBA 352, Cecil,
   Yang, Edward kept and marked; back: all four, marks and records clear);
   trial_kain (both), trial_yang, hub_door, saveload.
+- R5 boss rooms ✓ (2026-12-09): fixed the objects' cells (ops 65/66: u8
+  kind, sprite, x, y, facing | flags; the translator read x from y's byte):
+  a talk trigger is now on the object's cell and the one it faces.
+  test/v3/trial_boss.py: for each trial, the block that sets its done
+  switch (switches from the translation), its trigger (the faced cell, a
+  step in, or the map's entry), its battle won: all nine pass (Kain, Cecil
+  and Rydia also warp back to their hub). By default the boss is swapped
+  for an easy formation in the test ROM (the events' flow; `-hard` keeps
+  it: the level-1 test party cannot beat the Lunar bosses). Commands after
+  a battle run (Yang's and Edge's done switch is set after theirs).
   Open: Cid's trial needs his world map (GBA 350; his towns' entries are
   off: NO_AUTO); Palom/Porom need the GBA's L/R swap between the twins
   (native 0xFB; each twin's side: 400-405 Palom, 406-411 Porom); Rydia's
