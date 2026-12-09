@@ -576,6 +576,11 @@ EXTRA_REP = {
                                 # Trials door: gba_events.SNES_TILES)
     0x07e: [(81, 3, -1)],       # Mt. Ordeals
     0x13a: [(286, -1, 4)],
+    # low-confidence G0 matches (small rooms), checked against vanilla
+    0x0c0: [(3, -7, -4)], 0x032: [(16, 1, 1)], 0x034: [(18, 1, 1)],
+    0x050: [(91, 1, 1)], 0x017: [(110, 1, 1)], 0x0da: [(110, 1, 1)],
+    0x119: [(243, 1, 1)], 0x11a: [(246, 1, 1)], 0x132: [(250, 1, 1)],
+    0x17a: [(319, 0, 0)],
 }
 
 COPIES_FROM = 327        # GBA maps from here on are later copies of places
