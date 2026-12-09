@@ -65,6 +65,96 @@ F9_SET_PAL      = $0a00
 
 ; ------------------------------------------------------------------------------
 
+; [ unpack an LZSS blob to UNPACK9 ] (a8, i16; dp $18-$1e)
+
+; At: x = offset of the blob's 24-bit pointer in F9_EXT; Unpack9: [$18].
+; The map graphics, tile set and layout are packed (tools/lzss9.py): a
+; 16-bit size, then a flag byte (bit 0 first) per 8 items, flag 1 = a
+; literal, 0 = a word w: (w >> 12) + 3 bytes from (w & $fff) + 1 back.
+; UNPACK9 is the load-time temp of the vanilla layout decoder (the world
+; map's mode 7 tables). Returns x = the size.
+
+UNPACK9         = $7f0000
+
+.a8
+.i16
+.proc Unpack9
+At:     lda     f:F9_EXT,x
+        sta     $18
+        lda     f:F9_EXT+1,x
+        sta     $19
+        lda     f:F9_EXT+2,x
+        sta     $1a
+Go:     phb
+        lda     #^UNPACK9
+        pha
+        plb
+        longa
+        lda     [$18]
+        sta     $1b                     ; size
+        shorta
+        ldy     #2
+        ldx     #0
+Group:  cpx     $1b
+        bcs     Done
+        lda     [$18],y
+        iny
+        sta     $1d                     ; flags
+        lda     #8
+        sta     $1e
+Item:   cpx     $1b
+        bcs     Done
+        lsr     $1d
+        bcc     Match
+        lda     [$18],y
+        iny
+        sta     a:.loword(UNPACK9),x
+        inx
+        bra     Next
+Match:  longa
+        lda     [$18],y
+        iny
+        iny
+        phy                             ; stream position
+        txy                             ; y = destination
+        pha                             ; w
+        and     #$0fff
+        eor     #$ffff                  ; -(distance)
+        phy
+        clc
+        adc     1,s
+        ply
+        tax                             ; x = source
+        pla
+        xba
+        and     #$00f0
+        lsr4
+        inc2                            ; count - 1 = (w >> 12) + 2
+        mvn     #^UNPACK9,#^UNPACK9     ; ascending: overlaps repeat
+        tyx
+        ply
+        shorta
+Next:   dec     $1e
+        bne     Item
+        bra     Group
+Done:   plb
+        rts
+.endproc
+
+; [ [$18] = UNPACK9 ]
+
+.a8
+.i16
+.proc SrcUnpacked
+        ldx     #.loword(UNPACK9)
+        stx     $18
+        lda     #^UNPACK9
+        sta     $1a
+        rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
 ; [ copy the tile formation and properties to FORM9 / PROP9 ] (a8, i16)
 
 ; vanilla: 4 planes of $100 from MapTileset + tileset * $400 (the planes
@@ -108,12 +198,9 @@ F9_SET_PAL      = $0a00
         lda     #<MapTileProp
         sta     $18
         bra     Prop
-New:    lda     f:F9_EXT+7
-        sta     $18
-        lda     f:F9_EXT+8
-        sta     $19
-        lda     f:F9_EXT+9
-        sta     $1a
+New:    ldx     #7                      ; tile set
+        jsr     Unpack9::At
+        jsr     SrcUnpacked
         ldx     #.loword(FORM9)
         stx     $1b
         lda     #.bankbyte(FORM9)
@@ -393,6 +480,8 @@ CopyProp:                               ; 13 bytes [$18] -> $0fdb
 New:    php
         shorta
         longi
+        ldx     #2                      ; graphics
+        jsr     Unpack9::At
         lda     #$80
         sta     f:$002115
         lda     #0
@@ -401,10 +490,10 @@ New:    php
         sta     f:$004300
         lda     #$18
         sta     f:$004301
-        lda     f:F9_EXT+4
+        lda     #^UNPACK9
         sta     f:$004304
         longa
-        lda     f:F9_EXT+2
+        lda     #.loword(UNPACK9)
         sta     f:$004302
         lda     f:F9_EXT+5
         sta     f:$004305
@@ -429,12 +518,9 @@ New:    php
 New:    php
         shorta
         longi
-        lda     f:F9_EXT+7
-        sta     $18
-        lda     f:F9_EXT+8
-        sta     $19
-        lda     f:F9_EXT+9
-        sta     $1a
+        ldx     #7                      ; tile set
+        jsr     Unpack9::At
+        jsr     SrcUnpacked
         longa
         lda     $18
         clc
@@ -507,12 +593,9 @@ Fill:   sta     f:$7f5c71,x
         bne     Fill
         lda     $1c
         beq     Done
-        lda     f:F9_EXT+10
-        sta     $18
-        lda     f:F9_EXT+11
-        sta     $19
-        lda     f:F9_EXT+12
-        sta     $1a
+        ldx     #10                     ; layout
+        jsr     Unpack9::At
+        jsr     SrcUnpacked
         lda     f:F9_EXT+1
         sta     $1b                     ; rows
         ldx     #0

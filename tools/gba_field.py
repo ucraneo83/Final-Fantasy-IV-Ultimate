@@ -26,6 +26,7 @@ from collections import Counter
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from gba_tose import decompress  # noqa: E402
+import lzss9  # noqa: E402
 
 MAPT = 0x0E10B4          # 28 bytes per map
 TSDESC = 0x0E4748        # tileset descriptor pointers
@@ -440,7 +441,11 @@ class Packer:
         self.used = [0]
         self.labels = {}
 
+    PACKED = ("Gfx", "Set", "Lay")      # LZSS (tools/lzss9.py, Unpack9)
+
     def add(self, kind, data):
+        if kind in self.PACKED:
+            data = lzss9.compress(data)
         h = hashlib.sha1(data).hexdigest()[:12]
         if h in self.labels:
             return self.labels[h]
