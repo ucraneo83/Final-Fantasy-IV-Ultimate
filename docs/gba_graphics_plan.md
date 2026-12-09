@@ -114,6 +114,19 @@ after G1, or in parallel with G2.
   teleport, Odin) with the new palettes; a full import would need the
   battle VRAM/palette redesign.
 
+- G5 so far (2026-12-09): battle character palettes from the GBA (the art
+  is the SNES one). G6: menu portraits from the GBA (4bpp, 16 colours).
+- G5 field sprites, survey: GBA sprite table 0x0D6CB8 (271 entries: palette
+  resource, tiles per frame); the palette resource (16 colours) is followed
+  by the frames (one resource each, 10 frames of 4 tiles for people), 243
+  distinct sprites, colour variants as separate sprites. SNES: 107 3bpp
+  graphics (MapSpriteGfx, sizes by id range), 36 eight-colour palettes
+  (MapSpritePal); OBJ palettes 0-3 player/common (LoadPlayerPal), 4-5 and
+  6-7 the map's two NPC pairs (map +6, LoadNPCPal from entry 13 on); the
+  OBJ tiles are already 4bpp in VRAM (Tfr3bppGfx leaves plane 3 empty).
+  Silhouette match SNES graphic -> GBA sprite: most at IoU 0.95-1.00, colour
+  variants tie (the SNES palette picks the variant).
+
 ## G2 design (2026-12-08)
 
 Every vanilla sub-map keeps its SNES data (MapProp record, triggers,
