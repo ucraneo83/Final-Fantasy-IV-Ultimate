@@ -27,6 +27,7 @@
 .import Battle_ext
 .if ULTIMATE
 .import Portrait9: far, PortraitPal9: far
+.import SaveExt9, LoadExt9, ClearExt9
 .endif
 .import ExecSound_ext
 

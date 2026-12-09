@@ -62,6 +62,9 @@ ShowSaveMenu:
         mvn     #$7e,#$70
         shorta
         plb
+.if ULTIMATE
+        jsl     SaveExt9                ; the slot's 2 KB extension
+.endif
 @cc01:  jsr     CureSfx
         jsr     SelectBG2
         ldy     #.loword(SaveMsgWindow)

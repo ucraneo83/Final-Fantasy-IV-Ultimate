@@ -31,7 +31,11 @@ SnesHeader:
 .else
         .byte   $0a                     ; rom size: 16 Mbit
 .endif
+.if ULTIMATE
+        .byte   $05                     ; sram size: 256 kbit (ex/sram9.asm)
+.else
         .byte   $03                     ; sram size: 64 kbit
+.endif
 .if LANG_EN
         .byte   $01                     ; destination: north america
 .else
