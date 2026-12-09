@@ -103,6 +103,20 @@ def snes_world(root, w):
     return out
 
 
+# overworld event changes (ModOverworldTilemap): (x, y) -> SNES id written.
+# Their picture is that of GBA record 3 (the overworld after the Mist path
+# opens), the base one where it is the same (Damcyan's ruins have no GBA
+# picture); their properties those of the SNES id written.
+MODS = {(97, 119): 0x12, (98, 119): 0x13, (99, 119): 0x13, (100, 119): 0x13, (101, 119): 0x14}
+for _x in range(97, 102):
+    MODS[(_x, 118)] = MODS[(_x, 120)] = 0x13
+for _y, _xs in ((210, [106]), (211, [105, 106, 107]), (212, [104, 105, 106, 107, 108]),
+                (213, [105, 106, 107]), (214, [106])):
+    for _x in _xs:
+        MODS[(_x, _y)] = 0x13
+MODS.update({(118, 57): 0x2D, (119, 57): 0x2E, (118, 58): 0x3D, (119, 58): 0x3E})
+
+
 def convert(g, root, w):
     rk, dx, dy, pins = WORLDS[w]
     S = snes_world(root, w)
@@ -138,6 +152,15 @@ def convert(g, root, w):
                 continue
             k = (pair, P[2 * sid], P[2 * sid + 1])
             cell[y][x] = k
+            keys[k] += 1
+            sid_of[k][sid] += 1
+    modkey = {}
+    if w == 0:
+        V = gba_world(g, 3)
+        for (x, y), sid in MODS.items():
+            i = (y + dy) % 256 * 256 + (x + dx) % 256
+            k = ((V["tA"][i], V["tB"][i]), P[2 * sid], P[2 * sid + 1])
+            modkey[(x, y)] = k
             keys[k] += 1
             sid_of[k][sid] += 1
     order = [k for k, _ in keys.most_common()]
@@ -210,6 +233,16 @@ def convert(g, root, w):
         if sid in best:
             k = (best[sid], P[2 * sid], P[2 * sid + 1])
             xlat[sid] = nid.get(k, 0)
+    # event changes by position: per changed row, the row and 32 ids for x
+    # 96-127 ($FF: use WorldXlat9)
+    mods = bytearray()
+    for y in sorted({y for _, y in modkey}):
+        r = bytearray([0xFF] * 32)
+        for (x, yy), k in modkey.items():
+            if yy == y:
+                r[x - 96] = nid[k]
+        mods += bytes([y]) + r
+    mods += b"\xff"
     # rows: literal ids, or $FF count-1 id (the moon: 64 x 64, repeated
     # by the decoder)
     size = 64 if w == 2 else 256
@@ -229,7 +262,7 @@ def convert(g, root, w):
         rows.append(bytes(r))
     pal = b"".join(struct.pack("<H", c) for c in W["pal"])
     return dict(gfx=bytes(gfx), tileset=bytes(planes), props=bytes(props), pal=pal,
-                xlat=bytes(xlat), rows=rows, consistency=consistency, nmeta=len(order),
+                xlat=bytes(xlat), rows=rows, mods=bytes(mods), consistency=consistency, nmeta=len(order),
                 ntiles=len(use), merged=len(merged))
 
 
@@ -254,6 +287,7 @@ def main():
         emit(lines, "WorldProp9_%d" % w, c["props"])
         emit(lines, "WorldPal9_%d" % w, c["pal"])
         emit(lines, "WorldXlat9_%d" % w, c["xlat"])
+        emit(lines, "WorldMod9_%d" % w, c["mods"])
         lines.append('.segment "ex_wrow%d"' % w)
         lines.append("WorldRows9_%d:" % w)
         lines += ["        .faraddr WorldRow9_%d_%d" % (w, y) for y in range(len(c["rows"]))]

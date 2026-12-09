@@ -169,7 +169,7 @@ WorldRows9Ptrs:
 ; decoded ($93): those cells are set to $ff first, then each cell it wrote
 ; gets its new id (WorldXlat9_0) and the others their decoded id back.
 
-WMOD_TMP        = $7f9c40               ; 32 bytes
+WMOD_TMP        = $7f9c40               ; 32 bytes + 2
 
 .proc ModOverworld9
         php
@@ -207,7 +207,35 @@ Cell:   lda     f:$7f5c71,x
         lda     f:WMOD_TMP,x
         plx
         bra     Put
-Xlat:   phx
+Xlat:   phx                             ; this row in WorldMod9_0?
+        pha
+        phy
+        ldx     #0
+Row:    lda     f:WorldMod9_0,x
+        cmp     #$ff
+        beq     ById
+        cmp     $93
+        beq     ByPos
+        longa
+        txa
+        clc
+        adc     #33
+        tax
+        shorta
+        bra     Row
+ByPos:  longa
+        tya
+        sta     f:WMOD_TMP+32
+        txa
+        clc
+        adc     f:WMOD_TMP+32           ; + x - 96
+        tax
+        shorta
+        lda     f:WorldMod9_0+1,x
+        cmp     #$ff
+        bne     Got
+ById:   ply                             ; by SNES id: WorldXlat9_0
+        pla
         and     #$7f
         longa
         and     #$00ff
@@ -215,6 +243,14 @@ Xlat:   phx
         shorta
         lda     f:WorldXlat9_0,x
         plx
+        bra     Put
+Got:    ply
+        xba                             ; drop the SNES id (1 byte), keep a
+        pla
+        xba
+        plx
+        bra     Put
+.a8
 Put:    sta     f:$7f5c71,x
         inx
         iny

@@ -81,6 +81,25 @@ after G1, or in parallel with G2.
   doors), and the Mt. Ordeals door (GBA 423 = 111 plus the door at GBA
   13,11; with the A5 unlock: extra trigger lists for vanilla maps).
 
+- G3 ✓ (2026-12-09): the overworld, underground and moon are drawn from
+  the GBA (tools/gba_world.py, ex/world9.asm). GBA world records (0x0F2560,
+  0x54 bytes): +0/+4 layer A/B graphics (LZ77, an 8-byte header, 8bpp
+  tiles), +8 palette (128 colours), +12/+16 metatiles (4 tile bytes, A $FF
+  none), +20/+24 tilemaps (n x n, n = +$34 / 16: 256, 144, 64); a world
+  with one layer has it as A; record 3 is the overworld after the Mist
+  path opens, 4 a 45x45 piece. Offsets GBA = SNES + (5,-13), (10,6),
+  (-6,12) (consistency 97.5%, 96.6%, 82.7%). Each world tilemap is rebuilt
+  from the GBA cells: a metatile per (GBA picture, SNES properties), 205 /
+  105 / 113 of them (8-bit ids, rows run-length coded); tile properties,
+  triggers, encounters and events are the SNES ones; the event changes of
+  the overworld take record 3's picture by position (WorldMod9) or by id
+  (WorldXlat9). 256 8bpp mode 7 tiles per world (the overworld's 284 by
+  merging the most alike), 128 colours, the water and lava animation
+  tiles at their vanilla indexes. Tested: the three worlds, walking, a
+  random battle and back, entering Baron, the Mist path and Damcyan
+  changes. Left: the GBA world sprites (Babil, the crystal palace: +$1C),
+  the airship flight view check, record 4.
+
 ## G2 design (2026-12-08)
 
 Every vanilla sub-map keeps its SNES data (MapProp record, triggers,
