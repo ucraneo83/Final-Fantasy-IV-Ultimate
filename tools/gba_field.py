@@ -342,6 +342,8 @@ class Converter:
                     b1 |= sb1 & 0x51            # damage, exit to the previous
                     if kind == "trigger":       # map, encounters
                         b0, b1 = b0 or 3, b1 | 0x80
+                    elif kind == "treasure":
+                        b1 |= 0x80
                     keys[y][x] = "chest" if kind == "chest" else (q, (b0, b1))
         for (x, y), (_, _, kind) in info.items():
             if kind == "chest" and x < W and y < H and keys[y][x] == empty:
@@ -571,7 +573,8 @@ class SnesMaps:
 
     def cells(self, mid):
         """{(x, y): (prop byte 0, prop byte 1, kind)} of the SNES map: kind
-        'chest' or 'trigger' (exits, events), else None."""
+        'chest', 'treasure' (a hidden one: the cell keeps its picture and
+        passability) or 'trigger' (exits, events), else None."""
         p = self.prop[mid]
         tp = self.tprop[p[2] & 0x0F]
         lay = self.layout(self.bg1(mid))
@@ -580,7 +583,13 @@ class SnesMaps:
             out[(i % 32, i // 32)] = (tp[2 * t], tp[2 * t + 1], None)
         for r in snes_triggers(self.root, mid):
             b0, b1, _ = out.get((r[0], r[1]), (0, 0, None))
-            out[(r[0], r[1])] = (b0, b1, "chest" if r[2] == 0xFE else "trigger")
+            if r[2] != 0xFE:
+                kind = "trigger"
+            elif r[1] < 32 and lay[r[1] * 32 + r[0]] in (CHEST_OPEN, CHEST_SHUT):
+                kind = "chest"
+            else:
+                kind = "treasure"           # hidden in a pot, barrel, ...
+            out[(r[0], r[1])] = (b0, b1, kind)
         return out
 
 
