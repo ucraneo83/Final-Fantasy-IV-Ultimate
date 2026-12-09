@@ -154,6 +154,10 @@ VwfBlankGfx:
 
 .include "battle_bg9.asm"
 
+; P4G G6: the menu portraits from the GBA (tools/gba_sprites.py)
+
+.include "../build/u/portrait9.asm"
+
 ; ------------------------------------------------------------------------------
 
 ; ------------------------------------------------------------------------------

@@ -25,6 +25,9 @@
 .include "menu_data.asm"
 
 .import Battle_ext
+.if ULTIMATE
+.import Portrait9: far, PortraitPal9: far
+.endif
 .import ExecSound_ext
 
 .import ItemName
@@ -3382,11 +3385,17 @@ TfrPortraitGfx:
         lda     #$80
         sta     $15
         longa
+.if ULTIMATE
+        lda     $1bbf                   ; G6: the GBA's, 4bpp (class * 512)
+        asl
+        adc     #.loword(Portrait9)
+.else
         lda     $1bbf
         lsr
         clc
         adc     $1bbf
         adc     #.loword(PortraitGfx)
+.endif
         tay
         lda     $0145
         asl
@@ -3394,6 +3403,24 @@ TfrPortraitGfx:
         lda     f:PortraitVRAMTbl,x   ; portrait graphics locations (vram)
         sta     $16
         shorta
+.if ULTIMATE
+        phb
+        lda     #^Portrait9
+        pha
+        plb
+        ldx     #$0100                  ; 256 words
+:       lda     a:$0000,y
+        sta     $18
+        lda     a:$0001,y
+        sta     $19
+        iny2
+        dex
+        bne     :-
+        plb
+        pld
+        pla
+        rts
+.endif
 @92ed:  phb
         lda     #^PortraitGfx
         pha
@@ -3452,6 +3479,18 @@ LoadPortraitPal:
         and     #$0f
         sta     $43
         longa
+.if ULTIMATE
+        lda     $43                     ; G6: 16 colours
+        asl5
+        adc     #.loword(PortraitPal9)
+        tax
+        lda     $45
+        asl5
+        adc     #$a160
+        tay
+        lda     #31
+        mvn     #^PortraitPal9,#$7e
+.else
         lda     $43
         asl4
         adc     #.loword(PortraitPal)
@@ -3462,6 +3501,7 @@ LoadPortraitPal:
         tay
         lda     #15
         mvn     #^PortraitPal,#$7e
+.endif
         shorta
         pla
         rts
