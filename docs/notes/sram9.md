@@ -9,15 +9,27 @@ the GBA's party change and later extras can keep their data.
 | $70:2000-$3FFF | each slot's 2 KB extension |
 | $70:4000-$47FF | the live extension (EXT9), read and written in place |
 
-Save (menu/save.asm) copies the live extension to the slot's; loading a
-slot (menu/load.asm `_01977f`) copies it back, or clears it when the slot
-has none (+$7FE = $1BE4 marks one: saves from older builds); a new game
-clears it.
+Save (menu/save.asm) copies the live extension to the slot's. At game
+start (StartExt9, after the load menu; not in the slot preview, which the
+save menu shares) a loaded game gets its slot's extension back, or a
+clear one when the slot has none (+$7FE = $1BE4 marks one: saves from
+older builds); a new game gets a clear one.
 
 Live extension layout:
 
 | Offset | Size | Use |
 |---|---|---|
 | +$000 | $400 | reserve character records by character id (16 x $40, the party record format of $1000): the Hall of Prayers party change |
-| +$400 | $3FE | free (bestiary, trial records, music player, ...) |
+| +$400 | $200 | free (bestiary, trial records, music player, ...) |
+| +$600 | 1 | Lunar Ruins: RUIN_SEL, the pool floor the virtual id $1DB shows (ex/field9.asm) |
+| +$601 | 1 | RUIN_NEXT: RUIN_SEL once exit 0 is taken |
+| +$602 | 2 | RUIN_RNG: the shuffle's random state |
+| +$610 | 41 | RUIN_LIST: the run's floors (a new map's index, or $80 + pool floor) |
+| +$640 | 12 | RUIN_CLIST: Cecil's trial |
+| +$660 | 32 | RUIN_CHESTS: per-run chest flags of the pool floors |
+| +$680 | 64 | RUIN_POOLS: the pools, shuffled |
+| +$6C0 | 11 | RUIN_CUR: each pool's next entry |
+| +$6E0 | 4 | RUIN_TMP: scratch |
+| +$6E4 | $FA | free |
+| +$7E0 | 8 | R9_*: roster menu scratch |
 | +$7FE | 2 | $1BE4 when saved |

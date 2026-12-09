@@ -50,7 +50,15 @@ F9_FIRST        = $7f                   ; $1702 of the first new map
 ; The Lunar Ruins (docs/p4_plan.md): the save ram extension keeps the run.
 ; Id $17F + F9_VIRT stands for whichever pool floor RUIN_SEL names.
 RUIN_SEL        = $704600               ; the pool floor shown by the virtual id
+RUIN_NEXT       = $704601               ; RUIN_SEL once exit 0 is taken
+RUIN_RNG        = $704602               ; word: the shuffle's random state
+RUIN_LIST       = $704610               ; 41: the run's floors (list entries:
+                                        ; a new map's index, or $80 + pool
+                                        ; floor)
+RUIN_CLIST      = $704640               ; 12: Cecil's trial
 RUIN_CHESTS     = $704660               ; 32: per-run chest flags (pool floors)
+RUIN_POOLS      = $704680               ; 64: the pools, shuffled
+RUIN_CUR        = $7046c0               ; 11: each pool's next unused entry
 
 ; tile set: formation ($800), properties ($200), BG palettes 1-7 ($e0)
 F9_SET_PROP     = $0800
@@ -389,7 +397,8 @@ Copy:   cpx     #TRIG_MAX
         shorta
         jsr     CopyLong9
 Tset16: shorta
-Tset:   jsr     CopyTileset
+Tset:   jsr     RuinPatch9              ; the Lunar Ruins' exit 0
+        jsr     CopyTileset
         longa                           ; row offsets for the npc map
         lda     f:SUB_W                 ; (no hardware multiplier: the
         and     #$00ff                  ; dialogue irq uses it)
@@ -1089,6 +1098,305 @@ No:     clc
         rts
 .endproc
 
+; ------------------------------------------------------------------------------
+
+; Lunar Ruins floors (docs/p4_plan.md, docs/notes/lunar_ruins.md). Exit 0 of
+; every ruins map leads to the next entry of the run's list: when the map
+; loads, its exit 0 records (MapExt9 +30, +31) in TRIG_RAM are pointed at
+; the next entry's map and arrival point (RuinArrive9); taking one commits
+; the pool floor the virtual id shows (RUIN_NEXT -> RUIN_SEL).
+
+; [ point exit 0 at the next floor ] (F9Refresh; a8, i16; dp $18-$1f free)
+
+.proc RuinPatch9
+        lda     f:F9_ON
+        beq     Done
+        lda     f:F9_EXT+29             ; which list (0: not a ruins map)
+        beq     Done
+        sta     $1f
+; this map's entry
+        lda     f:F9_IDX
+        cmp     #F9_VIRT
+        bcc     :+
+        lda     f:RUIN_SEL
+        ora     #$80
+:       sta     $18
+; find it in the list
+        ldx     #0
+        lda     $1f
+        cmp     #2
+        beq     Cecil
+        lda     f:RuinPlan9             ; floors
+        sta     $19
+        stz     $1a
+:       lda     f:RUIN_LIST,x
+        cmp     $18
+        beq     Main
+        inx
+        cpx     $19                     ; (x < 256: the high byte is 0)
+        bcc     :-
+Done:   rts
+Main:   inx
+        cpx     $19
+        bcs     Done                    ; the last floor
+        lda     f:RUIN_LIST,x
+        bra     Next
+Cecil:  lda     f:RuinCPlan9
+        sta     $19
+        stz     $1a
+:       lda     f:RUIN_CLIST,x
+        cmp     $18
+        beq     :+
+        inx
+        cpx     $19
+        bcc     :-
+        rts
+:       inx
+        cpx     $19
+        bcs     Done
+        lda     f:RUIN_CLIST,x
+; a = the next entry: its id ($1702), index, the floor the id then shows
+Next:   bmi     Pool
+        sta     $1a                     ; index
+        clc
+        adc     #F9_FIRST
+        sta     $1b                     ; id
+        lda     f:RUIN_SEL
+        bra     :+
+Pool:   and     #$7f
+        pha
+        clc
+        adc     #F9_VIRT
+        sta     $1a
+        lda     #F9_FIRST+F9_VIRT
+        sta     $1b
+        pla
+:       sta     f:RUIN_NEXT
+; its arrival point
+        lda     #0
+        xba
+        lda     $1a
+        longa
+        sta     $1c
+        asl
+        adc     $1c
+        tax
+        shorta
+        lda     f:RuinArrive9+2,x       ; dir
+        asl6
+        ora     f:RuinArrive9,x         ; x
+        sta     $1c
+        lda     f:RuinArrive9+1,x       ; y
+        sta     $1d
+; the records
+        lda     #0
+        xba
+        lda     f:F9_EXT+30
+        longa
+        sta     $1e
+        asl2
+        adc     $1e
+        tax                             ; record * 5
+        shorta
+        lda     f:F9_EXT+31
+        sta     $1e
+:       lda     $1b
+        sta     f:TRIG_RAM+2,x
+        lda     $1c
+        sta     f:TRIG_RAM+3,x
+        lda     $1d
+        sta     f:TRIG_RAM+4,x
+        inx5
+        dec     $1e
+        bne     :-
+        rts
+.endproc
+
+; [ an exit is taken ] (x = its record * 5; keeps a, x, y)
+
+RUIN_TMP        = $7046e0               ; 2 words: scratch
+
+.proc RuinExit9
+        php
+        longa
+        pha
+        phx
+        lda     f:F9_ON
+        and     #$00ff
+        beq     Done
+        lda     f:F9_EXT+29
+        and     #$00ff
+        beq     Done
+        lda     f:F9_EXT+30             ; first exit 0 record * 5
+        and     #$00ff
+        sta     f:RUIN_TMP
+        asl2
+        adc     f:RUIN_TMP
+        sta     f:RUIN_TMP
+        txa
+        sec
+        sbc     f:RUIN_TMP
+        bcc     Done                    ; before them
+        sta     f:RUIN_TMP
+        lda     f:F9_EXT+31             ; count * 5
+        and     #$00ff
+        sta     f:RUIN_TMP+2
+        asl2
+        adc     f:RUIN_TMP+2
+        cmp     f:RUIN_TMP
+        beq     Done
+        bcc     Done                    ; after them
+        shorta
+        lda     f:RUIN_NEXT             ; exit 0: the next floor
+        sta     f:RUIN_SEL
+Done:   longa
+        plx
+        pla
+        plp
+        rtl
+.endproc
+
+; [ a new run: the floor lists, shuffled ] (special $BD: the entrance)
+
+.proc RuinBuild9
+        php
+        shorta
+        longi
+        phx
+        phy
+; seed the random state (it keeps running between runs)
+        longa
+        lda     f:RUIN_RNG
+        eor     $17ee
+        ora     #1
+        sta     f:RUIN_RNG
+        shorta
+; the pools to the save ram extension
+        ldx     #0
+:       lda     f:RuinPoolData9,x
+        sta     f:RUIN_POOLS,x
+        inx
+        cpx     #RUIN_POOL_BYTES
+        bne     :-
+; shuffle each pool (Fisher-Yates)
+        ldy     #0                      ; pool
+Pool:   tyx
+        lda     #0
+        sta     f:RUIN_CUR,x
+        lda     f:RuinPoolLen9,x
+        sta     $07                     ; i + 1 (counts down)
+Swap:   lda     $07
+        cmp     #2
+        bcc     NextPool
+        jsr     Rand                    ; a = rand % (i + 1)
+        sta     $06                     ; j
+        dec     $07                     ; i
+        lda     f:RuinPoolOfs9,x
+        clc
+        adc     $06
+        sta     $06                     ; ofs + j
+        lda     f:RuinPoolOfs9,x
+        clc
+        adc     $07
+        sta     $05                     ; ofs + i
+        phx
+        lda     #0
+        xba
+        lda     $05
+        tax
+        lda     f:RUIN_POOLS,x
+        pha
+        lda     $06
+        tax
+        lda     f:RUIN_POOLS,x
+        pha
+        lda     $05
+        tax
+        pla
+        sta     f:RUIN_POOLS,x
+        lda     $06
+        tax
+        pla
+        sta     f:RUIN_POOLS,x
+        plx
+        bra     Swap
+NextPool:
+        iny
+        cpy     #11
+        bne     Pool
+; the lists
+        ldx     #0
+:       lda     f:RuinPlan9+1,x
+        jsr     Entry
+        sta     f:RUIN_LIST,x
+        inx
+        txa
+        cmp     f:RuinPlan9
+        bne     :-
+        ldx     #0
+:       lda     f:RuinCPlan9+1,x
+        jsr     Entry
+        sta     f:RUIN_CLIST,x
+        inx
+        txa
+        cmp     f:RuinCPlan9
+        bne     :-
+; per-run state
+        lda     #0
+        ldx     #31
+:       sta     f:RUIN_CHESTS,x
+        dex
+        bpl     :-
+        sta     f:RUIN_SEL
+        sta     f:RUIN_NEXT
+        jsr     RuinPatch9              ; this map's exit 0 (the entrance)
+        ply
+        plx
+        plp
+        rtl
+
+; plan byte -> list entry (a pool's next one); keeps x
+Entry:  cmp     #$c0
+        bcc     :+
+        phx
+        and     #$3f
+        tax
+        lda     f:RUIN_CUR,x
+        pha
+        inc
+        sta     f:RUIN_CUR,x
+        pla
+        clc
+        adc     f:RuinPoolOfs9,x
+        tax
+        lda     f:RUIN_POOLS,x
+        plx
+:       rts
+
+; a = random % $07 (a8; keeps x)
+Rand:   longa
+        lda     f:RUIN_RNG              ; xorshift (7, 9, 8)
+        asl7
+        eor     f:RUIN_RNG
+        sta     f:RUIN_RNG
+        lsr8
+        lsr
+        eor     f:RUIN_RNG
+        sta     f:RUIN_RNG
+        asl8
+        eor     f:RUIN_RNG
+        sta     f:RUIN_RNG
+        and     #$00ff
+        shorta
+:       cmp     $07
+        bcc     :+
+        sec
+        sbc     $07
+        bra     :-
+:       rts
+.endproc
+
+.export RuinBuild9, RuinExit9
 .export SubRate9, SubGrp9, RunChestCheck9, RunChestSet9, RUIN_SEL, RUIN_CHESTS
 
 .export ExitHalf9, TRIG_RAM, FORM9, PROP9, EVT9_BANK, F9_PENDING

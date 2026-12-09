@@ -159,7 +159,15 @@ TRIGGERS["roster"] = [([("set", SW_GIANT)], "roster"), ([], None)]
 SNES_TILES[0x17] = [(5, 5, "roster")]
 SNES_TILES[0xDA] = [(5, 5, "roster")]
 
+# Lunar Ruins entrance (GBA 422, script 1208): every entry starts a new run
+# (special $BD: the floor lists shuffled, per-run state cleared). The
+# first-visit narration and music: R6.
+EVENTS["ruin_entry"] = [("special", 0xBD)]
+TRIGGERS["ruin_entry"] = [([], "ruin_entry")]
+MAP_ENTRY[422] = "ruin_entry"
+
 # the map each event runs on (its dialogue table)
-EVENT_MAP = {"cot_entry": 424, "cot_warp": 432, "cot_door": 424, "roster": 424}
+EVENT_MAP = {"cot_entry": 424, "cot_warp": 432, "cot_door": 424, "roster": 424,
+             "ruin_entry": 422}
 EVENT_MAP.update({"cot_gate_" + r[0]: 432 for r in COT_GATES})
 EVENT_MAP.update({"cot_gate_" + r[0] + "_no": 432 for r in COT_GATES})

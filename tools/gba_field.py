@@ -59,6 +59,9 @@ N_REAL = len(COT) + len(LR) + len(SIDE)
 VIRT_ID = FIRST_ID + N_REAL
 NEW_MAPS = COT + LR + SIDE + [(m, 0x167) for m in POOL_MAPS]
 RUN_CHESTS = 256         # per-run chest flags of the pool floors (EXT9, ex/field9.asm)
+# floor plans: 24-byte records (docs/notes/lunar_ruins.md section 3)
+PLAN_MAIN, PLAN_CECIL = 0x0EBE44, 0x0EC054
+CECIL_MAPS = (362, 363, 364)
 
 # G2: vanilla sub-maps drawn with their GBA map: (SNES id, GBA map, dx, dy),
 # GBA cell (gx, gy) at SNES (gx - dx, gy - dy) (docs/gba_graphics_plan.md)
@@ -554,7 +557,8 @@ def triggers(c, conv_maps, snes_id, report):
             it = ch["item"] + NEW_ITEM_SHIFT if ch["item"] >= NEW_ITEM_FIRST else ch["item"]
             out += [x, y, 0xFE, 0x80 | (it >> 8 & 1) << 5, it & 0xFF]
         nchest += 1
-    for xi, x, y in c["exit_cells"]:
+    # exit 0's cells first (the Lunar Ruins' "next floor": ex/field9.asm)
+    for xi, x, y in sorted(c["exit_cells"], key=lambda e: e[0] != 0):
         d, ex, ey, face = c["exits"][xi]
         if d in snes_id:
             x0, y0 = conv_maps[d]["crop"]
@@ -817,6 +821,68 @@ def read_pool(rom, n):
     return out
 
 
+def read_plan(rom, a):
+    """A GBA floor plan -> per floor (1-based order): ("map", m) or ("pool", p)."""
+    floors = {}
+    while True:
+        kind, v = rom.u16(a), rom.u16(a + 2)
+        if v == 0xFFFF:
+            break
+        if kind == 0:
+            floors[rom.u16(a + 4)] = ("map", v)
+        else:
+            b = a + 4
+            while rom.u16(b) != 0xFFFF:
+                floors[rom.u16(b)] = ("pool", v)
+                b += 2
+        a += 24
+    assert sorted(floors) == list(range(1, len(floors) + 1))
+    return [floors[f] for f in sorted(floors)]
+
+
+def ruin_tables(rom, conv_maps):
+    """The Lunar Ruins' plans and pools for RuinBuild9 (ex/field9.asm).
+    List entries: a new map's index (< $80) or $80 + pool floor j (the
+    virtual id); plan bytes: an entry, or $C0 + pool."""
+    index = {k: i for i, (k, _) in enumerate(NEW_MAPS)}
+
+    def entry(m):
+        return 0x80 | POOL_MAPS.index(m) if m in POOL_MAPS else index[m]
+    pools = [read_pool(rom, n) for n in range(11)]
+    lines = []
+    for name, a in (("RuinPlan9", PLAN_MAIN), ("RuinCPlan9", PLAN_CECIL)):
+        plan = read_plan(rom, a)
+        b = [entry(v) if t == "map" else 0xC0 | v for t, v in plan]
+        lines += ["%s:" % name, "        .byte   %d" % len(b),
+                  "        .byte   " + ",".join("$%02x" % v for v in b)]
+    data, ofs = [], []
+    for p in pools:
+        ofs.append(len(data))
+        data += [entry(m) for m in p]
+    lines += ["RuinPoolOfs9:", "        .byte   " + ",".join("%d" % v for v in ofs),
+              "RuinPoolLen9:", "        .byte   " + ",".join("%d" % len(p) for p in pools),
+              "RuinPoolData9:", "        .byte   " + ",".join("$%02x" % v for v in data),
+              "RUIN_POOL_BYTES = %d" % len(data)]
+    # which list exit 0 follows: 1 main, 2 Cecil's trial
+    main, cecil = read_plan(rom, PLAN_MAIN), read_plan(rom, PLAN_CECIL)
+    kind = {}
+    for plan, kd in ((main, 1), (cecil, 2)):
+        for t, v in plan:
+            for m in ([v] if t == "map" else pools[v]):
+                kind[m] = kd
+    # arrival on each new map: its own exit 0's target (x, y, dir)
+    arr = ["RuinArrive9:"]
+    for k, _ in NEW_MAPS:
+        c = conv_maps.get(k)
+        if c is None or not c["exits"]:
+            x, y, d = (c["w"] // 2, c["h"] - 3, 0) if c else (0, 0, 0)
+        else:
+            _, ex, ey, face = c["exits"][0]
+            x, y, d = ex - c["crop"][0], ey - c["crop"][1], DIRS.get(face, 2)
+        arr.append("        .byte   %d,%d,%d" % (x, y, d))
+    return lines + arr, kind
+
+
 def encounter_groups(rom, conv_maps):
     """GBA map -> (rate, group) for the new maps, groups numbered as
     encounters() numbers them (after the vanilla 80)."""
@@ -918,6 +984,7 @@ def main():
     tr_index = {n: i for i, n in enumerate(tr_names)}
     run_chest = 0
     enc = encounter_groups(rom, conv_maps)
+    ruin_lines, ruin_kind = ruin_tables(rom, conv_maps)
     for i, (k, tmpl) in enumerate(NEW_MAPS):
         mid = FIRST_ID + min(i, N_REAL)
         assert mid & 0xFF < 0xFB
@@ -961,8 +1028,10 @@ def main():
             treasure += nchest
         props.append(bytes(p))
         half = 0 if (k, tmpl) in COT else 1
+        n0 = sum(1 for xi, _, _ in c["exit_cells"] if xi == 0)
         exts.append((c["w"], c["h"], g, len(c["gfx"]), t, lay, nchest, tr, len(trig), half,
-                     entry, k, title, animtab.add(c["anim"])) + enc.get(k, (0, 0)) + (int(pool),))
+                     entry, k, title, animtab.add(c["anim"])) + enc.get(k, (0, 0)) + (int(pool),)
+                    + ((ruin_kind[k], nchest, n0) if k in ruin_kind and n0 else (0, 0, 0)))
         report.append("%03x gba %d: %dx%d, %d metatiles, %d tiles, %d chests, %d triggers%s" % (
             mid, k, c["w"], c["h"], c["nmeta"], c["ntiles"], nchest, len(trig) // 5,
             ", palette rows %s used as 1" % sorted(c["warn"]) if c["warn"] else ""))
@@ -1011,17 +1080,19 @@ def main():
     lines.append("")
     lines.append("")
     lines += encounters(rom, root, conv_maps, snes_id)
+    lines += ruin_lines
     lines.append("")
     lines.append("; 32 bytes: w, h, graphics (24-bit), its size, tile set, layout,")
     lines.append("; treasures, 0, 0, triggers (24-bit), their size, exit half,")
     lines.append("; entry trigger script + 1, title (FldMapTitleTbl, 0: none), Anim9Data + 1,")
-    lines.append("; encounter rate, encounter group, 1 = per-run chests (pool floor), 0 x 3")
+    lines.append("; encounter rate, encounter group, 1 = per-run chests (pool floor),")
+    lines.append("; Lunar Ruins list (1 main, 2 Cecil's), exit 0: first record, records")
     lines.append("MapExt9:")
     for e in exts:
         if e is None:
             lines.append("        .res    32")
             continue
-        w, h, g, gs, t, lay, tc, tr, tl, half, entry, gk, title, an, erate, egrp, runc = e
+        w, h, g, gs, t, lay, tc, tr, tl, half, entry, gk, title, an, erate, egrp, runc, rk, r0, rn = e
         lines.append("        .byte   %d,%d" % (w, h))
         lines.append("        .faraddr %s" % g)
         lines.append("        .word   $%04x" % gs)
@@ -1033,7 +1104,7 @@ def main():
         lines.append("        .byte   %d,%d,%d" % (half, entry, title))
         lines.append("        .word   $%04x" % an)             # +24: Anim9Data + 1
         lines.append("        .byte   %d,%d,%d" % (erate, egrp, runc))   # +26
-        lines.append("        .res    3")
+        lines.append("        .byte   %d,%d,%d" % (rk, r0, rn))   # +29: ruins list, exit 0 records
     lines += ['.segment "ex_rep"', "MapRep9:"]
     for j in range(0, 512, 16):
         lines.append("        .word   " + ",".join("$%04x" % v for v in rep_index[j:j + 16]))

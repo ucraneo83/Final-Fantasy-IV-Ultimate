@@ -162,3 +162,13 @@ next entry at its arrival point (the destination's own GBA exit 0).
 | R4 | Hubs: save point, warp-out pad, sealed/open trial doors | each hub's door with and without its character | Opus · high |
 | R5 | The nine trials (events, bosses, rewards, return) | each trial to its reward | Opus · high |
 | R6 | Pool floor events (healer, quizzes, moon village and shops 36-42, monster chests, Platinum Toad), Zeromus EG | each event; the bottom floor's boss | Opus · high |
+
+- R1 ✓ (2026-12-09): the 47 pool floors behind the virtual id $1DB and 11
+  side rooms ($1D0-$1DA); encounters from MapExt9; per-run chests (89) in
+  EXT9. All 47 floors loaded at their arrival point and walked.
+- R2 ✓ (2026-12-09): special $BD (the entrance's entry event) shuffles the
+  pools into the 41-floor list and Cecil's 12-floor list (GBA plans
+  0x0EBE44 / 0x0EC054); RuinPatch9 points exit 0 at the next entry when a
+  ruins map loads, RuinExit9 commits the pool floor when it is taken.
+  Tested: a whole run, floors 1-41 in list order through the nine hubs to
+  the Zeromus EG room.

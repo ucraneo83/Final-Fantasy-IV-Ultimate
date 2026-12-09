@@ -773,6 +773,9 @@ CheckTriggerSub:
         jsr     ExecTriggerScript
         rts
 @9c8a:  jsr     PushMapStack
+.if ULTIMATE
+        jsl     RuinExit9               ; the Lunar Ruins' exit 0
+.endif
         lda     f:TRIG+2,x
         cmp     #$fb
         bcs     @9cc2

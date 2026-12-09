@@ -39,7 +39,11 @@
 EventCmd_fd:
 @c434:  jsr     GetNextEventByte
 .if ULTIMATE
-        cmp     #$be                    ; ff4u: the Hall of Prayers roster
+        cmp     #$bd                    ; ff4u: a new Lunar Ruins run
+        bne     :+                      ; (ex/field9.asm)
+        jsl     RuinBuild9
+        rts
+:       cmp     #$be                    ; ff4u: the Hall of Prayers roster
         bne     :+
         jsr     FadeOutMenu
         jsl     RosterMenu_ext
