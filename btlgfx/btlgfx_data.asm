@@ -1539,7 +1539,11 @@ _16fff6:
 .segment "battle_char_pal"
 
 ; 1c/fd00
+.if ULTIMATE
+        .include "../build/u/battle_char_pal9.asm"  ; G5: the GBA's (tools/gba_sprites.py)
+.else
         .include "gfx/battle_char_pal.asm"
+.endif
 
 ; 1c/ff00
         .include "data/anim_sine.asm"
