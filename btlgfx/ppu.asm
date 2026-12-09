@@ -591,6 +591,9 @@ DrawMonster:
         jsl     DrawEnemyChar
         rts
 @8e3c:  jsr     GetMonsterTileBufPtr
+.if ULTIMATE
+        jsl     ShadowNote9             ; the rectangle, for the shadow
+.endif
 @8e3f:  lda     $00
         tax
         clr_ay
@@ -622,6 +625,9 @@ DrawMonster:
         lda     $ed4e
         and     #$40
         beq     @8ea4       ; branch if monsters are not flying
+.if ULTIMATE
+        jsl     ShadowDraw9             ; under the art (ex/battle_bg9.asm)
+.else
         clr_ay
         lda     #$51
         sta     ($04),y
@@ -649,6 +655,7 @@ DrawMonster:
         iny
         dec     $00
         bne     @8e96
+.endif
 @8ea4:  rts
 
 ; ------------------------------------------------------------------------------

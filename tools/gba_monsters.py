@@ -142,6 +142,38 @@ def flatten(g, m, ts, pal, w, h):
     return out, newpal
 
 
+def shadow_extent(ts, w, h):
+    """(first column, width, rows up) of a flying monster's shadow, in tiles
+    of its w x h rectangle: under the art's visual mass (3% of the pixels
+    trimmed at each side, so tails and feelers do not widen it), below its
+    last substantial row (the SNES draws the shadow in the row two below
+    that; 'up' moves it from the rectangle's bottom)."""
+    W, H = w * 8, h * 8
+    op = [[bool(ts[(y // 8) * w + x // 8][(y % 8) * 8 + x % 8]) for x in range(W)] for y in range(H)]
+    col = [sum(op[y][x] for y in range(H)) for x in range(W)]
+    row = [sum(r) for r in op]
+    total = sum(col)
+    if not total:
+        return 0, w, 0
+    acc, x0 = 0, 0
+    for x in range(W):
+        acc += col[x]
+        if acc >= 0.03 * total:
+            x0 = x
+            break
+    acc, x1 = 0, W - 1
+    for x in range(W - 1, -1, -1):
+        acc += col[x]
+        if acc >= 0.03 * total:
+            x1 = x
+            break
+    thr = max(3, 0.2 * max(row))
+    bottom = max(y for y in range(H) if row[y] >= thr)
+    width = max(2, min(w, round((x1 - x0 + 1) / 8)))
+    c0 = max(0, min(w - width, round((x0 + x1 + 1) / 16 - width / 2)))
+    return c0, width, h - 1 - bottom // 8
+
+
 NEW_FIRST, NEW_COUNT = 224, 59           # GBA monsters -> ff4u $100-$13A
 GFX_BANK0 = 0xB8                        # ff4u banks $B8-$BF (segments ex_mgfx0-7)
 KAIN_ENEMY = 0xCA                       # SNES monster "Dragoon" (enemy Kain)
@@ -159,10 +191,12 @@ def snes_gfx(g, outdir):
     gfxprop = gba_data.rip_records("btlgfx/data/monster_gfx_prop.asm", "MonsterGfxProp")
     banks = [bytearray()]
     props, sizes, pals, own, boss = [], [], [], [], []
+    shadows = []
     for k in range(NEW_COUNT):
         rec, kind, w, h = gfx_record(g, NEW_FIRST + k)
         if kind == 0xFF:                        # a battle character: Dark Kain
             props.append(gfxprop[KAIN_ENEMY])
+            shadows.append((0, 2, 0))
             sizes.append((2, 3))
             pals.append([0] * 16)
             own.append(0)
@@ -203,6 +237,7 @@ def snes_gfx(g, outdir):
             banks[-1] += data
             word = (off >> 3) | (len(banks) - 1) << 12
             props.append(bytes([0x80, 0, word & 0xFF, word >> 8]))   # boss 0 (BossGfxProp9)
+            shadows.append((0, w, 0))
             sizes.append((w, h))
             pals.append(pal[:16])
             own.append(1)
@@ -210,6 +245,7 @@ def snes_gfx(g, outdir):
             continue
         if kind not in (0, 1, 2, 3) or len(ts) < w * h or w * h > 256 or len(pal) != 16:
             props.append(gfxprop[proxies[k]])   # Lunar summons, Zeromus EG: later
+            shadows.append((0, w, 0))
             sizes.append((w, h))
             pals.append([0] * 16)
             own.append(0)
@@ -221,6 +257,7 @@ def snes_gfx(g, outdir):
         banks[-1] += data
         word = (off >> 3) | (len(banks) - 1) << 12       # bit 15 clear: 4bpp
         props.append(bytes([k, 2 * k, word & 0xFF, word >> 8]))
+        shadows.append(shadow_extent(ts[:w * h], w, h))
         sizes.append((w, h))
         pals.append(pal[:16])
         own.append(1)
@@ -232,6 +269,9 @@ def snes_gfx(g, outdir):
     lines += ['.segment "ex_items"', "MonsterGfxProp9:"]
     lines += ["        .byte   " + ",".join("$%02x" % v for v in pp) for pp in props]
     lines += ["MonsterGfxSize9:"] + ["        .byte   %d,%d" % sz for sz in sizes]
+    lines += [".pushseg", '.segment "ex_evt9"', "; flying monsters' shadows: first column, width, rows up",
+              "MonsterShadow9:"] + ["        .byte   %d,%d,%d" % sh for sh in shadows] + [".popseg",
+              ".export MonsterShadow9"]
     lines += ["MonsterPal9:"] + ["        .word   " + ",".join("$%04x" % c for c in pp) for pp in pals]
     lines += ["MonsterGfx9Own:", "        .byte   " + ",".join("%d" % v for v in own)]
     # BossGfxProp9 (5 bytes: position $XY, size index, palette index,

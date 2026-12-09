@@ -88,12 +88,25 @@ BBG_HI          = $7fcb96               ; word: first tile above the monsters
 ; other with its empty tiles. LoadMonsterGfx notes which tiles are empty
 ; (BLANK9) and DrawMonster leaves those cells alone.
 
-BLANK9          = $7fcc00               ; 64: bit set = monster tile empty
-SCAN_T          = $7fcc40               ; word: tile being checked
-SCAN_N          = $7fcc42               ; word: tiles left
-SCAN_W          = $7fcc44               ; word: words per tile (16 or 12)
-SCAN_E          = $7fcc46               ; 1: the tile is empty
-SCAN_M          = $7fcc47               ; its bit
+; ($7fcbe0-$7fcc5f is F9_ROW, the field's: kept clear)
+BLANK9          = $7fcc60               ; 64: bit set = monster tile empty
+SCAN_T          = $7fcca0               ; word: tile being checked
+SCAN_N          = $7fcca2               ; word: tiles left
+SCAN_W          = $7fcca4               ; word: words per tile (16 or 12)
+SCAN_E          = $7fcca6               ; 1: the tile is empty
+SCAN_M          = $7fcca7               ; its bit
+SH_W            = $7fccb0               ; shadow: the monster's tile rectangle
+SH_H            = $7fccb1
+SH_BASE         = $7fccb2               ; word: its first tile (a tilemap word)
+SH_C0           = $7fccb4               ; first / last column with art, last row
+SH_C1           = $7fccb5
+SH_R1           = $7fccb6
+SH_I            = $7fccb7               ; scratch: column, row
+SH_J            = $7fccb8
+SH_N            = $7fccb9               ; the shadow's width
+SH_UP           = $7fccba               ; rows the shadow moves up
+SH_T            = $7fccbc               ; word: tile number, scratch
+SH_M            = $7fccbe
 
 ; [ before a monster's 4bpp graphics go to vram ] (x = source, y = vram,
 ; $00 = bytes, the bank on the stack under the return; also does the
@@ -451,6 +464,142 @@ Run:    cmp     $03
 .endproc
 
 .export LoadBattleBG9, LoadBattleBGPal9, ResetBBG9, NoteTiles9
+
+; ------------------------------------------------------------------------------
+
+; The flying monsters' shadow was as wide as the monster's tile rectangle
+; and one row below it. The GBA monsters' rectangles are padded, so the
+; shadow sat beside or far below the art: for them it is drawn under the
+; art's visual mass (MonsterShadow9).
+
+; [ DrawMonster: the rectangle ] (a8; after GetMonsterTileBufPtr)
+
+.a8
+.proc ShadowNote9
+        php
+        shorta
+        lda     $00
+        sta     f:SH_W
+        lda     $01
+        sta     f:SH_H
+        longa
+        lda     $06
+        sta     f:SH_BASE
+        lda     #0                      ; b = 0: the caller's tax takes all of c
+        plp
+        rtl
+.endproc
+
+; [ DrawMonster: the shadow row ] ($04 = the row below the rectangle's, a8)
+; A new monster's shadow is from MonsterShadow9 (tools/gba_monsters.py:
+; first column, width, rows up), kept inside this draw's rectangle.
+
+.a8
+.i16
+.proc ShadowDraw9
+        php
+        shorta
+        longi
+        lda     #0
+        xba                             ; (b = 0 from here: tax and tay)
+        lda     f:SH_W
+        sta     f:SH_N
+        lda     #0
+        sta     f:SH_C0
+        sta     f:SH_UP
+        lda     $0a                     ; a new (GBA) monster: its own shadow
+        tax
+        lda     f:TYPE_HI9,x
+        bne     :+
+        jmp     Draw
+:       lda     a:$29b1,x               ; its id: $100 + n
+        longa
+        and     #$00ff
+        sta     f:SH_T
+        asl
+        clc
+        adc     f:SH_T
+        tax
+        shorta
+        lda     f:MonsterShadow9,x
+        sta     f:SH_C0
+        lda     f:MonsterShadow9+1,x
+        sta     f:SH_N
+        lda     f:MonsterShadow9+2,x
+        sta     f:SH_UP
+        lda     f:SH_W                  ; inside the rectangle
+        cmp     f:SH_N
+        bcs     :+
+        sta     f:SH_N
+:       lda     f:SH_C0
+        clc
+        adc     f:SH_N
+        cmp     f:SH_W
+        beq     :+
+        bcc     :+
+        lda     f:SH_W
+        sec
+        sbc     f:SH_N
+        sta     f:SH_C0
+:       lda     f:SH_H
+        dec
+        cmp     f:SH_UP
+        bcs     :+
+        sta     f:SH_UP
+:       longa
+        lda     f:SH_UP
+        and     #$00ff
+        asl6
+        sta     f:SH_T
+        lda     f:SH_C0
+        and     #$00ff
+        asl
+        sec
+        sbc     f:SH_T
+        clc
+        adc     $04
+        sta     $04
+        shorta
+Draw:   lda     #0                      ; b = 0: tay below takes all of c
+        xba
+        lda     f:SH_N
+        sta     $00
+        ldy     #0
+        lda     #$51                    ; left end
+        sta     ($04),y
+        iny
+        lda     #$3a
+        sta     ($04),y
+        lda     $00
+        dec
+        asl
+        tay
+        lda     #$51                    ; right end (h-flipped)
+        sta     ($04),y
+        iny
+        lda     #$7a
+        sta     ($04),y
+        dec     $00
+        dec     $00
+        beq     Done
+        bmi     Done
+        ldy     #2
+Mid:    lda     #$52
+        sta     ($04),y
+        iny
+        lda     #$3a
+        sta     ($04),y
+        iny
+        dec     $00
+        bne     Mid
+Done:   plp
+        rtl
+.endproc
+.a8
+
+TYPE_HI9        = $7fcb88               ; (ex/items.asm TYPE_HI)
+
+.export ShadowNote9, ShadowDraw9
 .export MonGfx4Pre9, MonGfx3Pre9, MonTile9
 
 .include "../build/u/battle_bg9.asm"
