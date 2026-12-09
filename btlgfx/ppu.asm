@@ -1155,6 +1155,9 @@ LoadCharPal:
 ; [ load battle bg graphics ]
 
 LoadBattleBGGfx:
+.if ULTIMATE
+        jsl     LoadBattleBG9           ; G4: the GBA's (ex/battle_bg9.asm)
+.else
 @91d2:  lda     $1802       ; battle bg id
         and     #$1f
         asl
@@ -1169,6 +1172,7 @@ LoadBattleBGGfx:
         ldy     #$4010
         jsr     Tfr3bppGfx
         jsl     LoadBattleBGTiles
+.endif
         ldx     #$0480      ; 18 rows
         stx     $00
         lda     #$7e

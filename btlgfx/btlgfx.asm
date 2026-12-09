@@ -20,6 +20,7 @@
 
 .import ExecSound_ext, UpdateCtrlBattle_ext
 .if ULTIMATE
+.import LoadBattleBG9, LoadBattleBGPal9
 .import BtlVwfPost, BtlVwfNmi, BtlSpanMonster, BtlSpanItem, BtlSpanAttack
 .import BtlSpanMagic, BtlSpanCmd
 .import BtlListInv, BtlListDown, BtlListUp, BtlListMagic
@@ -3650,6 +3651,9 @@ CheckAutoCloseMenu:
 ; [ load battle bg palette ]
 
 LoadBattleBGPal:
+.if ULTIMATE
+        jml     LoadBattleBGPal9        ; G4: the GBA's (ex/battle_bg9.asm)
+.endif
 @f76e:  lda     $1802       ; battle bg id
         and     #$1f
         sta     $00

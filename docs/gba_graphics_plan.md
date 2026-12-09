@@ -100,6 +100,20 @@ after G1, or in parallel with G2.
   changes. Left: the GBA world sprites (Babil, the crystal palace: +$1C),
   the airship flight view check, record 4.
 
+- G4 ✓ reduced import (2026-12-09, the user's choice): the 22 GBA battle
+  backgrounds (512 tiles, 96 colours) are reduced to the SNES budget left
+  by monsters, menus and effects (docs/notes/battle_gfx.md): 160 BG2 tiles
+  ($201-$228, $253-$27F, $290-$2DA), BG palettes 1-2 (15 colours each),
+  18 rows (the GBA's 16, rows 14-15 repeated). tools/gba_battle_bg.py:
+  two palettes by k-means, each tile to the better one, tiles clustered to
+  160. Matched to the SNES palette ids (17 backgrounds, alternates 17-22)
+  by eye; GBA 21 (a house) is unused. ex/battle_bg9.asm replaces the
+  tile and map loading and LoadBattleBGPal; the final boss's front rows
+  and mirrored scroll are kept. Data in banks $FB-$FF. Tested on 10
+  backgrounds. Left: the final boss scroll and spell effects (darkening,
+  teleport, Odin) with the new palettes; a full import would need the
+  battle VRAM/palette redesign.
+
 ## G2 design (2026-12-08)
 
 Every vanilla sub-map keeps its SNES data (MapProp record, triggers,

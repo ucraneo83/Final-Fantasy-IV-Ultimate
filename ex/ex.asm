@@ -148,6 +148,12 @@ VwfBlankGfx:
 
 .include "world9.asm"
 
+; P4G G4: the battle backgrounds from the GBA (ex/battle_bg9.asm)
+
+.segment "ex_field"
+
+.include "battle_bg9.asm"
+
 ; ------------------------------------------------------------------------------
 
 ; ------------------------------------------------------------------------------
