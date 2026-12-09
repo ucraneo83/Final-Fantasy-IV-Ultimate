@@ -277,15 +277,9 @@ _01977f:
         mvn     #$70,#$00
         shorta
         plb
-.if ULTIMATE
-        jsl     LoadExt9                ; the slot's 2 KB extension
-.endif
         rts
 
 _01979b:
-.if ULTIMATE
-        jsl     ClearExt9               ; new game: no extension yet
-.endif
 @979b:  phb
         longa
         ldx     #.loword(CharName)

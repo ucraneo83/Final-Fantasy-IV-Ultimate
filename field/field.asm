@@ -38,7 +38,7 @@
 .export ModOverworldTilemap
 .import LoadNPC9, LoadPlayer9, LoadPlayerPal9, LoadNPCPal9, PartyStore9, PartyAdd9
 .export NPCProp, PlayerPalTbl, GetTopCharPtr, CharProp, CharInitEquip
-.import RosterMenu_ext
+.import RosterMenu_ext, StartExt9
 .import DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
 .import F9_ON: far, SUB_W: far, SUB_H: far, F9_ROW: far, TRIG_RAM: far
 .import F9_BG1: far, FORM9: far, PROP9: far, EVT9_BANK: far, F9_PENDING: far
@@ -200,6 +200,9 @@ Reset:
 
 SoftReset:
 @8040:  jsl     GameLoadMenu_ext
+.if ULTIMATE
+        jsl     StartExt9               ; the save ram extension (ex/sram9.asm)
+.endif
         lda     $17ef                   ; seed battle probability rng
         clc
         adc     $0fff

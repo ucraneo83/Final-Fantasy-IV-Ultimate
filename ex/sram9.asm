@@ -38,14 +38,37 @@ EXT9_SIG        = $07fe
         rtl
 .endproc
 
-; [ load: slot -> live extension ] ($45 = (slot - 1) * $800)
+; [ game start (after the load menu): a loaded game gets its slot's
+; extension ($17fb: loaded, $1a3c: the slot), a new game a clear one ]
+
+.proc StartExt9
+        php
+        shorta
+        longi
+        lda     $17fb
+        beq     New
+        lda     $1a3c
+        beq     New
+        dec
+        asl3
+        xba
+        lda     #0
+        longa
+        sta     f:EXT9+$7f8             ; (scratch: the slot offset)
+        plp
+        bra     LoadExt9
+New:    plp
+        jmp     ClearExt9
+.endproc
+
+; [ load: slot -> live extension ] (EXT9+$7f8 = (slot - 1) * $800)
 
 .proc LoadExt9
         php
         longa
         longi
         phb
-        lda     $45
+        lda     f:EXT9+$7f8
         clc
         adc     #.loword(EXT9_SLOTS)+EXT9_SIG
         tax
@@ -83,7 +106,7 @@ None:   plb
         rtl
 .endproc
 
-.export SaveExt9, LoadExt9, ClearExt9
+.export SaveExt9, LoadExt9, ClearExt9, StartExt9
 
 ; ------------------------------------------------------------------------------
 
