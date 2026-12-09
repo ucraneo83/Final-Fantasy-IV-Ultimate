@@ -287,19 +287,19 @@ def sprite_variants(g, root):
 
 # "Miss" over the two tiles of the battle's "ミス" (MiscBattleGfx $1C-$1D):
 # fill (colour 2) with an outline (colour 1), like the damage digits
-MISS = ["X...X...",
-        "XX.XX.X.",
-        "X.X.X...",
+MISS = ["X...X.X.",              # one row down when drawn: M rows 1-6,
+        "XX.XX...",              # x-height (i, s) rows 3-6, i's dot row 1
+        "X.X.X.X.",
         "X...X.X.",
         "X...X.X.",
         "X...X.X.",
         "........",
-        "........"], [".XX..XX.",
-                      "X...X...",
-                      ".X...X..",
-                      "..X...X.",
-                      "XX..XX..",
+        "........"], ["........",
                       "........",
+                      "..XX..XX",
+                      ".X...X..",
+                      "...X...X",
+                      ".XX..XX.",
                       "........",
                       "........"]
 

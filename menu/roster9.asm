@@ -39,10 +39,10 @@ RosterMenu:
         jsr     TfrPal
         jsr     FadeIn
         stz     $1b48
-@loop:  lda     $1b48                   ; cursor: x 16, y 32 + row * 16
-        asl4
+@loop:  lda     $1b48                   ; cursor: x 16, y 38 + row * 16
+        asl4                            ; (on the text's main row)
         clc
-        adc     #$20
+        adc     #$26
         xba
         lda     #$10
         tax
