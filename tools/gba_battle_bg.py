@@ -11,7 +11,8 @@ $290-$2DA (160 tiles) and BG palettes 1-2 (15 colours each, colour 0 is
 see-through), 18 rows of 32 (the GBA's 16 rows, rows 14-15 repeated).
 Each background: its tiles split between two palettes (k-means on
 colours, each tile to the palette that fits it best), then the tiles
-clustered to 160 (k-means on the tiles' colours) and re-indexed.
+clustered to 160 (k-means on the tiles' pixels, brightness-weighted, each
+tile matched in its best h/v flip) and re-indexed.
 Backgrounds are chosen by palette id (the SNES id, or its alternate
 palette id 17-22), matched to the GBA pictures by eye.
 """
@@ -71,7 +72,47 @@ def load(g, i):
     return img
 
 
-def convert(img):
+# brightness-weighted distance (the eye sees luminance steps first)
+LUMA = np.sqrt(np.array([0.30, 0.59, 0.11]) * 3)
+
+
+def flips(t):
+    """(n, 64, 3) tiles -> (n, 4, 64, 3): as is, h-flip, v-flip, both."""
+    a = t.reshape(-1, 8, 8, 3)
+    return np.stack([a, a[:, :, ::-1], a[:, ::-1], a[:, ::-1, ::-1]], 1).reshape(len(t), 4, 64, 3)
+
+
+def tile_kmeans(x, k, it=12, seed=7):
+    """k-means on tiles, each tile matched in its best flip: returns the
+    centroids and, per tile, its cluster and flip (0-3)."""
+    n = len(x)
+    xf = flips(x) * LUMA
+    rng = np.random.default_rng(seed)
+    c = [xf[rng.integers(n), 0]]                                   # k-means++
+    d = ((xf[:, 0] - c[0]) ** 2).sum((1, 2))
+    for _ in range(k - 1):
+        j = rng.choice(n, p=d / d.sum()) if d.sum() > 0 else rng.integers(n)
+        c.append(xf[j, 0])
+        d = np.minimum(d, ((xf[:, 0] - c[-1]) ** 2).sum((1, 2)))
+    c = np.array(c)
+    flat = xf.reshape(n * 4, -1)
+    for _ in range(it + 1):
+        cf = c.reshape(k, -1)
+        dist = ((flat ** 2).sum(1)[:, None] - 2 * flat @ cf.T + (cf ** 2).sum(1)[None]).reshape(n, 4, k)
+        best = dist.reshape(n, -1).argmin(1)
+        flip, lab = best // k, best % k
+        if _ == it:
+            break
+        for j in range(k):
+            m = lab == j
+            c[j] = xf[m, flip[m]].mean(0) if m.any() else xf[dist.min(1).min(1).argmax(), 0]
+    return c / LUMA, lab, flip
+
+
+def convert(img, nslots=None):
+    """GBA picture -> two 15-colour palettes, nslots tiles (colour indices
+    1-15) and per map entry tile | palette << 16 | flip << 17."""
+    nslots = nslots or len(SLOTS)
     tiles = img.reshape(16, 8, 32, 8, 3).transpose(0, 2, 1, 3, 4).reshape(512, 64, 3)
     # two palettes of 15 colours
     _, grp = kmeans(tiles.mean(1), 2)
@@ -81,23 +122,22 @@ def convert(img):
         err = np.stack([((tiles[:, :, None, :] - P[None, None]) ** 2).sum(-1).min(-1).sum(-1)
                         for P in pals], 1)
         grp = err.argmin(1)
-    # 160 tiles: clustered per palette, in proportion
-    n0 = int(round(len(SLOTS) * (grp == 0).sum() / 512))
-    n0 = min(max(n0, 1 if (grp == 0).any() else 0), len(SLOTS) - (1 if (grp == 1).any() else 0))
+    # the tiles clustered per palette, in proportion, flips allowed
+    n0 = int(round(nslots * (grp == 0).sum() / 512))
+    n0 = min(max(n0, 1 if (grp == 0).any() else 0), nslots - (1 if (grp == 1).any() else 0))
     out_tiles, entry = [], np.zeros(512, int)
-    for p, n in ((0, n0), (1, len(SLOTS) - n0)):
+    for p, n in ((0, n0), (1, nslots - n0)):
         idx = np.nonzero(grp == p)[0]
         if not len(idx):
             continue
-        cents, lab = kmeans(tiles[idx].reshape(len(idx), -1), n, seed=7)
+        cents, lab, flip = tile_kmeans(tiles[idx], min(n, len(idx)))
         P = pals[p]
         base = len(out_tiles)
         for c in cents:
-            px = c.reshape(64, 3)
-            q = ((px[:, None, :] - P[None]) ** 2).sum(-1).argmin(1) + 1      # colours 1-15
+            q = ((c[:, None, :] - P[None]) ** 2).sum(-1).argmin(1) + 1      # colours 1-15
             out_tiles.append(q)
-        for j, t in zip(idx, lab):
-            entry[j] = (base + t) | p << 16
+        for j, t, f in zip(idx, lab, flip):
+            entry[j] = (base + t) | p << 16 | int(f) << 17
     return pals, out_tiles, entry
 
 
@@ -119,8 +159,8 @@ def snes_bg(g, i):
     for k in range(18 * 32):
         row = k // 32 if k < 16 * 32 else 14 + (k // 32 - 16)     # rows 16-17: 14-15
         e = entry[row * 32 + k % 32]
-        tile, pal = SLOTS[e & 0xFFFF], 1 + (e >> 16)
-        words.append(tile | pal << 10)
+        tile, pal, flip = SLOTS[e & 0xFFFF], 1 + (e >> 16 & 1), e >> 17
+        words.append(tile | pal << 10 | (flip & 1) << 14 | (flip >> 1) << 15)
     tmap = b"".join(struct.pack("<H", w) for w in words)
     pal = b""
     for P in pals:
