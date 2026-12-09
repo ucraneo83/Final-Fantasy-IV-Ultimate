@@ -177,16 +177,22 @@ Done:   lda     #0
         inx
         lda     $09d5,x                 ; character id
         sta     $07
-        lda     #0
-        xba
+        lda     f:TRIAL_ADD
+        beq     Kept
+        lda     #0                      ; a trial's return (special $BA):
+        sta     f:TRIAL_ADD             ; only one that left for the trial
         lda     $07
-        longa
-        asl6
-        tax
-        shorta
-        lda     f:EXT9,x
+        jsr     TrialBit9
+        and     f:TRIAL_OUT,x
+        beq     Skip
+        eor     f:TRIAL_OUT,x           ; (no longer out)
+        sta     f:TRIAL_OUT,x
+        jsr     Rec
+        beq     Skip                    ; nothing kept
+        bra     Free
+Kept:   jsr     Rec
         beq     No                      ; not kept: the vanilla $E7
-        ldy     #0
+Free:   ldy     #0
 Find:   lda     $1000,y
         beq     Slot
         longa
@@ -228,9 +234,88 @@ No:     plx
         plp
         clc
         rtl
+Skip:   plx                             ; nothing to do: the command is done
+        inx
+        stx     $b3
+        lda     #0
+        xba
+        plp
+        sec
+        rtl
+
+; x = EXT9 offset of character $07's record, z set: none kept
+Rec:    lda     #0
+        xba
+        lda     $07
+        longa
+        asl6
+        tax
+        shorta
+        lda     f:EXT9,x
+        rts
 .endproc
 
-.export PartyStore9, PartyAdd9
+; ------------------------------------------------------------------------------
+
+; The Lunar Ruins' trials take members out of the party and put them back
+; (GBA ops 74/72, tools/gba_script.py): out, the Hall's store, marked in
+; TRIAL_OUT; back, special $BA then $E7 n (PartyAdd9), only if marked.
+
+TRIAL_OUT       = EXT9+$6e4             ; 3: a bit per character id
+TRIAL_ADD       = EXT9+$6e7             ; the next $E7 is a trial's return
+
+; [ special $C0 + n: store character a, marked if it was in the party ]
+
+.proc TrialStore9
+        php
+        shorta
+        longi
+        phx
+        phy
+        pha
+        jsr     FindChar9               ; carry: in the party
+        bcc     :+
+        lda     1,s
+        jsr     TrialBit9
+        ora     f:TRIAL_OUT,x
+        sta     f:TRIAL_OUT,x
+:       pla
+        ply
+        plx
+        plp
+        jml     PartyStore9
+.endproc
+
+; [ special $BA: the next $E7 is a trial's return ]
+
+.proc TrialAdd9
+        lda     #1
+        sta     f:TRIAL_ADD
+        rtl
+.endproc
+
+; [ character a -> x: its TRIAL_OUT byte, a: its bit ] (y changed)
+
+.proc TrialBit9
+        pha
+        lda     #0
+        xba
+        pla
+        pha
+        lsr3
+        tax
+        pla
+        and     #7
+        tay
+        lda     #1
+:       dey
+        bmi     :+
+        asl
+        bra     :-
+:       rts
+.endproc
+
+.export PartyStore9, PartyAdd9, TrialStore9, TrialAdd9
 
 ; ------------------------------------------------------------------------------
 

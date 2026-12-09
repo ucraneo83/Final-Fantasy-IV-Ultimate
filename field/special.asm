@@ -42,7 +42,7 @@
 EventCmd_fd:
 @c434:  jsr     GetNextEventByte
 .if ULTIMATE
-        cmp     #$bb                    ; ff4u: $bb-$bd: the Lunar Ruins
+        cmp     #$ba                    ; ff4u: $ba-$bd: the Lunar Ruins
         bcc     :+                      ; (ex/field9.asm RuinSpecial9)
         cmp     #$be
         bcs     :+
@@ -59,7 +59,7 @@ EventCmd_fd:
         cmp     #$e0
         bcs     :+
         sbc     #$bf                    ; (carry clear: n)
-        jsl     PartyStore9
+        jsl     TrialStore9             ; (marked: left for a trial)
         rts
 :       cmp     #$f0                    ; ff4u: the next $ec n is battle 512 + n
         bne     :+

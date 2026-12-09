@@ -232,7 +232,23 @@ next entry at its arrival point (the destination's own GBA exit 0).
   the two switch offset routines clear b.
   Tested: test/v3/trial_kain.py (scene, battle 744, back at hub 351
   (12,35) with the done switch; "after": straight back).
+- R5 party changes ✓ (2026-12-09): GBA op 74 c (leaves) -> special
+  `FD $C0+n` (the Hall's store, and marked in TRIAL_OUT if it was in the
+  party); op 72 c (comes back) -> `FD $BA, E7 n` (PartyAdd9: only a marked
+  one, record restored, mark cleared; not one waiting in the Hall, never
+  twice). The GBA's "if in the party: leave, set flag" / "if flag: come
+  back" tests are no branch (the marks decide). A warp (ops 03/04) ends a
+  handler. Kain's hub (351, script 1199) is translated by hand with his
+  trial's flags: the door's event is the GBA's (everyone but Kain leaves),
+  the hub's entry brings them back once 0xA08 is set. GBA ids -> SNES:
+  Cecil 11, Kain 20, Rosa 16, Rydia 17 (3 and 0x0D), Cid 14, Edward 5,
+  Yang 7, Palom 8, Porom 9, Edge 18.
+  Tested: test/v3/trial_party.py in/back (Kain alone at GBA 352, Cecil,
+  Yang, Edward kept and marked; back: all four, marks and records clear);
+  trial_kain (both), trial_yang, hub_door, saveload.
   Open: Cid's trial needs his world map (GBA 350; his towns' entries are
-  off: NO_AUTO); party changes (ops 72/74: Palom/Porom, Rydia's adult
-  form, Kain's entry scene); yes/no (op 15, Kain); Edge's traps (op 96);
-  each trial played through in the emulator.
+  off: NO_AUTO); Palom/Porom need the GBA's L/R swap between the twins
+  (native 0xFB; each twin's side: 400-405 Palom, 406-411 Porom); Rydia's
+  child form (GBA id 3, summons lost and won back) is not emulated: she
+  stays adult; yes/no (op 15, Kain); Edge's traps (op 96); each trial
+  played through in the emulator.

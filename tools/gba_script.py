@@ -39,6 +39,11 @@ PERMANENT = list(range(0x73, 0xA0))
 # GBA character ids (ops 72/74/97/98) -> SNES job class
 CHAR_CLASS = {0: 9, 1: 1, 2: 5, 3: 11, 4: 10, 6: 4, 7: 6, 8: 7, 9: 8, 10: 12, 13: 11}
 FACING = {0: 0, 2: 1, 4: 2, 6: 3}
+# GBA character ids -> SNES character ids ($1000 & $1F; the Hall's roster)
+CHAR_ID = {0: 11, 1: 20, 2: 16, 3: 17, 4: 14, 6: 5, 7: 7, 8: 8, 9: 9, 10: 18, 13: 17}
+TRIAL_OUT = 0xC0                        # special $C0 + id: leaves (stored, marked)
+TRIAL_BACK = 0xBA                       # special $BA, $E7 id: back if it left
+PARTY_OPS = {0x72, 0x74}
 
 
 class Script:
@@ -90,6 +95,11 @@ class Translator:
             seen = seen + (p,)
             op, a, nxt = s.ops[p]
             depth += 1
+            if not setup and op in (0x31, 0x97, 0x98):
+                q = self.party_diamond(s, nxt, u16(a, 3) if op == 0x31 else u16(a, 1))
+                if q is not None:                           # who leaves / comes back:
+                    p = q                                   # the specials test that
+                    continue
             if op == 0x31:                                  # flag test
                 mode, flag, tgt = a[0], u16(a, 1), u16(a, 3)
                 sw = self.switch(flag)
@@ -167,9 +177,39 @@ class Translator:
                 self.effect(op, a)
                 if op == 0x7F and s.ops.get(nxt, (0,))[0] == 0xA5:
                     self.cur.append(("special", RERUN))
+                if op in (0x03, 0x04):                      # a warp: the map (and
+                    break                                   # its script) changes
             p = nxt
         if not setup:
             out.append((conds, self.cur))
+
+    @staticmethod
+    def party_only(s, p, end):
+        """True if ops p..end are party changes (and the flags that
+        remember them) only."""
+        if end <= p:
+            return False
+        ops = set()
+        while p < end:
+            if p not in s.ops or s.ops[p][0] not in PARTY_OPS | {0x2F, 0x30, 0x8B}:
+                return False
+            ops.add(s.ops[p][0])
+            p = s.ops[p][2]
+        return p == end and bool(ops & PARTY_OPS)
+
+    @classmethod
+    def party_diamond(cls, s, nxt, tgt):
+        """A test that only decides a party change ("if in the party:
+        leave", "if it left: come back"): -> where the change starts (run
+        it always: special $C0+n and $BA test the same), or None."""
+        if tgt > nxt and cls.party_only(s, nxt, tgt):
+            return nxt
+        g = s.ops.get(nxt)
+        if g and g[0] == 0x1E and g[2] == tgt:
+            end = u16(g[1], 0)
+            if end > tgt and cls.party_only(s, tgt, end):
+                return tgt
+        return None
 
     @staticmethod
     def local(s, p, end):
@@ -261,6 +301,12 @@ class Translator:
             self.cur.append(("gbawarp_any", m, x, y, FACING.get(f, 2)))
         elif op in (0x65, 0x66) and u16(a, 8):
             self.cur.append(("place", a[3], a[4] & 0x7F, u16(a, 8)))
+        elif op in PARTY_OPS and a[0] in CHAR_ID:
+            n = CHAR_ID[a[0]]
+            if op == 0x74:
+                self.cur.append(("special", TRIAL_OUT + n))
+            else:
+                self.cur += [("special", TRIAL_BACK), ("add", n)]
         elif op in (0x72, 0x74, 0x15, 0x25, 0x96):
             self.warn.append("op %02X %s not translated" % (op, a.hex()))
 

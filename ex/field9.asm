@@ -1559,7 +1559,10 @@ CharBeat9:
 ; switches $a0-$df cleared); $bd: a new run (RuinBuild9) ]
 
 .proc RuinSpecial9
-        cmp     #$bd
+        cmp     #$ba
+        bne     :+
+        jml     TrialAdd9               ; (ex/sram9.asm)
+:       cmp     #$bd
         bne     :+
         jml     RuinBuild9
 :       cmp     #$bb

@@ -19,6 +19,8 @@ Event commands (SNES event bytes, field/event.asm):
                               (world maps: map $FB + world; vehicle 6 = whale)
   ("wait", frames8)           E9 n (n x 8 frames)
   ("special", n)              FD n
+  ("add", id)                 E7 id: add character (after FD $BA: only one
+                              that left for a trial, FD $C0+id)
   ("song", n)                 FA n
   ("yesno", gba_string, yes_cmds, no_cmds)   F8 n, yes, FF, no (new maps:
                               the question is a map string; ends the event)
@@ -135,6 +137,8 @@ def cmd_bytes(cmds, gmap, strings_of_map):
                 b += bytes((0xE9, c[1]))
             elif op == "special":
                 b += bytes((0xFD, c[1]))
+            elif op == "add":                           # $E7: add character
+                b += bytes((0xE7, c[1]))
             elif op == "song":
                 b += bytes((0xFA, c[1]))
             elif op == "yesno":
@@ -280,8 +284,30 @@ def add_translated(g):
     for who, maps in TRIALS.items():
         t = gs.Translator(g, FIXED_FLAGS)
         add_maps(gs, g, t, maps)
+        if who == "kain":
+            add_kain_hub(gs, g, t)
         TRANSLATE_WARN.extend("%s: %s" % (who, w) for w in sorted(set(t.warn)))
     TRANSLATE_WARN.append("done")
+
+
+def add_kain_hub(gs, g, t):
+    """Kain's hub (GBA 351, script 1199; t: his trial's translator, for
+    its flags): he goes in alone (the door's tile handler: the others leave,
+    ops 74) and they come back when he returns (0xA08, set by the trial's
+    last room: the entry runs the return handler, ops 72)."""
+    s = gs.Script(g, 1199)
+    t.sid, t.auto, t.fallgoto = 1199, False, set()
+
+    def one(p):
+        t.budget = 3000
+        (_, cmds), = t.handler(s, p, [])
+        return gs.strip_place(cmds)[0]
+    n = "ruin_hub351"
+    EVENTS[n + "_open"] = [("special", 0xBC)] + one(0x73)
+    EVENTS[n + "_back"] = one(0x159)
+    EVENT_MAP[n + "_back"] = 351
+    TRIGGERS[n + "_back"] = [([("set", t.switch(0xA08))], n + "_back"), ([], None)]
+    MAP_ENTRY[351] = n + "_back"
 
 
 def add_maps(gs, g, t, maps):

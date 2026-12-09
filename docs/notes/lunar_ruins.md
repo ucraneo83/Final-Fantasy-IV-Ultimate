@@ -27,7 +27,7 @@ the same script. "?" = not decoded.
 | 67 | 9 | u8 x, y, w, h, u16 target, u16 ? (FFFF) | tile trigger: stepping into the w×h area runs target |
 | 69 | 7 | u8 x, y, w, h, u16 target | runs target when the party leaves the area |
 | 6A | 5 | u8 x, y, w, h | removes a tile trigger |
-| 72 / 74 | 2 | u8 character | add / remove a party member (inferred from Kain's trial) |
+| 72 / 74 | 2 | u8 character | add / remove a party member (SNES: `FD $BA, E7 n` / `FD $C0+n`, tools/gba_script.py) |
 | 7F | 3 | u16 formation | battle |
 | 96 | 5 | u16 n, u16 var | var = random 0..n−1 (map 473's teleport tiles) |
 | 97 / 98 | 4 | u8 character, u16 target | jump if the character is / is not in the party |

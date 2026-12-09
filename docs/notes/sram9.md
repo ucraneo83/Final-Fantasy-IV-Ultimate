@@ -30,6 +30,8 @@ Live extension layout:
 | +$680 | 64 | RUIN_POOLS: the pools, shuffled |
 | +$6C0 | 11 | RUIN_CUR: each pool's next entry |
 | +$6E0 | 4 | RUIN_TMP: scratch |
-| +$6E4 | $FA | free |
+| +$6E4 | 3 | TRIAL_OUT: a bit per character id, left the party for a trial (special $C0+n) |
+| +$6E7 | 1 | TRIAL_ADD: the next $E7 is a trial's return (special $BA) |
+| +$6E8 | $F6 | free |
 | +$7E0 | 8 | R9_*: roster menu scratch |
 | +$7FE | 2 | $1BE4 when saved |
