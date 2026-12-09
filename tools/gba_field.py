@@ -40,6 +40,7 @@ MAP_BANK0 = 0xC1         # ex_map0
 BANK_SIZE = 0x8000
 CHEST_OPEN, CHEST_SHUT = 0x77, 0x78
 DOORS = (0x70, 0x71)     # the SNES opens a door when the player steps on these
+SECRET = 0x60            # event $D5: block $60-$63 becomes $64-$67
 NMETA = 256              # metatiles per map (ex/field9.asm: FORM9, PROP9)
 
 # (GBA map, template SNES map for the properties)
@@ -196,22 +197,27 @@ class Converter:
             self.ts_cache[ts] = load_tileset(self.rom, ts)
         return self.ts_cache[ts]
 
-    def assemble(self, k, keys, chest_key, open_key, gfx, pal):
+    def assemble(self, k, keys, chest_key, open_key, gfx, pal, fixed=None, reserve=()):
         """Metatile ids, 8x8 tiles and the SNES tile set of a grid of cell keys
-        ((quads, props) or "chest")."""
+        ((quads, props), "chest", or an int: a fixed id); fixed: {id: key}
+        for those; reserve: more ids no other key gets."""
         # metatile ids
         empty = ((0, 0, 0, 0), (0, 0))
         ids = {empty: 0}
-        free = [i for i in range(1, NMETA) if i not in (CHEST_OPEN, CHEST_SHUT) + DOORS]
+        taken = (CHEST_OPEN, CHEST_SHUT) + DOORS + tuple(reserve) + tuple(fixed or ())
+        free = [i for i in range(1, NMETA) if i not in taken]
         for row in keys:
             for key in row:
-                if key != "chest" and key not in ids:
+                if key != "chest" and not isinstance(key, int) and key not in ids:
                     if not free:
-                        raise ValueError("map %d: more than %d metatiles" % (k, NMETA - 5))
+                        raise ValueError("map %d: more than %d metatiles" % (k, NMETA - len(taken) - 1))
                     ids[key] = free.pop(0)
-        layout = bytes(CHEST_SHUT if key == "chest" else ids[key] for row in keys for key in row)
+        layout = bytes(CHEST_SHUT if key == "chest" else key if isinstance(key, int) else ids[key]
+                       for row in keys for key in row)
         mt = [((0, 0, 0, 0), (0, 0))] * NMETA
         for key, i in ids.items():
+            mt[i] = key
+        for i, key in (fixed or {}).items():
             mt[i] = key
         if chest_key:
             mt[CHEST_SHUT] = chest_key
@@ -348,10 +354,32 @@ class Converter:
         for (x, y), (_, _, kind) in info.items():
             if kind == "chest" and x < W and y < H and keys[y][x] == empty:
                 keys[y][x] = "chest"
+        # event $D5 (secret and event doors) looks for metatile $60 and puts
+        # $64-$67 over the 2x2 block $60-$63: those ids are kept for the
+        # SNES blocks (the first block's GBA pictures; $64-$67 the same
+        # pictures with the SNES tile set's properties)
+        lay = snes.layout(snes.bg1(mid))
+        tp = snes.tprop[snes.prop[mid][2] & 0x0F]
+        fixed = {}
+        for i, t in enumerate(lay):
+            x, y = i % 32, i // 32
+            if t != SECRET or x > 30 or y > 30 or \
+                    [lay[i + 1], lay[i + 32], lay[i + 33]] != [SECRET + 1, SECRET + 2, SECRET + 3]:
+                continue
+            cells = [(x, y), (x + 1, y), (x, y + 1), (x + 1, y + 1)]
+            if any(not isinstance(keys[cy][cx], tuple) for cx, cy in cells):
+                continue
+            if fixed and any(fixed[SECRET + j] != keys[cy][cx] for j, (cx, cy) in enumerate(cells)):
+                continue                    # another picture: not this block
+            for j, (cx, cy) in enumerate(cells):
+                q, pr = keys[cy][cx]
+                fixed[SECRET + j] = (q, pr)
+                fixed[SECRET + 4 + j] = (q, (tp[2 * (SECRET + 4 + j)], tp[2 * (SECRET + 4 + j) + 1]))
+                keys[cy][cx] = SECRET + j
         if chest_key is None and any(key == "chest" for row in keys for key in row):
             chest_key = ((0, 0, 0, 0), (0, 0x80))   # no GBA chest: invisible
         layout, gfx, tset, nmeta, ntiles, warn = self.assemble(
-            mid, keys, chest_key, open_key, gfx0, pal0)
+            mid, keys, chest_key, open_key, gfx0, pal0, fixed, range(SECRET, SECRET + 8))
         return dict(W=W, H=H, layout=layout, gfx=gfx, tset=tset, nmeta=nmeta,
                     ntiles=ntiles, warn=warn, dropped=dropped)
 
