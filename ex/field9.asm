@@ -1341,10 +1341,15 @@ NextPool:
         txa
         cmp     f:RuinCPlan9
         bne     :-
-; per-run state
+; per-run state: chests, and event switches $A0-$DF (the GBA's per-run
+; flags, tools/gba_script.py)
         lda     #0
         ldx     #31
 :       sta     f:RUIN_CHESTS,x
+        dex
+        bpl     :-
+        ldx     #7
+:       sta     f:$7e1280+$a0/8,x
         dex
         bpl     :-
         sta     f:RUIN_SEL
@@ -1484,7 +1489,27 @@ CharBeat9:
 
 .export RuinGate9, ClearedGame9
 
-.export RuinBuild9, RuinExit9
+; [ special $bc: a trial starts (its switches $a0-$df cleared); $bd: a new
+; run (RuinBuild9) ]
+
+.proc RuinSpecial9
+        cmp     #$bd
+        bne     :+
+        jml     RuinBuild9
+:       php
+        shorta
+        phx
+        ldx     #7
+        lda     #0
+:       sta     f:$7e1280+$a0/8,x
+        dex
+        bpl     :-
+        plx
+        plp
+        rtl
+.endproc
+
+.export RuinBuild9, RuinExit9, RuinSpecial9
 ; [ map dialogue on a new map ] (GetDlgPtr0) -> carry set: started
 ; (VwfStartMap takes the map's own table; the vanilla table has no entry for
 ; ids $17F+, and scanning it for the string could take very long)

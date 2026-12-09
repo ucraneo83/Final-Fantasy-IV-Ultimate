@@ -42,9 +42,11 @@
 EventCmd_fd:
 @c434:  jsr     GetNextEventByte
 .if ULTIMATE
-        cmp     #$bd                    ; ff4u: a new Lunar Ruins run
-        bne     :+                      ; (ex/field9.asm)
-        jsl     RuinBuild9
+        cmp     #$bc                    ; ff4u: $bc-$bd: the Lunar Ruins
+        bcc     :+                      ; (ex/field9.asm RuinSpecial9)
+        cmp     #$be
+        bcs     :+
+        jsl     RuinSpecial9
         rts
 :       cmp     #$be                    ; ff4u: the Hall of Prayers roster
         bne     :+

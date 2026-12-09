@@ -960,6 +960,7 @@ def main():
     props, exts, report, skipped = [], [], [], []
     treasure = TREASURE_BASE
     import gba_events as ev
+    ev.add_translated(rom.g)                # R5: the trials' scripts
     conv_maps = {}
     for i, (k, tmpl) in enumerate(NEW_MAPS):
         over = dict(ev.MAP_PROPS.get(k, {}))
@@ -1043,6 +1044,7 @@ def main():
             mid, k, c["w"], c["h"], c["nmeta"], c["ntiles"], nchest, len(trig) // 5,
             ", palette rows %s used as 1" % sorted(c["warn"]) if c["warn"] else ""))
     report.append("treasure flags used: $%02x-$%02x, run chests %d" % (TREASURE_BASE, treasure - 1, run_chest))
+    report.append("translated scripts: %s" % "; ".join(w for w in ev.TRANSLATE_WARN if "op 25" not in w))
     # G2: vanilla maps drawn with their GBA maps
     snes = SnesMaps(root)
     rep_index, rep_lines = [0] * 512, ["RepExt9:"]
@@ -1123,6 +1125,7 @@ def main():
     lines += ["EV9_%s = %d" % (n.upper(), i) for n, i in ev_index.items()]
     lines.append("ExtTrig9Ptrs:")
     lines += ["        .faraddr F9Trg_%s" % n for n in tr_names]
+    lines.append('.segment "ex_evt9"')         # the scripts (24-bit pointers)
     for n in ev_names:
         lines.append("F9Evt_%s:" % n)
         lines.append("        .byte   " + ",".join("$%02x" % v for v in ev_bytes[n]))

@@ -1,0 +1,258 @@
+"""FF4 Ultimate P4 R5: GBA field scripts translated to event lists for
+tools/gba_events.py (docs/notes/lunar_ruins.md section 1 for the opcodes).
+
+A GBA map script is a small state machine: a setup part tests flags and
+registers tile triggers (op 67, or 69: when the party leaves an area),
+then waits (op 1F); a trigger's handler runs messages, battles, flag
+changes and warps and goes back to the setup (op 1F to it). The SNES has
+the same shape: a tile trigger runs an extended trigger script whose
+blocks test switches and start an event. So the setup and each handler
+are walked symbolically: every flag test (op 31) and party test (ops
+97/98) is followed both ways, the conditions of the path become the
+trigger block's, and the effects along a handler path become the event.
+NPC choreography (objects, movement, waits, sounds) is dropped: the new
+maps have no NPCs yet.
+
+GBA flags become SNES event switches: the Lunar Ruins' per-run flags (the
+entrance clears them) in PER_RUN, the others in PERMANENT; flags with a
+fixed meaning (cleared, beaten with, trial done) keep tools/gba_events.py's.
+"""
+import struct
+
+SCRIPTS, SCRIPT_BASE, SCRIPT_COUNT = 0x392A60, 0x393DC4, 0x392A5C
+OP_SIZE = 0xF3AB0
+MSG_OPS = {0x0B: 4, 0x0C: 2, 0x0D: 4, 0x0E: 2, 0x0F: 4, 0x10: 2}   # message id: u16 first
+# the Lunar Ruins' per-run flags (cleared by the entrance's script 1208)
+RUN_FLAGS = set()
+for _a, _b in ((0x871, 0x87F), (0x881, 0x881), (0x885, 0x890), (0x89D, 0x8A6), (0x8AD, 0x8E8),
+               (0x8F1, 0x8F1), (0x8F9, 0x8FA), (0x906, 0x910), (0x912, 0x92C), (0x92E, 0x92F),
+               (0x932, 0x933), (0x93D, 0x944), (0x947, 0x94A), (0x94C, 0x95D), (0x961, 0x96B),
+               (0x96D, 0x96D), (0x974, 0x977), (0x9C5, 0x9DF), (0x9E1, 0xA08), (0xA0B, 0xA0B),
+               (0xA0D, 0xA0D), (0xA29, 0xA3C)):
+    RUN_FLAGS.update(range(_a, _b + 1))
+PER_RUN = list(range(0xA0, 0xE0))       # SNES switches cleared by special $BD
+PERMANENT = list(range(0x73, 0xA0))
+# GBA character ids (ops 72/74/97/98) -> SNES job class
+CHAR_CLASS = {0: 9, 1: 1, 2: 5, 3: 11, 4: 10, 6: 4, 7: 6, 8: 7, 9: 8, 10: 12, 13: 11}
+FACING = {0: 0, 2: 1, 4: 2, 6: 3}
+
+
+class Script:
+    def __init__(self, g, sid):
+        """sid: the script id (an object's reference), entry sid - 1."""
+        u32 = lambda a: struct.unpack_from("<I", g, a)[0]  # noqa: E731
+        i = sid - 1
+        a = SCRIPT_BASE + u32(SCRIPTS + 4 * i)
+        b = SCRIPT_BASE + u32(SCRIPTS + 4 * i + 4) if i + 1 < u32(SCRIPT_COUNT) else a + 256
+        d, sz = g[a:b], g[OP_SIZE:OP_SIZE + 0xE8]
+        self.ops, p = {}, 0
+        while p < len(d):
+            op = d[p]
+            n = sz[op] if op < len(sz) else 0
+            if n == 0:
+                break
+            self.ops[p] = (op, bytes(d[p + 1:p + n]), p + n)
+            p += n
+
+
+def u16(b, i):
+    return b[i] | b[i + 1] << 8
+
+
+class Translator:
+    def __init__(self, g, fixed):
+        """fixed: GBA flag -> SNES switch for flags with a fixed meaning."""
+        self.g, self.flags, self.warn = g, dict(fixed), []
+        self.run, self.perm = list(PER_RUN), list(PERMANENT)
+        self.budget = 0
+
+    def switch(self, flag):
+        if flag not in self.flags:
+            pool = self.run if flag in RUN_FLAGS else self.perm
+            if not pool:
+                raise ValueError("no switch left for GBA flag 0x%X" % flag)
+            self.flags[flag] = pool.pop(0)
+        return self.flags[flag]
+
+    def walk(self, s, p, conds, setup, out, depth=0, seen=()):
+        """Follow script s from p. setup: registrations go to out as
+        (kind, x, y, w, h, handler, conds); else effects: out is a list of
+        (conds, commands) paths (commands appended in place)."""
+        guards = []                     # local guards: (end, condition)
+        while p in s.ops and depth < 400 and len(out) < 4000:
+            if p in seen:
+                break
+            guards = [gd for gd in guards if p < gd[0]]
+            seen = seen + (p,)
+            op, a, nxt = s.ops[p]
+            depth += 1
+            if op == 0x31:                                  # flag test
+                mode, flag, tgt = a[0], u16(a, 1), u16(a, 3)
+                sw = self.switch(flag)
+                set_c, clr_c = ("set", sw), sw
+                jump_c, fall_c = (set_c, clr_c) if mode == 1 else (clr_c, set_c)
+                if setup and self.local(s, nxt, tgt):       # skips registrations only
+                    guards.append((tgt, fall_c))
+                    p = nxt
+                    continue
+                self.budget -= 1
+                if self.budget < 0:                         # too many paths: one side
+                    if self.budget == -1:
+                        self.warn.append("path budget spent")
+                elif setup:
+                    self.walk(s, tgt, conds + [jump_c], True, out, depth, seen)
+                else:
+                    self._branch(s, tgt, conds + [jump_c], out, depth, seen, cmds_so_far=None)
+                conds = conds + [fall_c]
+                p = nxt
+                continue
+            if op in (0x97, 0x98):                          # party test
+                cls = CHAR_CLASS.get(a[0])
+                tgt = u16(a, 1)
+                inparty, notparty = (tgt, nxt) if op == 0x97 else (nxt, tgt)
+                if cls is None:
+                    self.warn.append("party test of GBA character %d" % a[0])
+                    p = notparty
+                    continue
+                if setup:
+                    self.walk(s, inparty, conds + [("party", cls)], True, out, depth, seen)
+                else:
+                    self._branch(s, inparty, conds + [("party", cls)], out, depth, seen)
+                p = notparty
+                continue
+            if op in (0x1E, 0x1F):                          # goto
+                tgt = u16(a, 0)
+                if setup and op == 0x1F and tgt == p:
+                    break
+                if not setup and op == 0x1F:                # back to the setup
+                    break
+                p = tgt
+                continue
+            if op == 0xA5:
+                break
+            if setup and op in (0x67, 0x69):                # tile / leave trigger
+                x, y, w, h, tgt = a[0], a[1], a[2], a[3], u16(a, 4)
+                out.append(("tile" if op == 0x67 else "leave", x, y, w, h, tgt,
+                            list(conds) + [gd[1] for gd in guards]))
+            elif not setup:
+                self.effect(op, a)
+            p = nxt
+        if not setup:
+            out.append((conds, self.cur))
+
+    @staticmethod
+    def local(s, p, end):
+        """True if ops p..end only register or drop triggers (a guard)."""
+        if end <= p:
+            return False
+        while p < end:
+            if p not in s.ops:
+                return False
+            op, a, nxt = s.ops[p]
+            if op == 0x31 and not p < u16(a, 3) <= end:
+                return False
+            if op not in (0x67, 0x69, 0x6A, 0x31):
+                return False
+            p = nxt
+        return p == end
+
+    def _branch(self, s, p, conds, out, depth, seen, cmds_so_far=None):
+        saved = self.cur
+        self.cur = list(saved)
+        self.walk(s, p, conds, False, out, depth, seen)
+        self.cur = saved
+
+    def effect(self, op, a):
+        if op in MSG_OPS:
+            self.cur.append(("text", u16(a, 0)))
+        elif op == 0x7F:
+            self.cur.append(("battle", u16(a, 0)))
+        elif op == 0x2F:
+            self.cur.append(("set", self.switch(u16(a, 0))))
+        elif op == 0x30:
+            self.cur.append(("clear", self.switch(u16(a, 0))))
+        elif op in (0x03, 0x04):
+            m, x, y, f = u16(a, 0), a[2], a[3], a[4]
+            self.cur.append(("gbawarp_any", m, x, y, FACING.get(f, 2)))
+        elif op in (0x72, 0x74, 0x15, 0x25, 0x96):
+            self.warn.append("op %02X %s not translated" % (op, a.hex()))
+
+    def handler(self, s, p, conds):
+        """-> [(conds, commands)] for a handler at p."""
+        out = []
+        self.cur = []
+        self.walk(s, p, list(conds), False, out)
+        return out
+
+    def map_script(self, sid):
+        """-> list of (kind, x, y, w, h, blocks) with blocks [(conds, cmds)],
+        the conditions reduced (paths that differ only in a flag that does
+        not matter are merged)."""
+        s = Script(self.g, sid)
+        self.budget = 3000
+        regs = []
+        self.walk(s, 0, [], True, regs)
+        trig = {}
+        for kind, x, y, w, h, tgt, conds in regs:
+            key = (kind, x, y, w, h)
+            for c, cmds in self.handler(s, tgt, conds):
+                trig.setdefault(key, {}).setdefault(tuple(cmds), []).append(frozenset(c))
+        out = []
+        for key, by_cmds in trig.items():
+            blocks = []
+            for cmds, sets in by_cmds.items():
+                for c in reduce_conds(sets):
+                    blocks.append((sorted(c, key=str), list(cmds)))
+            blocks.sort(key=lambda b: -len(b[0]))           # specific ones first
+            out.append(key + (blocks,))
+        return out
+
+
+def neg(lit):
+    return lit[1] if isinstance(lit, tuple) and lit[0] == "set" else ("set", lit) \
+        if isinstance(lit, int) else None
+
+
+def reduce_conds(sets):
+    """Merge condition sets differing in one literal's polarity, until none."""
+    cur = set(sets)
+    changed = True
+    while changed:
+        changed = False
+        for a in list(cur):
+            for lit in a:
+                n = neg(lit)
+                if n is None:
+                    continue
+                b = (a - {lit}) | {n}
+                if b in cur:
+                    cur -= {a, b}
+                    cur.add(a - {lit})
+                    changed = True
+                    break
+            if changed:
+                break
+    # drop sets that contain another (the smaller one already holds)
+    return [c for c in cur if not any(o < c for o in cur)]
+
+
+OBJECTS = 0x0DBA00
+MAPT = 0x0E10B4
+
+
+def map_script_id(g, k):
+    """GBA map k -> its script id (the type-0 object of its object set)."""
+    u16 = lambda a: struct.unpack_from("<H", g, a)[0]  # noqa: E731
+    u32 = lambda a: struct.unpack_from("<I", g, a)[0]  # noqa: E731
+    e = u16(MAPT + 28 * k + 16)
+    if not e:
+        return None
+    p, n = u32(OBJECTS + 8 * e) - 0x08000000, u16(OBJECTS + 8 * e + 4)
+    for i in range(n):
+        r = g[p + 12 * i:p + 12 * i + 12]
+        if r[0] == 0xFF:
+            break
+        if r[0] == 0:
+            ref = u32(p + 12 * i + 8)
+            return ref >> 16 or ref & 0xFFFF       # (S << 16 | offset, or S)
+    return None

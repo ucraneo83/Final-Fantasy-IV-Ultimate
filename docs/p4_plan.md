@@ -198,3 +198,12 @@ next entry at its arrival point (the destination's own GBA exit 0).
   table (no entry for ids $17F+) for the string, which took seconds, so
   the text of new maps' events (COT gates too) seemed to wait for a key.
   GetDlgPtr0 now starts a new map's table at once (DlgPtrNew9).
+- R5 (in progress, 2026-12-09): tools/gba_script.py translates the trial
+  maps' GBA scripts (tile and leave triggers, flag and party tests followed
+  symbolically, local guards, conditions merged) into events; per-trial
+  flags share switches $A0-$DF, cleared by the door (special $BC). Yang's
+  trial: the battle trigger at (17,49) starts formation 512. Open: the
+  trigger records and MapExt9 +22 hold the trigger script index in one
+  byte, and there are now 323 trigger scripts (245 events): indexes past
+  255 wrap (Yang's entry and Titan texts don't run). Rosa's script spends
+  the path budget; Edge's traps use ops 25/96; Rydia's op 72.

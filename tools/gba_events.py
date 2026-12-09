@@ -117,6 +117,16 @@ def cmd_bytes(cmds, gmap, strings_of_map):
                 _, gm, gx, gy, d = c
                 m, x, y, half = WARP_RESOLVE(gm, gx, gy)
                 b += bytes((0xFE, m, (d << 6) | x, y, 0x80 if half else 0))
+            elif op == "gbawarp_any":                   # a GBA warp (op 03/04)
+                _, gm, gx, gy, d = c
+                if gm == 2:                             # the moon (GBA = SNES + (-6, 12))
+                    b += bytes((0xFE, 0xFD, (gx + 6) % 64, (gy - 12) % 64, 0))
+                else:
+                    try:
+                        m, x, y, half = WARP_RESOLVE(gm, gx, gy)
+                    except KeyError:                    # not a new map (Cid's world)
+                        continue
+                    b += bytes((0xFE, m, (d << 6) | x, y, 0x80 if half else 0))
             elif op == "warp":
                 _, m, x, y, d, half = c[:6]
                 veh = c[6] if len(c) > 6 else 0        # 6: in the Lunar Whale
@@ -216,7 +226,7 @@ for hub, who, portrait, entry in HUBS:
     EVENTS[n + "_sealed"] = [("text", portrait), ("text", 0x15A1)]
     blocks = [([("set", SW_DONE[who])], n + "_sealed")]
     if entry:
-        EVENTS[n + "_open"] = [("gbawarp", entry[0], entry[1], entry[2], 0)]
+        EVENTS[n + "_open"] = [("special", 0xBC), ("gbawarp", entry[0], entry[1], entry[2], 0)]
         if who == "palom":
             party = [("party", CLASS["palom"]), ("party", CLASS["porom"])]
             blocks += [([("set", SW_BEAT["palom"])] + party, n + "_open"),
@@ -239,6 +249,62 @@ MAP_TILES.setdefault(420, []).append((7, 38, "ruin_bottom_warp"))
 MAP_PROPS[420] = {(7, 26): (0x0B, 0x00)}
 EVENT_MAP["ruin_bottom_warp"] = 420
 WARP_RESOLVE = None                         # set by tools/gba_field.py
+
+# R5: the trials' map scripts, translated (tools/gba_script.py). Fixed
+# flags: cleared, beaten with X, trial done.
+# per trial (its maps): a trial's per-run flags share switches $A0-$DF with
+# the other trials' (a trial is played through once entered: the door's
+# event clears them, special $BC)
+TRIALS = {"kain": range(352, 361), "cecil": range(362, 377), "cid": range(378, 384),
+          "edge": range(385, 390), "edward": range(391, 397), "palom": range(398, 413),
+          "rosa": (414, 415), "rydia": (417,), "yang": (419,)}
+FIXED_FLAGS = {0x988: SW_CLEARED}
+FIXED_FLAGS.update({0x989 + i: SW_BEAT[w] for i, w in enumerate(
+    ("kain", "rosa", "rydia", "edward", "yang", "palom", "porom", "cid", "edge"))})
+FIXED_FLAGS.update({0x9BC + i: SW_DONE[w] for i, w in enumerate(
+    ("cid", "edge", "edward", "yang", "palom", "rosa", "kain", "cecil", "rydia"))})
+TRANSLATE_WARN = []
+
+
+def add_translated(g):
+    """Translate the trial maps' GBA scripts into EVENTS / TRIGGERS /
+    MAP_TILES / MAP_ENTRY (once; tools/gba_field.py calls it first)."""
+    import gba_script as gs
+    if TRANSLATE_WARN:
+        return
+    for who, maps in TRIALS.items():
+        t = gs.Translator(g, FIXED_FLAGS)
+        add_maps(gs, g, t, maps)
+        TRANSLATE_WARN.extend("%s: %s" % (who, w) for w in sorted(set(t.warn)))
+    TRANSLATE_WARN.append("done")
+
+
+def add_maps(gs, g, t, maps):
+    for k in maps:
+        sid = gs.map_script_id(g, k)
+        if not sid:
+            continue
+        entry = []
+        for i, (kind, x, y, w, h, blocks) in enumerate(t.map_script(sid)):
+            name = "gs%d_%d" % (k, i)
+            trig = []
+            for j, (conds, cmds) in enumerate(blocks):
+                if not cmds:
+                    trig.append((conds, None))
+                    continue
+                ev = "%s_%d" % (name, j)
+                EVENTS[ev] = cmds
+                EVENT_MAP[ev] = k
+                trig.append((conds, ev))
+            if kind == "leave":
+                entry += trig
+                continue
+            TRIGGERS[name] = trig + [([], None)]
+            MAP_TILES.setdefault(k, []).extend(
+                (x + dx, y + dy, name) for dx in range(w) for dy in range(h))
+        if entry:
+            TRIGGERS["gs%d_entry" % k] = entry + [([], None)]
+            MAP_ENTRY[k] = "gs%d_entry" % k
 
 # the map each event runs on (its dialogue table)
 EVENT_MAP.update({"cot_entry": 424, "cot_warp": 432, "cot_door": 424, "roster": 424,
