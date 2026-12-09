@@ -27,7 +27,8 @@
 .import Battle_ext
 .if ULTIMATE
 .import Portrait9: far, PortraitPal9: far
-.import SaveExt9, LoadExt9, ClearExt9
+.import SaveExt9, LoadExt9, ClearExt9, RosterIn9, RosterSeed9, RosterToggle9
+.export RosterMenu_ext
 .endif
 .import ExecSound_ext
 
@@ -3901,6 +3902,9 @@ GetCharStatus:
 .include "sort.asm"
 .include "magic.asm"
 .include "namingway.asm"
+.if ULTIMATE
+.include "roster9.asm"                  ; the Hall of Prayers party change
+.endif
 .include "equip.asm"
 .include "shop.asm"
 .include "save.asm"

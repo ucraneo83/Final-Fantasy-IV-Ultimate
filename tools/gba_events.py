@@ -16,6 +16,7 @@ Event commands (SNES event bytes, field/event.asm):
   ("give", snes_item)         E0 n (< $100) or FC n ($100+)
   ("warp", snes_map, x, y, dir, half)   FE map x|dir<<6 y flags
   ("wait", frames8)           E9 n (n x 8 frames)
+  ("special", n)              FD n
   ("song", n)                 FA n
   ("yesno", gba_string, yes_cmds, no_cmds)   F8 n, yes, FF, no (new maps:
                               the question is a map string; ends the event)
@@ -115,6 +116,8 @@ def cmd_bytes(cmds, gmap, strings_of_map):
                 b += bytes((0xFE, m, (d << 6) | x, y, 0x80 if half else 0))
             elif op == "wait":
                 b += bytes((0xE9, c[1]))
+            elif op == "special":
+                b += bytes((0xFD, c[1]))
             elif op == "song":
                 b += bytes((0xFA, c[1]))
             elif op == "yesno":
@@ -148,7 +151,15 @@ EVENTS["cot_door"] = [("warp", 0x7F, 7, 18, 0, 1)]
 TRIGGERS["cot_door"] = [([("set", SW_GIANT)], "cot_door"), ([], None)]
 SNES_TILES = {0x84: [(13, 10, "cot_door")]}     # vanilla maps' extra triggers
 
+# Mysidia's Hall of Prayers (SNES $17 / $DA, GBA 110): after the Giant of
+# Babil, the way into the altar room (5,5; on the GBA, the Hall's entry
+# script) opens the party change (special $BE: menu/roster9.asm).
+EVENTS["roster"] = [("special", 0xBE)]
+TRIGGERS["roster"] = [([("set", SW_GIANT)], "roster"), ([], None)]
+SNES_TILES[0x17] = [(5, 5, "roster")]
+SNES_TILES[0xDA] = [(5, 5, "roster")]
+
 # the map each event runs on (its dialogue table)
-EVENT_MAP = {"cot_entry": 424, "cot_warp": 432, "cot_door": 424}
+EVENT_MAP = {"cot_entry": 424, "cot_warp": 432, "cot_door": 424, "roster": 424}
 EVENT_MAP.update({"cot_gate_" + r[0]: 432 for r in COT_GATES})
 EVENT_MAP.update({"cot_gate_" + r[0] + "_no": 432 for r in COT_GATES})

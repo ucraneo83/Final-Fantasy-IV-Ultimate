@@ -39,7 +39,13 @@
 EventCmd_fd:
 @c434:  jsr     GetNextEventByte
 .if ULTIMATE
-        cmp     #$c0                    ; ff4u: $c0 + n: store character n
+        cmp     #$be                    ; ff4u: the Hall of Prayers roster
+        bne     :+
+        jsr     FadeOutMenu
+        jsl     RosterMenu_ext
+        jsr     FadeInMenu
+        rts
+:       cmp     #$c0                    ; ff4u: $c0 + n: store character n
         bcc     :+                      ; (the Hall of Prayers, ex/sram9.asm)
         cmp     #$e0
         bcs     :+

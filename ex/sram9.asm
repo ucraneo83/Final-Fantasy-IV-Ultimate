@@ -208,3 +208,257 @@ No:     plx
 .endproc
 
 .export PartyStore9, PartyAdd9
+
+; ------------------------------------------------------------------------------
+
+; Hall of Prayers roster (menu/roster9.asm): the characters the party change
+; offers, by menu row. RosterNew9: CharProp entry for those not in the party
+; at the start (built as vanilla $E7 builds them), $FF for the others.
+
+.import CharProp: far, CharInitEquip: far, UpdateEquip_ext
+
+RosterId9:      .byte   20, 16, 17, 18, 14, 7, 5, 8, 9
+RosterNew9:     .byte   $ff, $ff, $ff, $ff, 10, 6, 4, 7, 8
+; CharProp byte k -> record offset (LoadCharProp)
+RosterDst9:     .byte   $00,$01,$02,$03,$04,$05,$06,$07,$08,$09,$0a,$0b,$0c,$0d
+                .byte   $0e,$0f,$10,$11,$12,$13,$2d,$2e,$2f,$37,$38,$39,$3a,$3b
+                .byte   $3c,$3d,$3e,$3f
+
+R9_K            = EXT9+$7e0             ; scratch (free part of the extension)
+R9_SRC          = EXT9+$7e2             ; 2: CharProp offset
+R9_DST          = EXT9+$7e4             ; 2: record offset in EXT9
+R9_ID           = EXT9+$7e6
+R9_ENT          = EXT9+$7e7
+
+; [ party slot offset of character a ] -> y; carry clear: not in the party
+
+.proc FindChar9
+        sta     f:R9_ID
+        ldy     #0
+Find:   lda     $1000,y
+        and     #$1f
+        cmp     f:R9_ID
+        beq     Got
+        longa
+        tya
+        clc
+        adc     #$40
+        tay
+        shorta
+        cpy     #$0140
+        bne     Find
+        clc
+        rts
+Got:    sec
+        rts
+.endproc
+
+; [ is roster row a in the party? ] -> carry
+
+.proc RosterIn9
+        php
+        shorta
+        longi
+        phy
+        phx
+        pha
+        lda     #0
+        xba
+        pla
+        tax
+        lda     f:RosterId9,x
+        jsr     FindChar9
+        plx
+        ply
+        bcs     :+
+        lda     #0
+        xba
+        plp
+        clc
+        rtl
+:       lda     #0
+        xba
+        plp
+        sec
+        rtl
+.endproc
+
+; [ menu start: roster characters never kept get a record (CharProp) ]
+
+.proc RosterSeed9
+        php
+        shorta
+        longi
+        ldx     #0
+Row:    phx
+        lda     f:RosterNew9,x
+        cmp     #$ff
+        beq     Next
+        sta     f:R9_ENT
+        lda     f:RosterId9,x
+        jsr     FindChar9
+        bcs     Next                    ; in the party
+        lda     #0
+        xba
+        lda     f:R9_ID
+        longa
+        asl6
+        sta     f:R9_DST
+        tax
+        shorta
+        lda     f:EXT9,x
+        bne     Next                    ; kept already
+        jsr     Build
+Next:   plx
+        inx
+        cpx     #9
+        bne     Row
+        lda     #0
+        xba
+        plp
+        rtl
+
+; the record at R9_DST from CharProp entry R9_ENT and CharInitEquip (id - 1)
+Build:  ldx     #0                      ; clear it
+        longa
+        lda     f:R9_DST
+        tax
+        lda     #0
+        ldy     #32
+:       sta     f:EXT9,x
+        inx2
+        dey
+        bne     :-
+        lda     f:R9_ENT
+        and     #$00ff
+        asl5
+        sta     f:R9_SRC
+        lda     #0
+        sta     f:R9_K
+        shorta
+Byte:   longa
+        lda     f:R9_K
+        clc
+        adc     f:R9_SRC
+        tax
+        shorta
+        lda     f:CharProp,x
+        pha
+        longa
+        lda     f:R9_K
+        tax
+        shorta
+        lda     f:RosterDst9,x
+        longa
+        and     #$00ff
+        clc
+        adc     f:R9_DST
+        tax
+        shorta
+        pla
+        sta     f:EXT9,x
+        lda     f:R9_K
+        inc
+        sta     f:R9_K
+        cmp     #32
+        bne     Byte
+        lda     #0                      ; equipment: (id - 1) * 7
+        xba
+        lda     f:R9_ID
+        dec
+        sta     f:R9_K
+        asl3
+        sec
+        sbc     f:R9_K
+        longa
+        and     #$00ff
+        sta     f:R9_SRC
+        lda     f:R9_DST
+        clc
+        adc     #$30
+        sta     f:R9_DST
+        shorta
+        ldy     #7
+Eq:     longa
+        lda     f:R9_SRC
+        tax
+        inc
+        sta     f:R9_SRC
+        shorta
+        lda     f:CharInitEquip,x
+        pha
+        longa
+        lda     f:R9_DST
+        tax
+        inc
+        sta     f:R9_DST
+        shorta
+        pla
+        sta     f:EXT9,x
+        dey
+        bne     Eq
+        rts
+.endproc
+
+; [ roster row a: in the party -> kept; kept -> in the party (a free slot) ]
+
+.proc RosterToggle9
+        php
+        shorta
+        longi
+        pha
+        lda     #0
+        xba
+        pla
+        tax
+        lda     f:RosterId9,x
+        pha
+        jsr     FindChar9
+        pla
+        bcc     Join
+        jsl     PartyStore9             ; leave: kept by the Hall
+        bra     Done
+Join:   sta     f:R9_ID
+        lda     #0
+        xba
+        lda     f:R9_ID
+        longa
+        asl6
+        tax
+        shorta
+        lda     f:EXT9,x
+        beq     Done                    ; nothing kept
+        lda     #0
+        jsr     FindChar9               ; a free slot (id 0)
+        bcc     Done
+        phy
+        lda     #$40
+        sta     f:R9_K
+:       lda     f:EXT9,x
+        sta     $1000,y
+        inx
+        iny
+        lda     f:R9_K
+        dec
+        sta     f:R9_K
+        bne     :-
+        longa
+        txa
+        sec
+        sbc     #$40
+        tax
+        shorta
+        lda     #0
+        sta     f:EXT9,x                ; no longer kept
+        longa
+        pla                             ; slot offset -> slot index
+        lsr6
+        shorta
+        jsl     UpdateEquip_ext         ; the stats from the equipment
+Done:   lda     #0
+        xba
+        plp
+        rtl
+.endproc
+
+.export RosterIn9, RosterSeed9, RosterToggle9

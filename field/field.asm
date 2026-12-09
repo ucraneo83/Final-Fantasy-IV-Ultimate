@@ -37,7 +37,8 @@
 .import DecodeWorldRow9, ModOverworld9
 .export ModOverworldTilemap
 .import LoadNPC9, LoadPlayer9, LoadPlayerPal9, LoadNPCPal9, PartyStore9, PartyAdd9
-.export NPCProp, PlayerPalTbl, GetTopCharPtr
+.export NPCProp, PlayerPalTbl, GetTopCharPtr, CharProp, CharInitEquip
+.import RosterMenu_ext
 .import DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
 .import F9_ON: far, SUB_W: far, SUB_H: far, F9_ROW: far, TRIG_RAM: far
 .import F9_BG1: far, FORM9: far, PROP9: far, EVT9_BANK: far, F9_PENDING: far

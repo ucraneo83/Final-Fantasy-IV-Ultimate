@@ -2613,6 +2613,54 @@
 "cells": 2,
 "en": "Yes",
 "from_gba": 1799
+},
+"ROSTER_TITLE_STR": {
+"cells": 14,
+"en": "Choose the party"
+},
+"ROSTER_IN_STR": {
+"cells": 7,
+"en": "In party"
+},
+"ROSTER_OUT_STR": {
+"cells": 7,
+"en": "Waiting"
+},
+"ROSTER_KAIN_STR": {
+"cells": 6,
+"en": "Kain"
+},
+"ROSTER_ROSA_STR": {
+"cells": 6,
+"en": "Rosa"
+},
+"ROSTER_RYDIA_STR": {
+"cells": 6,
+"en": "Rydia"
+},
+"ROSTER_EDGE_STR": {
+"cells": 6,
+"en": "Edge"
+},
+"ROSTER_CID_STR": {
+"cells": 6,
+"en": "Cid"
+},
+"ROSTER_YANG_STR": {
+"cells": 6,
+"en": "Yang"
+},
+"ROSTER_EDWARD_STR": {
+"cells": 6,
+"en": "Edward"
+},
+"ROSTER_PALOM_STR": {
+"cells": 6,
+"en": "Palom"
+},
+"ROSTER_POROM_STR": {
+"cells": 6,
+"en": "Porom"
 }
 }
 }

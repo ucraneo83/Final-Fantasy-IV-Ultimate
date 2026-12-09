@@ -117,15 +117,15 @@ party; characters keep what they had (level, stats, equipment).
   command at a time, so a special takes no extra byte: the id is in the
   special's number. Tested: store, then add back with the stored record
   (a poked HP came back).
-- UI (to do): GBA map 110 runs the change from its entry script 471 (no
-  object), so the SNES gets a trigger at the Hall's altar (SNES $17/$DA,
-  5,2: the top of the diamond room; both maps share the GBA picture) that
-  opens a roster menu: a new menu screen (portraits, the party and the
-  available characters, swap with A), calling the specials above. Events
-  alone cannot loop over members (one command at a time, branching only
-  by trigger conditions and yes/no), so the menu is needed. Own lines can
-  go in tools/dlg_extra.txt as map:<map>:<n> (new numbers now extend the
-  map's table); GBA 6165 tells the player the Hall is open.
-- Roster (to confirm in GBA scripts 471/472): Kain, Rosa, Rydia, Edge,
-  Cid, Yang, Edward, Palom, Porom.
+- UI ✓ (2026-12-09): the roster menu (menu/roster9.asm, opened by special
+  FD $BE): nine rows, Kain ... Porom, "In party" / "Waiting", A moves a
+  character in or out, B leaves. On opening, the roster characters never
+  kept (Cid, Yang, Edward, Palom, Porom when not in the party) get a record
+  built as vanilla $E7 builds them (CharProp, CharInitEquip); joining
+  recomputes the stats (UpdateEquip_ext). Opened by stepping into the
+  Hall's altar room (5,5 on $17 and $DA) once switch $48 is set. Tested:
+  Yang in, Cid out, the menu and the map after.
+- Roster: Kain (id 20), Rosa (16), Rydia (17), Edge (18), Cid (14), Yang
+  (7), Edward (5), Palom (8), Porom (9). Left: the GBA's returning levels
+  (here the vanilla build's: Cid 20, Yang 10, Edward 5, the twins 10).
 
