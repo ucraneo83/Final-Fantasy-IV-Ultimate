@@ -33,7 +33,7 @@ for _a, _b in ((0x871, 0x87F), (0x881, 0x881), (0x885, 0x890), (0x89D, 0x8A6), (
 PER_RUN = list(range(0xA0, 0xE0))       # SNES switches cleared by special $BD
 REGS = {0x67, 0x69, 0x6A, 0x31, 0x65, 0x66, 0x61, 0x63}   # registrations, objects
 KEPT = set(MSG_OPS) | {0x7F, 0x2F, 0x30, 0x03, 0x04, 0x72, 0x74, 0x1C, 0x6E,
-                       0x95, 0x8D}                  # ops with effects
+                       0x95, 0x8D, 0x8B}            # ops with effects
 RERUN = 0xBB                            # special: run the map's entry script
                                         # again once the event ends
 PERMANENT = list(range(0x73, 0xA0))
@@ -349,6 +349,8 @@ class Translator:
             self.cur.append(("gbawarp_any", m, x, y, FACING.get(f, 2)))
         elif op in (0x65, 0x66) and u16(a, 8):
             self.cur.append(("place",) + obj_rect(a) + (u16(a, 8),))
+        elif op == 0x8B and a[0] in CHAR_ID:                # fully restored:
+            self.cur += [("special", 0xA8), ("add", CHAR_ID[a[0]])]   # $A8, $E7 n
         elif op in (0x95, 0x8D):                            # status on / off:
             self.cur.append(("status_on" if op == 0x95 else "status_off", u16(a, 1)))
         elif op == 0x6E:                                    # map tiles: x, y,

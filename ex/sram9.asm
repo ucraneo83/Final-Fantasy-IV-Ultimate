@@ -179,7 +179,13 @@ Done:   lda     #0
         sta     $07
         lda     f:TRIAL_ADD
         beq     Kept
-        lda     #0                      ; a trial's return (special $BA):
+        cmp     #2                      ; (special $A8: a full restore)
+        bne     :+
+        lda     #0
+        sta     f:TRIAL_ADD
+        jsr     Restore
+        bra     Skip
+:       lda     #0                      ; a trial's return (special $BA):
         sta     f:TRIAL_ADD             ; only one that left for the trial
         lda     $07
         jsr     TrialBit9
@@ -243,6 +249,41 @@ Skip:   plx                             ; nothing to do: the command is done
         sec
         rtl
 
+; character $07 fully restored (GBA op 8B: HP and MP to the maximum, no
+; status), in the party or kept
+Restore:
+        lda     $07
+        jsr     FindChar9
+        bcc     :+
+        lda     $1009,y
+        sta     $1007,y
+        lda     $100a,y
+        sta     $1008,y
+        lda     $100d,y
+        sta     $100b,y
+        lda     $100e,y
+        sta     $100c,y
+        lda     #0
+        sta     $1003,y
+        sta     $1004,y
+        lda     #1                      ; the party's sprites (as $e3/$e4)
+        sta     $cc
+        rts
+:       jsr     Rec
+        beq     :+
+        lda     f:EXT9+9,x
+        sta     f:EXT9+7,x
+        lda     f:EXT9+10,x
+        sta     f:EXT9+8,x
+        lda     f:EXT9+13,x
+        sta     f:EXT9+11,x
+        lda     f:EXT9+14,x
+        sta     f:EXT9+12,x
+        lda     #0
+        sta     f:EXT9+3,x
+        sta     f:EXT9+4,x
+:       rts
+
 ; x = EXT9 offset of character $07's record, z set: none kept
 Rec:    lda     #0
         xba
@@ -284,6 +325,14 @@ TRIAL_ADD       = EXT9+$6e7             ; the next $E7 is a trial's return
         plx
         plp
         jml     PartyStore9
+.endproc
+
+; [ special $A8: the next $E7 n fully restores character n (GBA op 8B) ]
+
+.proc TrialRestore9
+        lda     #2
+        sta     f:TRIAL_ADD
+        rtl
 .endproc
 
 ; [ special $BA: the next $E7 is a trial's return ]
@@ -444,7 +493,7 @@ No:     ply
         rtl
 .endproc
 
-.export PartyStore9, PartyAdd9, TrialStore9, TrialAdd9, TwinDest9, TwinCheck9
+.export PartyStore9, PartyAdd9, TrialStore9, TrialAdd9, TrialRestore9, TwinDest9, TwinCheck9
 
 ; ------------------------------------------------------------------------------
 

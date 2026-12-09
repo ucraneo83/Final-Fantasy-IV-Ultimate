@@ -98,9 +98,6 @@ def main():
     w.idle()
     for i in range(start, len(LEGS)):
         what, args, want, cell, note = LEGS[i]
-        if 'the boss' in note:                   # as a player would: no toad,
-            for k in range(5):                   # mini, pig left for the fight
-                e.poke(0x1003 + 0x40 * k, b'\x00')
         if what == 'go':
             w.go(*args)
         elif what == 'swap':
@@ -113,6 +110,10 @@ def main():
         m, x, y = w.pos()
         ids = sorted(W[0x1000 + 0x40 * k] & 0x1F for k in range(5) if W[0x1000 + 0x40 * k])
         ok = m == SNES[want] and (cell is None or (x, y) == cell)
+        if 'twins meet' in note:                 # GBA op 8B at 404: both twins
+            sts = [W[0x1003 + 0x40 * k] | W[0x1004 + 0x40 * k]   # fully restored
+                   for k in range(5) if W[0x1000 + 0x40 * k] & 0x1F in (8, 9)]
+            ok = ok and sts == [0, 0]
         print('%2d %-48s map $%03x pos %d,%d party %s status %02x -> %s' % (
             i, note, m, x, y, ids, W[0x1003], 'ok' if ok else 'FAIL'), flush=True)
         e.frame_png(POOL + 'tw_%02d.png' % i)

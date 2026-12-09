@@ -1665,7 +1665,9 @@ CharBeat9:
 :       cmp     #$a8
         bcs     :+
         jml     Float9                  ; $a6 / $a7: float on / off
-:       cmp     #$b7                    ; ($a8-$b6: free)
+:       bne     :+
+        jml     TrialRestore9           ; $a8: a full restore (ex/sram9.asm)
+:       cmp     #$b7                    ; ($a9-$b6: free)
         bcc     None
         cmp     #$b9
         beq     None                    ; ($b9: free)
