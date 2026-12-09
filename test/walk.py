@@ -150,30 +150,39 @@ class Walker:
         return self.bfs(gx, gy, blocked, True) or self.bfs(gx, gy, blocked, False)
 
     def bfs(self, gx, gy, blocked, avoid):
+        """Levels as field/move.asm CheckTilePass: off a bridge (props bit
+        2) the level is the cell's bits 0-1 and the next cell must share
+        one (or be a bridge); on a bridge, the level it was entered on."""
         W = self.e.wram()
         w, h = W[EXT], W[EXT + 1]
         _, x0, y0 = self.pos()
-        prev = {(x0, y0): None}
-        q = deque([(x0, y0)])
+        p = self.props(W, x0, y0)[0]
+        z0 = W[0xD2] & 3 if p & 4 else p & 3
+        start = (x0, y0, z0)
+        prev = {start: None}
+        q = deque([start])
         while q:
             c = q.popleft()
-            if c == (gx, gy):
+            if c[:2] == (gx, gy):
                 out = []
                 while prev[c]:
-                    out.append(c)
+                    out.append(c[:2])
                     c = prev[c]
                 return out[::-1]
             for dx, dy in DIRS:
                 n = (c[0] + dx, c[1] + dy)
-                if n in prev or not (0 <= n[0] < w and 0 <= n[1] < h) or n in blocked:
+                if not (0 <= n[0] < w and 0 <= n[1] < h) or n in blocked:
                     continue
                 p0, p1 = self.props(W, *n)
-                if not p0 & 3:
+                if not p0 & 7 or not (p0 & 4 or p0 & c[2]):
                     continue
                 if avoid and p1 & 0x80 and n != (gx, gy):   # no trigger on the way
                     continue
-                prev[n] = c
-                q.append(n)
+                s = (n[0], n[1], c[2] if p0 & 4 else p0 & 3)
+                if s in prev:
+                    continue
+                prev[s] = c
+                q.append(s)
         return None
 
     def step(self, d):

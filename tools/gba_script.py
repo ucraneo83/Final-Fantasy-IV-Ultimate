@@ -255,7 +255,11 @@ class Translator:
                 p = tgt
                 continue
             if op == 0xA5:
-                break
+                if (not setup and not self.auto and ("special", RERUN) not in self.cur
+                        and any(c[0] in ("set", "clear") and c[1] in self.load_sws
+                                for c in self.cur)):
+                    self.cur.append(("special", RERUN))     # (the script starts
+                break                                       # over: its tests see it)
             if setup and op in (0x67, 0x69):                # tile / leave trigger
                 x, y, w, h, tgt = a[0], a[1], a[2], a[3], u16(a, 4)
                 out.append(("tile" if op == 0x67 else "leave", x, y, w, h, tgt,
@@ -593,6 +597,10 @@ class Translator:
         label = min(backs) if backs else 0          # the tests before it run only
         self.load_flags = {u16(a, 1) for q, (op, a, n) in s.ops.items()   # on a map
                            if op == 0x31 and q < label}                  # load
+        # no label to come back to: a handler's end (op A5) starts the
+        # script over, every test in it sees the flags the handler set
+        self.load_sws = set() if backs else {
+            self.switch(u16(a, 1)) for op, a, n in s.ops.values() if op == 0x31}
         self.gone, self.kinds = {}, {}
         self.budget = 3000
         regs = []
