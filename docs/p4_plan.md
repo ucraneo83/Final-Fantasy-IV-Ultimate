@@ -117,10 +117,15 @@ party; characters keep what they had (level, stats, equipment).
   command at a time, so a special takes no extra byte: the id is in the
   special's number. Tested: store, then add back with the stored record
   (a poked HP came back).
-- UI, first version: an extended event at the altar asks, for each
-  member but Cecil, whether they stay, then for each available character
-  whether they join while a slot is free (yes/no prompts with our own
-  English lines). A list menu with portraits can replace it later (G6).
+- UI (to do): GBA map 110 runs the change from its entry script 471 (no
+  object), so the SNES gets a trigger at the Hall's altar (SNES $17/$DA,
+  5,2: the top of the diamond room; both maps share the GBA picture) that
+  opens a roster menu: a new menu screen (portraits, the party and the
+  available characters, swap with A), calling the specials above. Events
+  alone cannot loop over members (one command at a time, branching only
+  by trigger conditions and yes/no), so the menu is needed. Own lines can
+  go in tools/dlg_extra.txt as map:<map>:<n> (new numbers now extend the
+  map's table); GBA 6165 tells the player the Hall is open.
 - Roster (to confirm in GBA scripts 471/472): Kain, Rosa, Rydia, Edge,
   Cid, Yang, Edward, Palom, Porom.
 

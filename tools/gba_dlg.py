@@ -268,7 +268,8 @@ def import_dlg(gba_path, map_path, out_path):
         if str(i) not in maps:
             continue
         ent = maps[str(i)]
-        n = max([int(k) + 1 for k in ent] + [counts.get(str(i), 0)])
+        n = max([int(k) + 1 for k in ent] + [counts.get(str(i), 0)] +
+                [int(k.split(":")[2]) + 1 for k in extra if k.startswith("map:%d:" % i)])
         tables.append("DlgMap_%d:" % i)
         for j in range(n):
             tables.append("        .faraddr %s" % ref(ent.get(str(j)), "map:%d:%d" % (i, j)))
