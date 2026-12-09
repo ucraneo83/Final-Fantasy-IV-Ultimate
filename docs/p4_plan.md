@@ -210,7 +210,7 @@ next entry at its arrival point (the destination's own GBA exit 0).
   calls EntryTrig9 / RecTrig9 (ex/field9.asm: bank 0 was full). Tested:
   hub doors, saveload, a whole ruins run, Yang's Titan text now shows.
   Each trial to its last battle and done switch (2026-12-09,
-  tools/gba_script.py, check with build/r5_audit.py):
+  tools/gba_script.py, check with test/v3/trial_audit.py):
   - auto: the setup's own effects (boss rooms, epilogues) become the map's
     entry event; a battle that ends the GBA script is followed by special
     $BB (the map's entry script runs again once the event is over: the
