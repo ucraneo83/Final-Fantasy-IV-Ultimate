@@ -306,8 +306,24 @@ next entry at its arrival point (the destination's own GBA exit 0).
   Found: the field sprite for toad, pig and mini (graphics $0f, $0e, $10)
   is wrong with the G5 sprites: noise on a new map, the normal sprite on a
   vanilla one (status set by event $e4). Not R5's: left for G5.
+- R5 the twins' trial walked ✓ (2026-12-09): test/v3/trial_twins_walk.py
+  plays it from a new game (Cecil, Palom, Porom at GBA 398) to the done
+  switch and back at the hub, 47 legs, about 30 s: the scene, each twin's
+  statue opening the other's door (400/406, 401 -> 407, 407 -> 401, 408
+  -> 402, 409 -> 403, 403 -> 409, 412 -> 404's side door), the L swap,
+  the toad / mini / pig / float panels and gaps, Palom waiting at 404
+  (28,5), Porom's end at 411 (26,4) (her toad panel is reached through
+  412), the twins meeting, the boss (here formation 1, statuses cleared
+  first: they stay on after the panels), the last words, the exit. The
+  walker: test/walk.py (a path by breadth-first search over the live
+  layout and properties, a step at a time; random battles off; assist:
+  battles won).
+  Fixed with it: on a new map a trigger tile right after another one now
+  fires (as on the GBA; the field waits for a tile without one, $d6):
+  ex/field9.asm TrigAgain9, from EntryTrig9 (408's pig gate (8,5) is the
+  only way onto its exit (8,4)).
   Open: Cid's trial needs his world map (GBA 350; his towns' entries are
-  off: NO_AUTO); the twins' trial walked through door to boss; Rydia's
+  off: NO_AUTO); the other trials walked through the same way; Rydia's
   child form (GBA id 3, summons lost and won back) is not emulated: she
   stays adult; yes/no (op 15, Kain); Edge's traps (op 96); each trial
   played through in the emulator.

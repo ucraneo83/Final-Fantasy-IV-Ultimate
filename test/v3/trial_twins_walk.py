@@ -1,0 +1,132 @@
+"""R5: Palom and Porom's trial walked from the door to the boss (GBA 398-412,
+399), with the walker (test/walk.py), the L swap and the panels.
+
+  python3 test/v3/trial_twins_walk.py          # from the start
+  python3 test/v3/trial_twins_walk.py 7        # from leg 7's saved state
+
+The party: Cecil (11), Palom (8), Porom (9); warped to the trial's first
+room (GBA 398, 22,43) as the hub's door does (special $BC first). Each leg
+ends with a check; a state is saved after each (build/test/v3/pool/tw_N.st).
+"""
+import subprocess
+import sys
+sys.path.insert(0, 'test')
+sys.path.insert(0, 'tools')
+from retro import Retro, CORES  # noqa: E402
+from walk import Walker  # noqa: E402
+import gba_field as gf  # noqa: E402
+
+SNES = {k: gf.FIRST_ID + i for i, (k, _) in enumerate(gf.NEW_MAPS)}
+POOL = 'build/test/v3/pool/'
+
+# (what, args, expected GBA map after, expected cell or None, note)
+LEGS = [
+    ('go', (8, 39), 400, (11, 11), "talk to Palom: the scene, into Palom's room"),
+    ('go', (4, 5), 400, (4, 5), "Palom's statue: the swap on"),
+    ('swap', (), 406, (5, 10), 'L: Porom'),
+    ('go', (13, 5), 406, (13, 5), "Porom's statue: Palom's door opens"),
+    ('swap', (), 400, (4, 5), 'L: Palom'),
+    ('go', (12, 3), 401, None, "through Palom's door"),
+    ('go', (2, 18), 401, (2, 18), 'the toad panel'),
+    ('go', (24, 16), 401, (24, 11), 'the gap, as a toad'),
+    ('go', (24, 4), 401, (24, 4), "Palom's statue in 401: Porom's 407 opens"),
+    ('swap', (), 406, (13, 5), 'L: Porom'),
+    ('go', (5, 3), 407, None, "through Porom's door"),
+    ('go', (27, 6), 407, (27, 6), 'the float panel'),
+    ('go', (24, 20), 407, (24, 20), "past the gap, floating: Porom's statue"),
+    ('go', (3, 6), 407, (3, 6), 'the mini panel (408 needs it)'),
+    ('go', (23, 6), 408, None, "through Porom's 407 door"),
+    ('go', (8, 17), 408, (8, 13), 'the gap, mini'),
+    ('go', (20, 4), 408, (20, 4), "Porom's statue in 408: Palom's 402 opens"),
+    ('go', (10, 5), 408, (10, 5), 'the pig panel'),
+    ('go', (8, 4), 409, None, 'past the pig gate (8,5), out'),
+    ('go', (3, 17), 409, (3, 17), "Porom's statue in 409: Palom's 403 opens"),
+    ('swap', (), 401, (24, 4), 'L: Palom'),
+    ('go', (7, 8), 402, None, "back through the gap, out of 401 (7,8)"),
+    ('go', (19, 5), 403, None, "out of 402 (19,5)"),
+    ('go', (18, 18), 403, (18, 18), 'the mini panel'),
+    ('go', (27, 16), 403, (27, 11), 'the gap, mini'),
+    ('go', (25, 7), 403, (25, 7), "Palom's statue in 403: Porom's 409 exit opens"),
+    ('go', (4, 3), 404, None, 'out of 403 (4,3)'),
+    ('go', (12, 27), 404, (12, 27), 'the float panel'),
+    ('go', (38, 24), 404, (38, 19), 'floating across, the gap as a toad'),
+    ('go', (38, 13), 404, (38, 8), 'the gap, mini'),
+    ('go', (28, 5), 404, (28, 5), "Palom's end: waits for Porom"),
+    ('swap', (), 409, (3, 17), 'L: Porom'),
+    ('go', (14, 14), 409, (14, 10), 'the gap, mini'),
+    ('go', (8, 2), 410, None, 'out of 409 (8,2)'),
+    ('go', (2, 2), 411, None, 'out of 410 (2,2)'),
+    ('go', (11, 16), 411, (11, 16), 'the float panel'),
+    ('go', (17, 11), 411, (17, 11), 'floating past the gate (14,13)'),
+    ('go', (28, 33), 412, None, 'past the gate (19,21), out to 412 (28,33)'),
+    ('go', (8, 8), 412, (8, 8), "412's statue: Palom's 404 side door opens"),
+    ('go', (13, 3), 411, None, 'back into 411 by the other door'),
+    ('go', (38, 31), 411, (38, 31), 'the toad panel'),
+    ('go', (38, 29), 411, (38, 24), 'the gap, as a toad'),
+    ('go', (38, 17), 411, (38, 12), 'the next gap'),
+    ('go', (26, 4), 399, (22, 26), "Porom's end: the twins meet, all back, 399"),
+    ('go', (22, 9), 399, None, 'the boss (battle 730: formation 1 here)'),
+    ('go', (22, 8), 399, None, "the twins' last words: the trial done"),
+    ('go', (22, 3), 397, None, 'out (22,3): back at the hub'),
+]
+SW_DONE_PALOM = 0x6E
+
+
+def main():
+    start = int(sys.argv[1]) if len(sys.argv) > 1 else 0
+    rom = POOL + 'twins_walk.sfc'
+    script = 'e70be801e708e709fdbc' + 'fe%02x162b80ff' % (SNES[398] & 0xFF)
+    subprocess.run(['python3', '-I', 'test/patch_event.py', 'rom/ff4u.sfc', rom, script],
+                   check=True)
+    b = bytearray(open(rom, 'rb').read())        # the boss (730): formation 1
+    i = b.find(b'\xfd\xf0\xec\xda', 0x100000)    # (the route, not the fight)
+    while i >= 0:
+        b[i:i + 4] = b'\xe9\x01\xec\x01'
+        i = b.find(b'\xfd\xf0\xec\xda', i + 4)
+    open(rom, 'wb').write(b)
+    e = Retro(CORES['.sfc'], rom, 'build/test/v3')
+    if start:
+        e.load_state(POOL + 'tw_%d.st' % start)
+        e.run(150)
+    else:
+        seq = {900: 'start', 1100: 'start', 1300: 'a'}
+        for f in range(2000):
+            if f in seq:
+                e.press(seq[f])
+            e.run()
+    w = Walker(e, assist=True)
+    w.idle()
+    for i in range(start, len(LEGS)):
+        what, args, want, cell, note = LEGS[i]
+        if 'the boss' in note:                   # as a player would: no toad,
+            for k in range(5):                   # mini, pig left for the fight
+                e.poke(0x1003 + 0x40 * k, b'\x00')
+        if what == 'go':
+            w.go(*args)
+        elif what == 'swap':
+            e.press('l', 12)
+            e.run(120)
+        w.idle()
+        e.run(150)                               # (a new map: fully in)
+        w.idle()
+        W = e.wram()
+        m, x, y = w.pos()
+        ids = sorted(W[0x1000 + 0x40 * k] & 0x1F for k in range(5) if W[0x1000 + 0x40 * k])
+        ok = m == SNES[want] and (cell is None or (x, y) == cell)
+        print('%2d %-48s map $%03x pos %d,%d party %s status %02x -> %s' % (
+            i, note, m, x, y, ids, W[0x1003], 'ok' if ok else 'FAIL'), flush=True)
+        e.frame_png(POOL + 'tw_%02d.png' % i)
+        e.save_state(POOL + 'tw_%d.st' % (i + 1))
+        if not ok:
+            return 1
+    W = e.wram()
+    done = W[0x1280 + SW_DONE_PALOM // 8] >> (SW_DONE_PALOM % 8) & 1
+    print('trial done switch: %d' % done)
+    if not done:
+        return 1
+    print('-> ok (%d legs)' % len(LEGS))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

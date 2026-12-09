@@ -897,6 +897,7 @@ Done:   plp
 
 .a8
 .proc EntryTrig9
+        jsr     TrigAgain9              ; (a trigger after a trigger)
         lda     f:F9_PENDING+2          ; trigger script + 1 (16-bit)
         xba
         lda     f:F9_PENDING
@@ -926,6 +927,45 @@ None:   shorta
         rtl
 :       sep     #$40                    ; v set
         rtl
+.endproc
+
+; [ on a new map, a trigger tile right after another one ]
+; The field fires a trigger only once the player has stood on a tile with
+; none ($d6, field/trigger.asm @9c07); the GBA fires the next one at once
+; (the twins' pig gate (8,5) of GBA 408 is the only way to the exit (8,4)).
+; Here, on a new map: while $d6 is 0, the cell the player stands on is
+; noted; on any other cell, $d6 is set again (not on the same one: no
+; trigger fires twice in place).
+
+T9_SET          = $70470b               ; 1: T9_X, T9_Y hold a cell
+T9_X            = $70470c
+T9_Y            = $70470d
+
+.proc TrigAgain9
+        lda     f:F9_ON
+        beq     Out
+        lda     $d6
+        bne     Unset
+        lda     f:T9_SET
+        beq     Mark
+        lda     $1706
+        cmp     f:T9_X
+        bne     Moved
+        lda     $1707
+        cmp     f:T9_Y
+        beq     Out
+Moved:  lda     #1
+        sta     $d6
+Unset:  lda     #0
+        sta     f:T9_SET
+Out:    rts
+Mark:   lda     $1706
+        sta     f:T9_X
+        lda     $1707
+        sta     f:T9_Y
+        lda     #1
+        sta     f:T9_SET
+        rts
 .endproc
 
 ; [ an extended trigger record ] (x: its offset in TRIG_RAM) -> b:a: the

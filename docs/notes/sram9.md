@@ -38,6 +38,7 @@ Live extension layout:
 | +$6F0 | 12 | TWIN_EVT: the swap's event (run from here, bank $70) |
 | +$6FC | 9 | PATCH_MASK: the current new map's applied patches (GBA op 6E, special $72+k) |
 | +$705 | 6 | P9_*: Patch9 scratch |
-| +$70B | $D3 | free |
+| +$70B | 3 | T9_SET, T9_X, T9_Y: the cell a trigger left the player on (ex/field9.asm TrigAgain9) |
+| +$70E | $D0 | free |
 | +$7E0 | 8 | R9_*: roster menu scratch |
 | +$7FE | 2 | $1BE4 when saved |
