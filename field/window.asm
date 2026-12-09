@@ -12,6 +12,9 @@
 ; +----------------------------------------------------------------------------+
 
 .import ItemName
+.if ULTIMATE
+.import FldListOk9, FldItemName9
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -877,6 +880,9 @@ UpdateItemText:
         sta     $19
         ldx     $18         ; pointer to item data
         ldy     $40
+.if ULTIMATE
+        jsl     FldItemName9            ; 9 letters (9-bit ids: ex/items.asm)
+.else
         lda     #9        ; 9 letters
         sta     $08
 @b041:  lda     f:ItemName,x   ; item names
@@ -885,11 +891,15 @@ UpdateItemText:
         inx
         dec     $08
         bne     @b041
+.endif
         ldy     $40
         lda     #$c8        ; ":"
         sta     $077d,y
         ldx     $3d
         lda     $0713,x     ; item quantity
+.if ULTIMATE
+        and     #$7f                    ; (bit 7: the id's bit 8)
+.endif
         sta     $30
         stz     $31
         stz     $32
@@ -1024,7 +1034,13 @@ InitItemList:
         bne     @b2d6
         ldx     #0
         ldy     #0
-@b2e5:  lda     $1440,x     ; inventory
+@b2e5:
+.if ULTIMATE
+        jsl     FldListOk9              ; c: listed (by kind, 9-bit ids:
+        bcc     @b303                   ; ex/items.asm)
+        lda     $1440,x
+.else
+        lda     $1440,x     ; inventory
         cmp     #$ce
         bcc     @b303
         cmp     #$e7
@@ -1033,6 +1049,7 @@ InitItemList:
         bcc     @b303
         cmp     #$fe
         bcs     @b303
+.endif
 @b2f8:  sta     $0712,y
         lda     $1441,x
         sta     $0713,y

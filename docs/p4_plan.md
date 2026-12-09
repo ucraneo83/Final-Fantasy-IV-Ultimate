@@ -333,5 +333,10 @@ next entry at its arrival point (the destination's own GBA exit 0).
   script variables (ops 20 / 25 / 27 / 96) as per-run switches; specials
   $A9 (random warp), $AA / $AB (bytes run if a switch is set / clear);
   TRIG_RAM moved to $7FD400 ($400; 386 has 113 records).
-  test/v3/trial_cracks.py. Still open in Edge's trial: keys (GBA ops
-  6C / 6F / 70, Palace Guards), the yes/no in 387 (ops 18 / 19).
+  test/v3/trial_cracks.py.
+- R5 (2026-12-09): Edge's locks: GBA ops 18 / 19 (an item asked for)
+  as `$F7` with 9-bit ids and a fail branch (specials $AC / $AD) and a
+  step back ($AE); op 3E ffff (an object gone until the room loads); the
+  field item window lists, names and counts 9-bit items. Ops 6C / 6F
+  (cutscene / door animation frames) and 70 (inside move scripts) need
+  nothing. test/v3/trial_keys.py (key, wrong).

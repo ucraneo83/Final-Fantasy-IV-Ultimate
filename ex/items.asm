@@ -1384,6 +1384,205 @@ Done:   lda     #0
         rtl
 .endproc
 
+F7_ID8          = $70470e               ; 1: the next $f7 asks for item $100 + n
+                                        ; (special $ac; EXT9 +$70E, cleared
+                                        ; on a new game)
+
+; [ special $ac: the next event command $f7 asks for item $100 + n;
+;   $ad: it has a fail branch (F7 n L: L bytes run with the item, the
+;   rest without it) ]
+.proc F7Hi9
+        lda     f:F7_ID8
+        ora     #1
+        sta     f:F7_ID8
+        rtl
+.endproc
+
+.proc F7Br9
+        lda     f:F7_ID8
+        ora     #2
+        sta     f:F7_ID8
+        rtl
+.endproc
+
+; [ $f7: x = the event buffer offset of its item byte ($09d5,x): carry
+;   set: go on (the item chosen, $08fb / FLD_ID8, is the one asked for,
+;   F7_ID8 bit 0 its bit 8: one taken; or a fail branch, special $ad);
+;   v set: none chosen. F7_ID8 cleared. ]
+.proc F7Check9
+        lda     f:F7_ID8
+        pha                             ; 1,s: $ac / $ad bits
+        lda     #0
+        sta     f:F7_ID8
+        lda     a:$08fb
+        cmp     #$ff
+        beq     Fail
+        lda     a:$09d5,x
+        cmp     a:$08fb
+        bne     Fail
+        lda     1,s
+        and     #1
+        cmp     f:FLD_ID8
+        bne     Fail
+        sta     f:F7_ID8                ; (bit 8, for F7Take9)
+        lda     a:$08fb
+        jsl     F7Take9                 ; one taken (F7_ID8 cleared)
+        lda     1,s
+        and     #2
+        beq     Go0
+        lda     #1                      ; the branch: past its length byte
+        bra     Go
+Fail:   lda     1,s
+        and     #2
+        beq     No
+        jsr     ReadL                   ; the branch: past it, to the rest
+        inc     a
+Go:     longa
+        and     #$00ff
+        clc
+        adc     f:$0009d3
+        sta     f:$0009d3
+        shorta
+Go0:    pla
+        sec
+        clv
+        rtl
+No:     pla
+        lda     a:$08fb
+        cmp     #$ff
+        bne     :+
+        sep     #$40                    ; v: none chosen
+        clc
+        rtl
+:       clc
+        clv
+        rtl
+
+; the script byte at $09d3 (an extended event's)
+ReadL:  phx
+        php
+        longa
+        lda     f:$0009d3
+        tax
+        shorta
+        lda     f:EVT9_BANK
+        phb
+        pha
+        plb
+        lda     a:$0000,x
+        plb
+        plp
+        plx
+        rts
+.endproc
+
+; [ $f7: one of item a (low byte; bit 8 = F7_ID8) taken from the
+;   inventory (quantity bit 7 is the id's bit 8); the vanilla $ec-$fd are
+;   kept (key items) ]
+.proc F7Take9
+        php
+        shorta
+        longi
+        phx
+        pha                             ; 1,s: the low byte
+        lda     f:F7_ID8
+        bne     Take
+        lda     1,s
+        cmp     #$ec
+        beq     Out
+        cmp     #$fe
+        bcs     Take
+        cmp     #$ed
+        bcs     Out
+Take:   ldx     #0
+Find:   lda     a:$1440,x
+        cmp     1,s
+        bne     Next
+        lda     a:$1441,x
+        and     #$80
+        beq     :+
+        lda     #1
+:       cmp     f:F7_ID8
+        beq     Less
+Next:   inx
+        inx
+        cpx     #$0060
+        bne     Find
+        bra     Out
+Less:   lda     a:$1441,x
+        dec     a
+        sta     a:$1441,x
+        and     #$7f
+        bne     Out
+        stz     a:$1440,x
+        stz     a:$1441,x
+Out:    pla
+        lda     #0
+        sta     f:F7_ID8
+        plx
+        plp
+        rtl
+.endproc
+
+; [ field item window: inventory pair x listed? carry set (by its kind:
+;   ItemProxy; field-usable $ce-$e6 and key items $eb-$fd, as vanilla) ]
+.proc FldListOk9
+        php
+        longa
+        lda     a:$1440,x               ; id, quantity (bit 7: id bit 8)
+        bit     #$8000
+        php
+        and     #$00ff
+        plp
+        beq     :+
+        ora     #$0100
+:       jsl     ItemProxy
+        and     #$00ff
+        shorta
+        cmp     #$ce
+        bcc     No
+        cmp     #$e7
+        bcc     Yes
+        cmp     #$eb
+        bcc     No
+        cmp     #$fe
+        bcs     No
+Yes:    plp
+        sec
+        rtl
+No:     plp
+        clc
+        rtl
+.endproc
+
+; [ field item window: 9 letters of the name of list entry $3d (x = its
+;   low id * 9) to $0774,y (bit 8: quantity bit 7) ]
+.proc FldItemName9
+        php
+        shorta
+        longi
+        phx
+        ldx     $3d
+        lda     a:$0713,x
+        plx
+        pha                             ; 1,s: bit 7 = id bit 8
+        lda     #9
+        sta     $08
+Loop:   lda     1,s
+        bmi     :+
+        lda     f:ItemName,x
+        bra     :++
+:       lda     f:ItemName9,x
+:       sta     a:$0774,y
+        iny
+        inx
+        dec     $08
+        bne     Loop
+        pla
+        plp
+        rtl
+.endproc
+
 ; [ field item window: FLD_ID8 = bit 8 of inventory pair x ($0712 list) ]
 .proc FldSelId8
         php
@@ -1471,7 +1670,7 @@ Done:   phx                             ; swap back
         rtl
 .endproc
 
-.export GiveItem9, TakeItem9, FldSelId8, TreasQty, TreasMerge, TreasMergeYX
+.export GiveItem9, TakeItem9, FldSelId8, F7Check9, FldListOk9, FldItemName9, TreasQty, TreasMerge, TreasMergeYX
 
 ; ------------------------------------------------------------------------------
 

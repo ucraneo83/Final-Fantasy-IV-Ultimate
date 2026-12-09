@@ -1674,7 +1674,15 @@ CharBeat9:
 :       cmp     #$ac
         bcs     :+
         jml     SwSkip9                 ; $aa / $ab: if a switch is set / clear
-:       cmp     #$b7                    ; ($ac-$b6: free)
+:       bne     :+
+        jml     F7Hi9                   ; $ac: the next $f7 asks for $100 + n
+:       cmp     #$ad
+        bne     :+
+        jml     F7Br9                   ; $ad: and has a fail branch
+:       cmp     #$ae
+        bne     :+
+        jml     Back9                   ; $ae: a step back
+:       cmp     #$b7                    ; ($af-$b6: free)
         bcc     None
         cmp     #$b9
         beq     None                    ; ($b9: free)
@@ -1838,6 +1846,24 @@ Add:    longa
 Out:    pla
         ply
         plx
+        plp
+        rtl
+.endproc
+
+; [ special $ae: a step back: FD $AE, then C8 C2 C9 FF, C8 C3 C9 FF, C8 C0
+; C9 FF, C8 C1 C9 (FF): the one opposite the party's facing ($1705) runs,
+; walking through (a lock it walked into) ]
+
+.proc Back9
+        php
+        longa
+        lda     f:$001705
+        and     #$0003
+        asl
+        asl
+        clc
+        adc     f:$0009d3
+        sta     f:$0009d3
         plp
         rtl
 .endproc

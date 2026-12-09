@@ -1746,6 +1746,12 @@ EventCmd_f7:
         jsr     ShowItemWindow
         jsr     WaitVblankShort
         jsr     HideDlgWindow
+.if ULTIMATE
+        ldx     $b3                     ; c: the item asked for (one taken);
+        jsl     F7Check9                ; v: none chosen (9-bit ids, special
+        bcs     @f7ok                   ; $ac: ex/items.asm)
+        bvs     @edc0
+.else
         lda     $08fb
         cmp     #$ff
         beq     @edc0
@@ -1753,13 +1759,18 @@ EventCmd_f7:
         lda     $09d5,x
         cmp     $08fb
         beq     @edc6
+.endif
         lda     #$14
         sta     $b2
         jsr     GetDlgPtr1L
         jsr     OpenDlgWindow
         jsr     CloseDlgWindow
 @edc0:  jsr     FindEventTerminator
+.if ULTIMATE
+@f7ok:
+.endif
         jmp     WaitVblankEvent
+.if !ULTIMATE
 @edc6:  cmp     #$ec
         beq     @edea
         cmp     #$fe
@@ -1776,6 +1787,7 @@ EventCmd_f7:
         bne     @edea
         stz     $1440,x
 @edea:  jmp     WaitVblankEvent
+.endif
 
 ; ------------------------------------------------------------------------------
 

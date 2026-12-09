@@ -156,6 +156,18 @@ def cmd_bytes(cmds, gmap, strings_of_map):
                 n = len(alts[0])                        # then n warps (each
                 assert all(len(x) == n for x in alts) and n * len(alts) < 250  # ends)
                 b += bytes((0xFD, 0xA9, len(alts), n)) + b"".join(alts)
+            elif op == "useitem":                       # GBA ops 18/19: $F7 n
+                _, it, ok, no = c                       # (FD $AC first for
+                if it >= 0x100:                         # $100 + n); with both
+                    b += bytes((0xFD, 0xAC))            # paths: FD $AD, $F7 n L,
+                if ok is None:                          # the L bytes with the
+                    b += bytes((0xF7, it & 0xFF))       # item, then the rest
+                else:                                   # and a step back
+                    yes = cmd_bytes(ok, gmap, strings_of_map) + b"\xff"
+                    assert len(yes) < 256
+                    b += bytes((0xFD, 0xAD, 0xF7, it & 0xFF, len(yes))) + yes
+                    b += cmd_bytes(no, gmap, strings_of_map)
+                    b += b"\xfd\xae\xc8\xc2\xc9\xff\xc8\xc3\xc9\xff\xc8\xc0\xc9\xff\xc8\xc1\xc9"   # (+ $ff)
             elif op == "ifsw":                          # GBA op 25: FD $AA s L
                 body = cmd_bytes(c[2], gmap, strings_of_map)   # (s set) / $AB
                 on = isinstance(c[1], tuple)                    # (clear), then
@@ -313,6 +325,17 @@ EVENT_MAP["twin_swap"] = 398
 NO_AUTO = set(range(378, 383))
 
 
+def flat(cmds):
+    """Commands with the ones nested in ifsw / useitem."""
+    for c in cmds:
+        yield c
+        if c[0] == "ifsw":
+            yield from flat(c[2])
+        elif c[0] == "useitem":
+            for sub in c[2:]:
+                yield from flat(sub or ())
+
+
 def add_translated(g):
     """Translate the trial maps' GBA scripts into EVENTS / TRIGGERS /
     MAP_TILES / MAP_ENTRY (once; tools/gba_field.py calls it first)."""
@@ -329,7 +352,7 @@ def add_translated(g):
             TWIN_SW = t.switch(0x95E)
         TRANSLATE_WARN.extend("%s: %s" % (who, w) for w in sorted(set(t.warn)))
     for name, cmds in EVENTS.items():           # each map's patches, numbered
-        for c in [d for c in cmds for d in (c[2] if c[0] == "ifsw" else (c,))]:
+        for c in flat(cmds):
             if c[0] == "patch":
                 lst = PATCHES.setdefault(EVENT_MAP[name], [])
                 if c[1:] not in lst:
@@ -394,6 +417,8 @@ def add_maps(gs, g, t, maps):
                 TRIGGERS[name] = trig + [([], None)]
                 MAP_TILES.setdefault(k, []).extend((cx, cy, name) for cx, cy in cells)
                 continue
+            if not any(e for _, e in trig):         # (no effect: its cells
+                continue                            # free for an object's)
             TRIGGERS[name] = trig + [([], None)]
             MAP_TILES.setdefault(k, []).extend(
                 (x + dx, y + dy, name) for dx in range(w) for dy in range(h))

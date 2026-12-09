@@ -33,11 +33,15 @@ for _a, _b in ((0x871, 0x87F), (0x881, 0x881), (0x885, 0x890), (0x89D, 0x8A6), (
 PER_RUN = list(range(0xA0, 0xE0))       # SNES switches cleared by special $BD
 REGS = {0x67, 0x69, 0x6A, 0x31, 0x65, 0x66, 0x61, 0x63}   # registrations, objects
 KEPT = set(MSG_OPS) | {0x7F, 0x2F, 0x30, 0x03, 0x04, 0x72, 0x74, 0x1C, 0x6E,
-                       0x95, 0x8D, 0x8B, 0x20, 0x27, 0x96}   # ops with effects
+                       0x95, 0x8D, 0x8B, 0x20, 0x27, 0x96, 0x19, 0x3E}   # ops with
+                                                            # effects
 VAR = 0x10000                           # GBA variable v (ops 20/25/27/96): the
                                         # per-run switch of flag VAR + v, set
                                         # when the variable is not 0
 RAND_WARP = 0xA9                        # special: FD $A9 n L, n warps of L bytes
+F7_HI = 0xAC                            # special: the next $F7 asks for $100 + n
+GONE = 0x100000                         # op 3E ffff (this object gone): the
+                                        # switch of flag GONE + sid << 16 + handler
 SW_IF = 0xAA                            # special $AA / $AB s L: the next L bytes
                                         # run if switch s is set / clear
 RERUN = 0xBB                            # special: run the map's entry script
@@ -84,6 +88,7 @@ class Translator:
         self.run, self.perm = list(PER_RUN), list(PERMANENT)
         self.budget = 0
         self.multi = set()                      # counters (op 25 tests > 1)
+        self.gone, self.sid = {}, 0             # handler -> its op 3E switch
 
     def switch(self, flag):
         if flag not in self.flags:
@@ -119,6 +124,23 @@ class Translator:
                 self.cur = saved                            # (it was 1: now 2)
                 conds = conds + [("set", sw)]
                 p = after
+                continue
+            if not setup and op == 0x19:                    # an item asked for (op
+                it = u16(a, 0)                              # 18 opens the window):
+                it = it + 0x10 if it >= 0xFC else it        # $F7 takes one, the
+                ok = self.sub_path(s, u16(a, 6), conds, depth, seen)   # path at
+                no = self.sub_path(s, u16(a, 2), conds, depth, seen)   # 6, else 2
+                if ok is not None and no is not None:
+                    self.cur.append(("useitem", it, tuple(ok), tuple(no)))
+                    break
+                self.cur.append(("useitem", it, None, None))   # (its own fail
+                p = u16(a, 6)                               # message, the end)
+                continue
+            if not setup and op == 0x3E and u16(a, 0) == 0xFFFF:   # this object
+                sw = self.switch(GONE + (self.sid << 16) + self.start)   # gone:
+                self.gone[self.start] = sw                  # its talk trigger off
+                self.cur.append(("set", sw))                # until the map loads
+                p = nxt                                     # again
                 continue
             if not setup and op == 0x96:                    # a random number: the
                 alts = self.randwarps(s, nxt, u16(a, 2), u16(a, 0))   # warp it picks
@@ -354,6 +376,14 @@ class Translator:
             p = nxt
         return p == end
 
+    def sub_path(self, s, p, conds, depth, seen):
+        """The commands of the one path from p (None if it branches)."""
+        saved, out = self.cur, []
+        self.cur = []
+        self.walk(s, p, list(conds), False, out, depth, seen)
+        self.cur = saved
+        return out[0][1] if len(out) == 1 else None
+
     @staticmethod
     def step(s, a, nxt):
         """Op 27 v (v += 1) then op 25 "jump if v == 1": a counter's step."""
@@ -478,10 +508,12 @@ class Translator:
         self.multi -= {u16(a, 2) for op, a, n in s.ops.values() if op == 0x96}   # (but
                                                 # not a random warp's variable)
         self.fallgoto = set()
+        self.gone = {}
         self.budget = 3000
         regs = []
         self.walk(s, 0, [], True, regs)
         trig = {}
+        gone_keys = {}                              # trigger -> its handler
         done = set()
         first = True
         while regs:
@@ -495,6 +527,7 @@ class Translator:
                     continue
                 done.add(mark)
                 self.budget = 3000                  # per handler
+                gone_keys.setdefault(key, set()).add(tgt)
                 for c, cmds in self.handler(s, tgt, conds):
                     cmds, placed = strip_place(cmds)
                     trig.setdefault(key, {}).setdefault(tuple(cmds), []).append(frozenset(c))
@@ -514,6 +547,18 @@ class Translator:
             if cmds:
                 trig.setdefault(("auto", 0, 0, 0, 0), {}).setdefault(
                     tuple(cmds), []).append(frozenset(c))
+        clears = tuple(("clear", sw) for sw in sorted(set(self.gone.values())))
+        for key, starts in gone_keys.items():       # a gone object: its trigger
+            sws = [self.gone[t] for t in starts if t in self.gone]   # needs its
+            if sws and key in trig:                 # switch clear; the entry
+                trig[key] = {cmds: [frozenset(c | set(sws)) for c in sets]   # clears
+                             for cmds, sets in trig[key].items()}        # them all
+        if clears:
+            auto = trig.setdefault(("auto", 0, 0, 0, 0), {(): [frozenset()]})
+            auto = {clears + cmds: sets for cmds, sets in auto.items()}
+            if not any(frozenset() in sets for sets in auto.values()):
+                auto.setdefault(clears, []).append(frozenset())   # (every entry)
+            trig[("auto", 0, 0, 0, 0)] = auto
         out = []
         for key, by_cmds in trig.items():
             blocks = []

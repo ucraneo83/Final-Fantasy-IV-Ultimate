@@ -29,7 +29,7 @@
 .import FldMapTitleLoad, FldMapTitleTfr, FldItemText, FldItemTiles
 .import VwfDecodePage, VwfTfrText
 .import PlayMovie_ext, VwfProphecy, MovieSpecial, VwfReloadVram
-.import GiveItem9, TakeItem9, FldSelId8
+.import GiveItem9, TakeItem9, FldSelId8, F7Check9
 .import LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
 .import WorldPal9_0: far, WorldPal9_1: far, WorldPal9_2: far
 .import WorldTileset9_0: far, WorldTileset9_1: far, WorldTileset9_2: far, TfrWorldGfx9

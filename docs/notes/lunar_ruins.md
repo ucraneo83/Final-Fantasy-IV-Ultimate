@@ -24,6 +24,9 @@ the same script. "?" = not decoded.
 | 20 | 4 | u16 var, u8 value | var = value (0x0811C0) |
 | 25 | 9 | u8 kind (0: ==), u8 jump, u16 var, u16 value, u16 target | compare: jump 0 jumps if equal, 1 if not equal (0x07F2B8) |
 | 27 | 3 | u16 var | var += 1 (0x0810F4) |
+| 18 | 1 | | opens the item window (for op 19) |
+| 19 | 12 | u16 item, u32 fail target, u32 success target, u8 count | the item chosen: success if it is `item` (one taken); Edge's locks (0x141 Key) |
+| 3E | 3 | u16 object (FFFF: this one) | the object goes away until the map loads again |
 | 2F / 30 | 3 | u16 flag | set / clear flag |
 | 31 | 8 | u8 mode, u16 flag, u16 target, u16 ? | mode 1 jump if flag set, mode 0 jump if clear |
 | 67 | 9 | u8 x, y, w, h, u16 target, u16 ? (FFFF) | tile trigger: stepping into the w×h area runs target |
@@ -282,3 +285,37 @@ The trigger list (TRIG_RAM) moved to $7FD400 ($400 bytes, 204 records):
 386 has 113 (102 tiles, 11 exits) and the old $7F9E80 held 76; the scan
 (field/trigger.asm) has no end bound, so a cut list read garbage records
 (a warp to map $100). tools/gba_field.py asserts each map fits.
+
+## Edge's locks (GBA 387)
+
+Eight lock objects (kind 04, invisible) sit on 387's door cells; on the
+GBA the object blocks the door. Talking to one: "It is locked.", a line
+about the keyhole, then ops 18/19 ask for the Key (GBA item 0x141, SNES
+$151); with it the door opens (op 6E), "It has been unlocked!" and the
+object goes (op 3E ffff); else "Nothing happened.". No flag: the locks
+are back when the room loads again. Keys drop from the trial's Palace
+Guard (GBA monster 279: the Key in all four drop slots, rate 3; ported
+with the other drop tables).
+
+Translation: `("useitem", id, ok, fail)` -> `[FD AC] FD AD F7 n L`, the L
+bytes of the success path (ending `FF`), then the fail path and a step
+back (special $AE). An op 3E ffff handler sets a per-run switch (flag
+GONE + script << 16 + handler): its trigger needs it clear and the room's
+entry clears them all (an entry block for every entry). A tile trigger
+with no effect (387's door cells: a handler that only re-registers)
+leaves its cells to the lock's trigger.
+
+| Special | Event bytes | Effect |
+|---|---|---|
+| $AC | `FD AC` | the next `F7 n` asks for item $100 + n |
+| $AD | `FD AD`, `F7 n L` + L bytes | with the item the event goes on past L (the L bytes), else it skips them (the rest: the fail path) |
+| $AE | `FD AE`, `C8 C2 C9 FF`, `C8 C3 C9 FF`, `C8 C0 C9 FF`, `C8 C1 C9` | the step opposite the party's facing ($1705), walking through |
+
+Event command $F7 under ULTIMATE calls F7Check9 (ex/items.asm): the
+chosen item must match the low byte and bit 8 (F7_ID8 bit 0, EXT9
++$70E), one is taken with the quantity's bit 7 kept apart (F7Take9;
+the vanilla key items $EC-$FD stay). The field item window lists by kind
+(FldListOk9: ItemProxy, then the vanilla ranges $CE-$E6, $EB-$FD; the
+Key's kind is $EF), shows ItemName9 names (FldItemName9) and 7-bit
+quantities. Bank $00 is full: these replace vanilla code under
+`.if ULTIMATE` instead of adding to it.
