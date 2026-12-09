@@ -19,6 +19,7 @@ FIGHT, ITEM, WHITE, BLACK, SUMMON, JUMP = 0, 1, 2, 3, 4, 6
 NINJA, THROW = 0x18, 0x16
 CURAJA, CURAGA, CURA, HOLY, FLOAT, REFLECT = 17, 16, 15, 11, 24, 10
 BLIZZAGA, THUNDAGA, FIRAGA, FLARE, BAHAMUT = 34, 37, 31, 48, 63
+ALL = 'all'
 TYPE = {WHITE: 0x00, BLACK: 0x60, SUMMON: 0xC0, NINJA: 0x60}
 # SNES character id (record +0 & $1F) -> role
 ROLE = {16: 'healer', 9: 'healer', 6: 'healer', 2: 'jumper', 15: 'jumper', 20: 'jumper',
@@ -28,12 +29,22 @@ ROLE = {16: 'healer', 9: 'healer', 6: 'healer', 2: 'jumper', 15: 'jumper', 20: '
 class Battler:
     def __init__(self, e, plan=None, log=None):
         """plan: role -> action, overriding the defaults: ('fight',),
-        ('cmd', id), (WHITE / BLACK / SUMMON / NINJA, spell)."""
+        ('cmd', id), (WHITE / BLACK / SUMMON / NINJA, spell[, ALL]).
+        opener: role -> action, a battle's first turn of each such member
+        (Float before Titan); ALL: on every character ($EF8D = $0D)."""
         self.e, self.log = e, log
         self.plan = {'healer': ('fight',), 'jumper': ('cmd', JUMP), 'mage': ('fight',),
                      'fighter': ('fight',)}
         self.plan.update(plan or {})
+        self.opener = {}
+        self.by_battle = {}                      # battle id -> {role: action}
+        self.bid, self.mon = None, 0
+        self.reset()
+
+    def reset(self):
+        """A new battle: openers again."""
         self.want = None                         # (slot, action) being entered
+        self.opened = set()
 
     @staticmethod
     def active(W):
@@ -53,7 +64,11 @@ class Battler:
         role = ROLE.get(cid, 'fighter')
         if role == 'healer' and self.hurt(W):
             return (WHITE, CURAJA)
-        return self.plan.get(role, ('fight',))
+        if role in self.opener and slot not in self.opened:
+            self.opened.add(slot)
+            return self.opener[role]
+        own = self.by_battle.get(W[0x1800] | W[0x1801] << 8, {})
+        return own.get(role, self.plan.get(role, ('fight',)))
 
     def cmds(self, W, slot):
         base = 0x3302 + slot * 0x1C
@@ -74,6 +89,13 @@ class Battler:
         if not self.active(W):
             return False
         slot = W[0x1822]
+        mon = sum(W[0x2000 + m * 0x80 + 7] | W[0x2000 + m * 0x80 + 8] << 8
+                  for m in range(5, 13))
+        bid = W[0x1800] | W[0x1801] << 8
+        if bid != self.bid or mon > 2 * self.mon + 1000:   # a new battle
+            self.reset()                         # (one event can chain them)
+            self.bid = bid
+        self.mon = mon
         if mode == 1:                            # the command list
             if not self.want or self.want[0] != slot:
                 self.want = (slot, self.choose(W, slot))
@@ -98,7 +120,7 @@ class Battler:
                 self.press('a')
             return True
         if mode == 6 and self.want and self.want[1][0] in TYPE:   # the spell list
-            kind, spell = self.want[1]
+            kind, spell = self.want[1][:2]
             sp = [i for i, (f, s) in enumerate(self.spells(W, slot, kind))
                   if s == spell and not f & 0x80]
             if not sp:
@@ -113,6 +135,10 @@ class Battler:
                 self.press('a')
             return True
         if mode in (4, 7, 0x0C, 0x0F):          # targets: the default one
+            if (mode == 0x0C and self.want and ALL in self.want[1]
+                    and 8 <= W[0xEF8D] < 0x0D):
+                self.press('right')              # (all characters)
+                return True
             self.press('a')
             self.want = None
             return True

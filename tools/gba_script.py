@@ -295,6 +295,9 @@ class Translator:
                 self.effect(op, a)
                 if op == 0x7F and s.ops.get(nxt, (0,))[0] == 0xA5:
                     self.cur.append(("special", RERUN))
+                elif op == 0x7F and self.sets_load_flag(s, nxt):
+                    self.cur.append(("special", RERUN))     # (a battle reloads
+                                                # the map: its load tests again)
                 if op in (0x03, 0x04):                      # a warp: the map (and
                     break                                   # its script) changes
             p = nxt
@@ -404,6 +407,18 @@ class Translator:
                 return False
             p = nxt
         return p == end
+
+    def sets_load_flag(self, s, p):
+        """After a battle: the event sets (or clears) a flag that a test run
+        only on a map load reads (Yang's trial: the next foes come on)."""
+        while p in s.ops:
+            op, a, nxt = s.ops[p]
+            if op in (0x1E, 0x1F, 0xA5, 0x03, 0x04, 0x7F):
+                return False
+            if op in (0x2F, 0x30) and u16(a, 0) in getattr(self, "load_flags", ()):
+                return True
+            p = nxt
+        return False
 
     def sub_path(self, s, p, conds, depth, seen):
         """The commands of the one path from p (None if it branches)."""
@@ -573,6 +588,11 @@ class Translator:
         self.multi -= {u16(a, 2) for op, a, n in s.ops.values() if op == 0x96}   # (but
                                                 # not a random warp's variable)
         self.fallgoto = set()
+        backs = {u16(a, 0) for op, a, n in s.ops.values()          # the setup's
+                 if op == 0x1F and s.ops.get(u16(a, 0), (0,))[0] != 0x00}   # label:
+        label = min(backs) if backs else 0          # the tests before it run only
+        self.load_flags = {u16(a, 1) for q, (op, a, n) in s.ops.items()   # on a map
+                           if op == 0x31 and q < label}                  # load
         self.gone, self.kinds = {}, {}
         self.budget = 3000
         regs = []

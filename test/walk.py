@@ -44,7 +44,8 @@ SPELL_SETS = {2: (2, 3, 4), 3: (5, 6, None), 5: (7, None, None), 7: (None, 8, No
 SPELLS = (list(range(1, 25)), list(range(25, 49)), list(range(49, 64)))
 PALADIN_SETS = {0}
 PALADIN = [14, 23, 13, 15, 22, 18]               # Cure, Sight, Scan, Cura, Teleport, Esuna
-NINJA_SET = 12                                   # (class 12's black set: Ninjutsu)
+CLASS = {16: 5}                                  # Rosa: white magic (set 7)
+NINJA_SET = 12                                  # (class 12's black set: Ninjutsu)
 
 
 def max_party(e, gear=True, status=True):
@@ -62,7 +63,11 @@ def max_party(e, gear=True, status=True):
             e.poke(b + 3, bytes(4))              # no status (some join KO'd)
         e.poke(b + 7, (9999).to_bytes(2, 'little') * 2 + (999).to_bytes(2, 'little') * 2)
         e.poke(b + 15, bytes((99,)) * 10)
-        for k3, st in enumerate(SPELL_SETS.get(W[b + 1] & 0x1F, ())):   # all its
+        cls = W[b + 1] & 0x0F
+        if not cls and (W[b] & 0x1F) in CLASS:   # (a join record without one)
+            cls = CLASS[W[b] & 0x1F]
+            e.poke(b + 1, bytes(((W[b + 1] & 0xF0) | cls,)))
+        for k3, st in enumerate(SPELL_SETS.get(cls, ())):    # all its
             if st is not None:                   # class's spells ($1560 + set
                 ids = (PALADIN if st in PALADIN_SETS else          # * 24)
                        list(range(66, 72)) if st == NINJA_SET else SPELLS[k3])
