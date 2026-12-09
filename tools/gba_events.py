@@ -155,7 +155,9 @@ def trigger_bytes(name, event_index):
                 b += bytes(({"set": 0xFE, "party": 0xFD}[c[0]], c[1]))
             else:
                 b += bytes((c,))
-        b += bytes((0xFF, 0xFF if ev is None else event_index[ev]))
+        e = 0xFFFF if ev is None else event_index[ev]
+        assert ev is None or e < 0xFFFF
+        b += bytes((0xFF, e & 0xFF, e >> 8))       # the event: 16-bit
     return bytes(b)
 
 

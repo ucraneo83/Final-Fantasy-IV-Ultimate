@@ -539,6 +539,13 @@ OUTSIDE = {423: (0x84, 13, 11)}
 DIRS = {0: 0, 1: 1, 2: 2, 3: 3, 4: 2}
 
 
+def trig_record(x, y, script):
+    """An extended trigger record: x, y, $FF, script (low byte), $80 + high
+    byte (field/trigger.asm: bit 7 marks it on vanilla maps)."""
+    assert script < 0x8000
+    return [x, y, 0xFF, script & 0xFF, 0x80 | script >> 8]
+
+
 def triggers(c, conv_maps, snes_id, report):
     """SNES trigger records: chests first (x, y, $FE, flags, item), then
     exits (x, y, dest, dir << 6 | x, y)."""
@@ -1005,7 +1012,7 @@ def main():
         trig, nchest = triggers(c, conv_maps, snes_id, report)
         for x, y, tname in ev.MAP_TILES.get(k, []):
             x0, y0 = c["crop"]
-            trig += [x - x0, y - y0, 0xFF, tr_index[tname], 0]
+            trig += trig_record(x - x0, y - y0, tr_index[tname])
         entry = tr_index[ev.MAP_ENTRY[k]] + 1 if k in ev.MAP_ENTRY else 0
         if (run_chest if pool else treasure) + nchest > (RUN_CHESTS if pool else 0x100):
             report.append("map %d: no treasure flags left, chests dropped" % k)
@@ -1064,7 +1071,7 @@ def main():
         rep_lines += ["        .byte   %d,%d" % (c["W"], c["H"]), "        .faraddr %s" % g,
                       "        .word   $%04x" % len(c["gfx"]), "        .faraddr %s" % t,
                       "        .faraddr %s" % la, "        .res    3",
-                      "        .faraddr %s" % (packer.add("Trg", b"".join(bytes((x, y, 0xFF, tr_index[n], 0x80)) for x, y, n in extra)) if extra else "0"),
+                      "        .faraddr %s" % (packer.add("Trg", b"".join(bytes(trig_record(x, y, tr_index[n])) for x, y, n in extra)) if extra else "0"),
                       "        .word   $%04x" % (5 * len(extra)), "        .res    3",
                       "        .word   $%04x" % animtab.add(c["anim"]), "        .res    6"]
         report.append("SNES %03x <- GBA %s: %dx%d, %d metatiles, %d tiles%s" % (
@@ -1092,8 +1099,9 @@ def main():
     lines += ruin_lines
     lines.append("")
     lines.append("; 32 bytes: w, h, graphics (24-bit), its size, tile set, layout,")
-    lines.append("; treasures, 0, 0, triggers (24-bit), their size, exit half,")
-    lines.append("; entry trigger script + 1, title (FldMapTitleTbl, 0: none), Anim9Data + 1,")
+    lines.append("; treasures, entry trigger script + 1 (high byte), 0, triggers (24-bit),")
+    lines.append("; their size, exit half, entry trigger script + 1 (low byte), title")
+    lines.append("; (FldMapTitleTbl, 0: none), Anim9Data + 1,")
     lines.append("; encounter rate, encounter group, 1 = per-run chests (pool floor),")
     lines.append("; Lunar Ruins list (1 main, 2 Cecil's), exit 0: first record, records")
     lines.append("MapExt9:")
@@ -1107,10 +1115,10 @@ def main():
         lines.append("        .word   $%04x" % gs)
         lines.append("        .faraddr %s" % t)
         lines.append("        .faraddr %s" % lay)
-        lines.append("        .byte   %d,0,0" % tc)
+        lines.append("        .byte   %d,%d,0" % (tc, entry >> 8))   # +14: entry high byte
         lines.append("        .faraddr %s" % tr)
         lines.append("        .word   $%04x" % tl)
-        lines.append("        .byte   %d,%d,%d" % (half, entry, title))
+        lines.append("        .byte   %d,%d,%d" % (half, entry & 0xFF, title))
         lines.append("        .word   $%04x" % an)             # +24: Anim9Data + 1
         lines.append("        .byte   %d,%d,%d" % (erate, egrp, runc))   # +26
         lines.append("        .byte   %d,%d,%d" % (rk, r0, rn))   # +29: ruins list, exit 0 records

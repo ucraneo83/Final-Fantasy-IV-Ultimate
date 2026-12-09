@@ -23,10 +23,12 @@ F9_EXT          = $7fcbb0               ; its MapExt9 record (32 bytes):
                                         ; +0 w, +1 h, +2 graphics (24-bit),
                                         ; +5 graphics size, +7 tile set
                                         ; (24-bit), +10 layout (24-bit),
-                                        ; +13 treasures, +16 triggers
+                                        ; +13 treasures, +14 entry event
+                                        ; high byte, +16 triggers
                                         ; (24-bit), +19 their size (16),
                                         ; +21 half of exits to ids < $7F,
-                                        ; +22 entry event, +23 title,
+                                        ; +22 entry event (trigger script
+                                        ; + 1, low byte), +23 title,
                                         ; +24 Anim9Data + 1, +26 encounter
                                         ; rate, +27 group, +28 1: per-run
                                         ; chests (a Lunar Ruins pool floor)
@@ -44,7 +46,9 @@ EVT9_BANK       = $7f9c78               ; bank of the running extended event
                                         ; (0: a vanilla event in bank $12)
 F9_BG1          = $7f9c7a               ; 1: DecodeSub9 decodes BG1, 0: BG2
 F9_PENDING      = $7f9c79               ; entry trigger script + 1 of a new
-                                        ; map just loaded (0: none)
+                                        ; map just loaded (0: none): low
+                                        ; byte; the high byte is at
+                                        ; F9_PENDING + 2 ($7f9c7b)
 F9_FIRST        = $7f                   ; $1702 of the first new map
 
 ; The Lunar Ruins (docs/p4_plan.md): the save ram extension keeps the run.
@@ -479,6 +483,8 @@ New:    lda     #.bankbyte(MapProp9)
         sta     $0711
         lda     f:F9_EXT+22             ; entry event: run once the map is in
         sta     f:F9_PENDING            ; (field/trigger.asm, not on reloads)
+        lda     f:F9_EXT+14
+        sta     f:F9_PENDING+2
         jsl     F9Refresh               ; formation, properties, triggers
         plp
         rtl
@@ -849,7 +855,7 @@ Done:   plp
 
 ; ------------------------------------------------------------------------------
 
-; [ start an extended event ] (a: index in EvtPtr9)
+; [ start an extended event ] (b:a: index in EvtPtr9)
 
 ; $09d3 = its address, EVT9_BANK = its bank; the loader reads the script
 ; through EvtByte (field/event.asm).
@@ -859,7 +865,6 @@ Done:   plp
         php
         longai
         phx
-        and     #$00ff
         sta     $3d
         asl
         clc
@@ -876,8 +881,55 @@ Done:   plp
         rtl
 .endproc
 
-; [ run an extended trigger script ] (a: index in ExtTrig9) -> a: event
-; index in EvtPtr9, or $ff for none
+; [ a new map's entry event ] -> v set: none pending; else b:a: the event
+; of its trigger script (z set: none). For field/trigger.asm, a8.
+
+.a8
+.proc EntryTrig9
+        lda     f:F9_PENDING+2          ; trigger script + 1 (16-bit)
+        xba
+        lda     f:F9_PENDING
+        longa
+        beq     None
+        dec
+        pha
+        shorta                          ; (F9_PENDING + 1 is F9_BG1)
+        lda     #0
+        sta     f:F9_PENDING
+        sta     f:F9_PENDING+2
+        longa
+        pla
+        shorta
+        jsl     ExtTrigger9
+        clv
+        longa
+        cmp     #$ffff
+        shorta                         ; (sep keeps z)
+        rtl
+None:   shorta
+        sep     #$40                    ; v set
+        rtl
+.endproc
+
+; [ an extended trigger record ] (x: its offset in TRIG_RAM) -> b:a: the
+; event of its script (z set: none). +3: the script's low byte, +4 bits
+; 0-6: its high byte (bit 7 marks the record on vanilla maps).
+
+.a8
+.proc RecTrig9
+        lda     f:TRIG_RAM+4,x
+        and     #$7f
+        xba
+        lda     f:TRIG_RAM+3,x
+        jsl     ExtTrigger9
+Test:   longa
+        cmp     #$ffff
+        shorta                          ; (sep keeps z)
+        rtl
+.endproc
+
+; [ run an extended trigger script ] (b:a: index in ExtTrig9) -> b:a:
+; event index in EvtPtr9, or $ffff for none
 
 ; As the SNES trigger scripts: blocks of conditions ending in $ff and the
 ; event; a condition is n (switch n clear), $fe n (switch n set) or $fd c
@@ -896,7 +948,6 @@ Done:   plp
         ldx     $1a
         phx
         longa
-        and     #$00ff
         sta     $18
         asl
         clc
@@ -933,10 +984,12 @@ Fail:   lda     [$18],y                 ; skip the rest of the block
         iny
         cmp     #$ff
         bne     Fail
-        iny                             ; and its event
+        iny2                            ; and its event (16-bit)
         bra     Cond
 Found:  iny
-        lda     [$18],y
+        longa
+        lda     [$18],y                 ; the event (16-bit)
+        shorta                          ; a: low byte, b: high byte
         plx
         stx     $1a
         plx
@@ -1458,7 +1511,9 @@ Slot:   lda     #0                      ; (b = 0 for tax)
         shorta
         cpx     #$0140
         bne     Slot
-        lda     #EV9_ENDING_CLEAR       ; the event goes on with this one
+        lda     #>EV9_ENDING_CLEAR      ; the event goes on with this one
+        xba
+        lda     #<EV9_ENDING_CLEAR
         jsl     EvtStart9
         plx
         plp
@@ -1528,7 +1583,7 @@ CharBeat9:
 .export SubRate9, SubGrp9, RunChestCheck9, RunChestSet9, RUIN_SEL, RUIN_CHESTS, DlgPtrNew9
 
 .export ExitHalf9, TRIG_RAM, FORM9, PROP9, EVT9_BANK, F9_PENDING
-.export EvtStart9, ExtTrigger9
+.export EvtStart9, ExtTrigger9, EntryTrig9, RecTrig9
 .export SubBattleRate9, SubBattleGrp9, SubBattles9, SubBattlesHi9
 .export LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
 .export DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh

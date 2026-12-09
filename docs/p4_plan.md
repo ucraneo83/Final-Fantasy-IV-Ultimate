@@ -202,8 +202,12 @@ next entry at its arrival point (the destination's own GBA exit 0).
   maps' GBA scripts (tile and leave triggers, flag and party tests followed
   symbolically, local guards, conditions merged) into events; per-trial
   flags share switches $A0-$DF, cleared by the door (special $BC). Yang's
-  trial: the battle trigger at (17,49) starts formation 512. Open: the
-  trigger records and MapExt9 +22 hold the trigger script index in one
-  byte, and there are now 323 trigger scripts (245 events): indexes past
-  255 wrap (Yang's entry and Titan texts don't run). Rosa's script spends
-  the path budget; Edge's traps use ops 25/96; Rydia's op 72.
+  trial: the battle trigger at (17,49) starts formation 512. Extended
+  trigger script and event indexes are 16-bit (2026-12-09): a record's +3
+  low byte and +4 bits 0-6 high byte (bit 7 marks the record on vanilla
+  maps), the entry script + 1 in MapExt9 +22 (low) and +14 (high), the
+  event after a block's $FF in two bytes ($FFFF: none); field/trigger.asm
+  calls EntryTrig9 / RecTrig9 (ex/field9.asm: bank 0 was full). Tested:
+  hub doors, saveload, a whole ruins run, Yang's Titan text now shows.
+  Rosa's script spends the path budget; Edge's traps use ops 25/96;
+  Rydia's op 72.

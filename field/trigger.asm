@@ -671,14 +671,8 @@ CheckTriggerSub:
 @9be4:  lda     #$01                    ; enable player control
         sta     $d5
 .if ULTIMATE
-        lda     f:F9_PENDING            ; a new map's entry event
-        beq     :+
-        dec
-        pha
-        lda     #0
-        sta     f:F9_PENDING
-        pla
-        jsl     ExtTrigger9
+        jsl     EntryTrig9              ; a new map's entry event
+        bvs     :+                      ; (v set: none pending)
         jmp     RunExt9
 :
 .endif
@@ -767,10 +761,8 @@ CheckTriggerSub:
         lda     f:F9_ON
         bne     :+
         lda     f:TRIG+4,x              ; a vanilla map's extra trigger
-        cmp     #$80                    ; (+4 = $80; vanilla ones have 0)
-        bne     :++
-:       lda     f:TRIG+3,x              ; extended trigger script
-        jsl     ExtTrigger9
+        bpl     :++                     ; (+4 bit 7; vanilla ones have 0)
+:       jsl     RecTrig9                ; extended trigger script
         jmp     RunExt9
 :
 .endif
@@ -824,8 +816,7 @@ CheckTriggerSub:
 ; [ run extended event a ($ff: none) ]
 
 .if ULTIMATE
-RunExt9:
-        cmp     #$ff
+RunExt9:                                ; b:a: the event, z set: none
         beq     :+
         pha
         lda     #1
