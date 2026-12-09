@@ -89,6 +89,39 @@ def load_tileset(rom, ts):
     return pal, gfx, meta
 
 
+def load_anims(rom, ts):
+    """Tile animations of a GBA tile set (descriptor +8): a list of
+    records, each a list of frames (transfers, duration); a transfer is
+    (tiles, graphics resource, source tile, destination tile). Frames: 8-byte
+    transfers (count, resource, source, destination; count = 2 tiles per
+    unit in bits 0-3, bit 4 a flag not used here) until a (duration, flag)
+    pair (flag < $100: 0 next frame, 3 the last)."""
+    d = rom.u32(TSDESC + 4 * ts) - 0x08000000
+    lst = rom.u32(d + 8)
+    out = []
+    if not lst:
+        return out
+    lst -= 0x08000000
+    while True:
+        q = rom.u32(lst)
+        lst += 4
+        if not q:
+            break
+        p, frames = q - 0x08000000, []
+        while len(frames) < 32:
+            tr = []
+            while rom.u16(p + 2) >= 0x100:
+                tr.append(((rom.u16(p) & 15) * 2, rom.u16(p + 2), rom.u16(p + 4), rom.u16(p + 6)))
+                p += 8
+            dur, flag = rom.u16(p), rom.u16(p + 2)
+            p += 4
+            frames.append((tr, dur))
+            if flag == 3:
+                break
+        out.append(frames)
+    return out
+
+
 def load_map(rom, k):
     a = MAPT + 28 * k
     ts, tm, at = rom.g[a], rom.u16(a + 2), rom.u16(a + 4)
@@ -197,7 +230,12 @@ class Converter:
             self.ts_cache[ts] = load_tileset(self.rom, ts)
         return self.ts_cache[ts]
 
-    def assemble(self, k, keys, chest_key, open_key, gfx, pal, fixed=None, reserve=()):
+    def anims(self, ts):
+        if ("anim", ts) not in self.ts_cache:
+            self.ts_cache[("anim", ts)] = load_anims(self.rom, ts)
+        return self.ts_cache[("anim", ts)]
+
+    def assemble(self, k, keys, chest_key, open_key, gfx, pal, fixed=None, reserve=(), anims=()):
         """Metatile ids, 8x8 tiles and the SNES tile set of a grid of cell keys
         ((quads, props), "chest", or an int: a fixed id); fixed: {id: key}
         for those; reserve: more ids no other key gets."""
@@ -226,10 +264,37 @@ class Converter:
         tiles = [bytes(32)]
         seen = {flip(((0,) * 8,) * 8, 0, 0): (0, 0, 0)}
         warn = set()
+        # animated tiles (GBA tile set +8): their own slots, in order, for
+        # the animations this map uses (a frame's transfer is then one run)
+        used = {e & 0x3FF for q, _ in mt for e in q if e}
+        recs = []
+        for frames in anims:
+            dst = {d + i for tr, _ in frames for c, _, _, d in tr for i in range(c)}
+            if dst & used:
+                recs.append((frames, dst))
+        slot = {}
+        for g in sorted(set().union(*[d for _, d in recs])):
+            slot[g] = len(tiles)
+            tiles.append(snes_4bpp(tile_px(gfx, g - 0x200)))
+        self.anim_out = []
+        for frames, _ in recs:
+            fr = []
+            for tr, dur in frames:
+                xs = []
+                for c, res, src, dst in tr:
+                    rp = self.rom.res(res)
+                    data = b"".join(snes_4bpp(tile_px(self.rom.g[rp:rp + 32 * (src + c)], src + i))
+                                    for i in range(c))
+                    xs.append((slot[dst] * 16, data))
+                fr.append((dur, xs))
+            self.anim_out.append(fr)
 
         def word(e):
             if not e:
                 return 0
+            if e & 0x3FF in slot:
+                p = e >> 12 if 1 <= e >> 12 <= 7 else 1
+                return slot[e & 0x3FF] | p << 10 | (e >> 10 & 1) << 14 | (e >> 11 & 1) << 15
             t = (e & 0x3FF) - 0x200
             px = flip(tile_px(gfx, t), e >> 10 & 1, e >> 11 & 1)
             if px not in seen:
@@ -379,9 +444,10 @@ class Converter:
         if chest_key is None and any(key == "chest" for row in keys for key in row):
             chest_key = ((0, 0, 0, 0), (0, 0x80))   # no GBA chest: invisible
         layout, gfx, tset, nmeta, ntiles, warn = self.assemble(
-            mid, keys, chest_key, open_key, gfx0, pal0, fixed, range(SECRET, SECRET + 8))
+            mid, keys, chest_key, open_key, gfx0, pal0, fixed, range(SECRET, SECRET + 8),
+            self.anims(ts0))
         return dict(W=W, H=H, layout=layout, gfx=gfx, tset=tset, nmeta=nmeta,
-                    ntiles=ntiles, warn=warn, dropped=dropped)
+                    ntiles=ntiles, warn=warn, dropped=dropped, anim=self.anim_out)
 
     def convert(self, k, overrides=None):
         rom = self.rom
@@ -436,13 +502,13 @@ class Converter:
                 else:
                     keys[y][x] = (q, pr)
         layout, gfx_out, tset, nmeta, ntiles, warn = self.assemble(
-            k, keys, chest_key, open_key, gfx, pal)
+            k, keys, chest_key, open_key, gfx, pal, anims=self.anims(m["ts"]))
         a = MAPT + 28 * k
         ep = rom.u32(a + 8) - 0x08000000
         nexit = max([i for i, _, _ in exit_cells], default=-1) + 1
         exits = [(rom.u16(ep + 12 * i), rom.g[ep + 12 * i + 2], rom.g[ep + 12 * i + 3],
                   rom.g[ep + 12 * i + 4]) for i in range(nexit)]
-        return dict(k=k, w=w, h=h, gfx=gfx_out, tset=tset, layout=layout,
+        return dict(k=k, w=w, h=h, gfx=gfx_out, tset=tset, layout=layout, anim=self.anim_out,
                     nmeta=nmeta, ntiles=ntiles, warn=warn, chests=m["chests"],
                     crop=(x0, y0), chest_cells=chest_cells, exit_cells=exit_cells,
                     exits=exits)
@@ -575,6 +641,51 @@ def overlap(a, b):
     x1, y1 = min(a[0] + a[2], b[0] + b[2]), min(a[1] + a[3], b[1] + b[3])
     inter = max(0, x1 - x0) * max(0, y1 - y0)
     return inter * 4 > min(a[2] * a[3], b[2] * b[3])
+
+
+class AnimTable:
+    """Anim9Data (ex/field9.asm TfrBGAnimGfx9): per map, the number of
+    animations, then per animation its number of frames and 16 bytes per
+    frame: duration, transfers (1-2), then 2 x (vram word address, 24-bit
+    graphics, size). A map refers to its table by offset + 1 (record +24)."""
+
+    def __init__(self, packer):
+        self.packer, self.data, self.seen = packer, bytearray(), {}
+
+    def add(self, anim):
+        if not anim:
+            return 0
+        t = bytearray([len(anim)])
+        refs = []
+        for frames in anim:
+            t.append(len(frames))
+            for dur, xs in frames:
+                assert 1 <= len(xs) <= 2, len(xs)
+                t += bytes((min(dur, 255), len(xs)))
+                for vram, data in xs + [(0, b"")] * (2 - len(xs)):
+                    label = self.packer.add("Anm", data) if data else None
+                    refs.append((len(t) + 2, label))
+                    t += vram.to_bytes(2, "little") + bytes(3) + len(data).to_bytes(2, "little")
+        key = (bytes(t), tuple(refs))
+        if key not in self.seen:
+            self.seen[key] = len(self.data)
+            self.data += t
+            self.refs = getattr(self, "refs", []) + [(self.seen[key] + o, l) for o, l in refs if l]
+        return self.seen[key] + 1
+
+    def lines(self):
+        out = ["Anim9Data:"]
+        fix = dict(self.refs) if hasattr(self, "refs") else {}
+        i = 0
+        while i < len(self.data):
+            if i in fix:
+                out.append("        .faraddr %s" % fix[i])
+                i += 3
+            else:
+                out.append("        .byte   $%02x" % self.data[i])
+                i += 1
+        out.append("        .byte   0")
+        return out
 
 
 def asm_blocks(path, prefix):
@@ -727,6 +838,7 @@ def main():
     conv = Converter(rom)
     packer = Packer()
     packer_text = Packer()
+    animtab = AnimTable(packer)
     root = __file__.rsplit("/", 2)[0]
     mprop = root + "/field/data/map_prop_jp.asm"
     npc_list = empty_npc_list(root + "/field/data/npc_prop_jp.asm")
@@ -795,7 +907,7 @@ def main():
         props.append(bytes(p))
         half = 0 if (k, tmpl) in COT else 1
         exts.append((c["w"], c["h"], g, len(c["gfx"]), t, lay, nchest, tr, len(trig), half,
-                     entry, k, title))
+                     entry, k, title, animtab.add(c["anim"])))
         report.append("%03x gba %d: %dx%d, %d metatiles, %d tiles, %d chests, %d triggers%s" % (
             mid, k, c["w"], c["h"], c["nmeta"], c["ntiles"], nchest, len(trig) // 5,
             ", palette rows %s used as 1" % sorted(c["warn"]) if c["warn"] else ""))
@@ -817,7 +929,8 @@ def main():
         n += 1
         rep_lines += ["        .byte   %d,%d" % (c["W"], c["H"]), "        .faraddr %s" % g,
                       "        .word   $%04x" % len(c["gfx"]), "        .faraddr %s" % t,
-                      "        .faraddr %s" % la, "        .res    19"]
+                      "        .faraddr %s" % la, "        .res    11",
+                      "        .word   $%04x" % animtab.add(c["anim"]), "        .res    6"]
         report.append("SNES %03x <- GBA %s: %dx%d, %d metatiles, %d tiles%s" % (
             mid, " ".join("%d(%+d,%+d)" % p for p in parts), c["W"], c["H"], c["nmeta"],
             c["ntiles"], ", dropped %s (other tile set)" % c["dropped"] if c["dropped"] else ""))
@@ -846,7 +959,7 @@ def main():
         if e is None:
             lines.append("        .res    32")
             continue
-        w, h, g, gs, t, lay, tc, tr, tl, half, entry, gk, title = e
+        w, h, g, gs, t, lay, tc, tr, tl, half, entry, gk, title, an = e
         lines.append("        .byte   %d,%d" % (w, h))
         lines.append("        .faraddr %s" % g)
         lines.append("        .word   $%04x" % gs)
@@ -855,11 +968,14 @@ def main():
         lines.append("        .byte   %d,0,0" % tc)
         lines.append("        .faraddr %s" % tr)
         lines.append("        .word   $%04x" % tl)
-        lines.append("        .byte   %d,%d,%d,0,0,0,0,0,0,0,0" % (half, entry, title))
+        lines.append("        .byte   %d,%d,%d" % (half, entry, title))
+        lines.append("        .word   $%04x" % an)             # +24: Anim9Data + 1
+        lines.append("        .res    6")
     lines += ['.segment "ex_rep"', "MapRep9:"]
     for j in range(0, 512, 16):
         lines.append("        .word   " + ",".join("$%04x" % v for v in rep_index[j:j + 16]))
     lines += rep_lines
+    lines += animtab.lines()
     lines += ['.segment "ex_field"']
     lines += ["", "; extended events and trigger scripts (tools/gba_events.py)", "EvtPtr9:"]
     lines += ["        .faraddr F9Evt_%s" % n for n in ev_names]

@@ -549,22 +549,145 @@ New:    php
 
 ; ------------------------------------------------------------------------------
 
-; [ bg tile animation: none on new maps ]
+; [ bg tile animation of GBA-drawn maps ]
+
+; Anim9Data (tools/gba_field.py AnimTable), referred to by F9_EXT+24
+; (offset + 1, 0: none): the number of animations, then per animation its
+; number of frames and 16 bytes per frame: duration, transfers (1-2), then
+; 2 x (vram word address, 24-bit graphics, size). Each animation has a
+; timer and a frame here; LoadBGAnimGfx9 starts them, TfrBGAnimGfx9 (nmi)
+; counts down and sends the next frame's tiles.
+
+ANIM9_T         = $7f9c64               ; timers (8 animations)
+ANIM9_F         = $7f9c6c               ; frames
+ANIM9_N         = $7f9c74               ; animations left
+ANIM9_NF        = $7f9c75               ; frames of this animation
+ANIM9_B         = $7f9c76               ; its frame 0 (Anim9Data offset)
 
 .a8
 .proc LoadBGAnimGfx9
         lda     f:F9_GFX
         bne     :+
         jml     LoadBGAnimGfx
-:       rtl
+:       php
+        shorta
+        longi
+        ldx     #0
+:       lda     #1                      ; frame 0 at the next nmi
+        sta     f:ANIM9_T,x
+        lda     #$ff
+        sta     f:ANIM9_F,x
+        inx
+        cpx     #8
+        bne     :-
+        plp
+        rtl
 .endproc
 
 .a8
 .proc TfrBGAnimGfx9
         lda     f:F9_GFX
-        bne     :+
+        bne     New
         jml     TfrBGAnimGfx
-:       rtl
+New:    php
+        longa
+        longi
+        lda     f:F9_EXT+24
+        bne     :+
+        plp
+        rtl
+:       dec
+        tax
+        shorta
+        lda     f:Anim9Data,x
+        sta     f:ANIM9_N
+        inx
+        ldy     #0
+Anim:   lda     f:Anim9Data,x           ; frames
+        sta     f:ANIM9_NF
+        inx
+        longa
+        txa
+        sta     f:ANIM9_B
+        shorta
+        tyx
+        lda     f:ANIM9_T,x
+        dec
+        sta     f:ANIM9_T,x
+        bne     Next
+        lda     f:ANIM9_F,x             ; next frame
+        inc
+        cmp     f:ANIM9_NF
+        bcc     :+
+        lda     #0
+:       sta     f:ANIM9_F,x
+        longa
+        and     #$00ff
+        asl4
+        clc
+        adc     f:ANIM9_B
+        tax
+        shorta
+        lda     f:Anim9Data,x           ; duration
+        phx
+        tyx
+        sta     f:ANIM9_T,x
+        plx
+        lda     f:Anim9Data+1,x         ; transfers
+        pha
+        inx2
+        jsr     Xfer
+        pla
+        cmp     #2
+        bcc     Next
+        longa
+        txa
+        clc
+        adc     #7
+        tax
+        shorta
+        jsr     Xfer
+Next:   lda     f:ANIM9_NF              ; the next animation
+        longa
+        and     #$00ff
+        asl4
+        clc
+        adc     f:ANIM9_B
+        tax
+        shorta
+        iny
+        lda     f:ANIM9_N
+        dec
+        sta     f:ANIM9_N
+        beq     :+
+        jmp     Anim
+:       lda     #0                      ; b = 0 for the caller
+        xba
+        plp
+        rtl
+
+; x: a transfer (vram word address, 24-bit graphics, size) -> vram
+Xfer:   lda     #$80
+        sta     f:$002115
+        lda     #0
+        sta     f:$00420b
+        lda     #$01
+        sta     f:$004300
+        lda     #$18
+        sta     f:$004301
+        lda     f:Anim9Data+4,x
+        sta     f:$004304
+        longa
+        lda     f:Anim9Data,x
+        sta     f:$002116
+        lda     f:Anim9Data+2,x
+        sta     f:$004302
+        lda     f:Anim9Data+5,x
+        sta     f:$004305
+        shorta
+        lda     #1
+        sta     f:$00420b
+        rts
 .endproc
 
 ; ------------------------------------------------------------------------------
