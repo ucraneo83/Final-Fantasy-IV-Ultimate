@@ -270,6 +270,9 @@ TfrBGGfx:
 ; [ transfer world map graphics to vram ]
 
 TfrWorldGfx:
+.if ULTIMATE
+        jml     TfrWorldGfx9            ; G3: the GBA's world (ex/world9.asm)
+.endif
 @b181:  lda     #$80
         sta     hVMAINC
         ldx     #$0000

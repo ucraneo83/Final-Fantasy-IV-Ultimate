@@ -176,7 +176,11 @@ LoadWorldTileset:
         sta     $7f4800,x
         iny
         inx
+.if ULTIMATE
+        cpx     #$0400                  ; G3: 4 planes of 256
+.else
         cpx     #$0200
+.endif
         bne     @f612
         lda     #0
         pha
@@ -233,6 +237,16 @@ UpdateScrollWorld:
 @f669:  ldx     $3d
         lda     $7f5c71,x
         tax
+.if ULTIMATE
+        lda     $7f4800,x               ; G3: planes of 256 (TL, TR, BL, BR)
+        sta     $0adb,y
+        lda     $7f4a00,x
+        sta     $0adc,y
+        lda     $7f4900,x
+        sta     $0b5b,y
+        lda     $7f4b00,x
+        sta     $0b5c,y
+.else
         lda     $7f4800,x
         sta     $0adb,y
         lda     $7f4900,x
@@ -241,6 +255,7 @@ UpdateScrollWorld:
         sta     $0b5b,y
         lda     $7f4980,x
         sta     $0b5c,y
+.endif
         lda     $3e
         inc
         and     #$3f
@@ -302,6 +317,16 @@ UpdateScrollWorld:
 @f6f9:  ldx     $3d
         lda     $7f5c71,x
         tax
+.if ULTIMATE
+        lda     $7f4800,x               ; G3: planes of 256 (TL, TR, BL, BR)
+        sta     $0adb,y
+        lda     $7f4900,x
+        sta     $0adc,y
+        lda     $7f4a00,x
+        sta     $0b5b,y
+        lda     $7f4b00,x
+        sta     $0b5c,y
+.else
         lda     $7f4800,x
         sta     $0adb,y
         lda     $7f4880,x
@@ -310,6 +335,7 @@ UpdateScrollWorld:
         sta     $0b5b,y
         lda     $7f4980,x
         sta     $0b5c,y
+.endif
         iny2
         inc     $3d
         cpy     #$0080
@@ -700,6 +726,16 @@ _00f971:
 @f9d1:  ldx     $3d
         lda     $7f5c71,x
         tax
+.if ULTIMATE
+        lda     $7f4800,x               ; G3: planes of 256 (TL, TR, BL, BR)
+        sta     $0adb,y
+        lda     $7f4900,x
+        sta     $0adc,y
+        lda     $7f4a00,x
+        sta     $0b5b,y
+        lda     $7f4b00,x
+        sta     $0b5c,y
+.else
         lda     $7f4800,x
         sta     $0adb,y
         lda     $7f4880,x
@@ -708,6 +744,7 @@ _00f971:
         sta     $0b5b,y
         lda     $7f4980,x
         sta     $0b5c,y
+.endif
         iny2
         inc     $3d
         cpy     #$0080
@@ -1104,6 +1141,13 @@ DecodeWorldTilemap:
         stz     $40
         asl     $3d
         rol     $3e
+.if ULTIMATE
+        jsl     DecodeWorldRow9         ; G3: the GBA's world (ex/world9.asm)
+        lda     $1700
+        bne     :+
+        jsl     ModOverworld9
+:       rts
+.endif
         lda     $1700
         bne     @fd66
         jsr     DecodeOverworldTilemap

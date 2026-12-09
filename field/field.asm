@@ -31,6 +31,11 @@
 .import PlayMovie_ext, VwfProphecy, MovieSpecial, VwfReloadVram
 .import GiveItem9, TakeItem9, FldSelId8
 .import LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
+.import WorldPal9_0: far, WorldPal9_1: far, WorldPal9_2: far
+.import WorldTileset9_0: far, WorldTileset9_1: far, WorldTileset9_2: far, TfrWorldGfx9
+.import WorldProp9_0: far, WorldProp9_1: far, WorldProp9_2: far
+.import DecodeWorldRow9, ModOverworld9
+.export ModOverworldTilemap
 .import DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
 .import F9_ON: far, SUB_W: far, SUB_H: far, F9_ROW: far, TRIG_RAM: far
 .import F9_BG1: far, FORM9: far, PROP9: far, EVT9_BANK: far, F9_PENDING: far
@@ -841,21 +846,34 @@ LoadOverworld:
         stz     $1701
         stz     $06fa
         jsr     LoadWaterGfx
+.if ULTIMATE
+        lda     #.bankbyte(WorldPal9_0)          ; G3: the GBA's world
+        ldx     #.loword(WorldPal9_0)
+        jsr     LoadWorldPal
+        lda     #.bankbyte(WorldTileset9_0)
+        ldy     #.loword(WorldTileset9_0)
+        jsr     LoadWorldTileset
+.else
         lda     #.bankbyte(WorldPal_0000)
         ldx     #.loword(WorldPal_0000)
         jsr     LoadWorldPal
         lda     #.bankbyte(WorldTileset_0000)
         ldy     #.loword(WorldTileset_0000)
         jsr     LoadWorldTileset
-        ldx     #0
-@8524:  lda     f:WorldTileProp_0000,x
-.if ULTIMATE
-        sta     f:PROP9,x
-.else
-        sta     $0edb,x
 .endif
+        ldx     #0
+@8524:
+.if ULTIMATE
+        lda     f:WorldProp9_0,x          ; G3: 256 metatiles
+        sta     f:PROP9,x
+        inx
+        cpx     #$0200
+.else
+        lda     f:WorldTileProp_0000,x
+        sta     $0edb,x
         inx
         cpx     #$0100
+.endif
         bne     @8524
         jsr     LoadPlayerGfxWorld
         jsr     _00f971
@@ -873,21 +891,34 @@ LoadUnderground:
         sta     $1701
         stz     $06fa
         jsr     LoadLavaGfx
+.if ULTIMATE
+        lda     #.bankbyte(WorldPal9_1)          ; G3: the GBA's world
+        ldx     #.loword(WorldPal9_1)
+        jsr     LoadWorldPal
+        lda     #.bankbyte(WorldTileset9_1)
+        ldy     #.loword(WorldTileset9_1)
+        jsr     LoadWorldTileset
+.else
         lda     #.bankbyte(WorldPal_0001)
         ldx     #.loword(WorldPal_0001)
         jsr     LoadWorldPal
         lda     #.bankbyte(WorldTileset_0001)
         ldy     #.loword(WorldTileset_0001)
         jsr     LoadWorldTileset
-        ldx     #0
-@8560:  lda     f:WorldTileProp_0001,x
-.if ULTIMATE
-        sta     f:PROP9,x
-.else
-        sta     $0edb,x
 .endif
+        ldx     #0
+@8560:
+.if ULTIMATE
+        lda     f:WorldProp9_1,x          ; G3: 256 metatiles
+        sta     f:PROP9,x
+        inx
+        cpx     #$0200
+.else
+        lda     f:WorldTileProp_0001,x
+        sta     $0edb,x
         inx
         cpx     #$0100
+.endif
         bne     @8560
         jsr     LoadPlayerGfxWorld
         jsr     _00f971
@@ -904,21 +935,34 @@ LoadMoon:
         sta     $1701
         lda     #$02
         sta     $06fa
+.if ULTIMATE
+        lda     #.bankbyte(WorldPal9_2)          ; G3: the GBA's world
+        ldx     #.loword(WorldPal9_2)
+        jsr     LoadWorldPal
+        lda     #.bankbyte(WorldTileset9_2)
+        ldy     #.loword(WorldTileset9_2)
+        jsr     LoadWorldTileset
+.else
         lda     #.bankbyte(WorldPal_0002)
         ldx     #.loword(WorldPal_0002)
         jsr     LoadWorldPal
         lda     #.bankbyte(WorldTileset_0002)
         ldy     #.loword(WorldTileset_0002)
         jsr     LoadWorldTileset
-        ldx     #0
-@8597:  lda     f:WorldTileProp_0002,x
-.if ULTIMATE
-        sta     f:PROP9,x
-.else
-        sta     $0edb,x
 .endif
+        ldx     #0
+@8597:
+.if ULTIMATE
+        lda     f:WorldProp9_2,x          ; G3: 256 metatiles
+        sta     f:PROP9,x
+        inx
+        cpx     #$0200
+.else
+        lda     f:WorldTileProp_0002,x
+        sta     $0edb,x
         inx
         cpx     #$0100
+.endif
         bne     @8597
         jsr     LoadPlayerGfxWorld
         jsr     _00f971

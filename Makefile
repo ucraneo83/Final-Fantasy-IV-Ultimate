@@ -84,6 +84,10 @@ build/u/monster_gfx9.asm: $(GBA_ROM) tools/gba_monsters.py tools/gba_data.py
 U_DATA += build/u/field9.asm
 build/u/field9.asm: $(GBA_ROM) tools/gba_field.py tools/gba_tose.py tools/lzss9.py docs/notes/map_gba_snes.csv field/data/map_prop_jp.asm field/data/npc_prop_jp.asm
 	$(PYTHON) -I tools/gba_field.py $(GBA_ROM) build/u
+# the world maps (tools/gba_world.py, P4G G3)
+U_DATA += build/u/world9.asm
+build/u/world9.asm: $(GBA_ROM) tools/gba_world.py tools/gba_field.py field/data/world_tileset.asm field/data/overworld_tilemap.asm field/data/underground_tilemap.asm field/data/moon_tilemap.asm
+	$(PYTHON) -I tools/gba_world.py $(GBA_ROM) build/u
 gba-names: $(U_DATA)
 
 # build FF4 1.1 (J), the base of FF4 Ultimate, and check it against the

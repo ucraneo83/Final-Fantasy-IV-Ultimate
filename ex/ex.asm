@@ -142,6 +142,14 @@ VwfBlankGfx:
 
 ; ------------------------------------------------------------------------------
 
+; P4G G3: the world maps drawn from the GBA (ex/world9.asm, tools/gba_world.py)
+
+.segment "ex_field"
+
+.include "world9.asm"
+
+; ------------------------------------------------------------------------------
+
 ; ------------------------------------------------------------------------------
 
 ; GBA dialogue (tools/gba_dlg.py --import: pointer tables + text, untracked)
