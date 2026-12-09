@@ -47,6 +47,30 @@ after G1, or in parallel with G2.
   convert without merging (map 352, 204 metatiles, tested; vanilla maps
   walk as before).
 
+- G2 step 1 (2026-12-09): 293 of the 383 vanilla sub-maps are drawn from
+  the GBA, chosen from map_gba_snes.csv (high and medium matches) by
+  `rep_plan` in tools/gba_field.py: per SNES layout, GBA copies (maps 327+,
+  the Lunar Ruins and the new areas) are dropped when an original exists,
+  identical GBA maps are merged, non-overlapping GBA maps are combined into
+  one picture (`Converter.compose`, first tile set only), overlapping ones
+  are story variants. Passability comes from the GBA attribute values
+  (plane 2: $10-$12 upper floor, 3 stair top, 4 opening; 0 no upper level);
+  from the SNES tile it keeps save points, damage floors, exits to the
+  previous map and encounters; SNES trigger cells and chests are set from
+  the trigger list. A GBA border of one flat colour (never shown by the GBA
+  camera) becomes empty; outside the map is metatile 0; BG2 is empty.
+  Map graphics, tile sets and layouts are LZSS-packed (tools/lzss9.py,
+  `Unpack9` to $7F:0000, 63% of the raw size): with the 81 new maps they
+  fill 45 of the 63 map banks. MapRep9 (words) and RepExt9 are in segment
+  ex_rep (bank $B5). Sweep: test/g2_sweep.py loads every map (all 293 load,
+  walk, keep the GBA picture).
+  Left for G2: the 4 shared layouts with story variants (Baron Castle 007 /
+  0E0 / 0E8, layouts 61, 102, 269: a match per map), low-confidence maps
+  (mountains: GBA layer B is SNES BG1, layer A BG2), the 7 GBA parts dropped
+  for another tile set, doors ($70/$71 and the SNES open-door tile),
+  tile and palette animations (water, lava), event tile changes ($D5,
+  secret doors) and the remaining unmatched maps.
+
 ## G2 design (2026-12-08)
 
 Every vanilla sub-map keeps its SNES data (MapProp record, triggers,

@@ -82,7 +82,7 @@ build/u/monster_gfx9.asm: $(GBA_ROM) tools/gba_monsters.py tools/gba_data.py
 	$(PYTHON) -I tools/gba_monsters.py $(GBA_ROM) build/u
 # the GBA's new field maps (tools/gba_field.py, P4)
 U_DATA += build/u/field9.asm
-build/u/field9.asm: $(GBA_ROM) tools/gba_field.py tools/gba_tose.py tools/lzss9.py field/data/map_prop_jp.asm field/data/npc_prop_jp.asm
+build/u/field9.asm: $(GBA_ROM) tools/gba_field.py tools/gba_tose.py tools/lzss9.py docs/notes/map_gba_snes.csv field/data/map_prop_jp.asm field/data/npc_prop_jp.asm
 	$(PYTHON) -I tools/gba_field.py $(GBA_ROM) build/u
 gba-names: $(U_DATA)
 

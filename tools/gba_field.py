@@ -49,7 +49,6 @@ NEW_MAPS = COT + LR
 
 # G2: vanilla sub-maps drawn with their GBA map: (SNES id, GBA map, dx, dy),
 # GBA cell (gx, gy) at SNES (gx - dx, gy - dy) (docs/gba_graphics_plan.md)
-REP_MAPS = [(0x000, 30, 1, 1)]          # Baron (first test)
 
 
 class Rom:
@@ -197,6 +196,163 @@ class Converter:
             self.ts_cache[ts] = load_tileset(self.rom, ts)
         return self.ts_cache[ts]
 
+    def assemble(self, k, keys, chest_key, open_key, gfx, pal):
+        """Metatile ids, 8x8 tiles and the SNES tile set of a grid of cell keys
+        ((quads, props) or "chest")."""
+        # metatile ids
+        empty = ((0, 0, 0, 0), (0, 0))
+        ids = {empty: 0}
+        free = [i for i in range(1, NMETA) if i not in (CHEST_OPEN, CHEST_SHUT) + DOORS]
+        for row in keys:
+            for key in row:
+                if key != "chest" and key not in ids:
+                    if not free:
+                        raise ValueError("map %d: more than %d metatiles" % (k, NMETA - 5))
+                    ids[key] = free.pop(0)
+        layout = bytes(CHEST_SHUT if key == "chest" else ids[key] for row in keys for key in row)
+        mt = [((0, 0, 0, 0), (0, 0))] * NMETA
+        for key, i in ids.items():
+            mt[i] = key
+        if chest_key:
+            mt[CHEST_SHUT] = chest_key
+            mt[CHEST_OPEN] = open_key or chest_key
+        # 8x8 tiles (tile 0 blank), flips deduplicated
+        tiles = [bytes(32)]
+        seen = {flip(((0,) * 8,) * 8, 0, 0): (0, 0, 0)}
+        warn = set()
+
+        def word(e):
+            if not e:
+                return 0
+            t = (e & 0x3FF) - 0x200
+            px = flip(tile_px(gfx, t), e >> 10 & 1, e >> 11 & 1)
+            if px not in seen:
+                n = len(tiles)
+                tiles.append(snes_4bpp(px))
+                for hf in (0, 1):
+                    for vf in (0, 1):
+                        seen.setdefault(flip(px, hf, vf), (n, hf, vf))
+            n, hf, vf = seen[px]
+            p = e >> 12
+            if not 1 <= p <= 7:
+                warn.add(p)
+                p = 1
+            return n | p << 10 | hf << 14 | vf << 15
+
+        form = [[0] * NMETA for _ in range(4)]
+        props = []
+        for i, (q, pr) in enumerate(mt):
+            for j in range(4):
+                form[j][i] = word(q[j])
+            props += pr
+        if len(tiles) > 384:
+            raise ValueError("map %d: %d tiles" % (k, len(tiles)))
+        tset = b"".join(struct.pack("<%dH" % NMETA, *f) for f in form) + bytes(props)
+        tset += b"".join(struct.pack("<16H", *pal[r]) for r in range(1, 8))
+        return layout, b"".join(tiles), tset, len(ids), len(tiles), warn
+
+    def part(self, k):
+        """A GBA map with its tile set and a (layer A, layer B) -> 4 BG
+        entries function (A over B where opaque)."""
+        m = load_map(self.rom, k)
+        pal, gfx, meta = self.tileset(m["ts"])
+        ntiles = len(gfx) // 32
+        opq = {}
+
+        def opaque(e):
+            t = (e & 0x3FF) - 0x200
+            if not e & 0x3FF or t < 0 or t >= ntiles:
+                return False
+            if t not in opq:
+                opq[t] = any(gfx[t * 32:t * 32 + 32])
+            return opq[t]
+
+        def quads(a, b):
+            return tuple(meta[a][i] if opaque(meta[a][i]) else
+                         (meta[b][i] if opaque(meta[b][i]) else 0) for i in range(4))
+        return m, pal, gfx, quads
+
+    @staticmethod
+    def border_void(m, quads, gfx):
+        """The (layer A, layer B) pair that fills a GBA map's border, if it is
+        one flat colour: the GBA camera never shows it, the SNES screen does
+        (it becomes empty). None otherwise (grass, trees: kept)."""
+        A, B = m["layers"]
+        w, h = m["w"], m["h"]
+        border = [(A[y][x], B[y][x]) for y in range(h) for x in range(w)
+                  if x in (0, w - 1) or y in (0, h - 1)]
+        pair = Counter(border).most_common(1)[0][0]
+        q = quads(*pair)
+        if len(set(q)) != 1 or not q[0]:
+            return None
+        px = tile_px(gfx, (q[0] & 0x3FF) - 0x200)
+        return pair if len({c for row in px for c in row}) == 1 else None
+
+    def compose(self, mid, parts, snes):
+        """G2: the picture of vanilla map mid from GBA maps. parts: (k, dx,
+        dy), GBA cell (gx, gy) at SNES (gx - dx, gy - dy), the first part's
+        tile set for all (parts with another are dropped); snes: the SNES
+        side (SnesMaps.cells). Returns the layout in the SNES frame (at
+        least 32 x 32), its graphics and tile set."""
+        info = snes.cells(mid)
+        srcs, ts0, dropped = [], None, []
+        for k, dx, dy in parts:
+            m, pal, gfx, quads = self.part(k)
+            if ts0 is None:
+                ts0, pal0, gfx0 = m["ts"], pal, gfx
+            if m["ts"] != ts0:
+                dropped.append(k)
+                continue
+            srcs.append((k, dx, dy, m, quads))
+        W = H = 32
+        for k, dx, dy, m, _ in srcs:
+            W = max(W, min(64, m["w"] - dx))
+            H = max(H, min(64, m["h"] - dy))
+        while W * H > NPC_RAM:
+            W, H = W - (W > 32), H - (H > 32)
+        empty = ((0, 0, 0, 0), (0, 0))
+        keys = [[empty] * W for _ in range(H)]
+        chest_key = open_key = None
+        for k, dx, dy, m, quads in srcs:
+            A, B = m["layers"]
+            P1, P2 = m["planes"]
+            void = self.border_void(m, quads, gfx0)
+            for gy in range(m["h"]):
+                for gx in range(m["w"]):
+                    x, y = gx - dx, gy - dy
+                    if not (0 <= x < W and 0 <= y < H) or keys[y][x] != empty:
+                        continue
+                    p1, p2 = P1[gy][gx], P2[gy][gx]
+                    if (A[gy][gx], B[gy][gx]) == void:
+                        continue                # outside the room: empty
+                    q = quads(A[gy][gx], B[gy][gx])
+                    b0, b1 = cell_props(p1, p2)
+                    b1 &= 0x7F                  # GBA exits/chests: no trigger
+                    if 0x20 <= p1 < 0x40 or 0x20 <= p2 < 0x40:
+                        ci = (p1 if 0x20 <= p1 < 0x40 else p2) - 0x20
+                        if chest_key is None:
+                            chest_key = (q, (0, 0x80))
+                            c = m["chests"][ci] if ci < len(m["chests"]) else None
+                            if c:
+                                a, b = A[gy][gx], B[gy][gx]
+                                la, lb = (c["open"], b) if c["layer"] == 1 else (a, c["open"])
+                                open_key = (quads(la, lb), (0, 0x80))
+                    sb0, sb1, kind = info.get((x, y), (0, 0, None))
+                    b0 |= sb0 & 0x08            # save point
+                    b1 |= sb1 & 0x51            # damage, exit to the previous
+                    if kind == "trigger":       # map, encounters
+                        b0, b1 = b0 or 3, b1 | 0x80
+                    keys[y][x] = "chest" if kind == "chest" else (q, (b0, b1))
+        for (x, y), (_, _, kind) in info.items():
+            if kind == "chest" and x < W and y < H and keys[y][x] == empty:
+                keys[y][x] = "chest"
+        if chest_key is None and any(key == "chest" for row in keys for key in row):
+            chest_key = ((0, 0, 0, 0), (0, 0x80))   # no GBA chest: invisible
+        layout, gfx, tset, nmeta, ntiles, warn = self.assemble(
+            mid, keys, chest_key, open_key, gfx0, pal0)
+        return dict(W=W, H=H, layout=layout, gfx=gfx, tset=tset, nmeta=nmeta,
+                    ntiles=ntiles, warn=warn, dropped=dropped)
+
     def convert(self, k, overrides=None):
         rom = self.rom
         m = load_map(rom, k)
@@ -249,63 +405,15 @@ class Converter:
                     keys[y][x] = "chest"
                 else:
                     keys[y][x] = (q, pr)
-        # metatile ids
-        empty = ((0, 0, 0, 0), (0, 0))
-        ids = {empty: 0}
-        free = [i for i in range(1, NMETA) if i not in (CHEST_OPEN, CHEST_SHUT) + DOORS]
-        for row in keys:
-            for key in row:
-                if key != "chest" and key not in ids:
-                    if not free:
-                        raise ValueError("map %d: more than %d metatiles" % (k, NMETA - 5))
-                    ids[key] = free.pop(0)
-        layout = bytes(CHEST_SHUT if key == "chest" else ids[key] for row in keys for key in row)
-        mt = [((0, 0, 0, 0), (0, 0))] * NMETA
-        for key, i in ids.items():
-            mt[i] = key
-        if chest_key:
-            mt[CHEST_SHUT] = chest_key
-            mt[CHEST_OPEN] = open_key or chest_key
-        # 8x8 tiles (tile 0 blank), flips deduplicated
-        tiles = [bytes(32)]
-        seen = {flip(((0,) * 8,) * 8, 0, 0): (0, 0, 0)}
-        warn = set()
-
-        def word(e):
-            if not e:
-                return 0
-            t = (e & 0x3FF) - 0x200
-            px = flip(tile_px(gfx, t), e >> 10 & 1, e >> 11 & 1)
-            if px not in seen:
-                n = len(tiles)
-                tiles.append(snes_4bpp(px))
-                for hf in (0, 1):
-                    for vf in (0, 1):
-                        seen.setdefault(flip(px, hf, vf), (n, hf, vf))
-            n, hf, vf = seen[px]
-            p = e >> 12
-            if not 1 <= p <= 7:
-                warn.add(p)
-                p = 1
-            return n | p << 10 | hf << 14 | vf << 15
-
-        form = [[0] * NMETA for _ in range(4)]
-        props = []
-        for i, (q, pr) in enumerate(mt):
-            for j in range(4):
-                form[j][i] = word(q[j])
-            props += pr
-        if len(tiles) > 384:
-            raise ValueError("map %d: %d tiles" % (k, len(tiles)))
-        tset = b"".join(struct.pack("<%dH" % NMETA, *f) for f in form) + bytes(props)
-        tset += b"".join(struct.pack("<16H", *pal[r]) for r in range(1, 8))
+        layout, gfx_out, tset, nmeta, ntiles, warn = self.assemble(
+            k, keys, chest_key, open_key, gfx, pal)
         a = MAPT + 28 * k
         ep = rom.u32(a + 8) - 0x08000000
         nexit = max([i for i, _, _ in exit_cells], default=-1) + 1
         exits = [(rom.u16(ep + 12 * i), rom.g[ep + 12 * i + 2], rom.g[ep + 12 * i + 3],
                   rom.g[ep + 12 * i + 4]) for i in range(nexit)]
-        return dict(k=k, w=w, h=h, gfx=b"".join(tiles), tset=tset, layout=layout,
-                    nmeta=len(ids), ntiles=len(tiles), warn=warn, chests=m["chests"],
+        return dict(k=k, w=w, h=h, gfx=gfx_out, tset=tset, layout=layout,
+                    nmeta=nmeta, ntiles=ntiles, warn=warn, chests=m["chests"],
                     crop=(x0, y0), chest_cells=chest_cells, exit_cells=exit_cells,
                     exits=exits)
 
@@ -360,18 +468,120 @@ def snes_triggers(root, mid):
     return [b[i:i + 5] for i in range(0, len(b) - 4, 5)]
 
 
-def rep_layout(c, dx, dy):
-    """A converted GBA map's layout in the SNES frame."""
-    x0, y0 = c["crop"]
-    W = min(64, max(32, c["w"] + x0 - dx))
-    H = min(64, max(32, c["h"] + y0 - dy))
-    lay = bytearray(W * H)
-    for y in range(H):
-        for x in range(W):
-            gx, gy = x + dx - x0, y + dy - y0
-            if 0 <= gx < c["w"] and 0 <= gy < c["h"]:
-                lay[y * W + x] = c["layout"][gy * c["w"] + gx]
-    return W, H, bytes(lay)
+COPIES_FROM = 327        # GBA maps from here on are later copies of places
+                         # (Lunar Ruins illusions, epilogue): only used for a
+                         # layout that has no original
+
+
+def rep_plan(root, rom, snes, report):
+    """G2: (SNES map, GBA parts) from docs/notes/map_gba_snes.csv (G0's
+    match of GBA maps to SNES layouts; its offset is GBA (x, y) = SNES
+    (x + dx, y + dy)), high and medium matches. Per SNES layout: copies
+    dropped when an original exists, one GBA map per identical picture,
+    then non-overlapping GBA maps are parts of one picture; overlapping
+    ones are variants (story states): the best match for a layout of one
+    SNES map, for a shared layout a match by map is still to do."""
+    import csv
+    groups = {}
+    for r in csv.DictReader(open(root + "/docs/notes/map_gba_snes.csv")):
+        if r["confidence"] != "low":
+            groups.setdefault(int(r["snes_layout"]), []).append(r)
+    new = {k for k, _ in NEW_MAPS}
+    plan = []
+    for L, rs in sorted(groups.items()):
+        maps = [int(m) for m in rs[0]["snes_maps"].split()]
+        maps = [m for m in maps if m in snes.prop and snes.bg1(m) == L]
+        if not maps:
+            report.append("layout %d: no SNES map with it as BG1" % L)
+            continue
+        rs = [r for r in rs if int(r["gba"]) not in new]
+        if any(int(r["gba"]) < COPIES_FROM for r in rs):
+            rs = [r for r in rs if int(r["gba"]) < COPIES_FROM]
+        rs.sort(key=lambda r: (-float(r["score"]), int(r["gba"])))
+        seen, uniq = set(), []
+        for r in rs:
+            m = load_map(rom, int(r["gba"]))
+            sig = (m["ts"], str(m["layers"]), r["dx"], r["dy"])
+            if sig not in seen:
+                seen.add(sig)
+                uniq.append((r, m))
+        parts, variants = [], []
+        for r, m in uniq:
+            box = (int(r["dx"]), int(r["dy"]), m["w"], m["h"])
+            if any(overlap(box, b) for _, b in parts):
+                variants.append(r["gba"])
+            else:
+                parts.append(((int(r["gba"]), -int(r["dx"]), -int(r["dy"])), box))
+        if not parts:
+            continue
+        if variants and len(maps) > 1:
+            report.append("layout %d (maps %s): variants GBA %s / %s, to match by map" % (
+                L, " ".join("%03x" % m for m in maps), " ".join(str(p[0][0]) for p in parts),
+                " ".join(variants)))
+            continue
+        plan += [(m, [p for p, _ in parts]) for m in maps]
+    return sorted(plan)
+
+
+def overlap(a, b):
+    """GBA maps placed at SNES (dx, dy) with size (w, h): overlap of over a
+    quarter of the smaller one."""
+    x0, y0 = max(a[0], b[0]), max(a[1], b[1])
+    x1, y1 = min(a[0] + a[2], b[0] + b[2]), min(a[1] + a[3], b[1] + b[3])
+    inter = max(0, x1 - x0) * max(0, y1 - y0)
+    return inter * 4 > min(a[2] * a[3], b[2] * b[3])
+
+
+def asm_blocks(path, prefix):
+    """{index: bytes} of the labels prefix_xxxx in a data .asm file."""
+    src = open(path).read()
+    out = {}
+    for m in re.finditer(r"^%s_([0-9a-f]{4}):\n((?:\s+\.byte[^\n]*\n)+)" % prefix, src, re.M):
+        out[int(m.group(1), 16)] = bytes(int(x, 16) for x in re.findall(r"\$([0-9a-fA-F]{2})", m.group(2)))
+    return out
+
+
+class SnesMaps:
+    """The vanilla side of G2: map records, BG1 layouts, tile properties
+    and trigger lists, from the disassembly's data files."""
+
+    def __init__(self, root):
+        d = root + "/field/data/"
+        self.root = root
+        self.prop = asm_blocks(d + "map_prop_jp.asm", "MapProp")
+        self.lay = {i: b for i, b in asm_blocks(d + "sub_tilemap1_jp.asm", "SubTilemap1").items()}
+        self.lay.update({256 + i: b for i, b in asm_blocks(d + "sub_tilemap2_jp.asm", "SubTilemap2").items()})
+        self.tprop = asm_blocks(d + "tile_prop_jp.asm", "MapTileProp")
+
+    def bg1(self, mid):
+        p = self.prop[mid]
+        return p[1] + (256 if p[10] & 1 or mid >= 256 else 0)
+
+    def layout(self, L):
+        b, out, i = self.lay.get(L, b""), [], 0      # absent: size 0
+        while i < len(b) and len(out) < 1024:
+            c = b[i]
+            i += 1
+            if c & 0x80:
+                out += [c & 0x7F] * (b[i] + 1)
+                i += 1
+            else:
+                out.append(c)
+        return (out + [0] * 1024)[:1024]
+
+    def cells(self, mid):
+        """{(x, y): (prop byte 0, prop byte 1, kind)} of the SNES map: kind
+        'chest' or 'trigger' (exits, events), else None."""
+        p = self.prop[mid]
+        tp = self.tprop[p[2] & 0x0F]
+        lay = self.layout(self.bg1(mid))
+        out = {}
+        for i, t in enumerate(lay):
+            out[(i % 32, i // 32)] = (tp[2 * t], tp[2 * t + 1], None)
+        for r in snes_triggers(self.root, mid):
+            b0, b1, _ = out.get((r[0], r[1]), (0, 0, None))
+            out[(r[0], r[1])] = (b0, b1, "chest" if r[2] == 0xFE else "trigger")
+        return out
 
 
 def rip_table(path):
@@ -539,23 +749,27 @@ def main():
             ", palette rows %s used as 1" % sorted(c["warn"]) if c["warn"] else ""))
     report.append("treasure flags used: $%02x-$%02x" % (TREASURE_BASE, treasure - 1))
     # G2: vanilla maps drawn with their GBA maps
-    rep_index, rep_lines = bytearray(512), ["RepExt9:"]
-    for n, (mid, gk, dx, dy) in enumerate(REP_MAPS):
-        over = {}
-        for r in snes_triggers(root, mid):
-            if r[2] != 0xFE:                  # exits and events (not chests)
-                over[(r[0] + dx, r[1] + dy)] = (0x03, 0x80)
-        c = conv.convert(gk, over)
-        W, H, lay = rep_layout(c, dx, dy)
+    snes = SnesMaps(root)
+    rep_index, rep_lines = [0] * 512, ["RepExt9:"]
+    n = 0
+    for mid, parts in rep_plan(root, rom, snes, report):
+        try:
+            c = conv.compose(mid, parts, snes)
+        except ValueError as e:
+            report.append("SNES %03x: skipped (%s)" % (mid, e))
+            continue
         g = packer.add("Gfx", c["gfx"])
         t = packer.add("Set", c["tset"])
-        la = packer.add("Lay", lay)
+        la = packer.add("Lay", c["layout"])
         rep_index[mid] = n + 1
-        rep_lines += ["        .byte   %d,%d" % (W, H), "        .faraddr %s" % g,
+        n += 1
+        rep_lines += ["        .byte   %d,%d" % (c["W"], c["H"]), "        .faraddr %s" % g,
                       "        .word   $%04x" % len(c["gfx"]), "        .faraddr %s" % t,
                       "        .faraddr %s" % la, "        .res    19"]
-        report.append("SNES %03x <- GBA %d (+%d,+%d): %dx%d, %d metatiles, %d tiles" % (
-            mid, gk, dx, dy, W, H, c["nmeta"], c["ntiles"]))
+        report.append("SNES %03x <- GBA %s: %dx%d, %d metatiles, %d tiles%s" % (
+            mid, " ".join("%d(%+d,%+d)" % p for p in parts), c["W"], c["H"], c["nmeta"],
+            c["ntiles"], ", dropped %s (other tile set)" % c["dropped"] if c["dropped"] else ""))
+    report.append("G2: %d vanilla maps drawn from the GBA" % n)
     lines = ["; generated by tools/gba_field.py from the GBA ROM: do not edit", ""]
     for n, bank in enumerate(packer.banks):
         lines.append('.segment "ex_map%d"' % n)
@@ -590,10 +804,11 @@ def main():
         lines.append("        .faraddr %s" % tr)
         lines.append("        .word   $%04x" % tl)
         lines.append("        .byte   %d,%d,%d,0,0,0,0,0,0,0,0" % (half, entry, title))
-    lines.append("MapRep9:")
+    lines += ['.segment "ex_rep"', "MapRep9:"]
     for j in range(0, 512, 16):
-        lines.append("        .byte   " + ",".join("$%02x" % v for v in rep_index[j:j + 16]))
+        lines.append("        .word   " + ",".join("$%04x" % v for v in rep_index[j:j + 16]))
     lines += rep_lines
+    lines += ['.segment "ex_field"']
     lines += ["", "; extended events and trigger scripts (tools/gba_events.py)", "EvtPtr9:"]
     lines += ["        .faraddr F9Evt_%s" % n for n in ev_names]
     lines.append("ExtTrig9Ptrs:")

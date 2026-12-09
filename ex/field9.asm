@@ -299,9 +299,9 @@ Vanilla:
         xba
         lda     $1702
         longa
+        asl
         tax
-        lda     f:MapRep9,x
-        and     #$00ff
+        lda     f:MapRep9,x             ; words (G2: up to 384 maps)
         beq     NoRep
         dec
         asl5
@@ -464,7 +464,13 @@ CopyProp:                               ; 13 bytes [$18] -> $0fdb
         sta     $1d
         ldx     #13
         stx     $1e
-        jmp     CopyLong9
+        jsr     CopyLong9
+        lda     f:F9_GFX                ; a GBA picture: outside the map is
+        beq     :+                      ; metatile 0 (empty), not the SNES
+        lda     $0fdf                   ; tile set's fill
+        and     #$80
+        sta     $0fdf
+:       rts
 
 .endproc
 
@@ -534,6 +540,9 @@ New:    php
         ldx     #$00e0
         stx     $1e
         jsr     CopyLong9
+        lda     #0                      ; backdrop (colour 0): black, as
+        sta     f:$7e0cdb               ; the GBA's map borders
+        sta     f:$7e0cdc
         plp
         rtl
 .endproc
