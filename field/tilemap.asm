@@ -1443,6 +1443,10 @@ DecodeSubTilemap:
 ; [ decode bg1 tilemap ]
 
 DecodeBG1Tilemap:
+.if ULTIMATE
+        lda     #1                      ; DecodeSub9: this is BG1
+        sta     f:F9_BG1
+.endif
 @ffab:  lda     $06f9       ; bg1 tilemap
         jsr     DecodeSubTilemap
         rts
@@ -1452,6 +1456,10 @@ DecodeBG1Tilemap:
 ; [ decode bg2 tilemap ]
 
 DecodeBG2Tilemap:
+.if ULTIMATE
+        lda     #0
+        sta     f:F9_BG1
+.endif
 @ffb2:  lda     $0fe3       ; bg2 tilemap
         jsr     DecodeSubTilemap
         rts

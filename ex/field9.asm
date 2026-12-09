@@ -38,6 +38,7 @@ PROP9           = $7f9c80               ; tile properties: 256 x 2 (was $0edb)
 ; formation and properties are copied again by F9Refresh on every reload
 EVT9_BANK       = $7f9c78               ; bank of the running extended event
                                         ; (0: a vanilla event in bank $12)
+F9_BG1          = $7f9c7a               ; 1: DecodeSub9 decodes BG1, 0: BG2
 F9_PENDING      = $7f9c79               ; entry trigger script + 1 of a new
                                         ; map just loaded (0: none)
 F9_FIRST        = $7f                   ; $1702 of the first new map
@@ -491,10 +492,11 @@ New:    pla
         php
         shorta
         longi
-        sta     $1c                     ; layout id
+        lda     f:F9_BG1                ; which layer (not the layout id:
+        sta     $1c                     ; a vanilla BG1 layout can be 0)
         lda     $0fdf                   ; outside fill tile
         and     #$7f
-        ldx     $1c-1                   ; (high byte = the id)
+        ldx     $1c-1                   ; (high byte = BG1 flag)
         cpx     #$0100
         bcs     :+
         lda     #0                      ; BG2: empty
@@ -764,6 +766,6 @@ Done:   pla
 .export SubBattleRate9, SubBattleGrp9, SubBattles9, SubBattlesHi9
 .export LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
 .export DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
-.export F9_ON, SUB_W, SUB_H, F9_ROW, F9_GFX
+.export F9_ON, SUB_W, SUB_H, F9_ROW, F9_GFX, F9_BG1
 
         .include "../build/u/field9.asm"

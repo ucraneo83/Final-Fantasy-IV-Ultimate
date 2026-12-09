@@ -159,8 +159,36 @@ def bbox(m):
     return x0, y0, x1 - x0, y1 - y0
 
 
+def upper_cells(P1, P2):
+    """Cells of the GBA upper level: flood fill from the upper stair tops
+    (plane 2 = 3) over cells blocked below and open above. A map without
+    upper stairs has no upper level (plane 2 is then mostly 0 everywhere)."""
+    h, w = len(P1), len(P1[0])
+
+    def ok1(v):
+        return v in (0, 2) or v >= 0x20
+
+    def ok2(v):
+        return v in (0, 3) or v >= 0x20
+    if not any(v == 1 for row in P2 for v in row):
+        # no upper walls: no upper level (towns use plane 2 = 3 as stairs
+        # without one, e.g. Baron)
+        return set()
+    todo = [(x, y) for y in range(h) for x in range(w) if P2[y][x] == 3]
+    seen = set(todo)
+    while todo:
+        x, y = todo.pop()
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= nx < w and 0 <= ny < h and (nx, ny) not in seen \
+                    and ok2(P2[ny][nx]) and (not ok1(P1[ny][nx]) or P2[ny][nx] == 3):
+                seen.add((nx, ny))
+                todo.append((nx, ny))
+    return seen
+
+
 def cell_props(p1, p2, two, enc=False):
-    """SNES tile properties (2 bytes) from the GBA attribute planes."""
+    """SNES tile properties (2 bytes) from the GBA attribute planes; two:
+    the cell is on the upper level (upper_cells)."""
     ok1 = p1 in (0, 2) or p1 >= 0x20
     ok2 = two and (p2 in (0, 3) or p2 >= 0x20)
     chest = 0x20 <= p1 < 0x40 or 0x20 <= p2 < 0x40
@@ -193,7 +221,7 @@ class Converter:
         x0, y0, w, h = bbox(m)
         A, B = m["layers"]
         P1, P2 = m["planes"]
-        two = any(v for row in P2 for v in row)
+        upper = upper_cells(P1, P2)
         enc = rom.u32(MAPT + 28 * k + 24) != 0     # random battles here
         opq = {}
 
@@ -219,7 +247,7 @@ class Converter:
                 a, b = A[gy][gx], B[gy][gx]
                 p1, p2 = P1[gy][gx], P2[gy][gx]
                 q = quads(a, b)
-                pr = cell_props(p1, p2, two, enc)
+                pr = cell_props(p1, p2, (gx, gy) in upper, enc)
                 if overrides and (gx, gy) in overrides:
                     pr = overrides[(gx, gy)]
                 ci = p1 - 0x20 if 0x20 <= p1 < 0x40 else (p2 - 0x20 if 0x20 <= p2 < 0x40 else -1)
