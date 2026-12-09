@@ -97,3 +97,25 @@ Engine (ex/field9.asm + hooks):
   entrance ($17F, 7,18) once switch $48 is set (the Giant of Babil, event
   $E6). Tested both ways. The GBA's unlock through Mysidia's Hall of
   Prayers (party change) is still to do.
+
+## Hall of Prayers party change: design (2026-12-09)
+
+GBA: after the Giant of Babil, Mysidia's Hall of Prayers (GBA map 110 =
+SNES $17/$DA, drawn from the GBA since G2) lets the player choose the
+party; characters keep what they had (level, stats, equipment).
+
+- Storage: the save ram extension (docs/notes/sram9.md): EXT9 +$000, a
+  $40-byte party record per character id. A character leaving the party
+  through the Hall is copied there and its party slot cleared; joining
+  copies it back. A character never stored yet comes from the vanilla
+  reserve records ($1140, CharAddTbl) if it has one, otherwise from its
+  initial data (LoadCharProp), as the SNES's own rejoins do.
+- Engine: two event specials (free specials $41-$5F): store / restore the
+  character named by the next event byte, run from extended events.
+- UI, first version: an extended event at the altar asks, for each
+  member but Cecil, whether they stay, then for each available character
+  whether they join while a slot is free (yes/no prompts with our own
+  English lines). A list menu with portraits can replace it later (G6).
+- Roster (to confirm in GBA scripts 471/472): Kain, Rosa, Rydia, Edge,
+  Cid, Yang, Edward, Palom, Porom.
+
