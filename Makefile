@@ -85,8 +85,8 @@ U_DATA += build/u/field9.asm
 build/u/field9.asm: $(GBA_ROM) tools/gba_field.py tools/gba_tose.py tools/lzss9.py docs/notes/map_gba_snes.csv field/data/map_prop_jp.asm field/data/npc_prop_jp.asm
 	$(PYTHON) -I tools/gba_field.py $(GBA_ROM) build/u
 # the characters' sprites (tools/gba_sprites.py, P4G G5)
-U_DATA += build/u/battle_char_pal9.asm build/u/portrait9.asm
-build/u/battle_char_pal9.asm build/u/portrait9.asm &: $(GBA_ROM) tools/gba_sprites.py tools/gba_world.py menu/gfx/portrait_gfx.asm menu/gfx/portrait_pal.asm
+U_DATA += build/u/battle_char_pal9.asm build/u/portrait9.asm build/u/sprite9.asm
+build/u/battle_char_pal9.asm build/u/portrait9.asm build/u/sprite9.asm &: $(GBA_ROM) tools/gba_sprites.py tools/gba_world.py tools/gba_field.py menu/gfx/portrait_gfx.asm menu/gfx/portrait_pal.asm field/gfx/map_sprite_gfx_jp.asm field/gfx/map_sprite_pal.asm
 	$(PYTHON) -I tools/gba_sprites.py $(GBA_ROM) build/u
 # the battle backgrounds (tools/gba_battle_bg.py, P4G G4)
 U_DATA += build/u/battle_bg9.asm
