@@ -20,7 +20,7 @@
 
 .import ExecSound_ext, UpdateCtrlBattle_ext
 .if ULTIMATE
-.import LoadBattleBG9, LoadBattleBGPal9
+.import LoadBattleBG9, LoadBattleBGPal9, ResetBBG9, NoteTiles9
 .import BtlVwfPost, BtlVwfNmi, BtlSpanMonster, BtlSpanItem, BtlSpanAttack
 .import BtlSpanMagic, BtlSpanCmd
 .import BtlListInv, BtlListDown, BtlListUp, BtlListMagic

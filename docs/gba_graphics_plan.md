@@ -113,6 +113,19 @@ after G1, or in parallel with G2.
   backgrounds. Left: the final boss scroll and spell effects (darkening,
   teleport, Odin) with the new palettes; a full import would need the
   battle VRAM/palette redesign.
+- G4b ✓ (2026-12-09, the user's choice "A then B" against banding): the
+  encoder matches each tile in its best h/v flip with brightness-weighted
+  k-means; and the background borrows the monster tiles the formation
+  leaves free. Monster types sit at fixed bases ($000/$080/$100/$180, the
+  formation's mold) and nothing rewrites tiles $000-$1FF later in battle
+  (survey: summons are sprites, boss frames only redraw the map), so
+  LoadMonsterGfx now runs first and notes the highest tile it fills
+  (BBG_HI $7F:CB96); LoadBattleBG9 then uses 416 tiles ($100-$1FF free),
+  288 ($180-$1FF) or the own 160. Each background: one 416-tile set whose
+  first 160/288 are the smaller tiers, and 3 maps (17 KB; banks fb-ff,
+  f3-f7, b3-b4). Error on the worst background 32.9 -> 11.3. Tested: lone
+  bosses and the enemy character (416), 3-type mold 2 and mold 5 (288),
+  molds 1/3/4 (160), Magus sisters, CPU, Calcabrina, Zeromus.
 
 - G5 so far (2026-12-09): battle character palettes from the GBA (the art
   is the SNES one). G6: menu portraits from the GBA (4bpp, 16 colours).

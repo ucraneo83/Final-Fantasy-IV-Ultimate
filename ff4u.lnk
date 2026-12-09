@@ -195,6 +195,13 @@ segments {
     ex_bbg2: load = bank_fd, type = ro;
     ex_bbg3: load = bank_fe, type = ro;
     ex_bbg4: load = bank_ff, type = ro;          # G2: MapRep9, RepExt9 (tools/gba_field.py)
+    ex_bbg5: load = bank_f3, type = ro;          # G4: tiered backgrounds (shared with ex_map50-54 / ex_dlg14-15)
+    ex_bbg6: load = bank_f4, type = ro;
+    ex_bbg7: load = bank_f5, type = ro;
+    ex_bbg8: load = bank_f6, type = ro;
+    ex_bbg9: load = bank_f7, type = ro;
+    ex_bbg10: load = bank_b3, type = ro;
+    ex_bbg11: load = bank_b4, type = ro;
     char_prop: load = bank_0f, type = ro, start = $0fa900;
     item_desc: load = bank_0f, type = ro, start = $0fae00;
     battle_msg: load = bank_0f, type = ro, start = $0fb200;

@@ -116,11 +116,20 @@ _028a89:
 ; [ init graphics ]
 
 InitGfx:
+.if ULTIMATE
+        jsr     LoadBG3MenuGfx          ; G4: the background borrows the
+        jsr     LoadBG2MenuGfx          ; monster tiles left free, so it
+        jsr     LoadMiscSpriteGfx       ; loads after the monsters
+        jsl     ResetBBG9
+        jsr     LoadMonsterGfx
+        jsr     LoadBattleBGGfx
+.else
 @8b1c:  jsr     LoadBattleBGGfx
         jsr     LoadBG3MenuGfx
         jsr     LoadBG2MenuGfx
         jsr     LoadMiscSpriteGfx
         jsr     LoadMonsterGfx
+.endif
         jsr     LoadMiscMonsterGfx
         jsr     LoadMonsterTiles
         ldx     #$0480
@@ -782,6 +791,10 @@ LoadMonsterGfx:
         lda     #^BattleCharGfx
         plx
         jsr     TfrVRAM5
+.if ULTIMATE
+        ldx     #64                     ; 64 tiles
+        jsl     NoteTiles9
+.endif
         jmp     @904d
 
 ; boss graphics
@@ -874,8 +887,13 @@ LoadMonsterGfx:
 .endif
         jsr     CalcMonsterSize
         ldx     $2a
-@9007:  stx     $00                     ; number of tiles
+@9007:
+.if ULTIMATE
+        jsl     NoteTiles9              ; stx $00, stx $2a; the highest tile
+.else
+        stx     $00                     ; number of tiles
         stx     $2a
+.endif
         lda     $0a
         asl
         tax

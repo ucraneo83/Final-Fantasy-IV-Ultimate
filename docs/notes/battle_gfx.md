@@ -39,3 +39,12 @@ From the disassembly (btlgfx/, battle/battle.asm InitHWRegs).
 ## GBA backgrounds (G0)
 22 backgrounds: tiles 0x0F6EB8, palettes 0x0F6F14, maps 0x0F6F70; LZ77, up
 to 512 4bpp tiles, 96 colours (6 rows), 32x16 map (256x128 px).
+
+## Borrowed monster tiles (G4b)
+LoadMonsterGfx (ppu.asm) puts each type at its mold's base: mold 0 $000;
+1 $000/$100; 2 $000/$080/$100; 3 $000/$100/$180; 4 $000/$080/$100;
+5 $000/$080/$180. Bosses take $FF or $7F tiles (BossTileCountTbl), enemy
+characters 64. Tiles above the highest one stay free all battle; Ultimate
+loads the monsters before the background (InitGfx) and NoteTiles9 keeps
+the highest tile in $7F:CB96. Mold 0 with several types (Magus sisters)
+reads an out-of-range base: the background falls back to 160 tiles.
