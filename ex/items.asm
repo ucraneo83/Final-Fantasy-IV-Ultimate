@@ -2470,6 +2470,9 @@ Own:    shorta
 
 AI9             = $7fcb92               ; 1: the monster being set up is $1xx
 THR_HI          = $7fcb93               ; AI HP threshold bits 16-23
+STEAL_HI        = $7fcb94               ; $80: the item being stolen is $1xx
+MSG_HI          = $7fcb95               ; 1: message variable 3 is item $1xx
+                                        ; (cleared once shown, btl_vwf.asm)
 
         .include "../build/u/ai9.asm"
 
@@ -2766,3 +2769,73 @@ Done:   rtl
 .endproc
 
 .export DropSet9, DropPut
+
+; [ steal: the first item of the target's set (x = set * 4 for an SNES
+;   monster); a new monster: MonsterItems9 of its type. a8 = low id (0:
+;   none), STEAL_HI = $80 for an id $1xx; b = 0 ]
+.a8
+.proc StealItem9
+        php
+        shorta
+        longi
+        lda     #0
+        sta     f:STEAL_HI
+        phx
+        lda     $cd                     ; target: monsters are 5-12
+        sec
+        sbc     #5
+        longa
+        and     #$00ff
+        tax
+        shorta
+        lda     a:$29b5,x               ; its type slot
+        longa
+        and     #$00ff
+        tax
+        shorta
+        lda     f:TYPE_HI,x
+        beq     Old
+        lda     a:$358b,x               ; low id of the type
+        longa
+        and     #$00ff
+        asl
+        asl
+        tax
+        shorta
+        lda     f:MonsterItemsHi9,x
+        beq     :+
+        lda     #$80
+        sta     f:STEAL_HI
+:       lda     f:MonsterItems9,x
+        plx
+        bra     Done
+Old:    plx
+        lda     f:MonsterItems,x
+Done:   longa
+        and     #$00ff                  ; b = 0
+        plp
+        rtl
+.endproc
+
+; [ a8 = the SNES kind of the stolen item a8 (proxy of an id $1xx); b = 0 ]
+.a8
+.proc StealProxy9
+        php
+        longa
+        and     #$00ff
+        pha
+        lda     f:STEAL_HI
+        and     #$0080
+        beq     :+
+        pla
+        ora     #$0100
+        jsl     ItemProxy
+        longa
+        and     #$00ff
+        bra     :++
+:       pla
+:       plp
+        rtl
+.endproc
+
+.export StealItem9, StealProxy9, STEAL_HI, MSG_HI

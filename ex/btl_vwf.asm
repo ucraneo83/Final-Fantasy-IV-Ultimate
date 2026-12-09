@@ -492,10 +492,19 @@ Done:   rts
         jmp     CharName
 :       cmp     #3
         bne     :+
-        lda     f:$7e359a               ; 3: item
+        lda     f:$7e359a               ; 3: item (9-bit after a steal)
         and     #$00ff
+        pha
+        lda     f:MSG_HI
+        and     #$0001
+        xba
+        ora     1,s
         tay
+        pla
         lda     #0
+        shorta
+        sta     f:MSG_HI
+        longa
         jmp     AppendName
 :       cmp     #4
         bne     :++

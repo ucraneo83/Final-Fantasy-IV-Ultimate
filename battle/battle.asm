@@ -28,6 +28,7 @@
 .import AddMonsterXP, AddMonsterGil, GilOfSlot, Grimoire9, BattlePropByte
 .import AiSelScript, AiSelCondScript, AiSelAction, AiRdScript, AiRdCondScript
 .import AiRdCond, AiRdAct1, AiRdAct2, AiHpThr, AiHpGe, DropSet9, DropPut
+.import StealItem9, StealProxy9, STEAL_HI: far, MSG_HI: far
 .export AIScript, AICondScript, AICond, AIAction1, AIAction2, AICondHP, MonsterItems
 .import BtlInvKindX, BtlPtrKind, BtlDecQty, BtlInvProp, BtlHandProp, BtlCanUse9
 .endif

@@ -152,7 +152,11 @@ Cmd_17:
         and     #$3f
         jsr     Asl_2
         tax
+.if ULTIMATE
+        jsl     StealItem9              ; new monsters: their own set
+.else
         lda     f:MonsterItems,x        ; monster items (always choose 1st item)
+.endif
         beq     @e23c       ; branch if no item
         sta     $a9
         cmp     #$61
@@ -167,8 +171,9 @@ Cmd_17:
         cmp     $a9
 .if ULTIMATE
         bne     @e277
-        lda     $321c,x
-        bpl     @e2a4                   ; (bit 7: an id $1xx)
+        lda     $321c,x                 ; bit 7: an id $1xx, as the stolen
+        eor     f:STEAL_HI              ; item's
+        bpl     @e2a4
 .else
         beq     @e2a4
 .endif
@@ -185,22 +190,35 @@ Cmd_17:
         tax
         shorta0
         lda     $aa
+.if ULTIMATE
+        ora     f:STEAL_HI              ; bit 8 of the id
+.endif
         sta     $321c,x     ; add item to inventory
         lda     $a9
         sta     $321b,x
         stx     $ab
         phy
+.if ULTIMATE
+        jsl     StealProxy9             ; properties of its kind
+.endif
         jsr     LoadStolenItemProp
         ply
         bra     @e2c4
 ; item already in inventory
 @e2a4:  clc
         lda     $321c,x     ; add to quantity
+.if ULTIMATE
+        and     #$7f                    ; (bit 7: bit 8 of the id)
+        clc
+.endif
         adc     $aa
         cmp     #$64
         bcc     @e2c1
         pha
         lda     #$63        ; max 99
+.if ULTIMATE
+        ora     f:STEAL_HI
+.endif
         sta     $321c,x
         jsr     DrawStolenItem
         pla
@@ -209,10 +227,21 @@ Cmd_17:
         beq     @e2c4
         sta     $aa
         bra     @e277
-@e2c1:  sta     $321c,x
+@e2c1:
+.if ULTIMATE
+        ora     f:STEAL_HI
+.endif
+        sta     $321c,x
 @e2c4:  jsr     DrawStolenItem
         lda     $a9
         sta     $359a       ; item id for message display
+.if ULTIMATE
+        lda     f:STEAL_HI              ; the message's item is $1xx
+        beq     :+
+        lda     #1
+        sta     f:MSG_HI
+:
+.endif
         lda     #$1d        ; <item>を　ぬすんだ (stole item)
         sta     $34ca
         rts
