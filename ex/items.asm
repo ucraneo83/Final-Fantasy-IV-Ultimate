@@ -2126,6 +2126,39 @@ GFX9_OWN        = $7fcb90               ; 1: the monster being loaded uses Monst
         rtl
 .endproc
 
+; [ a formation's monster positions -> $29a5-$29ac ] (x = set * 8, y = 0;
+; MonsterPos, or MonsterPosHi9 when the formation's BattleHi9 bit 3 is set)
+.proc MonPos9
+        php
+        shorta
+        phx
+        longa
+        lda     a:$1800
+        and     #$03ff
+        tax
+        shorta
+        lda     f:BattleHi9,x
+        plx
+        and     #8
+        bne     Hi
+:       lda     f:MonsterPos,x
+        sta     a:$29a5,y
+        inx
+        iny
+        cpy     #8
+        bne     :-
+        plp
+        rtl
+Hi:     lda     f:MonsterPosHi9,x
+        sta     a:$29a5,y
+        inx
+        iny
+        cpy     #8
+        bne     Hi
+        plp
+        rtl
+.endproc
+
 ; [ duplicate types: z set if type x (a = its low id) is type y ]
 .proc SameTypeXY
         cmp     a:$29ad,y
@@ -2598,6 +2631,8 @@ Hi:     sta     f:THR_HI
 :       rtl
 .endproc
 .a8
+.import MonsterPos: far
+.export MonPos9
 .export BtlTypesHi, SameTypeXY, TypeHiBc, LoadMonster9, MonsterHpHi
 ; [ btlgfx: monster name byte x (x = id * 8 + k; ids $100+ from $800) ]
 .proc MonNameByte

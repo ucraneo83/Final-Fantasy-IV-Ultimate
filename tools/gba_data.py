@@ -454,7 +454,8 @@ def gba_formation(g, n):
 
 def formations9(g, outdir):
     """BattleProp9 (formations 512-767: the GBA's new ones 512-750) and
-    BattleHi9 (bit 8 of each formation's three types, 768 formations).
+    BattleHi9 (bit 8 of each formation's three types, 768 formations; bit 3:
+    its position set is in MonsterPosHi9, the vanilla table being full).
     Types and counts from the GBA (more than 3 of a monster take further
     type slots: the battle merges equal types and adds their counts);
     flags, positions, music and cursor from the SNES formation with the
@@ -463,6 +464,7 @@ def formations9(g, outdir):
     prop = rip_records("battle/data/monster_prop_jp.asm", "MonsterProp")
     pos = rip_records("battle/data/monster_pos.asm", "MonsterPos")
     free = [k for k in range(len(pos)) if k not in {r[5] for r in bp}]
+    pos_hi = []
     import gba_monsters
     recs, hi = [], [0] * 768
     for n in range(512, 768):
@@ -508,15 +510,33 @@ def formations9(g, outdir):
             else:
                 r[1 + k] = 0xFF
         # positions: the GBA's (x, y) in 8-px tiles -> SNES $XY (top-left
-        # tile at column X + 2, row Y): X = 0.8 x, Y = y + 4, kept inside the
-        # battle field (16 x 17 tiles) by the sprite's size; a new MonsterPos
+        # tile at column X + 2, row Y): X = x, Y = y + 4, kept inside the
+        # battle field (20 x 17 tiles) by the sprite's size; a new MonsterPos
         # set (unused indices, shared when equal); cursor set 0 (sorted order)
-        slots = []
+        # Monsters are BG1 tile rectangles on the SNES (sprites on the GBA):
+        # one overlapping another is cut by it, so each goes to the free
+        # place nearest its own (the GBA's if none is free).
+        slots, taken, gtaken = [], [], []
         for k in sorted(places):
-            for mid, x, y in places[k]:
+            for mid, x, y in sorted(places[k], key=lambda p: (p[2], p[1])):   # back rows first
                 w, h = gba_monsters.gfx_record(g, mid)[2:4]
-                X = max(0, min(round(x * 0.8), 16 - w))    # GBA field: 20 tiles wide
-                Y = max(0, min(y + 4, 17 - h))
+                # the GBA field is 20 tiles wide, as is the SNES one left of the
+                # party (columns 2-21: X up to 15, X + w up to 20)
+                X = max(0, min(x, 15, 20 - w))
+                Y = max(0, min(y + 4, 17 - h, 15))
+                cand = [(abs(cx - X) + abs(cy - Y), cx, cy)
+                        for cx in range(0, max(1, min(16, 21 - w))) for cy in range(0, max(1, min(16, 18 - h)))]
+                # (monsters that overlap on the GBA too stay where they are:
+                # forms shown in turn at one place)
+                apart = lambda a, b: (a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0]   # noqa: E731
+                                      or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1])
+                others = [t for t, gt in zip(taken, gtaken) if apart((x, y, w, h), gt)]
+                for _, cx, cy in sorted(cand):
+                    if all(apart((cx, cy, w, h), t) for t in others):
+                        X, Y = cx, cy
+                        break
+                taken.append((X, Y, w, h))
+                gtaken.append((x, y, w, h))
                 slots.append(X << 4 | Y)
         slots = (slots + [0xFF] * 8)[:8]
         if bytes(slots) in pos:
@@ -524,8 +544,15 @@ def formations9(g, outdir):
         elif free:
             r[5] = free.pop(0)
             pos[r[5]] = bytes(slots)
+        else:                       # the second table (BattleHi9 bit 3)
+            if bytes(slots) not in pos_hi:
+                pos_hi.append(bytes(slots))
+            r[5] = pos_hi.index(bytes(slots))
+            hi[n] |= 8
+            assert len(pos_hi) <= 256
         r[7] = 0
         recs.append(bytes(r))
+    print("monster position sets: %d in the second table" % len(pos_hi))
     lines = ["MonsterPos9:"] + ["        .byte   " + ",".join("$%02x" % v for v in pp) for pp in pos]
     lines.append(".export MonsterPos9")
     open(os.path.join(outdir, "monster_pos9.asm"), "w").write("\n".join(lines) + "\n")
@@ -534,7 +561,11 @@ def formations9(g, outdir):
     lines += ["        .byte   " + ",".join("$%02x" % v for v in rr) for rr in recs]
     lines += ["", "BattleHi9:"] + ["        .byte   " + ",".join("$%02x" % v for v in hi[k:k + 16])
                                     for k in range(0, 768, 16)]
-    lines.append(".export BattleProp9, BattleHi9")
+    lines += ["", "; monster position sets of formations with BattleHi9 bit 3 set",
+              '.pushseg', '.segment "ex_evt9"', "MonsterPosHi9:"]
+    lines += ["        .byte   " + ",".join("$%02x" % v for v in pp) for pp in pos_hi or [b"\xff" * 8]]
+    lines.append(".popseg")
+    lines.append(".export BattleProp9, BattleHi9, MonsterPosHi9")
     open(os.path.join(outdir, "battle9.asm"), "w").write("\n".join(lines) + "\n")
 
 if __name__ == "__main__":

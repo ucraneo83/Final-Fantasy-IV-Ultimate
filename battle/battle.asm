@@ -24,6 +24,9 @@
 .import BtlEquipGather, BtlEquipProp
 .import BtlItemProp9, BtlApplyHp9, HpDiffA4, AtkHp3945, TgtMax3945, TgtCur3945
 .import AtkHpSat, ObjMaxSat
+.if ULTIMATE
+.import MonPos9
+.endif
 .import BtlTypesHi, SameTypeXY, TypeHiBc, LoadMonster9, MonsterHpHi
 .import AddMonsterXP, AddMonsterGil, GilOfSlot, Grimoire9, BattlePropByte
 .import AiSelScript, AiSelCondScript, AiSelAction, AiRdScript, AiRdCondScript
@@ -53,6 +56,7 @@
 .if ULTIMATE
 MonsterPos:                                     ; + the GBA formations' (tools/gba_data.py)
         .include "../build/u/monster_pos9.asm"
+.export MonsterPos
 .else
         .include "data/monster_pos.asm"
 .endif
@@ -387,12 +391,16 @@ InitBattle:
         jsr     Mult8
         ldx     $e3
         clr_ay
+.if ULTIMATE
+        jsl     MonPos9                 ; the set, from MonsterPos or (BattleHi9
+.else                                   ; bit 3) MonsterPosHi9 (ex/items.asm)
 @81b9:  lda     f:MonsterPos,x          ; load monster position data
         sta     $29a5,y
         inx
         iny
         cpy     #8
         bne     @81b9
+.endif
         clc
         lda     $29ca                   ; calculate total monster count
         adc     $29cb

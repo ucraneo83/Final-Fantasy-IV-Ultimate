@@ -595,8 +595,13 @@ DrawMonster:
         tax
         clr_ay
         longa
-@8e46:  lda     $06
+@8e46:
+.if ULTIMATE
+        jsl     MonTile9                ; not over another monster with an
+.else                                   ; empty tile (ex/battle_bg9.asm)
+        lda     $06
         sta     ($04),y
+.endif
         iny2
         inc     $06
         dex
@@ -926,13 +931,16 @@ LoadMonsterGfx:
         stx     $00
         plx
 .if ULTIMATE
-        lda     #$80                    ; word increments (the 3bpp loader
-        sta     f:hVMAINC               ; may leave byte increments)
-.endif
+        jsl     MonGfx4Pre9             ; word increments (the 3bpp loader
+.endif                                  ; may leave byte ones), empty tiles
         pla
         jsr     TfrVRAM5
         bra     @904d
-@9049:  pla
+@9049:
+.if ULTIMATE
+        jsl     MonGfx3Pre9             ; its empty tiles (ex/battle_bg9.asm)
+.endif
+        pla
         jsr     Tfr3bppGfx
 @904d:  plx                             ; next monster
         inx

@@ -69,11 +69,179 @@ BBG_HI          = $7fcb96               ; word: first tile above the monsters
 .proc ResetBBG9
         php
         longa
+        phx
         lda     #0
         sta     f:BBG_HI
+        ldx     #62
+:       sta     f:BLANK9,x              ; no tile known empty
+        dex2
+        bpl     :-
+        plx
         plp
         rtl
 .endproc
+
+; ------------------------------------------------------------------------------
+
+; Monsters are BG1 tile rectangles: where two overlap (GBA formations of
+; many monsters, tools/gba_data.py), the one drawn later cut into the
+; other with its empty tiles. LoadMonsterGfx notes which tiles are empty
+; (BLANK9) and DrawMonster leaves those cells alone.
+
+BLANK9          = $7fcc00               ; 64: bit set = monster tile empty
+SCAN_T          = $7fcc40               ; word: tile being checked
+SCAN_N          = $7fcc42               ; word: tiles left
+SCAN_W          = $7fcc44               ; word: words per tile (16 or 12)
+SCAN_E          = $7fcc46               ; 1: the tile is empty
+SCAN_M          = $7fcc47               ; its bit
+
+; [ before a monster's 4bpp graphics go to vram ] (x = source, y = vram,
+; $00 = bytes, the bank on the stack under the return; also does the
+; replaced vmainc write)
+
+.a8
+.proc MonGfx4Pre9
+        lda     #$80
+        sta     f:hVMAINC
+        php
+        phx
+        phy
+        longa
+        lda     $00
+        lsr5
+        sta     f:SCAN_N
+        lda     #16
+        sta     f:SCAN_W
+        shorta
+        lda     9,s                     ; the bank
+        jsr     ScanBlank9
+        ply
+        plx
+        plp
+        rtl
+.endproc
+
+; [ the same for 3bpp graphics ] ($00 = tiles)
+
+.proc MonGfx3Pre9
+        php
+        phx
+        phy
+        longa
+        lda     $00
+        sta     f:SCAN_N
+        lda     #12
+        sta     f:SCAN_W
+        shorta
+        lda     9,s
+        jsr     ScanBlank9
+        ply
+        plx
+        plp
+        rtl
+.endproc
+
+; a8 = bank, x = source, y = vram
+.proc ScanBlank9
+        phb
+        pha
+        plb
+        longa
+        tya
+        sec
+        sbc     #$2000
+        lsr4
+        sta     f:SCAN_T
+Tile:   lda     f:SCAN_N
+        beq     Done
+        lda     f:SCAN_W
+        tay
+        lda     #0
+:       ora     a:$0000,x
+        inx2
+        dey
+        bne     :-
+        tay                             ; (z: empty)
+        shorta
+        lda     #0
+        cpy     #0
+        bne     :+
+        inc
+:       sta     f:SCAN_E
+        longa
+        lda     f:SCAN_T
+        cmp     #$0200
+        bcs     Next
+        phx
+        and     #7
+        tax
+        shorta
+        lda     f:BitMask9,x
+        sta     f:SCAN_M
+        longa
+        lda     f:SCAN_T
+        lsr3
+        tax
+        shorta
+        lda     f:SCAN_E
+        bne     :+
+        lda     f:SCAN_M                ; not empty: clear the bit
+        eor     #$ff
+        and     f:BLANK9,x
+        bra     :++
+:       lda     f:SCAN_M
+        ora     f:BLANK9,x
+:       sta     f:BLANK9,x
+        longa
+        plx
+Next:   lda     f:SCAN_T
+        inc
+        sta     f:SCAN_T
+        lda     f:SCAN_N
+        dec
+        sta     f:SCAN_N
+        bra     Tile
+Done:   shorta
+        plb
+        rts
+.endproc
+
+BitMask9:
+        .byte   $01,$02,$04,$08,$10,$20,$40,$80
+
+; [ draw one monster tile: ($04),y = $06 unless that tile is empty ]
+; (DrawMonster; a16, i16)
+
+.a16
+.proc MonTile9
+        lda     $06
+        and     #$03ff
+        cmp     #$0200
+        bcs     Put
+        phx
+        and     #7
+        tax
+        shorta
+        lda     f:BitMask9,x
+        sta     f:SCAN_M
+        longa
+        lda     $06
+        and     #$03ff
+        lsr3
+        tax
+        shorta
+        lda     f:BLANK9,x
+        and     f:SCAN_M
+        longa                           ; (rep keeps z)
+        bne     Skip
+        plx                             ; (x: the caller's counter)
+Put:    lda     $06
+        sta     ($04),y
+        rtl
+Skip:   plx
+        rtl
+.endproc
+.a8
 
 ; [ a monster type's tiles: x = count, $0a = type slot ] (does the
 ; replaced stx $00 / stx $2a; clobbers x)
@@ -283,5 +451,6 @@ Run:    cmp     $03
 .endproc
 
 .export LoadBattleBG9, LoadBattleBGPal9, ResetBBG9, NoteTiles9
+.export MonGfx4Pre9, MonGfx3Pre9, MonTile9
 
 .include "../build/u/battle_bg9.asm"
