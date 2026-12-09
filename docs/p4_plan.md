@@ -194,5 +194,7 @@ next entry at its arrival point (the destination's own GBA exit 0).
   save point (7,26) and warp pad (7,38). Tested on Edward's hub: sealed,
   open (into his trial), done. Left: Cid's trial entry (GBA world 350, not
   imported) and Kain's entry scene (R5).
-  Known issue (older than R4): text of an event started by stepping on a
-  new map's tile appears only after a key press (COT gates too).
+  Fixed with it: map dialogue on a new map scanned the vanilla dialogue
+  table (no entry for ids $17F+) for the string, which took seconds, so
+  the text of new maps' events (COT gates too) seemed to wait for a key.
+  GetDlgPtr0 now starts a new map's table at once (DlgPtrNew9).
