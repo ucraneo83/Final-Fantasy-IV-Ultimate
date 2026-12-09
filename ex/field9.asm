@@ -989,6 +989,13 @@ Cond:   lda     [$18],y
         jsr     Party
         beq     Fail
         bra     Next
+:       cmp     #$f9                    ; $f9-$fc m: a status test
+        bcc     :+
+        cmp     #$fd
+        bcs     :+
+        jsr     Status
+        beq     Fail
+        bra     Next
 :       cmp     #$fe
         bne     Clear
         iny
@@ -1018,6 +1025,48 @@ Found:  iny
         plx
         plp
         rtl
+
+; a: $fc / $fb m: a party member has / none has status 1 bits m ($1003),
+; $fa / $f9 m: the same for status 2 ($1004; the GBA's status word is the
+; two). y: at the code, then at m. z clear if the test holds.
+Status: pha                             ; the code
+        iny
+        lda     [$18],y                 ; m
+        phy
+        pha
+        lda     #0
+        pha                             ; 1,s found, 2,s m, 3,s y, 5,s code
+        ldx     #0
+SSlot:  lda     a:$1000,x
+        and     #$1f
+        beq     SNext
+        lda     5,s
+        cmp     #$fb
+        bcc     :+
+        lda     a:$1003,x
+        bra     :++
+:       lda     a:$1004,x
+:       and     2,s
+        beq     SNext
+        lda     #1
+        sta     1,s
+SNext:  longa
+        txa
+        clc
+        adc     #$40
+        tax
+        shorta
+        cpx     #$0140
+        bne     SSlot
+        pla
+        eor     4,s                     ; found ^ code bit 0: $fc, $fa found,
+        lsr                             ; $fb, $f9 not (carry: holds)
+        pla
+        ply
+        pla
+        lda     #0
+        rol
+        rts
 
 ; z clear if a party member has job class a ($1000 + slot * $40: +0 the
 ; character id, 0 for an empty slot; +1 the class)
@@ -1569,11 +1618,17 @@ CharBeat9:
 ; switches $a0-$df cleared); $bd: a new run (RuinBuild9) ]
 
 .proc RuinSpecial9
-        cmp     #$b7
+        cmp     #$a6
         bcs     :+
         sbc     #$71                    ; (carry clear: n - $72)
-        jml     Patch9                  ; $72-$b6: a map patch (GBA op 6E)
-:       cmp     #$b9
+        jml     Patch9                  ; $72-$a5: a map patch (GBA op 6E)
+:       cmp     #$a8
+        bcs     :+
+        jml     Float9                  ; $a6 / $a7: float on / off
+:       cmp     #$b7                    ; ($a8-$b6: free)
+        bcc     None
+        cmp     #$b9
+        beq     None                    ; ($b9: free)
         bcs     :+
         sbc     #$b6                    ; (carry clear: n - $b7)
         jml     TwinDest9               ; $b7/$b8: the other twin (ex/sram9.asm)
@@ -1600,6 +1655,43 @@ CharBeat9:
 :       sta     f:$7e1280+$a0/8,x
         dex
         bpl     :-
+        plx
+        plp
+None:   rtl
+.endproc
+
+; [ special $a6 / $a7: the party floats / stops floating ] (GBA ops 95 / 8D
+; with status 0x4000: status 2 bit $40)
+
+.proc Float9
+        php
+        shorta
+        longi
+        phx
+        ldx     #0
+Slot:   cmp     #$a6
+        bne     Off
+        pha
+        lda     a:$1004,x
+        ora     #$40
+        bra     Set
+Off:    pha
+        lda     a:$1004,x
+        and     #$bf
+Set:    sta     a:$1004,x
+        pla
+        pha
+        longa
+        txa
+        clc
+        adc     #$40
+        tax
+        shorta
+        pla
+        cpx     #$0140
+        bne     Slot
+        lda     #1                      ; the party's sprites (as $e3/$e4)
+        sta     $cc
         plx
         plp
         rtl

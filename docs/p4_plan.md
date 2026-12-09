@@ -288,8 +288,26 @@ next entry at its arrival point (the destination's own GBA exit 0).
   Visually nothing changes for the twins' doors (the converter draws
   layer 1 over layer 2 and both tiles are opaque); the collision does.
   Tested: test/v3/trial_patch.py shut / open (open: kept after a battle).
+- R5 the twins' panels and gates ✓ (2026-12-09): GBA ops 95 / 8D (u8
+  character, u16 status: set / clear) and 9A (+ u16 target: jump if the
+  character has it); the status word is SNES status 1 | status 2 << 8
+  (0x20 toad, 0x10 mini, 0x08 pig, 0x4000 float). Translated: 9A as a
+  branch on new trigger conditions $fc m / $fb m (a party member has /
+  none has status 1 bits m) and $fa / $f9 (status 2; ex/field9.asm
+  ExtTrigger9 Status); 95 / 8D as $e4 m / $e3 ~m, float as specials $a6
+  / $a7 (Float9; patches now $72-$a5). In the twins' rooms (GBA 400-412)
+  the leader's scripted steps (op 41 on 0x8000 or the twin: a move script
+  of op 3B u8 speed, direction 0/2/4/6, count) become $c8, $c0-$c3 each,
+  $c9 (through walls): a gate takes a toad through the gap, or pushes the
+  twin back with "can't pass". Elsewhere the leader's steps stay dropped
+  (cutscenes). Tested: test/v3/trial_panel.py panel / shut / toad (GBA
+  401: the panel makes Palom a toad; the gap (24,16) refuses her, takes
+  the toad 5 steps up).
+  Found: the field sprite for toad, pig and mini (graphics $0f, $0e, $10)
+  is wrong with the G5 sprites: noise on a new map, the normal sprite on a
+  vanilla one (status set by event $e4). Not R5's: left for G5.
   Open: Cid's trial needs his world map (GBA 350; his towns' entries are
-  off: NO_AUTO); the twins' trial walked through (panels); Rydia's
+  off: NO_AUTO); the twins' trial walked through door to boss; Rydia's
   child form (GBA id 3, summons lost and won back) is not emulated: she
   stays adult; yes/no (op 15, Kain); Edge's traps (op 96); each trial
   played through in the emulator.

@@ -32,7 +32,8 @@ for _a, _b in ((0x871, 0x87F), (0x881, 0x881), (0x885, 0x890), (0x89D, 0x8A6), (
     RUN_FLAGS.update(range(_a, _b + 1))
 PER_RUN = list(range(0xA0, 0xE0))       # SNES switches cleared by special $BD
 REGS = {0x67, 0x69, 0x6A, 0x31, 0x65, 0x66, 0x61, 0x63}   # registrations, objects
-KEPT = set(MSG_OPS) | {0x7F, 0x2F, 0x30, 0x03, 0x04, 0x72, 0x74, 0x1C, 0x6E}   # effects
+KEPT = set(MSG_OPS) | {0x7F, 0x2F, 0x30, 0x03, 0x04, 0x72, 0x74, 0x1C, 0x6E,
+                       0x95, 0x8D}                  # ops with effects
 RERUN = 0xBB                            # special: run the map's entry script
                                         # again once the event ends
 PERMANENT = list(range(0x73, 0xA0))
@@ -139,6 +140,16 @@ class Translator:
                 conds = conds + [fall_c]
                 p = nxt
                 continue
+            if op == 0x9A:                                  # status test: u8
+                st, tgt = u16(a, 1), u16(a, 3)              # character, u16
+                has = [("status", st)]                      # status, target
+                if setup:                                   # (jump if it has it)
+                    self.walk(s, tgt, conds + has, True, out, depth, seen)
+                else:
+                    self._branch(s, tgt, conds + has, out, depth, seen)
+                conds = conds + [("nostatus", st)]
+                p = nxt
+                continue
             if op in (0x97, 0x98):                          # party test
                 cls = CHAR_CLASS.get(a[0])
                 tgt = u16(a, 1)
@@ -175,6 +186,9 @@ class Translator:
                 if tgt and tgt in s.ops:                    # the one in front of it
                     out.append(("object",) + obj_rect(a) + (tgt,
                                 list(conds) + [gd[2] for gd in guards if gd[0] <= p]))
+            elif not setup and op == 0x41 and self.player(u16(a, 0)):
+                self.cur.append(("pmove", tuple(self.moves(s, u16(a, 2)))))   # the
+                                                            # player's own steps
             elif not setup and op == 0x1C and a[0] == 0xFB:  # the twins' swap
                 sw = self.switch(TWIN_FLAG)                 # point: known if this
                 known = [c[0] for c in self.cur if c[0] in ("set", "clear")  # path
@@ -268,7 +282,7 @@ class Translator:
             if p not in s.ops:
                 return False
             op, a, nxt = s.ops[p]
-            if op in (0x67, 0x69, 0x1E, 0x1F, 0xA5, 0x97, 0x98):
+            if op in (0x67, 0x69, 0x1E, 0x1F, 0xA5, 0x97, 0x98, 0x9A):
                 return False
             if op in (0x65, 0x66) and u16(a, 8):
                 return False
@@ -286,14 +300,34 @@ class Translator:
             if p not in s.ops:
                 return False
             op, a, nxt = s.ops[p]
-            if op in KEPT or op in (0x1E, 0x1F, 0xA5, 0x97, 0x98):
+            if op in KEPT or op in (0x1E, 0x1F, 0xA5, 0x97, 0x98, 0x9A):
                 return False
             if op in (0x65, 0x66) and u16(a, 8) and not self.auto:
                 return False                    # (the setup's objects: registered)
+            if op == 0x41 and self.player(u16(a, 0)):
+                return False                    # the player's steps
             if op == 0x31 and not p < u16(a, 3) <= end:
                 return False
             p = nxt
         return p == end
+
+    def player(self, obj):
+        """True if object obj (op 41) is the party leader whose steps count:
+        in the twins' own rooms (GBA 400-412: their gates), 0x8000 or the
+        twin there. Elsewhere the leader's steps are cutscenes: dropped."""
+        return obj in (8, 9, 0x8000) and 400 <= getattr(self, "k", 0) <= 412
+
+    @staticmethod
+    def moves(s, p):
+        """A move script (op 3B: u8 speed, direction 0/2/4/6, count) ->
+        SNES directions (0 up, 1 right, 2 down, 3 left), a step each."""
+        out = []
+        while p in s.ops and s.ops[p][0] != 0xA5:
+            op, a, nxt = s.ops[p]
+            if op == 0x3B:
+                out += [a[1] // 2 & 3] * a[2]
+            p = nxt
+        return out
 
     def _branch(self, s, p, conds, out, depth, seen, cmds_so_far=None):
         saved = self.cur
@@ -315,6 +349,8 @@ class Translator:
             self.cur.append(("gbawarp_any", m, x, y, FACING.get(f, 2)))
         elif op in (0x65, 0x66) and u16(a, 8):
             self.cur.append(("place",) + obj_rect(a) + (u16(a, 8),))
+        elif op in (0x95, 0x8D):                            # status on / off:
+            self.cur.append(("status_on" if op == 0x95 else "status_off", u16(a, 1)))
         elif op == 0x6E:                                    # map tiles: x, y,
             self.cur.append(("patch", a[0], a[1], a[2], a[3], a[4], u16(a, 5)))  # layer,
                                                             # w, h, source
@@ -406,8 +442,12 @@ def strip_place(cmds):
 
 
 def neg(lit):
-    return lit[1] if isinstance(lit, tuple) and lit[0] == "set" else ("set", lit) \
-        if isinstance(lit, int) else None
+    if isinstance(lit, int):
+        return ("set", lit)
+    other = {"set": None, "status": "nostatus", "nostatus": "status"}
+    if lit[0] == "set":
+        return lit[1]
+    return (other[lit[0]], lit[1]) if other.get(lit[0]) else None
 
 
 def reduce_conds(sets):

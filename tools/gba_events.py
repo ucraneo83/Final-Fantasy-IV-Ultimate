@@ -139,6 +139,16 @@ def cmd_bytes(cmds, gmap, strings_of_map):
                 b += bytes((0xFD, c[1]))
             elif op == "add":                           # $E7: add character
                 b += bytes((0xE7, c[1]))
+            elif op == "pmove":                         # the player's steps,
+                if c[1]:                                # through walls
+                    b += b"\xc8" + bytes(0xC0 + d for d in c[1]) + b"\xc9"   # ($c8 ...)
+            elif op in ("status_on", "status_off"):    # GBA ops 95 / 8D: the
+                st = c[1]                               # party's status (one
+                if st >> 8:                             # twin in it): float
+                    assert st == 0x4000, hex(st)        # FD $a6 / $a7, else
+                    b += bytes((0xFD, 0xA6 if op == "status_on" else 0xA7))
+                else:                                   # E4 m / E3 ~m
+                    b += bytes((0xE4, st) if op == "status_on" else (0xE3, ~st & 0xFF))
             elif op == "patch":                         # GBA op 6E: FD $72 + k,
                 b += bytes((0xFD, PATCH_SPECIAL + PATCHES[gmap].index(c[1:])))
             elif op == "song":
@@ -157,7 +167,11 @@ def trigger_bytes(name, event_index):
     b = bytearray()
     for conds, ev in TRIGGERS[name]:
         for c in conds:
-            if isinstance(c, tuple):
+            if isinstance(c, tuple) and c[0] in ("status", "nostatus"):
+                hi = c[1] >> 8                  # $fc/$fb m: status 1 bits m,
+                code = (0xFC if c[0] == "status" else 0xFB) - (2 if hi else 0)
+                b += bytes((code, hi or c[1]))  # $fa/$f9: status 2 (has / not)
+            elif isinstance(c, tuple):
                 b += bytes(({"set": 0xFE, "party": 0xFD}[c[0]], c[1]))
             else:
                 b += bytes((c,))
@@ -274,7 +288,7 @@ FIXED_FLAGS.update({0x9BC + i: SW_DONE[w] for i, w in enumerate(
 TRANSLATE_WARN = []
 # GBA op 6E (map tiles: x, y, layer, w, h, source) -> special $72 + k: the
 # map's patch k (ex/field9.asm Patch9; cells from tools/gba_field.py)
-PATCH_SPECIAL, PATCH_MAX = 0x72, 0xB7 - 0x72
+PATCH_SPECIAL, PATCH_MAX = 0x72, 0xA6 - 0x72
 PATCHES = {}                                # GBA map -> [patch args]
 # Palom and Porom: L/R swaps the twins (ex/sram9.asm TwinCheck9). Its event
 # is built in save ram (RAM_EVENTS: no bytes in the ROM); the first
@@ -340,6 +354,7 @@ def add_maps(gs, g, t, maps):
         sid = gs.map_script_id(g, k)
         if not sid:
             continue
+        t.k = k                                     # (op 41: who the player is)
         entry, auto = [], []
         regs = sorted(t.map_script(sid), key=lambda r: r[0] == "object")   # objects last
         for i, (kind, x, y, w, h, blocks) in enumerate(regs):
