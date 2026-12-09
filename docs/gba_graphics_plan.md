@@ -64,12 +64,22 @@ after G1, or in parallel with G2.
   fill 45 of the 63 map banks. MapRep9 (words) and RepExt9 are in segment
   ex_rep (bank $B5). Sweep: test/g2_sweep.py loads every map (all 293 load,
   walk, keep the GBA picture).
-  Left for G2: the 4 shared layouts with story variants (Baron Castle 007 /
-  0E0 / 0E8, layouts 61, 102, 269: a match per map), low-confidence maps
-  (mountains: GBA layer B is SNES BG1, layer A BG2), the 7 GBA parts dropped
-  for another tile set, doors ($70/$71 and the SNES open-door tile),
-  tile and palette animations (water, lava), event tile changes ($D5,
-  secret doors) and the remaining unmatched maps.
+  Later the same day: hidden treasures (pots, barrels) keep their GBA
+  picture (only SNES chest metatiles become chests); story variants of a
+  shared layout use the version most GBA maps share; a reverse match (per
+  SNES map, the GBA map whose metatiles map consistently onto its layout,
+  checked by walkable cells and against vanilla screenshots) adds $84,
+  $7E and $13A (EXTRA_REP). 306 maps. Tested: a Baron pot gives its item,
+  the inn door leads in.
+  Left for G2: about 70 unmatched or low-confidence maps (mountains: GBA
+  layer B is SNES BG1, layer A BG2; the airship/ship tile set 0; the Lunar
+  Subterrane), the GBA parts dropped for another tile set, doors ($70/$71
+  and the SNES open-door tile), tile and palette animations (GBA tileset
+  +8: lists of frames, each a tile transfer: count, graphics resource,
+  source tile, destination $3E0+, then duration and a loop flag; +12:
+  palette animation; to finish decoding), event tile changes ($D5, secret
+  doors), and the Mt. Ordeals door (GBA 423 = 111 plus the door at GBA
+  13,11; with the A5 unlock: extra trigger lists for vanilla maps).
 
 ## G2 design (2026-12-08)
 

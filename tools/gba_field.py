@@ -490,9 +490,9 @@ def rep_plan(root, rom, snes, report):
     match of GBA maps to SNES layouts; its offset is GBA (x, y) = SNES
     (x + dx, y + dy)), high and medium matches. Per SNES layout: copies
     dropped when an original exists, one GBA map per identical picture,
-    then non-overlapping GBA maps are parts of one picture; overlapping
-    ones are variants (story states): the best match for a layout of one
-    SNES map, for a shared layout a match by map is still to do."""
+    then non-overlapping GBA maps are parts of one picture; of overlapping
+    ones (story states) the version most GBA maps share, then the best
+    match, is used for every SNES map of the layout."""
     import csv
     groups = {}
     for r in csv.DictReader(open(root + "/docs/notes/map_gba_snes.csv")):
@@ -510,15 +510,19 @@ def rep_plan(root, rom, snes, report):
         if any(int(r["gba"]) < COPIES_FROM for r in rs):
             rs = [r for r in rs if int(r["gba"]) < COPIES_FROM]
         rs.sort(key=lambda r: (-float(r["score"]), int(r["gba"])))
-        seen, uniq = set(), []
+        sigs, uniq = {}, []
         for r in rs:
             m = load_map(rom, int(r["gba"]))
             sig = (m["ts"], str(m["layers"]), r["dx"], r["dy"])
-            if sig not in seen:
-                seen.add(sig)
-                uniq.append((r, m))
+            if sig not in sigs:
+                sigs[sig] = [r, m, 0]
+                uniq.append(sigs[sig])
+            sigs[sig][2] += 1
+        # the version most GBA maps share first (a shared SNES layout is the
+        # same for all its maps), then the best match
+        uniq.sort(key=lambda u: (-u[2], -float(u[0]["score"])))
         parts, variants = [], []
-        for r, m in uniq:
+        for r, m, _ in uniq:
             box = (int(r["dx"]), int(r["dy"]), m["w"], m["h"])
             if any(overlap(box, b) for _, b in parts):
                 variants.append(r["gba"])
@@ -526,11 +530,10 @@ def rep_plan(root, rom, snes, report):
                 parts.append(((int(r["gba"]), -int(r["dx"]), -int(r["dy"])), box))
         if not parts:
             continue
-        if variants and len(maps) > 1:
-            report.append("layout %d (maps %s): variants GBA %s / %s, to match by map" % (
+        if variants:
+            report.append("layout %d (maps %s): GBA %s, variants %s not used" % (
                 L, " ".join("%03x" % m for m in maps), " ".join(str(p[0][0]) for p in parts),
                 " ".join(variants)))
-            continue
         plan += [(m, [p for p, _ in parts]) for m in maps]
     done = {m for m, _ in plan}
     plan += [(m, p) for m, p in EXTRA_REP.items() if m not in done]
