@@ -858,7 +858,10 @@ Done:   plp
 ; [ start an extended event ] (b:a: index in EvtPtr9)
 
 ; $09d3 = its address, EVT9_BANK = its bank; the loader reads the script
-; through EvtByte (field/event.asm).
+; through EvtByte (field/event.asm). Returns with a = b = 0: the event
+; engine's vanilla code does tay/tax with 16-bit index registers after
+; 8-bit loads (GetEventSwitchOffset), so b must be 0 (with b != 0 a
+; switch command set nothing).
 
 .a8
 .proc EvtStart9
@@ -876,13 +879,15 @@ Done:   plp
         lda     f:EvtPtr9+2,x
         sta     f:EVT9_BANK
         longa
+        lda     #0
         plx
         plp
         rtl
 .endproc
 
 ; [ a new map's entry event ] -> v set: none pending; else b:a: the event
-; of its trigger script (z set: none). For field/trigger.asm, a8.
+; of its trigger script (z set: none, then a = b = 0). For
+; field/trigger.asm, a8.
 
 .a8
 .proc EntryTrig9
@@ -904,7 +909,9 @@ Done:   plp
         clv
         longa
         cmp     #$ffff
-        shorta                         ; (sep keeps z)
+        bne     :+
+        lda     #0                      ; none: z set, b = 0 for the field
+:       shorta                          ; (sep keeps z)
         rtl
 None:   shorta
         sep     #$40                    ; v set
@@ -912,8 +919,9 @@ None:   shorta
 .endproc
 
 ; [ an extended trigger record ] (x: its offset in TRIG_RAM) -> b:a: the
-; event of its script (z set: none). +3: the script's low byte, +4 bits
-; 0-6: its high byte (bit 7 marks the record on vanilla maps).
+; event of its script (z set: none, then a = b = 0). +3: the script's low
+; byte, +4 bits 0-6: its high byte (bit 7 marks the record on vanilla
+; maps).
 
 .a8
 .proc RecTrig9
@@ -922,9 +930,11 @@ None:   shorta
         xba
         lda     f:TRIG_RAM+3,x
         jsl     ExtTrigger9
-Test:   longa
+        longa
         cmp     #$ffff
-        shorta                          ; (sep keeps z)
+        bne     :+
+        lda     #0                      ; none: z set, b = 0 for the field
+:       shorta                          ; (sep keeps z)
         rtl
 .endproc
 
@@ -1544,13 +1554,23 @@ CharBeat9:
 
 .export RuinGate9, ClearedGame9
 
-; [ special $bc: a trial starts (its switches $a0-$df cleared); $bd: a new
-; run (RuinBuild9) ]
+; [ special $bb: the map's entry script runs again once the event is over
+; (a GBA map script starts over after a battle); $bc: a trial starts (its
+; switches $a0-$df cleared); $bd: a new run (RuinBuild9) ]
 
 .proc RuinSpecial9
         cmp     #$bd
         bne     :+
         jml     RuinBuild9
+:       cmp     #$bb
+        bne     :++
+        lda     f:F9_ON                 ; (F9_EXT holds the last new map's)
+        beq     :+
+        lda     f:F9_EXT+22
+        sta     f:F9_PENDING
+        lda     f:F9_EXT+14
+        sta     f:F9_PENDING+2
+:       rtl
 :       php
         shorta
         phx

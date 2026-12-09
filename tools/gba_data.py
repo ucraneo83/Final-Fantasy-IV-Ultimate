@@ -562,7 +562,7 @@ def formations9(g, outdir):
     lines += ["", "BattleHi9:"] + ["        .byte   " + ",".join("$%02x" % v for v in hi[k:k + 16])
                                     for k in range(0, 768, 16)]
     lines += ["", "; monster position sets of formations with BattleHi9 bit 3 set",
-              '.pushseg', '.segment "ex_evt9"', "MonsterPosHi9:"]
+              '.pushseg', '.segment "ex_evt9e"', "MonsterPosHi9:"]
     lines += ["        .byte   " + ",".join("$%02x" % v for v in pp) for pp in pos_hi or [b"\xff" * 8]]
     lines.append(".popseg")
     lines.append(".export BattleProp9, BattleHi9, MonsterPosHi9")

@@ -31,6 +31,10 @@ for _a, _b in ((0x871, 0x87F), (0x881, 0x881), (0x885, 0x890), (0x89D, 0x8A6), (
                (0xA0D, 0xA0D), (0xA29, 0xA3C)):
     RUN_FLAGS.update(range(_a, _b + 1))
 PER_RUN = list(range(0xA0, 0xE0))       # SNES switches cleared by special $BD
+REGS = {0x67, 0x69, 0x6A, 0x31, 0x65, 0x66, 0x61, 0x63}   # registrations, objects
+KEPT = set(MSG_OPS) | {0x7F, 0x2F, 0x30, 0x03, 0x04, 0x72, 0x74}   # ops with effects
+RERUN = 0xBB                            # special: run the map's entry script
+                                        # again once the event ends
 PERMANENT = list(range(0x73, 0xA0))
 # GBA character ids (ops 72/74/97/98) -> SNES job class
 CHAR_CLASS = {0: 9, 1: 1, 2: 5, 3: 11, 4: 10, 6: 4, 7: 6, 8: 7, 9: 8, 10: 12, 13: 11}
@@ -78,11 +82,11 @@ class Translator:
         """Follow script s from p. setup: registrations go to out as
         (kind, x, y, w, h, handler, conds); else effects: out is a list of
         (conds, commands) paths (commands appended in place)."""
-        guards = []                     # local guards: (end, condition)
+        guards = []                     # local guards: (start, end, condition)
         while p in s.ops and depth < 400 and len(out) < 4000:
             if p in seen:
                 break
-            guards = [gd for gd in guards if p < gd[0]]
+            guards = [gd for gd in guards if p < gd[1]]
             seen = seen + (p,)
             op, a, nxt = s.ops[p]
             depth += 1
@@ -92,13 +96,30 @@ class Translator:
                 set_c, clr_c = ("set", sw), sw
                 jump_c, fall_c = (set_c, clr_c) if mode == 1 else (clr_c, set_c)
                 if setup and self.local(s, nxt, tgt):       # skips registrations only
-                    guards.append((tgt, fall_c))
+                    guards.append((nxt, tgt, fall_c))
                     p = nxt
+                    continue
+                ie = self.ifelse(s, nxt, tgt) if setup else None
+                if ie:                                      # if/else of registrations:
+                    guards.append((nxt, tgt, fall_c))       # both parts walked, the
+                    guards.append((tgt, ie[1], jump_c))     # goto between them not taken
+                    self.fallgoto.add(ie[0])
+                    p = nxt
+                    continue
+                if setup and self.unregistered(s, nxt, tgt):   # registers nothing
+                    p = nxt
+                    continue
+                if not setup and self.inert(s, nxt, tgt):   # skips nothing we keep
+                    p = nxt
+                    continue
+                ie = self.ifelse(s, nxt, tgt) if self.auto else None
+                if ie:                                      # the setup's if/else of
+                    p = ie[1]                               # objects: registered
                     continue
                 self.budget -= 1
                 if self.budget < 0:                         # too many paths: one side
                     if self.budget == -1:
-                        self.warn.append("path budget spent")
+                        self.warn.append("path budget spent (script %d at %04x)" % (self.sid, self.start))
                 elif setup:
                     self.walk(s, tgt, conds + [jump_c], True, out, depth, seen)
                 else:
@@ -122,6 +143,9 @@ class Translator:
                 continue
             if op in (0x1E, 0x1F):                          # goto
                 tgt = u16(a, 0)
+                if setup and op == 0x1E and p in self.fallgoto:
+                    p = nxt
+                    continue
                 if setup and op == 0x1F and tgt == p:
                     break
                 if not setup and op == 0x1F:                # back to the setup
@@ -133,9 +157,16 @@ class Translator:
             if setup and op in (0x67, 0x69):                # tile / leave trigger
                 x, y, w, h, tgt = a[0], a[1], a[2], a[3], u16(a, 4)
                 out.append(("tile" if op == 0x67 else "leave", x, y, w, h, tgt,
-                            list(conds) + [gd[1] for gd in guards]))
+                            list(conds) + [gd[2] for gd in guards if gd[0] <= p]))
+            elif setup and op in (0x65, 0x66):              # an object: its handler
+                x, y, tgt = a[3], a[4] & 0x7F, u16(a, 8)    # (talk): its tile and
+                if tgt and tgt in s.ops:                    # the one in front of it
+                    out.append(("object", x, y, 1, 2, tgt,
+                                list(conds) + [gd[2] for gd in guards if gd[0] <= p]))
             elif not setup:
                 self.effect(op, a)
+                if op == 0x7F and s.ops.get(nxt, (0,))[0] == 0xA5:
+                    self.cur.append(("special", RERUN))
             p = nxt
         if not setup:
             out.append((conds, self.cur))
@@ -151,7 +182,61 @@ class Translator:
             op, a, nxt = s.ops[p]
             if op == 0x31 and not p < u16(a, 3) <= end:
                 return False
-            if op not in (0x67, 0x69, 0x6A, 0x31):
+            if op not in REGS:
+                return False
+            p = nxt
+        return p == end
+
+    @classmethod
+    def ifelse(cls, s, p, tgt):
+        """-> (goto position, end) if p..tgt is registrations ending in a
+        forward goto past tgt, and tgt..end registrations too; else None."""
+        q, last = p, None
+        while q < tgt:
+            if q not in s.ops:
+                return None
+            last = q
+            q = s.ops[q][2]
+        if last is None or q != tgt or s.ops[last][0] != 0x1E:
+            return None
+        end = u16(s.ops[last][1], 0)
+        if end <= tgt or (last > p and not cls.local(s, p, last)):
+            return None
+        return (last, end) if cls.local(s, tgt, end) else None
+
+    @staticmethod
+    def unregistered(s, p, end):
+        """True if ops p..end (a forward skip) register no trigger or
+        object handler: for the setup walk, the test is no branch."""
+        if end <= p:
+            return False
+        while p < end:
+            if p not in s.ops:
+                return False
+            op, a, nxt = s.ops[p]
+            if op in (0x67, 0x69, 0x1E, 0x1F, 0xA5, 0x97, 0x98):
+                return False
+            if op in (0x65, 0x66) and u16(a, 8):
+                return False
+            if op == 0x31 and not p < u16(a, 3) <= end:
+                return False
+            p = nxt
+        return p == end
+
+    def inert(self, s, p, end):
+        """True if ops p..end (a forward skip) have no effect the events
+        keep (counters, objects' moves, waits): the test is no branch."""
+        if end <= p:
+            return False
+        while p < end:
+            if p not in s.ops:
+                return False
+            op, a, nxt = s.ops[p]
+            if op in KEPT or op in (0x1E, 0x1F, 0xA5, 0x97, 0x98):
+                return False
+            if op in (0x65, 0x66) and u16(a, 8) and not self.auto:
+                return False                    # (the setup's objects: registered)
+            if op == 0x31 and not p < u16(a, 3) <= end:
                 return False
             p = nxt
         return p == end
@@ -174,6 +259,8 @@ class Translator:
         elif op in (0x03, 0x04):
             m, x, y, f = u16(a, 0), a[2], a[3], a[4]
             self.cur.append(("gbawarp_any", m, x, y, FACING.get(f, 2)))
+        elif op in (0x65, 0x66) and u16(a, 8):
+            self.cur.append(("place", a[3], a[4] & 0x7F, u16(a, 8)))
         elif op in (0x72, 0x74, 0x15, 0x25, 0x96):
             self.warn.append("op %02X %s not translated" % (op, a.hex()))
 
@@ -181,22 +268,56 @@ class Translator:
         """-> [(conds, commands)] for a handler at p."""
         out = []
         self.cur = []
+        self.start = p
         self.walk(s, p, list(conds), False, out)
         return out
 
     def map_script(self, sid):
-        """-> list of (kind, x, y, w, h, blocks) with blocks [(conds, cmds)],
+        """-> list of (kind, x, y, w, h, blocks) with blocks [(conds, cmds)]
+        (kind: tile, leave, object: an object's handler, as a trigger on
+        its tile and the one below, or auto: the setup's own effects, on
+        entry),
         the conditions reduced (paths that differ only in a flag that does
         not matter are merged)."""
         s = Script(self.g, sid)
+        self.sid, self.start, self.auto = sid, 0, False
+        self.fallgoto = set()
         self.budget = 3000
         regs = []
         self.walk(s, 0, [], True, regs)
         trig = {}
-        for kind, x, y, w, h, tgt, conds in regs:
-            key = (kind, x, y, w, h)
-            for c, cmds in self.handler(s, tgt, conds):
-                trig.setdefault(key, {}).setdefault(tuple(cmds), []).append(frozenset(c))
+        done = set()
+        first = True
+        while regs:
+            late = []
+            for kind, x, y, w, h, tgt, conds in regs:
+                key = (kind, x, y, w, h)
+                # a setup registration per condition set (the same trigger is
+                # often registered by several parts); a handler's object once
+                mark = (key, tgt, tuple(sorted(map(str, conds))) if first else ())
+                if mark in done:
+                    continue
+                done.add(mark)
+                self.budget = 3000                  # per handler
+                for c, cmds in self.handler(s, tgt, conds):
+                    cmds, placed = strip_place(cmds)
+                    trig.setdefault(key, {}).setdefault(tuple(cmds), []).append(frozenset(c))
+                    for x2, y2, t2 in placed:           # its conditions without the
+                        touched = {v[1] for v in cmds if v[0] in ("set", "clear")}
+                        c2 = [v for v in c if (v[1] if isinstance(v, tuple) else v) not in touched]
+                        late.append(("object", x2, y2, 1, 2, t2, c2))
+            regs, first = late, False
+        # the setup's own effects (cutscenes, boss battles, the way back):
+        # run on entry, as the GBA runs the script whenever the map loads
+        self.budget = 3000
+        self.auto = True
+        auto = self.handler(s, 0, [])
+        self.auto = False
+        for c, cmds in auto:
+            cmds, _ = strip_place(cmds)             # (the setup's objects: above)
+            if cmds:
+                trig.setdefault(("auto", 0, 0, 0, 0), {}).setdefault(
+                    tuple(cmds), []).append(frozenset(c))
         out = []
         for key, by_cmds in trig.items():
             blocks = []
@@ -206,6 +327,12 @@ class Translator:
             blocks.sort(key=lambda b: -len(b[0]))           # specific ones first
             out.append(key + (blocks,))
         return out
+
+
+def strip_place(cmds):
+    """-> (cmds without the object placements, [(x, y, handler)])."""
+    return ([c for c in cmds if c[0] != "place"],
+            [c[1:] for c in cmds if c[0] == "place"])
 
 
 def neg(lit):

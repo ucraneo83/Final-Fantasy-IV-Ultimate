@@ -209,5 +209,30 @@ next entry at its arrival point (the destination's own GBA exit 0).
   event after a block's $FF in two bytes ($FFFF: none); field/trigger.asm
   calls EntryTrig9 / RecTrig9 (ex/field9.asm: bank 0 was full). Tested:
   hub doors, saveload, a whole ruins run, Yang's Titan text now shows.
-  Rosa's script spends the path budget; Edge's traps use ops 25/96;
-  Rydia's op 72.
+  Each trial to its last battle and done switch (2026-12-09,
+  tools/gba_script.py, check with build/r5_audit.py):
+  - auto: the setup's own effects (boss rooms, epilogues) become the map's
+    entry event; a battle that ends the GBA script is followed by special
+    $BB (the map's entry script runs again once the event is over: the
+    GBA restarts the script after a battle, the flags just set pick the
+    next part);
+  - objects (ops 65/66) with a handler become triggers on their tile and
+    the one below; objects placed by a handler (Cecil's last statue) too;
+  - flag tests are no branch when what they skip has no effect (handlers)
+    or registers nothing (setup); an if/else of registrations is two
+    guards. No path budget is spent now.
+  All nine translate to their last battle and done switch: Kain 744,
+  Cecil 731, Cid 735, Edge 734, Edward 514, Palom/Porom 730, Rosa 732,
+  Rydia 733 (+738-741), Yang 513. Events and trigger scripts moved to
+  segments ex_evt9e ($B5) and ex_trg9 ($A3), the new maps' strings to
+  ex_txt9 ($A9); equal events are shared (1144 events, 500 scripts).
+  Fixed with it: switch commands in extended events set nothing
+  (GetEventSwitchOffset's tay took the accumulator's high byte, left set
+  by extended code): EvtStart9 and the trigger helpers return b = 0 and
+  the two switch offset routines clear b.
+  Tested: test/v3/trial_kain.py (scene, battle 744, back at hub 351
+  (12,35) with the done switch; "after": straight back).
+  Open: Cid's trial needs his world map (GBA 350; his towns' entries are
+  off: NO_AUTO); party changes (ops 72/74: Palom/Porom, Rydia's adult
+  form, Kain's entry scene); yes/no (op 15, Kain); Edge's traps (op 96);
+  each trial played through in the emulator.

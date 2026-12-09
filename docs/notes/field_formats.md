@@ -51,7 +51,8 @@ addresses are from `rom/ff4u.map`. Research scripts: `tools/p4_research/`
   map exit `x, y, dest, dir<<6|x, y` (dest ≥ $FB = world dest−$FB);
   event `x, y, $FF, trigger script, 0`. 141 empty slots. ff4u: an
   extended trigger is `x, y, $FF, script low, $80 | script high` (ExtTrig9,
-  16-bit; on new maps bit 7 of +4 is not needed).
+  16-bit; on new maps bit 7 of +4 is not needed). Special `FD BB` (ff4u):
+  the map's entry trigger script runs again once the event is over.
 - Chests: the first `$0711` trigger records, `x, y, $FE, +3, +4`
   (`CheckTreasure`, `trigger.asm:171`). +3 bit 6 monster (battle
   $1C0 + 32×half + (+3 & $1F), +4 item after); bit 7 item (+4); else gil

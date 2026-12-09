@@ -269,7 +269,7 @@ def snes_gfx(g, outdir):
     lines += ['.segment "ex_items"', "MonsterGfxProp9:"]
     lines += ["        .byte   " + ",".join("$%02x" % v for v in pp) for pp in props]
     lines += ["MonsterGfxSize9:"] + ["        .byte   %d,%d" % sz for sz in sizes]
-    lines += [".pushseg", '.segment "ex_evt9"', "; flying monsters' shadows: first column, width, rows up",
+    lines += [".pushseg", '.segment "ex_evt9e"', "; flying monsters' shadows: first column, width, rows up",
               "MonsterShadow9:"] + ["        .byte   %d,%d,%d" % sh for sh in shadows] + [".popseg",
               ".export MonsterShadow9"]
     lines += ["MonsterPal9:"] + ["        .word   " + ",".join("$%04x" % c for c in pp) for pp in pals]

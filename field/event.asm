@@ -2634,6 +2634,11 @@ GetEventSwitchOffset:
         stz     $3e
         pla
         and     #$07
+.if ULTIMATE
+        xba                             ; b = 0: tay copies b too
+        lda     #0                      ; (extended code may leave
+        xba                             ; it set)
+.endif
         tay
         rts
 
@@ -2660,6 +2665,11 @@ GetNPCSwitchOffset:
         sta     $3d
 @f42d:  pla
         and     #$07
+.if ULTIMATE
+        xba                             ; b = 0: tay copies b too
+        lda     #0                      ; (extended code may leave
+        xba                             ; it set)
+.endif
         tay
         rts
 

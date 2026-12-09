@@ -266,6 +266,9 @@ FIXED_FLAGS.update({0x989 + i: SW_BEAT[w] for i, w in enumerate(
 FIXED_FLAGS.update({0x9BC + i: SW_DONE[w] for i, w in enumerate(
     ("cid", "edge", "edward", "yang", "palom", "rosa", "kain", "cecil", "rydia"))})
 TRANSLATE_WARN = []
+# no auto (entry) events: Cid's towns warp to his world map (GBA 350, not
+# imported) when the trial's time runs out
+NO_AUTO = set(range(378, 383))
 
 
 def add_translated(g):
@@ -286,8 +289,9 @@ def add_maps(gs, g, t, maps):
         sid = gs.map_script_id(g, k)
         if not sid:
             continue
-        entry = []
-        for i, (kind, x, y, w, h, blocks) in enumerate(t.map_script(sid)):
+        entry, auto = [], []
+        regs = sorted(t.map_script(sid), key=lambda r: r[0] == "object")   # objects last
+        for i, (kind, x, y, w, h, blocks) in enumerate(regs):
             name = "gs%d_%d" % (k, i)
             trig = []
             for j, (conds, cmds) in enumerate(blocks):
@@ -301,9 +305,23 @@ def add_maps(gs, g, t, maps):
             if kind == "leave":
                 entry += trig
                 continue
+            if kind == "auto":                      # before the leave blocks
+                if k not in NO_AUTO:
+                    auto += [b for b in trig if b[1] is not None]
+                continue
+            if kind == "object":                    # not over a tile trigger
+                taken = {(tx, ty) for tx, ty, _ in MAP_TILES.get(k, [])}
+                cells = [(x + dx, y + dy) for dx in range(w) for dy in range(h)
+                         if (x + dx, y + dy) not in taken]
+                if not any(e for _, e in trig):
+                    continue
+                TRIGGERS[name] = trig + [([], None)]
+                MAP_TILES.setdefault(k, []).extend((cx, cy, name) for cx, cy in cells)
+                continue
             TRIGGERS[name] = trig + [([], None)]
             MAP_TILES.setdefault(k, []).extend(
                 (x + dx, y + dy, name) for dx in range(w) for dy in range(h))
+        entry = auto + entry
         if entry:
             TRIGGERS["gs%d_entry" % k] = entry + [([], None)]
             MAP_ENTRY[k] = "gs%d_entry" % k

@@ -1133,13 +1133,23 @@ def main():
     lines += ["EV9_%s = %d" % (n.upper(), i) for n, i in ev_index.items()]
     lines.append("ExtTrig9Ptrs:")
     lines += ["        .faraddr F9Trg_%s" % n for n in tr_names]
-    lines.append('.segment "ex_evt9"')         # the scripts (24-bit pointers)
-    for n in ev_names:
-        lines.append("F9Evt_%s:" % n)
-        lines.append("        .byte   " + ",".join("$%02x" % v for v in ev_bytes[n]))
-    for n in tr_names:
-        lines.append("F9Trg_%s:" % n)
-        lines.append("        .byte   " + ",".join("$%02x" % v for v in ev.trigger_bytes(n, ev_index)))
+    # the scripts (24-bit pointers): events in ex_evt9e, trigger scripts in
+    # ex_trg9 (R5's translated trials outgrew ex_evt9); equal ones shared
+    for seg, prefix, names, data in (("ex_evt9e", "F9Evt_", ev_names, lambda n: ev_bytes[n]),
+                                     ("ex_trg9", "F9Trg_", tr_names,
+                                      lambda n: ev.trigger_bytes(n, ev_index))):
+        lines.append('.segment "%s"' % seg)
+        first = {}
+        for n in names:
+            b = bytes(data(n))
+            if b in first:
+                lines.append("%s%s = %s%s" % (prefix, n, prefix, first[b]))
+                continue
+            first[b] = n
+            lines.append("%s%s:" % (prefix, n))
+            for j in range(0, len(b), 32):
+                lines.append("        .byte   " + ",".join("$%02x" % v for v in b[j:j + 32]))
+    lines.append('.segment "ex_evt9"')
     # each new map's dialogue table (EF n): 24-bit pointers to GBA strings
     import gba_text
     from gba_dlg import END, put
@@ -1163,12 +1173,14 @@ def main():
     lines.append("F9DlgNone:")
     lines.append("        .faraddr F9DlgNone")
     lines.append(".export EvtPtr9, ExtTrig9Ptrs, DlgPtrMap9")
-    # strings (GBA text: build output only), in ex_field after the tables
+    # strings (GBA text: build output only), in ex_txt9 (R5: ex_evt9 is full)
+    lines.append('.segment "ex_txt9"')
     for n, bank in enumerate(packer_text.banks):
         for label, data in bank:
             lines.append("%s:" % label)
             for j in range(0, len(data), 16):
                 lines.append("        .byte   " + ",".join("$%02x" % v for v in data[j:j + 16]))
+    lines.append('.segment "ex_evt9"')        # (ex/ex.asm goes on in this segment)
     open(outdir + "/field9.asm", "w").write("\n".join(lines) + "\n")
     print("\n".join(report))
     print("skipped: " + ("; ".join(skipped) or "none"))
