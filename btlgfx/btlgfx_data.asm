@@ -63,7 +63,11 @@
 .segment "misc_battle_gfx"
 
 ; 0c/f9c0
+.if ULTIMATE
+        .include "../build/u/misc_battle_gfx9.asm"   ; "Miss" (tools/gba_sprites.py)
+.else
         .include .sprintf("gfx/misc_sprite_gfx_%s.asm", LANG_SUFFIX)
+.endif
 
 ; 0c/ff30
         .include "gfx/shadow_gfx.asm"
