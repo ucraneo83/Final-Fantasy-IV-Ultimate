@@ -14,6 +14,7 @@ Event commands (SNES event bytes, field/event.asm):
   ("set", sw) / ("clear", sw) F2 sw / F3 sw
   ("battle", formation)       EC n, with FD F0 first for 512+
   ("give", snes_item)         E0 n (< $100) or FC n ($100+)
+  ("gbawarp", gba_map, x, y, dir)   the same, to a new map's GBA cell
   ("warp", snes_map, x, y, dir, half[, vehicle])   FE map x|dir<<6 y flags
                               (world maps: map $FB + world; vehicle 6 = whale)
   ("wait", frames8)           E9 n (n x 8 frames)
@@ -112,6 +113,10 @@ def cmd_bytes(cmds, gmap, strings_of_map):
             elif op == "give":
                 it = c[1]
                 b += bytes((0xFC, it - 0x100) if it >= 0x100 else (0xE0, it))
+            elif op == "gbawarp":                       # a GBA map and cell
+                _, gm, gx, gy, d = c
+                m, x, y, half = WARP_RESOLVE(gm, gx, gy)
+                b += bytes((0xFE, m, (d << 6) | x, y, 0x80 if half else 0))
             elif op == "warp":
                 _, m, x, y, d, half = c[:6]
                 veh = c[6] if len(c) > 6 else 0        # 6: in the Lunar Whale
@@ -179,8 +184,64 @@ SW_BEAT = {"kain": 0x61, "rosa": 0x62, "rydia": 0x63, "edward": 0x64, "yang": 0x
 # field/trigger.asm)
 EVENTS["ending_clear"] = [("warp", 0xFD, 46, 61, 0, 0, 6)]     # (world: x only)
 
+# Lunar Ruins hubs (GBA scripts 1199-1207; docs/notes/lunar_ruins.md section
+# 4): the save point (8,39), the warp pad (16,39: "Warp?", to the moon by
+# the entrance, GBA 39,7 = SNES 45,59) and the trial door (12,34). The door
+# opens for the character who beat Zeromus (switch) when its job class is
+# in the party and its trial is not done; otherwise the door's portrait
+# and "It won't open...". The hub's own exit 1 (into the trial) is dropped:
+# the door's event warps instead. Trial done switches: GBA 0x9BC-0x9C4.
+SW_DONE = {"cid": 0x6A, "edge": 0x6B, "edward": 0x6C, "yang": 0x6D, "palom": 0x6E,
+           "rosa": 0x6F, "kain": 0x70, "cecil": 0x71, "rydia": 0x72}
+CLASS = {"kain": 1, "edward": 4, "rosa": 5, "yang": 6, "palom": 7, "porom": 8,
+         "cecil": 9, "cid": 10, "rydia": 11, "edge": 12}
+HUBS = [
+    # GBA hub, who, portrait string, trial entry (GBA map, x, y) or None
+    (351, "kain", 0x15A4, (352, 17, 28)),
+    (361, "cecil", 0x15A7, (362, 7, 24)),
+    (377, "cid", 0x15A9, None),             # Cid's trial: GBA world 350 (R5)
+    (384, "edge", 0x15A3, (385, 13, 41)),
+    (390, "edward", 0x15A5, (391, 16, 30)),
+    (397, "palom", 0x15A8, (398, 22, 43)),  # Palom and Porom
+    (413, "rosa", 0x15AA, (414, 20, 43)),
+    (416, "rydia", 0x15A6, (417, 29, 57)),
+    (418, "yang", 0x15A2, (419, 17, 58)),
+]
+SKIP_EXITS = set()                          # (GBA map, exit index) not converted
+EVENT_MAP = {}
+for hub, who, portrait, entry in HUBS:
+    n = "ruin_hub%d" % hub
+    EVENTS[n + "_warp"] = [("yesno", 0x13B8, [("warp", 0xFD, 45, 59, 0, 0)], [])]
+    TRIGGERS[n + "_warp"] = [([], n + "_warp")]
+    EVENTS[n + "_sealed"] = [("text", portrait), ("text", 0x15A1)]
+    blocks = [([("set", SW_DONE[who])], n + "_sealed")]
+    if entry:
+        EVENTS[n + "_open"] = [("gbawarp", entry[0], entry[1], entry[2], 0)]
+        if who == "palom":
+            party = [("party", CLASS["palom"]), ("party", CLASS["porom"])]
+            blocks += [([("set", SW_BEAT["palom"])] + party, n + "_open"),
+                       ([("set", SW_BEAT["porom"])] + party, n + "_open")]
+        elif who == "cecil":
+            blocks += [([("set", SW_CLEARED), ("party", CLASS["cecil"])], n + "_open")]
+        else:
+            blocks += [([("set", SW_BEAT[who]), ("party", CLASS[who])], n + "_open")]
+        EVENT_MAP[n + "_open"] = hub
+    blocks.append(([], n + "_sealed"))
+    TRIGGERS[n + "_door"] = blocks
+    MAP_TILES.setdefault(hub, []).extend([(16, 39, n + "_warp"), (12, 34, n + "_door")])
+    MAP_PROPS[hub] = {(8, 39): (0x0B, 0x00)}             # save point
+    SKIP_EXITS.add((hub, 1))
+    EVENT_MAP.update({n + "_warp": hub, n + "_sealed": hub})
+# the bottom floor (GBA 420, script 1216): save point (7,26), warp pad (7,38)
+EVENTS["ruin_bottom_warp"] = [("yesno", 0x13B8, [("warp", 0xFD, 45, 59, 0, 0)], [])]
+TRIGGERS["ruin_bottom_warp"] = [([], "ruin_bottom_warp")]
+MAP_TILES.setdefault(420, []).append((7, 38, "ruin_bottom_warp"))
+MAP_PROPS[420] = {(7, 26): (0x0B, 0x00)}
+EVENT_MAP["ruin_bottom_warp"] = 420
+WARP_RESOLVE = None                         # set by tools/gba_field.py
+
 # the map each event runs on (its dialogue table)
-EVENT_MAP = {"cot_entry": 424, "cot_warp": 432, "cot_door": 424, "roster": 424,
-             "ruin_entry": 422, "ending_clear": 422}
+EVENT_MAP.update({"cot_entry": 424, "cot_warp": 432, "cot_door": 424, "roster": 424,
+             "ruin_entry": 422, "ending_clear": 422})
 EVENT_MAP.update({"cot_gate_" + r[0]: 432 for r in COT_GATES})
 EVENT_MAP.update({"cot_gate_" + r[0] + "_no": 432 for r in COT_GATES})

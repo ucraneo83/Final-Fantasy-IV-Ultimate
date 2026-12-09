@@ -1485,7 +1485,22 @@ CharBeat9:
 .export RuinGate9, ClearedGame9
 
 .export RuinBuild9, RuinExit9
-.export SubRate9, SubGrp9, RunChestCheck9, RunChestSet9, RUIN_SEL, RUIN_CHESTS
+; [ map dialogue on a new map ] (GetDlgPtr0) -> carry set: started
+; (VwfStartMap takes the map's own table; the vanilla table has no entry for
+; ids $17F+, and scanning it for the string could take very long)
+
+.proc DlgPtrNew9
+        lda     f:F9_ON
+        bne     :+
+        clc
+        rtl
+:       stz     $dd
+        jsl     VwfStartMap
+        sec
+        rtl
+.endproc
+
+.export SubRate9, SubGrp9, RunChestCheck9, RunChestSet9, RUIN_SEL, RUIN_CHESTS, DlgPtrNew9
 
 .export ExitHalf9, TRIG_RAM, FORM9, PROP9, EVT9_BANK, F9_PENDING
 .export EvtStart9, ExtTrigger9

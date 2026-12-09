@@ -1164,6 +1164,11 @@ VwfWaitTfr:
 ; [ get pointer to map dialogue (bank 0) ]
 
 GetDlgPtr0:
+.if ULTIMATE
+        jsl     DlgPtrNew9              ; a new map: its own table (the
+        bcc     @b3b9                   ; vanilla one has no entry to scan)
+        rts
+.endif
 @b3b9:  lda     $1702
         stz     $3e
         asl

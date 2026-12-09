@@ -558,7 +558,10 @@ def triggers(c, conv_maps, snes_id, report):
             out += [x, y, 0xFE, 0x80 | (it >> 8 & 1) << 5, it & 0xFF]
         nchest += 1
     # exit 0's cells first (the Lunar Ruins' "next floor": ex/field9.asm)
+    import gba_events as ev
     for xi, x, y in sorted(c["exit_cells"], key=lambda e: e[0] != 0):
+        if (c["k"], xi) in ev.SKIP_EXITS:            # an event's door instead
+            continue
         d, ex, ey, face = c["exits"][xi]
         if d in snes_id:
             x0, y0 = conv_maps[d]["crop"]
@@ -977,6 +980,10 @@ def main():
         if sid not in lst:
             lst.append(sid)
         return lst.index(sid)
+    def warp_resolve(gm, gx, gy):              # GBA map, cell -> SNES warp
+        x0, y0 = conv_maps[gm]["crop"]
+        return snes_id[gm] & 0xFF, gx - x0, gy - y0, int(snes_id[gm] >= 0x100)
+    ev.WARP_RESOLVE = warp_resolve
     ev_bytes = ev.compile_events(string_index)
     ev_names = sorted(ev_bytes)
     ev_index = {n: i for i, n in enumerate(ev_names)}

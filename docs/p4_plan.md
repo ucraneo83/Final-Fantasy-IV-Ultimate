@@ -183,3 +183,16 @@ next entry at its arrival point (the destination's own GBA exit 0).
   trigger to $188 (14,15), closed until switch $60: RuinGate9). Tested:
   the credits to the moon with the switches; the entrance closed, then
   open once cleared.
+- R4 ✓ (2026-12-09): the nine hubs (GBA scripts 1199-1207) get the save
+  point (8,39), the warp pad (16,39: "Warp?", to the moon by the entrance,
+  GBA 39,7 = SNES 45,59) and the trial door (12,34): open for the character
+  who beat Zeromus (switches $61-$69; Cecil: $60) when its job class is in
+  the party and its trial is not done (switches $6A-$72, GBA 0x9BC-0x9C4);
+  otherwise the door's portrait and "It won't open...". The hub's own exit
+  into the trial is dropped (gba_events.SKIP_EXITS); the door warps
+  (op "gbawarp", resolved by tools/gba_field.py). The bottom floor (420):
+  save point (7,26) and warp pad (7,38). Tested on Edward's hub: sealed,
+  open (into his trial), done. Left: Cid's trial entry (GBA world 350, not
+  imported) and Kain's entry scene (R5).
+  Known issue (older than R4): text of an event started by stepping on a
+  new map's tile appears only after a key press (COT gates too).
