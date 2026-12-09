@@ -129,3 +129,36 @@ party; characters keep what they had (level, stats, equipment).
   (7), Edward (5), Palom (8), Porom (9). Left: the GBA's returning levels
   (here the vanilla build's: Cid 20, Yang 10, Edward 5, the twins 10).
 
+
+## Lunar Ruins on the SNES: design (2026-12-09)
+
+Access (the user's choice, "cleared save"): as on the GBA, after the
+ending's last screen the game offers to save a cleared game; loading it
+puts the party on the moon by the entrance (40,7), with switches for
+"Zeromus beaten with X" (GBA flags 0x989-0x991) from the party that fought.
+
+Maps (docs/notes/lunar_ruins.md): the hubs, trials, entrance 422 and the
+Zeromus EG rooms 420/421 are already new maps ($17F-$1CF). The 47 pool
+floors (433-495) and their 11 side rooms are added: the side rooms as new
+ids $1D0-$1DA, the pool floors behind one virtual id $1DB whose record
+(MapExt9/MapProp9/dialogue index F9_IDX = 92 + floor) is picked by the
+floor list, so 58 maps take 12 ids. Only one pool floor is loaded at a
+time. Encounters of new maps come from their MapExt9 record (+26 rate,
++27 group), not from the id-indexed tables. 7 more map banks (ex_map50-56
+moved to the empty dialogue reserve banks $AA-$B0; the link fails if
+either outgrows them).
+
+Floors: the entrance's entry event builds the 41-entry floor list and the
+12-entry Cecil list (the GBA plan and pools, shuffled) in the save ram
+extension, so a save at a hub keeps the run; exit 0 of every ruins map is
+an extended trigger running special "next floor": index + 1, warp to the
+next entry at its arrival point (the destination's own GBA exit 0).
+
+| Step | Work | Test | Model · effort |
+|---|---|---|---|
+| R1 | Pool floors and side rooms imported (virtual id), encounters from MapExt9 | each pool floor loaded by a test warp and walked | Opus · high |
+| R2 | Floor list (shuffle at the entrance, in EXT9), exit-0 "next floor" special, Cecil's list | walk floors 1-41 by their exits; a save and reload mid-run | Opus · high |
+| R3 | Cleared save after the ending; moon entrance; "beaten with X" switches | the ending to the save, the load, the entrance | Opus · high |
+| R4 | Hubs: save point, warp-out pad, sealed/open trial doors | each hub's door with and without its character | Opus · high |
+| R5 | The nine trials (events, bosses, rewards, return) | each trial to its reward | Opus · high |
+| R6 | Pool floor events (healer, quizzes, moon village and shops 36-42, monster chests, Platinum Toad), Zeromus EG | each event; the bottom floor's boss | Opus · high |
