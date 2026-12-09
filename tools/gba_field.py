@@ -188,6 +188,11 @@ def snes_4bpp(px):
     return bytes(out)
 
 
+def patch_src(v):
+    """GBA op 6E's source: three fixed blocks, else 0x0D2DB4 + v (0x033BA0)."""
+    return {0x2DC: 0x259DB4, 0x2DD: 0x259E50, 0x2DE: 0x259EEC}.get(v, 0x0D2DB4 + v)
+
+
 def bbox(m):
     """Crop to the visible area when the map is too big for the NPC map."""
     w, h = m["w"], m["h"]
@@ -250,7 +255,8 @@ class Converter:
             self.ts_cache[("anim", ts)] = load_anims(self.rom, ts)
         return self.ts_cache[("anim", ts)]
 
-    def assemble(self, k, keys, chest_key, open_key, gfx, pal, fixed=None, reserve=(), anims=()):
+    def assemble(self, k, keys, chest_key, open_key, gfx, pal, fixed=None, reserve=(), anims=(),
+                 extra=()):
         """Metatile ids, 8x8 tiles and the SNES tile set of a grid of cell keys
         ((quads, props), "chest", or an int: a fixed id); fixed: {id: key}
         for those; reserve: more ids no other key gets."""
@@ -259,7 +265,7 @@ class Converter:
         ids = {empty: 0}
         taken = (CHEST_OPEN, CHEST_SHUT) + DOORS + tuple(reserve) + tuple(fixed or ())
         free = [i for i in range(1, NMETA) if i not in taken]
-        for row in keys:
+        for row in list(keys) + [list(extra)]:     # extra: patched cells' keys
             for key in row:
                 if key != "chest" and not isinstance(key, int) and key not in ids:
                     if not free:
@@ -267,6 +273,7 @@ class Converter:
                     ids[key] = free.pop(0)
         layout = bytes(CHEST_SHUT if key == "chest" else key if isinstance(key, int) else ids[key]
                        for row in keys for key in row)
+        self.ids = ids
         mt = [((0, 0, 0, 0), (0, 0))] * NMETA
         for key, i in ids.items():
             mt[i] = key
@@ -467,7 +474,7 @@ class Converter:
         return dict(W=W, H=H, layout=layout, gfx=gfx, tset=tset, nmeta=nmeta,
                     ntiles=ntiles, warn=warn, dropped=dropped, anim=self.anim_out)
 
-    def convert(self, k, overrides=None):
+    def convert(self, k, overrides=None, patches=()):
         rom = self.rom
         m = load_map(rom, k)
         pal, gfx, meta = self.tileset(m["ts"])
@@ -519,15 +526,39 @@ class Converter:
                     keys[y][x] = "chest"
                 else:
                     keys[y][x] = (q, pr)
+        # GBA op 6E patches (tools/gba_events.py PATCHES): each patched cell's
+        # key; a patch that takes the upper layer's tile off an exit opens a
+        # door: shut (impassable) until then
+        patched = []
+        for px, py, layer, pw, ph, src in patches:
+            A2, B2 = [r[:] for r in A], [r[:] for r in B]
+            L = A2 if layer == 1 else B2
+            data = rom.g[patch_src(src):patch_src(src) + pw * ph]
+            for i, v in enumerate(data):
+                L[py + i // pw][px + i % pw] = v
+            cells = []
+            for i in range(pw * ph):
+                gx, gy = px + i % pw, py + i // pw
+                x, y = gx - x0, gy - y0
+                if not (0 <= x < w and 0 <= y < h) or keys[y][x] == "chest":
+                    continue
+                pr = keys[y][x][1]
+                cells.append((x, y, (quads(A2[gy][gx], B2[gy][gx]), pr)))
+                exit_ = 0x40 <= P1[gy][gx] < 0x80 or 0x40 <= P2[gy][gx] < 0x80
+                if layer == 2 and B[gy][gx] and not B2[gy][gx] and exit_:
+                    keys[y][x] = (keys[y][x][0], (0, 0))
+            patched.append(cells)
         layout, gfx_out, tset, nmeta, ntiles, warn = self.assemble(
-            k, keys, chest_key, open_key, gfx, pal, anims=self.anims(m["ts"]))
+            k, keys, chest_key, open_key, gfx, pal, anims=self.anims(m["ts"]),
+            extra=[key for cells in patched for _, _, key in cells])
+        patched = [[(x, y, self.ids[key]) for x, y, key in cells] for cells in patched]
         a = MAPT + 28 * k
         ep = rom.u32(a + 8) - 0x08000000
         nexit = max([i for i, _, _ in exit_cells], default=-1) + 1
         exits = [(rom.u16(ep + 12 * i), rom.g[ep + 12 * i + 2], rom.g[ep + 12 * i + 3],
                   rom.g[ep + 12 * i + 4]) for i in range(nexit)]
         return dict(k=k, w=w, h=h, gfx=gfx_out, tset=tset, layout=layout, anim=self.anim_out,
-                    nmeta=nmeta, ntiles=ntiles, warn=warn, chests=m["chests"],
+                    nmeta=nmeta, ntiles=ntiles, warn=warn, chests=m["chests"], patched=patched,
                     crop=(x0, y0), chest_cells=chest_cells, exit_cells=exit_cells,
                     exits=exits)
 
@@ -974,7 +1005,7 @@ def main():
         for x, y, _ in ev.MAP_TILES.get(k, []):
             over.setdefault((x, y), (0x03, 0x80))      # event tile: trigger
         try:
-            conv_maps[k] = conv.convert(k, over)
+            conv_maps[k] = conv.convert(k, over, ev.PATCHES.get(k, ()))
         except ValueError as e:       # too many metatiles or tiles: later
             skipped.append(str(e))
     snes_id = {k: FIRST_ID + min(i, N_REAL) for i, (k, _) in enumerate(NEW_MAPS) if k in conv_maps}
@@ -1131,6 +1162,19 @@ def main():
     lines += ["", "; extended events and trigger scripts (tools/gba_events.py)", "EvtPtr9:"]
     lines += ["        .faraddr F9Evt_%s" % n for n in ev_names]
     lines += ["EV9_%s = %d" % (n.upper(), i) for n, i in ev_index.items()]
+    lines.append("PatchPtr9:")                      # GBA op 6E (ex/field9.asm Patch9)
+    patch_lines = []
+    for i, (k, tmpl) in enumerate(NEW_MAPS):
+        c = conv_maps.get(k)
+        if not c or not c.get("patched"):
+            lines.append("        .faraddr 0")
+            continue
+        lines.append("        .faraddr F9Patch_%d" % k)
+        patch_lines.append("F9Patch_%d:" % k)
+        for cells in c["patched"]:
+            patch_lines.append("        .byte   %d" % len(cells) + "".join(
+                ",%d,%d,$%02x" % cell for cell in cells))
+    lines += patch_lines
     lines.append("TwinPreset9:")                    # the twins' swap (ex/sram9.asm)
     for gm, gx, gy in ev.TWIN_PRESETS:
         m, x, y, half = warp_resolve(gm, gx, gy)

@@ -139,6 +139,8 @@ def cmd_bytes(cmds, gmap, strings_of_map):
                 b += bytes((0xFD, c[1]))
             elif op == "add":                           # $E7: add character
                 b += bytes((0xE7, c[1]))
+            elif op == "patch":                         # GBA op 6E: FD $72 + k,
+                b += bytes((0xFD, PATCH_SPECIAL + PATCHES[gmap].index(c[1:])))
             elif op == "song":
                 b += bytes((0xFA, c[1]))
             elif op == "yesno":
@@ -270,6 +272,10 @@ FIXED_FLAGS.update({0x989 + i: SW_BEAT[w] for i, w in enumerate(
 FIXED_FLAGS.update({0x9BC + i: SW_DONE[w] for i, w in enumerate(
     ("cid", "edge", "edward", "yang", "palom", "rosa", "kain", "cecil", "rydia"))})
 TRANSLATE_WARN = []
+# GBA op 6E (map tiles: x, y, layer, w, h, source) -> special $72 + k: the
+# map's patch k (ex/field9.asm Patch9; cells from tools/gba_field.py)
+PATCH_SPECIAL, PATCH_MAX = 0x72, 0xB7 - 0x72
+PATCHES = {}                                # GBA map -> [patch args]
 # Palom and Porom: L/R swaps the twins (ex/sram9.asm TwinCheck9). Its event
 # is built in save ram (RAM_EVENTS: no bytes in the ROM); the first
 # destinations (GBA native 0xFB): Palom's 400 (11,10), Porom's 406 (5,10).
@@ -298,6 +304,14 @@ def add_translated(g):
             global TWIN_SW
             TWIN_SW = t.switch(0x95E)
         TRANSLATE_WARN.extend("%s: %s" % (who, w) for w in sorted(set(t.warn)))
+    for name, cmds in EVENTS.items():           # each map's patches, numbered
+        for c in cmds:
+            if c[0] == "patch":
+                lst = PATCHES.setdefault(EVENT_MAP[name], [])
+                if c[1:] not in lst:
+                    lst.append(c[1:])
+    for k, lst in PATCHES.items():
+        assert len(lst) <= PATCH_MAX, "map %d: %d patches" % (k, len(lst))
     TRANSLATE_WARN.append("done")
 
 

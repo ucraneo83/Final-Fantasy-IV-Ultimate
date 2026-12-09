@@ -42,7 +42,7 @@
 EventCmd_fd:
 @c434:  jsr     GetNextEventByte
 .if ULTIMATE
-        cmp     #$b7                    ; ff4u: $b7-$bd: the Lunar Ruins
+        cmp     #$72                    ; ff4u: $72-$bd: the Lunar Ruins
         bcc     :+                      ; (ex/field9.asm RuinSpecial9)
         cmp     #$be
         bcs     :+

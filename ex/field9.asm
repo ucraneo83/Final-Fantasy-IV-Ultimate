@@ -481,6 +481,11 @@ New:    lda     #.bankbyte(MapProp9)
         jsr     CopyProp
         lda     f:F9_EXT+13
         sta     $0711
+        lda     #0                      ; no patches yet (GBA op 6E: the
+        ldx     #8                      ; entry event applies them again)
+:       sta     f:PATCH_MASK,x
+        dex
+        bpl     :-
         lda     f:F9_EXT+22             ; entry event: run once the map is in
         sta     f:F9_PENDING            ; (field/trigger.asm, not on reloads)
         lda     f:F9_EXT+14
@@ -799,6 +804,7 @@ Col:    lda     [$18],y
         shorta
         dec     $1b
         bne     Row
+        jsr     PatchAll9               ; (a reload: the patches so far)
 Done:   plp
         sec
         rtl
@@ -1563,7 +1569,11 @@ CharBeat9:
 ; switches $a0-$df cleared); $bd: a new run (RuinBuild9) ]
 
 .proc RuinSpecial9
-        cmp     #$b9
+        cmp     #$b7
+        bcs     :+
+        sbc     #$71                    ; (carry clear: n - $72)
+        jml     Patch9                  ; $72-$b6: a map patch (GBA op 6E)
+:       cmp     #$b9
         bcs     :+
         sbc     #$b6                    ; (carry clear: n - $b7)
         jml     TwinDest9               ; $b7/$b8: the other twin (ex/sram9.asm)
@@ -1596,6 +1606,261 @@ CharBeat9:
 .endproc
 
 .export RuinBuild9, RuinExit9, RuinSpecial9
+
+; ------------------------------------------------------------------------------
+
+; Map patches (GBA op 6E: tiles of a GBA layer replaced; tools/gba_field.py
+; gives each patched cell its metatile): PatchPtr9 by new map index, each
+; map's patches in order: n, then n cells x, y, metatile. Special $72 + k
+; applies patch k of the current map (layout and, on screen, VRAM: the
+; chest/door transfer, a cell a frame) and marks it in PATCH_MASK, which
+; LoadMapProp9 clears for a new map and DecodeSub9 applies again after a
+; reload (layout only).
+
+PATCH_MASK      = $7046fc               ; 9: patches applied (EXT9 + $6fc)
+P9_K            = $704705               ; scratch: patch, cells left, cell
+P9_N            = $704706
+P9_X            = $704707
+P9_Y            = $704708
+P9_M            = $704709
+P9_DRAW         = $70470a
+
+; [ special $72 + a: apply patch a ]
+
+.proc Patch9
+        php
+        shorta
+        longi
+        phx
+        phy
+        pha
+        jsr     PatchBit9               ; x: its byte, a: its bit
+        ora     f:PATCH_MASK,x
+        sta     f:PATCH_MASK,x
+        pla
+        ldx     #1                      ; on screen too
+        jsr     PatchOne9
+        ply
+        plx
+        plp
+        rtl
+.endproc
+
+; [ the layout: every patch in PATCH_MASK ] (DecodeSub9; a8, i16)
+
+.proc PatchAll9
+        lda     #0
+Next:   sta     f:P9_K
+        pha
+        jsr     PatchBit9
+        and     f:PATCH_MASK,x
+        beq     :+
+        pla
+        pha
+        ldx     #0                      ; layout only
+        jsr     PatchOne9
+:       pla
+        inc
+        cmp     #72
+        bne     Next
+        rts
+.endproc
+
+; [ patch a of the current new map; x: 1 = also on screen ]
+
+.proc PatchOne9
+        sta     f:P9_K
+        txa
+        sta     f:P9_DRAW
+        ldx     $18                     ; (dp $18-$1a kept)
+        phx
+        lda     $1a
+        pha
+        lda     #0
+        xba
+        lda     f:F9_IDX                ; PatchPtr9 + index * 3
+        longa
+        sta     $18
+        asl
+        clc
+        adc     $18
+        tax
+        shorta
+        lda     f:PatchPtr9,x
+        sta     $18
+        lda     f:PatchPtr9+1,x
+        sta     $19
+        lda     f:PatchPtr9+2,x
+        sta     $1a
+        ora     $19
+        ora     $18
+        beq     Done                    ; no patches here
+        ldy     #0
+Skip:   lda     f:P9_K                  ; skip k patches
+        beq     Apply
+        dec
+        sta     f:P9_K
+        lda     [$18],y                 ; n cells: 1 + 3n bytes
+        sta     f:P9_N
+        asl
+        clc
+        adc     f:P9_N
+        inc
+        longa
+        and     #$00ff
+        sta     f:P9_N
+        tya
+        clc
+        adc     f:P9_N
+        tay
+        shorta
+        bra     Skip
+Apply:  lda     [$18],y
+        iny
+        sta     f:P9_N
+Cell:   lda     f:P9_N
+        beq     Done
+        dec
+        sta     f:P9_N
+        lda     [$18],y
+        sta     f:P9_X
+        iny
+        lda     [$18],y
+        sta     f:P9_Y
+        iny
+        lda     [$18],y
+        sta     f:P9_M
+        iny
+        phy
+        lda     f:P9_Y                  ; layout: $7f5c71 + y * $100 + x
+        xba
+        lda     f:P9_X
+        tax
+        lda     f:P9_M
+        sta     f:$7f5c71,x
+        lda     f:P9_DRAW
+        beq     :+
+        jsr     PatchDraw9
+:       ply
+        bra     Cell
+Done:   pla
+        sta     $1a
+        plx
+        stx     $18
+        lda     #0
+        xba
+        rts
+.endproc
+
+; [ a patched cell on screen: P9_X, P9_Y, P9_M ] (as a chest opens:
+; GetBG1VRAMPtr, GetTreasureTiles, TfrChestDoor in the next nmi)
+
+.proc PatchDraw9
+        longa
+        lda     $5a                     ; the bg1 scroll: its left column
+        lsr4
+        shorta
+        sta     f:P9_K
+        lda     f:P9_X
+        sec
+        sbc     f:P9_K
+        inc                             ; -1..16 -> 0..17
+        cmp     #18
+        bcs     Off1
+        longa
+        lda     $5c                     ; its top row
+        lsr4
+        shorta
+        sta     f:P9_K
+        lda     f:P9_Y
+        sec
+        sbc     f:P9_K
+        inc                             ; -1..14 -> 0..15
+        cmp     #16
+        bcc     :+
+Off1:   rts
+:       ldx     #0                      ; the previous one sent
+:       lda     $d4
+        beq     :+
+        dex
+        bne     :-
+:       lda     #0                      ; vram: $1800 + (y & $0f) * $40 +
+        xba                             ; (x & $0f) * 2 + (x & $10) * $40
+        lda     f:P9_Y
+        and     #$0f
+        longa
+        asl6
+        sta     f:$0006fe
+        shorta
+        lda     f:P9_X
+        and     #$0f
+        asl
+        longa
+        and     #$00ff
+        clc
+        adc     f:$0006fe
+        sta     f:$0006fe
+        shorta
+        lda     f:P9_X
+        and     #$10
+        beq     :+
+        lda     f:$0006ff
+        clc
+        adc     #$04
+        sta     f:$0006ff
+:       lda     f:$0006ff
+        clc
+        adc     #$18
+        sta     f:$0006ff
+        lda     #0
+        xba
+        lda     f:P9_M                  ; its four tiles
+        longa
+        asl
+        tax
+        lda     f:FORM9+$000,x
+        sta     f:$000700
+        lda     f:FORM9+$200,x
+        sta     f:$000702
+        lda     f:FORM9+$400,x
+        sta     f:$000704
+        lda     f:FORM9+$600,x
+        sta     f:$000706
+        shorta
+        lda     #1
+        sta     $d4
+        ldx     #0                      ; sent before the next cell
+:       lda     $d4
+        beq     Off
+        dex
+        bne     :-
+        stz     $d4
+Off:    rts
+.endproc
+
+; [ patch a -> x: its PATCH_MASK byte, a: its bit ] (y changed; as
+; ex/sram9.asm TrialBit9, which is in another bank)
+
+.proc PatchBit9
+        pha
+        lda     #0
+        xba
+        pla
+        pha
+        lsr3
+        tax
+        pla
+        and     #7
+        tay
+        lda     #1
+:       dey
+        bmi     :+
+        asl
+        bra     :-
+:       rts
+.endproc
+
+.export Patch9
 ; [ map dialogue on a new map ] (GetDlgPtr0) -> carry set: started
 ; (VwfStartMap takes the map's own table; the vanilla table has no entry for
 ; ids $17F+, and scanning it for the string could take very long)

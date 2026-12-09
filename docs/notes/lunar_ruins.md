@@ -28,6 +28,7 @@ the same script. "?" = not decoded.
 | 69 | 7 | u8 x, y, w, h, u16 target | runs target when the party leaves the area |
 | 6A | 5 | u8 x, y, w, h | removes a tile trigger |
 | 72 / 74 | 2 | u8 character | add / remove a party member (SNES: `FD $BA, E7 n` / `FD $C0+n`, tools/gba_script.py) |
+| 6E | 8 | u8 x, y, layer (1/2), w, h, u16 source | replace a layer's tiles (source 0x0D2DB4 + v; v 0x2DC-0x2DE fixed blocks); SNES: special $72 + k |
 | 7F | 3 | u16 formation | battle |
 | 96 | 5 | u16 n, u16 var | var = random 0..n−1 (map 473's teleport tiles) |
 | 97 / 98 | 4 | u8 character, u16 target | jump if the character is / is not in the party |

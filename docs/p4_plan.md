@@ -272,8 +272,24 @@ next entry at its arrival point (the destination's own GBA exit 0).
   when the path sets it, else branches. TWIN_DEST in the extension: kept
   by saves. Tested: test/v3/trial_twins.py (L: Porom at 406 (5,10), R:
   Palom back, a step, again: back on the new cell).
+- R5 map patches ✓ (2026-12-09): GBA op 6E (8 bytes: x, y, layer 1/2,
+  w, h, u16 source) replaces tiles of one GBA layer (0x033BA0 ->
+  0x053AB0, then the BG is drawn again); source 0x0D2DB4 + v, or three
+  fixed blocks for v = 0x2DC-0x2DE. Translated to special $72 + k (patch k
+  of the map, tools/gba_events.py PATCHES; at most 69 a map). The
+  converter gives each patched cell its own metatile (same properties);
+  a patch that takes the upper layer's tile off an exit cell opens a
+  door: the cell is impassable until then (the twins' rooms: each statue
+  opens the other twin's door). ex/field9.asm Patch9 writes the layout
+  ($7f5c71 + y * $100 + x) and, near the camera, VRAM (the chest/door
+  transfer, a cell a frame); PATCH_MASK (EXT9 + $6FC) keeps the map's
+  applied patches: cleared by LoadMapProp9 for a new map, applied again by
+  DecodeSub9 after a reload (battles decode the layout again).
+  Visually nothing changes for the twins' doors (the converter draws
+  layer 1 over layer 2 and both tiles are opaque); the collision does.
+  Tested: test/v3/trial_patch.py shut / open (open: kept after a battle).
   Open: Cid's trial needs his world map (GBA 350; his towns' entries are
-  off: NO_AUTO); the twins' trial walked through (paths, panels); Rydia's
+  off: NO_AUTO); the twins' trial walked through (panels); Rydia's
   child form (GBA id 3, summons lost and won back) is not emulated: she
   stays adult; yes/no (op 15, Kain); Edge's traps (op 96); each trial
   played through in the emulator.

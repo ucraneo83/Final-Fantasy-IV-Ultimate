@@ -36,6 +36,8 @@ Live extension layout:
 | +$6ED | 1 | TWIN_PREV: L/R as last seen |
 | +$6EE | 1 | TWIN_TMP |
 | +$6F0 | 12 | TWIN_EVT: the swap's event (run from here, bank $70) |
-| +$6FC | $E4 | free |
+| +$6FC | 9 | PATCH_MASK: the current new map's applied patches (GBA op 6E, special $72+k) |
+| +$705 | 6 | P9_*: Patch9 scratch |
+| +$70B | $D3 | free |
 | +$7E0 | 8 | R9_*: roster menu scratch |
 | +$7FE | 2 | $1BE4 when saved |
