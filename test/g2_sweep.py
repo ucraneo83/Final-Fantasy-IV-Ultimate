@@ -1,7 +1,7 @@
 """G2 sweep: load each SNES map on a walkable cell, screenshot, walk a bit.
 
-Usage: python3 -I test/g2_sweep.py <map id (hex)>... (rom/ff4u.sfc; output
-in build/test/v3/sweep: <id>.png and a line per map: start, position after
+Usage: python3 -I test/g2_sweep.py <map id (hex)>... (rom/ff4u.sfc or $SWEEP_ROM;
+output in build/test/v3/sweep or $SWEEP_OUT: <id>.png and a line per map: start, position after
 loading and after walking, map id, F9_GFX)."""
 import sys, os
 sys.path.insert(0, 'test'); sys.path.insert(0, 'tools')
@@ -9,9 +9,9 @@ from retro import Retro, CORES
 import gba_field as g
 S = g.SnesMaps('.')
 O = bytes.fromhex("fa2ce91cfd00fec08c0b00")
-rom = open('rom/ff4u.sfc', 'rb').read()
+rom = open(os.environ.get('SWEEP_ROM', 'rom/ff4u.sfc'), 'rb').read()
 i0 = rom.find(O)
-out = 'build/test/v3/sweep'
+out = os.environ.get('SWEEP_OUT', 'build/test/v3/sweep')
 for a in sys.argv[1:]:
     mid = int(a, 16)
     c = S.cells(mid)

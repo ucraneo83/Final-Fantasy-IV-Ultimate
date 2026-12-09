@@ -470,6 +470,16 @@ def snes_triggers(root, mid):
     return [b[i:i + 5] for i in range(0, len(b) - 4, 5)]
 
 
+# G2: SNES maps G0 did not match, from a reverse match (per SNES map, the
+# GBA map whose metatiles map consistently onto its layout, checked by
+# walkable cells and screenshots): SNES id: [(GBA map, dx, dy)] with GBA
+# cell (gx, gy) at SNES (gx - dx, gy - dy)
+EXTRA_REP = {
+    0x084: [(111, 0, 1)],       # Mt. Ordeals, foot
+    0x07e: [(81, 3, -1)],       # Mt. Ordeals
+    0x13a: [(286, -1, 4)],
+}
+
 COPIES_FROM = 327        # GBA maps from here on are later copies of places
                          # (Lunar Ruins illusions, epilogue): only used for a
                          # layout that has no original
@@ -522,6 +532,8 @@ def rep_plan(root, rom, snes, report):
                 " ".join(variants)))
             continue
         plan += [(m, [p for p, _ in parts]) for m in maps]
+    done = {m for m, _ in plan}
+    plan += [(m, p) for m, p in EXTRA_REP.items() if m not in done]
     return sorted(plan)
 
 
