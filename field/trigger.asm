@@ -750,8 +750,11 @@ CheckTriggerSub:
         bne     @9c8a
 .if ULTIMATE
         lda     f:F9_ON
-        beq     :+
-        lda     f:TRIG+3,x              ; new map: extended trigger script
+        bne     :+
+        lda     f:TRIG+4,x              ; a vanilla map's extra trigger
+        cmp     #$80                    ; (+4 = $80; vanilla ones have 0)
+        bne     :++
+:       lda     f:TRIG+3,x              ; extended trigger script
         jsl     ExtTrigger9
         jmp     RunExt9
 :

@@ -354,7 +354,28 @@ Copy:   cpx     #TRIG_MAX
         ldx     $1e
         beq     :+
         jsr     CopyLong9
-:       jsr     CopyTileset
+:       lda     f:F9_ON                 ; a vanilla map drawn from the GBA:
+        bne     Tset                    ; its extra triggers (RepExt9 +16,
+        lda     f:F9_GFX                ; +19) after the vanilla ones
+        beq     Tset
+        longa
+        lda     f:F9_EXT+19
+        beq     Tset16
+        pha                             ; (vanilla + extra < TRIG_MAX)
+        lda     #.loword(TRIG_RAM)
+        clc
+        adc     $1e
+        sta     $1b
+        lda     f:F9_EXT+16
+        sta     $18
+        lda     f:F9_EXT+17
+        sta     $19
+        pla
+        sta     $1e
+        shorta
+        jsr     CopyLong9
+Tset16: shorta
+Tset:   jsr     CopyTileset
         longa                           ; row offsets for the npc map
         lda     f:SUB_W                 ; (no hardware multiplier: the
         and     #$00ff                  ; dialogue irq uses it)

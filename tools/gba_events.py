@@ -139,7 +139,16 @@ def trigger_bytes(name, event_index):
     return bytes(b)
 
 
+# Mt. Ordeals foot (SNES $84 drawn from GBA 423): the Cave of Trials door
+# (GBA 13,11 = SNES 13,10) leads to the entrance (GBA 424 = $17F, 7,18)
+# once the Giant of Babil has fallen (switch $48, set by event $E6). The
+# door is drawn from the start; before that it does nothing.
+SW_GIANT = 0x48
+EVENTS["cot_door"] = [("warp", 0x7F, 7, 18, 0, 1)]
+TRIGGERS["cot_door"] = [([("set", SW_GIANT)], "cot_door"), ([], None)]
+SNES_TILES = {0x84: [(13, 10, "cot_door")]}     # vanilla maps' extra triggers
+
 # the map each event runs on (its dialogue table)
-EVENT_MAP = {"cot_entry": 424, "cot_warp": 432}
+EVENT_MAP = {"cot_entry": 424, "cot_warp": 432, "cot_door": 424}
 EVENT_MAP.update({"cot_gate_" + r[0]: 432 for r in COT_GATES})
 EVENT_MAP.update({"cot_gate_" + r[0] + "_no": 432 for r in COT_GATES})

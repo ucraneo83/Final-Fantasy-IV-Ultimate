@@ -88,3 +88,12 @@ Engine (ex/field9.asm + hooks):
   pads. Left: the rewards after the boss (tested only up to the battle),
   the yes/no of the warp pad, the gates' sprites (G5), the Mt. Ordeals door
   and the Mysidia party change (A5), the Lunar Ruins events.
+
+- A5 (2026-12-09): the Mt. Ordeals door. SNES $84 is drawn from GBA 423
+  (Mt. Ordeals' foot with the Cave of Trials door, G2); vanilla maps drawn
+  from the GBA can carry extra triggers (gba_events.SNES_TILES, RepExt9
+  +16/+19, appended to the trigger list by F9Refresh; a trigger with
+  +4 = $80 runs an extended trigger script). The door (13,10) leads to the
+  entrance ($17F, 7,18) once switch $48 is set (the Giant of Babil, event
+  $E6). Tested both ways. The GBA's unlock through Mysidia's Hall of
+  Prayers (party change) is still to do.

@@ -359,13 +359,16 @@ class Converter:
         px = tile_px(gfx, (q[0] & 0x3FF) - 0x200)
         return pair if len({c for row in px for c in row}) == 1 else None
 
-    def compose(self, mid, parts, snes):
+    def compose(self, mid, parts, snes, extra=()):
         """G2: the picture of vanilla map mid from GBA maps. parts: (k, dx,
         dy), GBA cell (gx, gy) at SNES (gx - dx, gy - dy), the first part's
         tile set for all (parts with another are dropped); snes: the SNES
         side (SnesMaps.cells). Returns the layout in the SNES frame (at
         least 32 x 32), its graphics and tile set."""
         info = snes.cells(mid)
+        for x, y in extra:                  # extra triggers (gba_events)
+            b0, b1, _ = info.get((x, y), (0, 0, None))
+            info[(x, y)] = (b0, b1, "trigger")
         srcs, ts0, dropped = [], None, []
         for k, dx, dy in parts:
             m, pal, gfx, quads = self.part(k)
@@ -569,7 +572,8 @@ def snes_triggers(root, mid):
 # walkable cells and screenshots): SNES id: [(GBA map, dx, dy)] with GBA
 # cell (gx, gy) at SNES (gx - dx, gy - dy)
 EXTRA_REP = {
-    0x084: [(111, 0, 1)],       # Mt. Ordeals, foot
+    0x084: [(423, 0, 1)],       # Mt. Ordeals, foot (GBA 111 + the Cave of
+                                # Trials door: gba_events.SNES_TILES)
     0x07e: [(81, 3, -1)],       # Mt. Ordeals
     0x13a: [(286, -1, 4)],
 }
@@ -917,8 +921,9 @@ def main():
     rep_index, rep_lines = [0] * 512, ["RepExt9:"]
     n = 0
     for mid, parts in rep_plan(root, rom, snes, report):
+        extra = ev.SNES_TILES.get(mid, [])
         try:
-            c = conv.compose(mid, parts, snes)
+            c = conv.compose(mid, parts, snes, [(x, y) for x, y, _ in extra])
         except ValueError as e:
             report.append("SNES %03x: skipped (%s)" % (mid, e))
             continue
@@ -929,7 +934,9 @@ def main():
         n += 1
         rep_lines += ["        .byte   %d,%d" % (c["W"], c["H"]), "        .faraddr %s" % g,
                       "        .word   $%04x" % len(c["gfx"]), "        .faraddr %s" % t,
-                      "        .faraddr %s" % la, "        .res    11",
+                      "        .faraddr %s" % la, "        .res    3",
+                      "        .faraddr %s" % (packer.add("Trg", b"".join(bytes((x, y, 0xFF, tr_index[n], 0x80)) for x, y, n in extra)) if extra else "0"),
+                      "        .word   $%04x" % (5 * len(extra)), "        .res    3",
                       "        .word   $%04x" % animtab.add(c["anim"]), "        .res    6"]
         report.append("SNES %03x <- GBA %s: %dx%d, %d metatiles, %d tiles%s" % (
             mid, " ".join("%d(%+d,%+d)" % p for p in parts), c["W"], c["H"], c["nmeta"],
