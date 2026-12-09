@@ -185,3 +185,10 @@ GBA map:
   To check: the entry position (the player started on the south wall: the
   offset or the levels), doors, chests, animations; the full id/offset table
   comes from G0.
+- G7 (formations, 2026-12-09): test/form_sweep.py renders formations 512-750
+  in a test battle (one png each, waiting for the party window and the
+  mosaic to end; contact sheets by hand). All 239 checked: no overlapping
+  monsters except the 11 the GBA itself stacks (shown in turn), none
+  outside the field. Found on the way: the Soldier Monk groups clipped
+  (positions squeezed by 0.8), and 76 formations had kept an unrelated
+  vanilla formation's positions (no free position set): MonsterPosHi9.
