@@ -55,7 +55,7 @@ $(GBA_DLG) &: $(GBA_ROM) tools/gba_dlg.py tools/gba_text.py test/vwf_test.txt
 	$(PYTHON) -I tools/gba_dlg.py $(GBA_ROM) $(GBA_BUILD) test/vwf_test.txt
 
 # the GBA dialogue of the ff4u build (tools/dlg_map.json: reviewed matches)
-$(GBA_BUILD)/dlg.asm: $(GBA_ROM) tools/dlg_map.json tools/dlg_extra.txt tools/gba_dlg.py tools/gba_text.py
+$(GBA_BUILD)/dlg.asm: $(GBA_ROM) tools/dlg_map.json tools/dlg_extra.txt tools/gba_dlg.py tools/gba_text.py $(GBA_DLG)
 	$(PYTHON) -I tools/gba_dlg.py --import $(GBA_ROM) tools/dlg_map.json $@
 
 # English names, labels and the 8x8 font of the ff4u build (build/u, untracked)

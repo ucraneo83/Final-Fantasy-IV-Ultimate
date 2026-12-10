@@ -18,7 +18,7 @@
 .include "macros.inc"
 .include "vwf.inc"
 
-.import ExecSound_ext, ItemName, EquipProp, RNGTbl
+.import ExecSound_ext, ItemName, EquipProp, RNGTbl, TfrSprites
 .import MonsterXP, MonsterGil, MonsterGfxProp, MonsterName, BattleProp, MonsterGfxSize
 .import AIScript, AICondScript, AICond, AIAction1, AIAction2, AICondHP
 .import BossGfxProp, BossTilemapPtrs, MonsterItems
@@ -102,6 +102,7 @@ VwfBlankGfx:
 .export DlgVwfMap, VwfBlankGfx, DlgVwfMapPlain
 
 .include "vwf.asm"
+.include "face9.asm"                     ; speaker portraits
 
 ; ------------------------------------------------------------------------------
 

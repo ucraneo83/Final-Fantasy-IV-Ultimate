@@ -164,6 +164,50 @@ BANK_BYTES = 0x8000
 DLG_BANKS = 16
 
 
+FACE_LEFT, PLAIN_LEFT, WINDOW = 34, 4, 224     # ex/vwf.asm (VWF_LEFT, FACE_W)
+
+
+def fit_lines(codes, space):
+    """A line past the window (the VWF drops the glyphs beyond 224 px; a
+    speaker portrait starts the text at 34 px instead of 4) is broken at its
+    last space that fits (a 5th line starts a new page in the VWF). Widths
+    from build/gba/font_dlg.wid and names.bin (the main mode makes them)."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "gba")
+    try:
+        wid = open(os.path.join(path, "font_dlg.wid"), "rb").read()
+        names = open(os.path.join(path, "names.bin"), "rb").read()
+    except OSError:
+        return codes
+    if space is None:
+        return codes
+
+    def w(c):
+        if c < 0x155:
+            return wid[c] if c < len(wid) else 0
+        if 0x158 <= c <= 0x163:
+            k = c - 0x158
+            return sum(wid[x] for x in names[8 * k:8 * k + 8].split(b"\x0c")[0] if x < len(wid))
+        return 0
+    out, left, x, last_space = [], PLAIN_LEFT, PLAIN_LEFT, None
+    for c in codes:
+        if 0x16D <= c <= 0x178 or c in (0x17A, 0x182):
+            new = FACE_LEFT if c <= 0x178 else PLAIN_LEFT
+            if x == left:
+                x = new
+            left = new
+        if c in (0x156, 0x16C, 0x00C):
+            x, last_space = left, None
+        elif c == space and x <= WINDOW:
+            last_space = len(out)
+        x += w(c)
+        if x > WINDOW and last_space is not None:
+            out[last_space] = 0x156               # the line breaks there
+            x = left + sum(w(d) for d in out[last_space + 1:]) + w(c)
+            last_space = None
+        out.append(c)
+    return out
+
+
 def import_dlg(gba_path, map_path, out_path):
     import json
     g = open(gba_path, "rb").read()
@@ -197,6 +241,7 @@ def import_dlg(gba_path, map_path, out_path):
                     codes += [0x156] if lines else PAGE
                 codes += c
             codes = place_cmds(codes, cmds)
+            codes = fit_lines(codes, enc.get(32))        # (the space: ASCII 32)
             out = bytearray()
             for c in codes:
                 put(out, c)

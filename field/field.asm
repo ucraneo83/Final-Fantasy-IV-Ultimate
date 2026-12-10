@@ -27,7 +27,7 @@
 .import DlgVwfMap, VwfBlankGfx
 .import VwfStartMap, VwfStartE1L, VwfStartE1H, VwfStartE2
 .import FldMapTitleLoad, FldMapTitleTfr, FldItemText, FldItemTiles
-.import VwfDecodePage, VwfTfrText
+.import VwfDecodePage, VwfTfrText, VwfNmi9, DlgIrqTop9, DlgIrqBtm9, TfrSprites9
 .import PlayMovie_ext, VwfProphecy, MovieSpecial, VwfReloadVram
 .import GiveItem9, TakeItem9, FldSelId8, F7Check9
 .import LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
@@ -35,7 +35,7 @@
 .import WorldTileset9_0: far, WorldTileset9_1: far, WorldTileset9_2: far, TfrWorldGfx9
 .import WorldProp9_0: far, WorldProp9_1: far, WorldProp9_2: far
 .import DecodeWorldRow9, ModOverworld9
-.export ModOverworldTilemap
+.export ModOverworldTilemap, TfrSprites
 .import LoadNPC9, LoadPlayer9, LoadPlayerPal9, LoadNPCPal9, TrialStore9, PartyAdd9
 .export NPCProp, PlayerPalTbl, GetTopCharPtr, CharProp, CharInitEquip
 .import RosterMenu_ext, StartExt9
@@ -2247,7 +2247,11 @@ FieldNMI:
         pha
         plb
         stz     $7f
+.if ULTIMATE
+        jsl     TfrSprites9             ; (+ a speaker's portrait: face9)
+.else
         jsl     TfrSprites
+.endif
         lda     $c4
         beq     @92d7
         jsr     TfrInvertPal

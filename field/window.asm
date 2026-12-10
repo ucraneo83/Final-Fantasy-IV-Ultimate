@@ -1958,8 +1958,7 @@ update_dlg_irq:
         sta     hBG3VOFS                ; bg3 v-scroll
         stz     hBG3VOFS
 .if ULTIMATE
-        lda     #$06                    ; bg3 tiles at $6000 (vwf)
-        sta     hBG34NBA
+        jsl     DlgIrqTop9              ; bg3 tiles at $6000 (vwf), portrait
 .endif
         rts
 ; 2nd irq
@@ -1976,8 +1975,7 @@ update_dlg_irq:
         sta     hBG3VOFS                ; bg3 v-scroll
         stz     hBG3VOFS
 .if ULTIMATE
-        lda     #$02                    ; bg3 tiles back at $2000
-        sta     hBG34NBA
+        jsl     DlgIrqBtm9              ; bg3 tiles back at $2000, portrait
 .endif
         lda     #$81
         sta     hNMITIMEN               ; enable nmi (disable irq)
@@ -2091,11 +2089,8 @@ TfrDlgText:
 
 ; FF4 Ultimate: the tilemap is fixed (DlgVwfMap); the page's vwf tiles go to
 ; vram, 2 lines a frame; VwfTfrText clears $ed and advances $ba when done
-        lda     $ed
-        bne     :+
-        rts
-:       jsl     VwfTfrText
-        rts
+        jsl     VwfNmi9                 ; (and the speaker's portrait:
+        rts                             ; ex/face9.asm)
 
 .elseif LANG_EN
 

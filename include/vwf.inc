@@ -59,4 +59,18 @@ MOVIE_PLAYED    = $7faf35               ; 1: the last PlayMovie_ext played
 VWF_MAP_PENDING = $7faf34               ; 1: send DlgVwfMapPlain (auto-scroll)
 VWF_NUMBER      = $7faf40               ; 16: a number as GBA codes ({17E})
 
+; speaker portraits (GBA codes $16D-$178, ex/face9.asm): the page's text
+; starts right of the portrait; the portrait stays over the speaker's pages
+; until another speaker, an NPC ($17A) or narration ($182)
+vwf_face        = $af50                 ; 2: portrait (0 none, else character + 1)
+vwf_left        = $af52                 ; 2: left margin of the lines (px)
+FACE_WANT       = $7faf54               ; 1: the portrait of the page drawn last
+FACE_SHOWN      = $7faf55               ; 1: the portrait on screen (0 none)
+FACE_STAGE      = $7faf56               ; 1: 1 = saved, shown next nmi
+FACE_W          = 30                    ; text shift on a portrait page (px; tools/gba_dlg.py FACE_LEFT = 4 + 30)
+FACE_SAVE       = $7fb000               ; 512: sprite tiles $1F0-$1FF under it
+FACE_PALSAVE    = $7fb200               ; 32: sprite palette 7 under it
+                                        ; (bank $7f $b000+: the menu's, unused
+                                        ; while the field runs)
+
 .endif

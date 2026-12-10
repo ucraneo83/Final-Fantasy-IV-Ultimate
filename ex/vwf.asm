@@ -9,7 +9,7 @@
 ; |                                                                            |
 ; | Text is in FF4 Advance codes: $000-$154 glyphs of the GBA dialogue font,  |
 ; | $156 newline, $16C end of page, $158-$163 character names, $00C end;      |
-; | other codes (portraits, speaker kinds) draw nothing for now.               |
+; | $16D-$178 a speaker's portrait (ex/face9.asm), $17A/$182 none.           |
 ; +----------------------------------------------------------------------------+
 
 .segment "ex_vwf"
@@ -135,6 +135,11 @@ Table:  lda     $b2                     ; string * 3
         shorta
         lda     #0
         sta     f:VWF_RAM+(vwf_in_name & $ff)
+        sta     f:VWF_RAM+(vwf_face & $ff)      ; a new text: no portrait yet
+        sta     f:VWF_RAM+(vwf_face & $ff)+1
+        sta     f:VWF_RAM+(vwf_left & $ff)+1
+        lda     #VWF_LEFT
+        sta     f:VWF_RAM+(vwf_left & $ff)
         lda     $cb                     ; auto-scrolling text: no window, so
         sta     f:VWF_MAP_PENDING       ; the nmi sends the plain tilemap
         plp
@@ -172,7 +177,7 @@ Table:  lda     $b2                     ; string * 3
         sta     $1a
         jsr     ClearBuf
         longa
-        lda     #VWF_LEFT
+        lda     vwf_left                ; (right of the portrait if any)
         sta     vwf_x
         stz     vwf_line
 
@@ -209,7 +214,36 @@ Loop:   jsr     GetCode                 ; a16 on return
 
 ; $7f0-$7f2: SNES text commands (tools/gba_dlg.py); $180: item name
 ; ($08fb); $17e, $181: number ($08f8-$08fa); others draw nothing
-Other:  cmp     #$07f0
+Other:  cmp     #$016d                  ; $16D-$178: a speaker's portrait
+        bcc     NotFace
+        cmp     #$0179
+        bcs     NotFace
+        sec
+        sbc     #$016c                  ; character + 1
+        sta     vwf_tmp0
+        lda     f:$001700               ; (a sub-map only: the portrait is
+        and     #$00ff                  ; drawn by the sub-map's nmi)
+        cmp     #3
+        beq     :+
+        brl     Loop
+:       lda     vwf_tmp0
+        ldx     #VWF_LEFT + FACE_W
+        bra     Face
+NotFace:
+        cmp     #$017a                  ; an NPC or narration: none
+        beq     :+
+        cmp     #$0182
+        bne     NoFace
+:       lda     #0
+        ldx     #VWF_LEFT
+Face:   sta     vwf_face
+        lda     vwf_x                   ; at a line's start: the new margin
+        cmp     vwf_left                ; now
+        bne     :+
+        stx     vwf_x
+:       stx     vwf_left
+        brl     Loop
+NoFace: cmp     #$07f0
         beq     Song
         cmp     #$07f1
         beq     Wait
@@ -220,7 +254,8 @@ Other:  cmp     #$07f0
         cmp     #$0181                  ; (an inn's price)
         beq     :+
         cmp     #$017e
-        bne     Loop
+        beq     :+
+        brl     Loop
 :       jsr     MakeNumber
         ldx     #.loword(VWF_NUMBER)
         lda     #.bankbyte(VWF_NUMBER)
@@ -299,7 +334,7 @@ Glyph:  sta     vwf_code
         brl     Loop
 
 Newline:
-        lda     #VWF_LEFT
+        lda     vwf_left
         sta     vwf_x
         inc     vwf_line
         lda     vwf_line
@@ -361,6 +396,8 @@ Done:   lda     vwf_line
         shorta
         lda     $1a
         sta     vwf_ptr+2
+        lda     vwf_face                ; the page's portrait (shown with it:
+        sta     f:FACE_WANT             ; ex/face9.asm)
         lda     #1                      ; upload needed
         sta     $ed
         plb
