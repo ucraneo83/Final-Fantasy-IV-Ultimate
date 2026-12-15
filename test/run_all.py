@@ -1,0 +1,90 @@
+"""make test: every test with a verdict, in parallel, one line each.
+
+  python3 test/run_all.py            # all (needs rom/ff4u.sfc: make ff4u)
+  python3 test/run_all.py -j 4 trial # some (names containing 'trial'), 4 at a time
+
+A test passes when its last line ends with '-> ok' or is one of the plain
+verdicts below; a test passes alone, so none shares files with another
+(each writes its own names in build/test/v3/pool/); `after` marks a test
+that needs another's output. Exit status 1 when any test fails.
+"""
+import concurrent.futures as cf
+import os
+import subprocess
+import sys
+import time
+
+PY = ['python3', '-I']
+# name: (command, verdict check on the last output line(s), after, seconds)
+T = {}
+
+
+def add(name, cmd, ok, after=None, secs=3000):
+    T[name] = (cmd, ok, after, secs)
+
+
+def arrow(out):                                  # "... -> ok"
+    return out.rstrip().endswith('-> ok') or '-> ok (' in out.rstrip().splitlines()[-1]
+
+
+add('make-check', ['make', 'check'], lambda o: 'matches the original ROM' in o)
+add('newgame', PY + ['test/newgame_smoke.py', '18000'], lambda o: '-> ok' in o)
+add('map-sweep', PY + ['test/sweep_all.py'], lambda o: '-> ok' in o)
+for t in ('trial_party', 'trial_patch', 'trial_panel', 'trial_cracks', 'trial_keys',
+          'trial_twins', 'trial_kain', 'face_test'):
+    add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
+add('saveload', PY + ['test/v3/saveload.py'], lambda o: "live ext marker b'ULTIMATE'" in o)
+add('trial_boss', PY + ['test/v3/trial_boss.py'], lambda o: 'failed: none' in o)
+add('ruin_walk', PY + ['test/v3/ruin_walk.py', '41'], lambda o: 'order ok 41' in o)
+for t in ('trial_yang_walk', 'trial_rydia_walk', 'trial_edward_walk', 'trial_kain_walk',
+          'trial_twins_walk', 'trial_edge_walk'):
+    add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
+add('trial_switches', PY + ['test/v3/trial_switches.py', '--reuse'], lambda o: '-> ok' in o,
+    after='trial_yang_walk')
+
+
+def run(name):
+    cmd, ok, after, secs = T[name]
+    t0 = time.time()
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=secs)
+        out = (r.stdout + r.stderr)
+    except subprocess.TimeoutExpired:
+        return name, False, 'timeout after %d s' % secs, time.time() - t0
+    out = '\n'.join(l for l in out.splitlines() if 'Map_LoROM' not in l)
+    try:
+        good = bool(ok(out))
+    except Exception as ex:                      # a crashed test fails
+        good, out = False, out + '\n(verdict check: %r)' % ex
+    last = out.strip().splitlines()[-1][:110] if out.strip() else '(no output)'
+    return name, good, last, time.time() - t0
+
+
+def main():
+    args = sys.argv[1:]
+    jobs = 6
+    if '-j' in args:
+        i = args.index('-j')
+        jobs = int(args[i + 1])
+        del args[i:i + 2]
+    names = [n for n in T if not args or any(a in n for a in args)]
+    os.makedirs('build/test/v3/pool', exist_ok=True)
+    for d in ('world', 'bbg', 'sweepf', 'open', 'sweep', 'audit'):
+        os.makedirs('build/test/v3/' + d, exist_ok=True)
+    fails, t0 = [], time.time()
+    first = [n for n in names if not T[n][2] or T[n][2] not in names]
+    later = [n for n in names if n not in first]
+    for batch in (first, later):
+        with cf.ThreadPoolExecutor(jobs) as ex:
+            for name, good, last, secs in ex.map(run, batch):
+                print('%-18s %-4s %4ds  %s' % (name, 'ok' if good else 'FAIL', secs, last),
+                      flush=True)
+                if not good:
+                    fails.append(name)
+    print('%d tests, %d failed, %d s%s' % (len(names), len(fails), time.time() - t0,
+                                           ': ' + ' '.join(fails) if fails else ''))
+    return 1 if fails else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

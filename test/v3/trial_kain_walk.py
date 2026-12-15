@@ -7,7 +7,7 @@ Kain fought through the menus (Kain jumps), the trial done, the hub.
   python3 test/v3/trial_kain_walk.py          # from the start
   python3 test/v3/trial_kain_walk.py 20       # from leg 20's saved state
 
-The route was found by build/r5_auto.py (the translated triggers whose
+The route was found by tools/dev/trial_explorer.py (the translated triggers whose
 conditions hold, then the doors). The party: Cecil, Kain, Rosa, Rydia,
 Edge (test/walk.py max_party: level 99, every stat maxed); the door's
 party change leaves Kain alone. A leg onto the cell the party stands on
@@ -17,7 +17,6 @@ import subprocess
 import sys
 sys.path.insert(0, 'test')
 sys.path.insert(0, 'tools')
-sys.path.insert(0, 'build')
 from retro import Retro, CORES  # noqa: E402
 from walk import Walker, max_party  # noqa: E402
 import gba_field as gf  # noqa: E402

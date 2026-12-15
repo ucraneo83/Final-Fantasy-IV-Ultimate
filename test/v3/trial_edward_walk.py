@@ -16,7 +16,6 @@ import subprocess
 import sys
 sys.path.insert(0, 'test')
 sys.path.insert(0, 'tools')
-sys.path.insert(0, 'build')
 from retro import Retro, CORES  # noqa: E402
 from walk import Walker, max_party  # noqa: E402
 from battle import WHITE, HOLY  # noqa: E402
@@ -100,7 +99,7 @@ def main():
         e.frame_png(POOL + 'dw_%02d.png' % i)
         e.save_state(POOL + 'dw_%d.st' % (i + 1))
         if not ok:
-            from r5_mapdump import dump
+            from mapdump import dump
             dump(e)
             print('-> FAIL at leg %d' % i)
             return 1

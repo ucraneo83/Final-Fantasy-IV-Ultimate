@@ -28,6 +28,21 @@ formations ...). Run them from the repository root after
 renders every GBA formation. Set `FF4U_SNES_CORE` / `FF4U_GBA_CORE` when the
 libretro cores are not the Debian/Ubuntu ones. Local setup: docs/local_setup.md.
 
+## make test
+
+`make test` (test/run_all.py) builds `rom/ff4u.sfc` and runs 21 tests in
+parallel, a verdict line each (`T="trial kain"` runs those whose names
+contain a word; `python3 test/run_all.py -j 4` limits the parallelism):
+`make check`, a new game played to Baron castle (test/newgame_smoke.py),
+the load of all 383 vanilla maps (test/sweep_all.py), the Lunar Ruins
+trial tests, the six trial walks (test/walk.py walker, test/battle.py
+menu fights, test/mapdump.py live map dump), the portrait screen check
+and the switch table test. About 5.5 minutes on 8 cores (2026-12-15).
+Tools for finding a trial's route and its flags: tools/dev/
+(trial_explorer.py, switch_setters.py, flag_switch.py, state_holds.py,
+stage_blocks.py, gba_script_dis.py, audit_switches.py, maprep_coverage.py,
+rom_banks.py).
+
 ## Checks so far
 
 - `make check`: the 1.1 (J) build matches the original ROM.
