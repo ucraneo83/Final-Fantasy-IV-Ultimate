@@ -1,6 +1,7 @@
 # FF4 Advance port: status (2026-12-08)
 
-Plan: docs/plan.md.
+Plan: docs/plan.md. **Current state and the working order: docs/audit_2026-12-15.md**
+(this file stops at 2026-12-08; P4 progress up to 2026-12-09 is in docs/p4_plan.md).
 
 ## Done
 | Area | What works |

@@ -58,6 +58,9 @@ and the movies and PSP content are made from the user's PSP image
 
 ## Phases (suggested model · effort)
 
+State of each phase and the working order since 2026-12-15:
+docs/audit_2026-12-15.md (work packages W0-W9).
+
 | Phase | Content | Model |
 |---|---|---|
 | P0 Foundation | Disassembly (everything8215/ff4) building FF4 1.1 (J) byte for byte; GBA script decoder; plan. **Done.** | Opus · high |
