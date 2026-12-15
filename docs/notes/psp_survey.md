@@ -78,4 +78,6 @@ Not found yet: where the dialogue text is (no file named for it; inside
   their formulas in the encrypted program.
 - **Size.** 659 MB of hi-res data is mostly pictures; reduced 2:1 and to
   16 colours the unique sequel content is a few megabytes, but not a few
-  hundred KB: it cannot go in the base game's ROM (409 KB free).
+  hundred KB: it does not fit the 4 MB ROM (409 KB free): the ROM grows to 8 MB for the
+  three games (docs/sequel_readiness.md rule 2), and what the sequels share
+  with the base game is stored once.

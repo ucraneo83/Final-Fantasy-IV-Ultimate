@@ -45,15 +45,38 @@ monsters, the VWF text, the walker and battle driver of the tests.
    (user, 2026-12-15). Without MSU-1 everything works and only the movies
    are missing (the original cutscenes play instead). No game data, music,
    text or code may live in the MSU file or depend on the chip, in the base
-   game or in the sequels. So content that does not fit one ROM means
-   another ROM (rule 2), never the MSU file.
-2. **One ROM per game.** The base game's ROM has 409 KB free and the
-   sequels need megabytes. Each game is its own ROM image built from the
-   same engine source with its own content: `ff4u` (base game), then
-   `ff4i` (*Interlude*), `ff4ta` (*The After Years*, by tale if one ROM is
-   not enough). The Makefile target and the link file are per game; engine
-   code must not assume the base game's tables (sizes and id ranges come
-   from the game's config, not from literals).
+   game or in the sequels. Content that does not fit means a bigger ROM
+   (rule 2), never the MSU file.
+2. **One ROM, three games** (user, 2026-12-15: one complete game like the
+   PSP collection, not three separate ones). A title menu in the PSP's
+   manner chooses *Final Fantasy IV*, *Interlude* or *The After Years*;
+   each has its own saves. Consequences:
+   - **The ROM grows to 8 MB, extended LoROM.** Probed 2026-12-15
+     (tools/dev/exlorom_probe.py): the current game as an 8 MB image plays
+     its opening unchanged (snes9x maps it as "jumbo LoROM"). The file's
+     first 4 MB are banks `$80-$FF`, the second 4 MB banks `$00-$7D`; the
+     original game's megabyte must sit at `$00-$1F` (file `$400000`), the
+     header at `$00:FFC0` (file `$407FC0`). That leaves 7 MB for everything
+     new, against 3 MB now: about 4.4 MB for the two sequels and the menu
+     with today's base game (2.6 MB of new data), more after W4. To verify
+     before relying on it: another emulator core (bsnes or Mesen) and the
+     user's MSU-1 hardware. 8 MB is the ceiling of this mapping: the three
+     games must fit in it, so ROM space is budgeted per game from now on.
+   - **Shared assets are stored once.** *The After Years* reuses the base
+     game's world, towns, dungeons, monsters and music: in one ROM they cost
+     nothing extra. Importers must find an asset already in the ROM before
+     adding it (compare content, not names).
+   - **A game id at run time.** The engine's tables that differ per game
+     (events, trigger scripts, dialogue, map lists, switch meanings, starting
+     party, shops) are reached through a per-game base chosen by the title
+     menu, not by fixed labels. New engine code takes its tables this way
+     from now on; existing code is converted when the menu is built.
+   - **Saves per game.** The save RAM (32 KB now, a 2 KB extension per slot)
+     is laid out as three regions, one per game, each with its slots; a
+     save of one game is never read by another. *The After Years* also keeps
+     per-tale clear data inside its own region.
+   - **The title menu** (after the base game is complete, with P9): the
+     PSP's game selection, then each game's own title and load screen.
 3. **Stable ids in committed tables.** As tools/gba_switches.json does for
    switches: any id the build hands out (switches, new map ids, new item
    and monster ids, event indexes that saves or tests refer to) comes from
@@ -66,7 +89,7 @@ monsters, the VWF text, the walker and battle driver of the tests.
    from the GBA ROM now (W1b below); the sequels' from the PSP archive
    with the same report code.
 5. **Tests by game.** `test/run_all.py` takes the game as a parameter (its
-   ROM, its test list). The walker, the battle driver, the explorer
+   entry in the title menu, its test list). The walker, the battle driver, the explorer
    (tools/dev/trial_explorer.py) and the smoke tests read ids and tables
    from the game's config: no `rom/ff4u.sfc` or GBA map numbers inside
    shared modules.
@@ -79,9 +102,10 @@ monsters, the VWF text, the walker and battle driver of the tests.
 | # | Work | Done when | Model · effort |
 |---|---|---|---|
 | W1b | The progress manifest for the base game (rule 4) and the ROM space line in `make test` (rule 6) | `make progress` lists every GBA content unit with its state; status.md is generated from it | Opus · high (design), Sonnet · medium (fill in) |
-| W4 (extended) | ROM budget, and with it the map tool split of rule 1 and the per-game build of rule 2 (a second, empty game target that builds and boots) | `make ff4i` builds a ROM with the engine and no base-game content tables it does not own | Opus · high |
+| W4 (extended) | ROM budget per game, the map tool split of rule 1, and the 8 MB layout of rule 2: the link file with the original megabyte at `$00-$1F` and new banks `$20-$7D` and `$80-$9F`, the header moved, `make check` untouched, `make test` on the 8 MB ROM | `make ff4u` builds the 8 MB ROM; all tests pass on it; the free space per game budget is printed | Opus · high |
+| with P9 | The game selection menu (PSP manner), the game id and per-game table bases, the three save regions | each game starts from the menu with its own saves; a walk test per game | Opus · high; menu design Fable · high |
 | P8a (after the GBA port) | PSP survey, second pass: the index's remaining record kinds, `script.bin`'s VM, the text, the map cell format, the `.dat` records; what the PSP base game has that the GBA lacks (scope with the user) | docs/notes/psp_survey.md answers each; a list of extras to choose from | Fable · high (formats), Opus · high |
-| P9 | *Interlude* as the pilot of the PSP pipeline: it reuses the base game's places with new events, few new assets | `ff4i` played to its end by a walk test | Opus · high |
+| P9 | *Interlude* as the pilot of the PSP pipeline: it reuses the base game's places with new events, few new assets | *Interlude* started from the menu and played to its end by a walk test | Opus · high |
 | P10 | *The After Years*: engine (Bands, moon phases, tales), then content tale by tale | planned when P9 is done | Opus · high; engine design Fable · high |
 
 Open question for the user, to settle before P8a: a decrypted copy of the
@@ -89,5 +113,5 @@ PSP program (needed for the Band and moon formulas).
 
 Settled (user, 2026-12-15): the scope of the base game is the GBA game on
 the SNES with all its content and mechanics; MSU-1 carries the movies and
-nothing else (rule 0). If *The After Years* does not fit one 4 MB ROM it is
-split into several ROMs (by tale), each complete without MSU-1.
+nothing else (rule 0); the three games are one ROM with a selection menu
+and separate saves (rule 2).
