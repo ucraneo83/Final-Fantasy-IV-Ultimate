@@ -203,6 +203,10 @@ segments {
     ex_evt9: load = bank_b2, type = ro;          # extended events and trigger scripts (tools/gba_field.py)
     ex_bbg10: load = bank_b3, type = ro;
     ex_bbg11: load = bank_b4, type = ro;
+    ex_bbg12: load = bank_a9, type = ro;         # W3b: background tile chunks in free
+    ex_bbg13: load = bank_a4, type = ro;         # room (tools/gba_battle_bg.py SEGS has
+    ex_bbg14: load = bank_a3, type = ro;         # each one's room: what the bank's other
+    ex_bbg15: load = bank_bf, type = ro;         # segments leave, 2026-12-15)
     char_prop: load = bank_0f, type = ro, start = $0fa900;
     item_desc: load = bank_0f, type = ro, start = $0fae00;
     battle_msg: load = bank_0f, type = ro, start = $0fb200;

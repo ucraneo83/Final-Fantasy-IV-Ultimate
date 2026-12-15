@@ -51,6 +51,46 @@ most random battles 160 or 288.
    with two palettes), and there the fitting can be improved before any
    new PPU trick.
 
+## Done (W3b, 2026-12-15): options 1 and 2, and the rows
+
+- **The picture is resampled to 18 rows.** The GBA picture has 128 lines
+  and the SNES battle area about 140. Rows 16-17 used to repeat rows 14-15,
+  which left a visible seam (user, 2026-12-15). Now the picture is
+  resampled to 144 lines with a box filter: it averages neighbouring lines
+  and adds no new colours. Lanczos ringing cost bg 9 5 points of colour
+  error.
+- **Palettes come from the GBA rows** (tools/gba_battle_bg2.py). The six
+  GBA palette rows are split between SNES palettes 1 and 2, trying every
+  split. Each side is fitted by weighted k-means on its unique colours,
+  snapped to the 5-bit grid, and each tile then goes to its better palette.
+- **One progressive tile set per background**, by greedy elimination. The
+  tile whose cells lose least by moving to another surviving tile is
+  removed, and that move (the tile and the flip) becomes its parent. The
+  loader (ex/battle_bg9.asm) loads N = 160 + the free monster tiles, up to
+  the background's count. Map entries whose tile is N or later follow
+  their parents, so every N gives exactly the elimination's state. The
+  longest chain is 66.
+- **Free tiles are exact.** NoteTiles9 marks each type's (base, count) in a
+  512-bit map, and FreeRuns turns the rest into up to 8 runs. Mold 0 with
+  several types still falls back to 160.
+- **ROM:** tiles are stored in chunks of 128 (4 KB) anywhere with room:
+  ex_bbg0-11, plus free room in banks A9, A4, A3 and BF (ex_bbg12-15).
+  That is 505-576 tiles a background, about 420 KB in all.
+
+Measured with the 16-row picture (tools/dev/bbg_progressive.py, mean over
+22):
+
+| Tiles | 160 | 288 | 416 | all |
+|---|---|---|---|---|
+| before | 26.5 | 19.5 | 14.1 | - |
+| W3b | 24.5 | 16.9 | 10.5 | 8.2 |
+
+With 18 rows there are more cells for the same tiles: 576 is the full
+picture, and most battles load 534-576 (formation 0: 576, Asura: 417).
+
+Left: option 5 (LZSS), which would give back about 150 KB. Options 3 and
+4 only if banding is reported in play.
+
 ## Options, in order
 
 | # | Change | Gain | Cost / risk |

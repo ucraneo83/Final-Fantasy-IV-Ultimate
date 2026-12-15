@@ -90,7 +90,7 @@ build/u/battle_char_pal9.asm build/u/portrait9.asm build/u/sprite9.asm build/u/m
 	$(PYTHON) -I tools/gba_sprites.py $(GBA_ROM) build/u
 # the battle backgrounds (tools/gba_battle_bg.py, P4G G4)
 U_DATA += build/u/battle_bg9.asm
-build/u/battle_bg9.asm: $(GBA_ROM) tools/gba_battle_bg.py tools/gba_world.py
+build/u/battle_bg9.asm: $(GBA_ROM) tools/gba_battle_bg.py tools/gba_battle_bg2.py tools/gba_world.py
 	$(PYTHON) -I tools/gba_battle_bg.py $(GBA_ROM) build/u
 # the world maps (tools/gba_world.py, P4G G3)
 U_DATA += build/u/world9.asm

@@ -1,4 +1,4 @@
-"""Battle background tier test: formation N (0-511, its record copied into
+"""Battle background test (W3b: tiles = 160 + the free monster tiles): formation N (0-511, its record copied into
 formation 8, started by the test event) on battle background BG.
 Usage: bbgform.py N BG [tag] -> build/test/v3/bbg/f_<N>_<BG>.png"""
 import sys, subprocess; sys.path.insert(0, 'test')
@@ -16,8 +16,9 @@ for f in range(2500):
     if f in seq: e.press(seq[f])
     if f == 1350: e.poke(0x1007, (9999).to_bytes(2, 'little') * 2)
     e.run()
-W = e.wram(); hi = W[0x1cb96] | W[0x1cb97] << 8
-free = 0x200 - hi
-print('formation', n, 'mold', W[0x29a4] & 7, 'types', W[0x29ad:0x29b0].hex(), 'hi', hex(hi),
-      'tier', 416 if free >= 256 else 288 if free >= 128 else 160)
+W = e.wram()
+w = lambda a: W[a] | W[a + 1] << 8  # noqa: E731
+runs = [(hex(w(0x1cd00 + 4 * k)), w(0x1cd02 + 4 * k)) for k in range(w(0x1cd2c) // 4)]
+print('formation', n, 'mold', W[0x29a4] & 7, 'types', W[0x29ad:0x29b0].hex(),
+      'bg tiles', w(0x1cd20), 'free', w(0x1cd2a), 'runs', runs, 'all-used', w(0x1cd28))
 e.frame_png('build/test/v3/bbg/f_%d_%d%s.png' % (n, bg, '_v' if len(sys.argv) > 3 else ''))

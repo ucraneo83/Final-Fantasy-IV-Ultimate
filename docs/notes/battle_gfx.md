@@ -44,7 +44,10 @@ to 512 4bpp tiles, 96 colours (6 rows), 32x16 map (256x128 px).
 LoadMonsterGfx (ppu.asm) puts each type at its mold's base: mold 0 $000;
 1 $000/$100; 2 $000/$080/$100; 3 $000/$100/$180; 4 $000/$080/$100;
 5 $000/$080/$180. Bosses take $FF or $7F tiles (BossTileCountTbl), enemy
-characters 64. Tiles above the highest one stay free all battle; Ultimate
-loads the monsters before the background (InitGfx) and NoteTiles9 keeps
-the highest tile in $7F:CB96. Mold 0 with several types (Magus sisters)
+characters 64. LoadMonsterGfx runs once (InitGfx) and nothing writes
+tiles $000-$1FF later; BG1's empty cells are tile $200. Ultimate loads the
+monsters before the background, and NoteTiles9 marks each type's tiles in
+USED9 ($7F:CCC0, 512 bits). The background borrows every other tile
+(W3b, docs/notes/battle_bg_options.md); before W3b it borrowed only the
+tiles above the highest one. Mold 0 with several types (Magus sisters)
 reads an out-of-range base: the background falls back to 160 tiles.
