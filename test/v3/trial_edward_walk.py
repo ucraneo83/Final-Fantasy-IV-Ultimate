@@ -21,6 +21,8 @@ from retro import Retro, CORES  # noqa: E402
 from walk import Walker, max_party  # noqa: E402
 from battle import WHITE, HOLY  # noqa: E402
 import gba_field as gf  # noqa: E402
+import gba_switches  # noqa: E402
+REWARD = gba_switches.load()[0][0x880]          # (GBA 0x880: first reward)
 
 SNES = {k: gf.FIRST_ID + i for i, (k, _) in enumerate(gf.NEW_MAPS)}
 POOL = 'build/test/v3/pool/'
@@ -44,7 +46,7 @@ LEGS = [                                         # (cell, map after, switch, not
     ((4, 35), 395, 172, "395's Specters, west"),
     ((21, 46), 396, None, 'the gate (21,44) open: 396'),
     ((22, 18), 396, 108, 'Edward: Lunar Shiva (514), the trial done'),
-    ((22, 2), 390, 115, 'the reward (115), out north: the hub (390)'),
+    ((22, 2), 390, REWARD, 'the reward, out north: the hub (390)'),
 ]
 
 

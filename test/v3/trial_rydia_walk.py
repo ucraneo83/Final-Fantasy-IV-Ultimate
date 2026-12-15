@@ -2,7 +2,7 @@
 summons fought where they stand (GBA cells) (Ifrit 738, Shiva 739, Ramuh 740, Titan
 741), the stone at (29,14) lets the party on once all four are beaten
 (switch 166), Lunar Dragon (733) at (29,10); then the map's script, run
-again, gives the reward (switch 115) and warps to the hub, as the GBA's does.
+again, gives the reward (GBA flag 0x930) and warps to the hub, as the GBA's does.
 
   python3 test/v3/trial_rydia_walk.py          # from the start
   python3 test/v3/trial_rydia_walk.py 3        # from leg 3's saved state
@@ -23,6 +23,8 @@ from retro import Retro, CORES  # noqa: E402
 from walk import Walker, max_party  # noqa: E402
 from battle import WHITE, BLACK, FLOAT, HOLY, ALL, BLIZZAGA, FIRAGA, FLARE  # noqa: E402
 import gba_field as gf  # noqa: E402
+import gba_switches  # noqa: E402
+REWARD = gba_switches.load()[0][0x930]          # (GBA 0x930: first reward)
 
 SNES = {k: gf.FIRST_ID + i for i, (k, _) in enumerate(gf.NEW_MAPS)}
 POOL = 'build/test/v3/pool/'
@@ -81,7 +83,7 @@ def main():
         m, x, y = w.pos()
         W = e.wram()
         if 'hub' in note:
-            ok = m == SNES[416] and sw(W, want) and sw(W, 115)   # (+ reward)
+            ok = m == SNES[416] and sw(W, want) and sw(W, REWARD)   # (+ reward)
         else:
             ok = m == SNES[417] and (want is None or sw(W, want))
         alive = sum(1 for k in range(5) if W[0x1000 + 0x40 * k] & 0x1F

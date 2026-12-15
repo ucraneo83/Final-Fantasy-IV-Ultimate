@@ -52,6 +52,12 @@ AFTER_WARP = {0x2F, 0x30, 0x4E, 0x78, 0x37, 0x01, 0x5C, 0x59}   # flags, and
 RERUN = 0xBB                            # special: run the map's entry script
                                         # again once the event ends
 PERMANENT = list(range(0x73, 0xA0))
+# the permanent flags' switches: one committed table for every trial
+# (tools/gba_switches.json; a flag missing there stops the build)
+import gba_switches as _sw                      # noqa: E402
+PERM_TABLE = _sw.load()[0]
+_sw.check(PERM_TABLE, PERMANENT)
+DISCOVER = None                                 # a set: note unknown flags
 # GBA character ids (ops 72/74/97/98) -> SNES job class
 CHAR_CLASS = {0: 9, 1: 1, 2: 5, 3: 11, 4: 10, 6: 4, 7: 6, 8: 7, 9: 8, 10: 12, 13: 11}
 FACING = {0: 0, 2: 1, 4: 2, 6: 3}
@@ -90,7 +96,7 @@ class Translator:
     def __init__(self, g, fixed):
         """fixed: GBA flag -> SNES switch for flags with a fixed meaning."""
         self.g, self.flags, self.warn = g, dict(fixed), []
-        self.run, self.perm = list(PER_RUN), list(PERMANENT)
+        self.run = list(PER_RUN)
         self.budget = 0
         self.multi = set()                      # counters (op 25 tests > 1)
         self.gone, self.sid = {}, 0             # handler -> its op 3E switch
@@ -98,10 +104,18 @@ class Translator:
 
     def switch(self, flag):
         if flag not in self.flags:
-            pool = self.run if flag in RUN_FLAGS or flag >= VAR else self.perm
-            if not pool:
-                raise ValueError("no switch left for GBA flag 0x%X" % flag)
-            self.flags[flag] = pool.pop(0)
+            if flag in RUN_FLAGS or flag >= VAR:    # per-run: this trial's own
+                if not self.run:                    # (the door clears them)
+                    raise ValueError("no switch left for GBA flag 0x%X" % flag)
+                self.flags[flag] = self.run.pop(0)
+            elif flag in PERM_TABLE:                # permanent: one table for
+                self.flags[flag] = PERM_TABLE[flag]     # all trials (stable)
+            elif DISCOVER is not None:              # (tools/gba_switches.py)
+                DISCOVER.add(flag)
+                self.flags[flag] = 0xFF
+            else:
+                raise ValueError("GBA flag 0x%X has no permanent switch: run "
+                                 "python3 tools/gba_switches.py --add" % flag)
         return self.flags[flag]
 
     def walk(self, s, p, conds, setup, out, depth=0, seen=()):
@@ -746,10 +760,13 @@ def reduce_conds(sets):
     """Merge condition sets differing in one literal's polarity, until none."""
     cur = set(sets)
     changed = True
-    while changed:
+
+    def key(c):                                 # a fixed order (set order
+        return sorted(map(str, c))              # follows the hash seed: the
+    while changed:                              # merges, so the blocks, did)
         changed = False
-        for a in list(cur):
-            for lit in a:
+        for a in sorted(cur, key=key):
+            for lit in sorted(a, key=str):
                 n = neg(lit)
                 if n is None:
                     continue
@@ -762,7 +779,7 @@ def reduce_conds(sets):
             if changed:
                 break
     # drop sets that contain another (the smaller one already holds)
-    return [c for c in cur if not any(o < c for o in cur)]
+    return [c for c in sorted(cur, key=key) if not any(o < c for o in cur)]
 
 
 OBJECTS = 0x0DBA00

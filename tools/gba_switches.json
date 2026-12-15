@@ -1,0 +1,21 @@
+{
+ "comment": "GBA flag -> SNES event switch ($73-$9F) for the trials' permanent flags; numbers only added, never moved (tools/gba_switches.py). 0x258 (Cid's trial) is a main-game GBA flag: it needs the SNES story switch it stands for when Cid's trial is done (W6).",
+ "permanent": {
+  "0x258": 115,
+  "0x880": 116,
+  "0x891": 117,
+  "0x8A7": 118,
+  "0x930": 119,
+  "0x945": 120,
+  "0x946": 121,
+  "0x94B": 122,
+  "0x95E": 123,
+  "0x96C": 124,
+  "0x970": 125,
+  "0x978": 126,
+  "0x979": 127,
+  "0xA09": 128,
+  "0xA0A": 129,
+  "0xA0C": 130
+ }
+}
