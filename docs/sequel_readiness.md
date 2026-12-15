@@ -41,6 +41,12 @@ monsters, the VWF text, the walker and battle driver of the tests.
      quantise to n palettes of 15) is the one new piece the PSP needs.
    - text: the VWF renders GBA glyph codes. PSP text will be converted to
      the same codes (same font), not rendered by a second engine.
+0. **The ROM alone is the whole game; MSU-1 is for the movies only**
+   (user, 2026-12-15). Without MSU-1 everything works and only the movies
+   are missing (the original cutscenes play instead). No game data, music,
+   text or code may live in the MSU file or depend on the chip, in the base
+   game or in the sequels. So content that does not fit one ROM means
+   another ROM (rule 2), never the MSU file.
 2. **One ROM per game.** The base game's ROM has 409 KB free and the
    sequels need megabytes. Each game is its own ROM image built from the
    same engine source with its own content: `ff4u` (base game), then
@@ -78,7 +84,10 @@ monsters, the VWF text, the walker and battle driver of the tests.
 | P9 | *Interlude* as the pilot of the PSP pipeline: it reuses the base game's places with new events, few new assets | `ff4i` played to its end by a walk test | Opus · high |
 | P10 | *The After Years*: engine (Bands, moon phases, tales), then content tale by tale | planned when P9 is done | Opus · high; engine design Fable · high |
 
-Open questions for the user, to settle before P8a: a decrypted copy of the
-PSP program (needed for the Band and moon formulas); whether the sequels may
-require MSU-1 (their data could then live in the MSU file, which removes
-the ROM limit).
+Open question for the user, to settle before P8a: a decrypted copy of the
+PSP program (needed for the Band and moon formulas).
+
+Settled (user, 2026-12-15): the scope of the base game is the GBA game on
+the SNES with all its content and mechanics; MSU-1 carries the movies and
+nothing else (rule 0). If *The After Years* does not fit one 4 MB ROM it is
+split into several ROMs (by tale), each complete without MSU-1.
