@@ -41,3 +41,28 @@ for step in range(400):
     if W[0x6df] == 0 and step > 40 and W[0x6b1] == 0:
         break
 print('pages seen %d, shown at end %d (0: put back)' % (shots, e.wram()[FACE_SHOWN]))
+
+# the screen after the window closed must be the screen of the same game
+# without the dialogues (2026-12-15: the portrait's OAM write left the OAM
+# address in the high table, and every later sprite upload was shifted)
+e.run(120)
+after = e.rgb()
+e.frame_png('build/test/v3/pool/face_after.png')
+rom2 = 'build/test/v3/pool/face_plain.sfc'
+subprocess.run(['python3', '-I', 'test/patch_event.py', 'rom/ff4u.sfc', rom2,
+                'e70be801e714e710' + 'fe898c2580' + 'ff'], check=True)
+e2 = Retro(CORES['.sfc'], rom2, 'build/test/v3')
+for f in range(1400):
+    if f in (900, 1100):
+        e2.press('start')
+    if f == 1300:
+        e2.press('a')
+    e2.run()
+e2.run(600)
+plain = e2.rgb()
+e2.frame_png('build/test/v3/pool/face_plain.png')
+same = after == plain
+ok = shots > 0 and e.wram()[FACE_SHOWN] == 0 and same
+print('screen after the dialogues == screen without them: %s' % same)
+print('->', 'ok' if ok else 'FAIL')
+sys.exit(0 if ok else 1)

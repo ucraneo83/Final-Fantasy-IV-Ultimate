@@ -173,8 +173,10 @@ Done:   lda     #0
         stz     hOAMDATA
         stz     hOAMDATA
         stz     hOAMDATA
-        rts
-.endproc
+        stz     hOAMADDL                ; back to the table's start: the
+        stz     hOAMADDH                ; field's upload only sets the low
+        rts                             ; byte (the high one stayed 1, and
+.endproc                                ; every later upload was shifted)
 
 ; ------------------------------------------------------------------------------
 
