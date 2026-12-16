@@ -97,11 +97,24 @@ after G1, or in parallel with G2.
   the 8 MB layout (docs/sequel_readiness.md rule 2). Checked: the throne
   room matches the GBA screen (tools/dev/gba_map_png.py renders a GBA map
   in both orders).
-  Still to settle (play-test, Baron courtyard $24): on the GBA, layer B is
-  BG2 (priority 2) and layer A BG3 (3), sprites priority 3; a sprite on
-  an upper-level cell is raised over B. The courtyard's B is only the
-  central gatehouse, which SNES events walk Cecil through: the merged
-  tile with the priority bit hides him there.
+  Levels (2026-12-16, play-test: Cecil vanished in the Baron courtyard
+  $24): on the GBA, layer B is BG2 (priority 2) and layer A BG3 (3),
+  sprites priority 3, so B covers them except where it is transparent.
+  The courtyard's B is the central gatehouse and the raised path through
+  it; the SNES has that path on the upper level (the player's sprite over
+  BG1's priority tiles), the GBA attributes gave the lower one. `compose`
+  now takes the SNES level and bridge bits on every cell walkable in both
+  (SNES events and the level switch rely on them). Void (play-test: cells
+  outside the rooms walkable): the GBA's lower plane value 0 is floor, and
+  the black around a room has it too (18839 such cells in the G2 maps);
+  the GBA's walls and exits fence it in, but its exits lose their trigger
+  in G2 (the SNES ones are used), so the player walked out through them. A
+  cell with no picture is now impassable unless an SNES trigger or exit
+  to the previous map is there. Left: a merged tile
+  (B partly transparent over A) carries the priority bit as a whole, so a
+  character on the lower level is hidden in the transparent part too (one
+  SNES layer for two GBA ones); putting A on BG2 would need BG2 streaming
+  for maps over 32 x 32.
 
 - G2 ship backgrounds (2026-12-16, play-test: the opening's sky was
   black): the GBA's flags-$10 maps (airship decks, layer B only) get a
@@ -138,6 +151,18 @@ after G1, or in parallel with G2.
   random battle and back, entering Baron, the Mist path and Damcyan
   changes. Left: the GBA world sprites (Babil, the crystal palace: +$1C),
   the airship flight view check, record 4.
+  Palette effects (2026-12-16, play-test: the desert near Baron garbled,
+  green edge bars, a broken landing zoom): vanilla writes fixed palette
+  entries that are the GBA worlds' own colours. `UpdateZoomPal` (the sea
+  made flat from the airship) wrote entries 37/39, the GBA desert, and on
+  the underground and moon 8 more in use; `UpdateLavaPal` wrote 18-25 of
+  the underground every frame: both return at once (the GBA sea keeps its
+  texture in flight). `UpdateBabilPal` clears entry 15 / 63 when the tower
+  does not flash: `BabilPal9` puts the GBA colour back. The overworld uses
+  no pixel of colour 0: it becomes black (the backdrop in mode 7's masked
+  edge columns, green before). The landing zoom's HDMA tables at $7F:0000
+  are overwritten by every sub-map load (UNPACK9): `InitWorld` builds them
+  again (`InitZoomHDMA`).
 
 - G4 ✓ reduced import (2026-12-09, the user's choice): the 22 GBA battle
   backgrounds (512 tiles, 96 colours) are reduced to the SNES budget left

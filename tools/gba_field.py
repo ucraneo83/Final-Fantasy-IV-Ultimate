@@ -584,6 +584,14 @@ class Converter:
                                 open_key = (quads(la, lb), (0, 0x80))
                     sb0, sb1, kind = info.get((x, y), (0, 0, None))
                     b0 |= sb0 & 0x08            # save point
+                    if b0 & 3 and sb0 & 3:      # walkable in both: the SNES
+                        b0 = b0 & ~7 | sb0 & 7  # levels and bridge (events and
+                                                # the level switch rely on them:
+                                                # Baron's raised central path)
+                    if not any(q) and kind is None and not sb1 & 0x10:
+                        b0 &= ~7                # no picture: outside the room
+                                                # (GBA floor value 0; its exits,
+                                                # which led out, are SNES ones now)
                     b1 |= sb1 & 0x51            # damage, exit to the previous
                     if kind == "trigger":       # map, encounters
                         b0, b1 = b0 or 3, b1 | 0x80
