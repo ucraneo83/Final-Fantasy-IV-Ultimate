@@ -31,7 +31,7 @@
 .import PlayMovie_ext, VwfProphecy, MovieSpecial, VwfReloadVram
 .import GiveItem9, TakeItem9, FldSelId8, F7Check9
 .import LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
-.import WorldPal9_0: far, WorldPal9_1: far, WorldPal9_2: far
+.import WorldPal9_0: far, WorldPal9_1: far, WorldPal9_2: far, BabilPal9
 .import WorldTileset9_0: far, WorldTileset9_1: far, WorldTileset9_2: far, TfrWorldGfx9
 .import WorldProp9_0: far, WorldProp9_1: far, WorldProp9_2: far
 .import DecodeWorldRow9, ModOverworld9
@@ -988,6 +988,11 @@ InitWorld:
         lda     #$02
         sta     $1705                   ; face down
 @85b9:  stz     $85                     ; disable battle
+.if ULTIMATE
+        jsr     InitZoomHDMA            ; the sub-map loaders unpack into
+                                        ; $7f0000 (UNPACK9): the zoom tables
+                                        ; again (the landing zoom used them)
+.endif
         lda     #7
         sta     hBGMODE
         lda     #$11                    ; enable sprites and bg1

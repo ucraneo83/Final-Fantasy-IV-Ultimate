@@ -262,7 +262,32 @@ Put:    sta     f:$7f5c71,x
         rtl
 .endproc
 
-.export TfrWorldGfx9, WorldPal9_0, WorldPal9_1, WorldPal9_2
+; ------------------------------------------------------------------------------
+
+; [ the Tower of Babil's flash colour, not flashing ] (UpdateBabilPal; a8,
+;   i16, x = its palette offset: $1E overworld, $7E underground)
+
+; Vanilla clears that entry; on the GBA's worlds it is one of their own
+; colours (underground 63: a few pixels), so it gets it back.
+
+.a8
+.i16
+.proc BabilPal9
+        lda     $1700
+        bne     :+
+        lda     f:WorldPal9_0,x
+        sta     $0cdb,x
+        lda     f:WorldPal9_0+1,x
+        sta     $0cdc,x
+        rtl
+:       lda     f:WorldPal9_1,x
+        sta     $0cdb,x
+        lda     f:WorldPal9_1+1,x
+        sta     $0cdc,x
+        rtl
+.endproc
+
+.export TfrWorldGfx9, WorldPal9_0, WorldPal9_1, WorldPal9_2, BabilPal9
 .export WorldTileset9_0, WorldTileset9_1, WorldTileset9_2
 .export WorldProp9_0, WorldProp9_1, WorldProp9_2, DecodeWorldRow9, ModOverworld9
 

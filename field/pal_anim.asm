@@ -57,8 +57,13 @@ UpdateBabilPal:
         eor     #$ff
         sta     $0cdc,x
         jmp     @c419
-@c413:  stz     $0cdb,x
+@c413:
+.if ULTIMATE
+        jsl     BabilPal9               ; G3: the GBA world's colour again
+.else
+        stz     $0cdb,x
         stz     $0cdc,x
+.endif
 @c419:  rtl
 
 ; ------------------------------------------------------------------------------
@@ -154,6 +159,10 @@ UpdateAnimPal:
 ; [ update lava palette ]
 
 UpdateLavaPal:
+.if ULTIMATE
+        rtl                             ; G3: entries 18-25 are the GBA
+                                        ; underground's own colours
+.endif
 @c4cd:  lda     $1700
         cmp     #1
         bne     @c4fc                   ; underground only
@@ -189,6 +198,11 @@ LavaPalTbl:
 ; a: zoom level
 
 UpdateZoomPal:
+.if ULTIMATE
+        rtl                             ; G3: the GBA's world palettes (these
+                                        ; entries are its desert, ...; its sea
+                                        ; keeps its texture from the airship)
+.endif
 @c505:  and     #$fe
         tax
         lda     $1700

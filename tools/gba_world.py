@@ -267,7 +267,10 @@ def convert(g, root, w):
                 r += bytes([v] * m)
             x += m
         rows.append(bytes(r))
-    pal = b"".join(struct.pack("<H", c) for c in W["pal"])
+    cols = list(W["pal"])
+    if 0 not in gfx:            # entry 0 is only the backdrop: black as in
+        cols[0] = 0             # vanilla (mode 7's masked edge columns)
+    pal = b"".join(struct.pack("<H", c) for c in cols)
     return dict(gfx=bytes(gfx), tileset=bytes(planes), props=bytes(props), pal=pal,
                 xlat=bytes(xlat), rows=rows, mods=bytes(mods), consistency=consistency, nmeta=len(order),
                 ntiles=len(use), merged=len(merged))
