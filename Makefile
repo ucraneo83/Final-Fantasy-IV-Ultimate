@@ -162,7 +162,7 @@ ff4-jpez: VERSION_EXT = jpez
 ff4-jpez: ASMFLAGS += -D ROM_VERSION=0 -D BUGFIX_WORLD_BATTLE=1 \
 	-D EASY_VERSION=1 -D BUGFIX_REV1=1
 
-# FF4 Ultimate: 1.1 (J) code and data, 4 MB, with the ex module
+# FF4 Ultimate: 1.1 (J) code and data, 8 MB extended LoROM, with the ex module
 ff4u: VERSION_EXT = jpu
 ff4u: ASMFLAGS += -D BUGFIX_WORLD_BATTLE=1 -D ROM_VERSION=1 -D ULTIMATE=1 $(EXTRA_ASMFLAGS)
 

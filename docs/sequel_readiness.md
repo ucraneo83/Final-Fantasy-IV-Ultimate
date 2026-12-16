@@ -52,7 +52,7 @@ monsters, the VWF text, the walker and battle driver of the tests.
    manner chooses *Final Fantasy IV*, *Interlude* or *The After Years*;
    each has its own saves. Consequences:
    - **The ROM grows to 8 MB, extended LoROM.** Probed 2026-12-15
-     (tools/dev/exlorom_probe.py): the current game as an 8 MB image plays
+     (a probe tool, removed once the layout was built): the current game as an 8 MB image plays
      its opening unchanged (snes9x maps it as "jumbo LoROM"). The file's
      first 4 MB are banks `$80-$FF`, the second 4 MB banks `$00-$7D`; the
      original game's megabyte must sit at `$00-$1F` (file `$400000`), the
@@ -62,6 +62,15 @@ monsters, the VWF text, the walker and battle driver of the tests.
      before relying on it: another emulator core (bsnes or Mesen) and the
      user's MSU-1 hardware. 8 MB is the ceiling of this mapping: the three
      games must fit in it, so ROM space is budgeted per game from now on.
+     **Done 2026-12-16 (W4 layout):** ff4u.lnk builds the 8 MB image (file
+     order banks `$80-$9F`, `$A0-$FF`, `$00-$1F`, `$20-$7D`, the `$7E-$7F`
+     hole filled); header size byte `$0D`, checksum at file `$407FDC`
+     (tools/calc-checksum.js). Banks `$80-$9F` no longer mirror the
+     original megabyte (no code uses FastROM or long addresses there).
+     snes9x: `Map_JumboLoROMMap` ($00-$3F:8000 -> file `$400000+`, $40-$7F
+     -> `$600000+`, $80-$FF -> `$000000+`, 32 KB per bank; save RAM at
+     `$70-$7D:0000-7FFF` as before). The map segments ex_map50-90 have banks
+     `$20-$48` of their own. 4.2 MB free after the move.
    - **Shared assets are stored once.** *The After Years* reuses the base
      game's world, towns, dungeons, monsters and music: in one ROM they cost
      nothing extra. Importers must find an asset already in the ROM before

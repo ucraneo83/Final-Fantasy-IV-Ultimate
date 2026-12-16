@@ -81,6 +81,23 @@ after G1, or in parallel with G2.
   doors), and the Mt. Ordeals door (GBA 423 = 111 plus the door at GBA
   13,11; with the A5 unlock: extra trigger lists for vanilla maps).
 
+- G2 layers (2026-12-16, play-test: the Baron throne room lost its pillar
+  tops and its door wall): Advance draws layer B **over** layer A and over
+  the sprites; G2 had merged A over B. tools/gba_field.py `make_quads`
+  (new maps and G2 alike): where B has pixels it wins, with the SNES
+  priority bit (characters walk behind it); a B tile with transparent
+  pixels over an A tile is composited into one tile (same palette row, or
+  A's colours found in B's row or B's in A's, else A's colours to the
+  nearest of B's row: 1535 such tiles). An animated B tile (torch flames)
+  over an A tile gets a tile of its own per pair, refreshed by a companion
+  animation (same frames and durations, B's frame composited over A); at
+  most 8 animations per map (ANIM9_T), all maps fit. A map with one layer only keeps its
+  tiles without priority. Maps that then pass the metatile limit keep A
+  over B (map 385). The bigger pictures need 61 map banks: one reason for
+  the 8 MB layout (docs/sequel_readiness.md rule 2). Checked: the throne
+  room matches the GBA screen (tools/dev/gba_map_png.py renders a GBA map
+  in both orders).
+
 - G3 ✓ (2026-12-09): the overworld, underground and moon are drawn from
   the GBA (tools/gba_world.py, ex/world9.asm). GBA world records (0x0F2560,
   0x54 bytes): +0/+4 layer A/B graphics (LZ77, an 8-byte header, 8bpp

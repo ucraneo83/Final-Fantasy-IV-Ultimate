@@ -37,7 +37,7 @@ def_config ROM_VERSION,0
 def_config SIMPLE_CONFIG,0
 def_config SKIP_INTRO,0
 
-; FF4 Ultimate: 4 MB LoROM build with the GBA and PSP content
+; FF4 Ultimate: 8 MB extended LoROM build with the GBA and PSP content
 def_config ULTIMATE,0
 
 .if LANG_EN

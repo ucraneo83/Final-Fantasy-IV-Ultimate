@@ -39,11 +39,13 @@ const checksumInverse = checksum ^ 0xFFFF;
 
 console.log(`SNES Checksum: ${hexString(checksum, 4)}`);
 
-// set the checksum in the SNES header and write to the ROM file
-romData[0x7FDC] = checksumInverse & 0xFF;
-romData[0x7FDD] = checksumInverse >> 8;
-romData[0x7FDE] = checksum & 0xFF;
-romData[0x7FDF] = checksum >> 8;
+// set the checksum in the SNES header and write to the ROM file (an 8 MB
+// extended LoROM has its header in bank bash0 at file 0x407FC0)
+const hdr = romData.length > 0x400000 ? 0x407FC0 : 0x7FC0;
+romData[hdr + 0x1C] = checksumInverse & 0xFF;
+romData[hdr + 0x1D] = checksumInverse >> 8;
+romData[hdr + 0x1E] = checksum & 0xFF;
+romData[hdr + 0x1F] = checksum >> 8;
 
 fs.writeFileSync(romPath, romData);
 

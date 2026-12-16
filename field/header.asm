@@ -27,7 +27,7 @@ SnesHeader:
         .byte   $20                     ; LoROM, SlowROM
         .byte   $02                     ; rom + ram + sram
 .if ULTIMATE
-        .byte   $0c                     ; rom size: 32 Mbit (4 MB)
+        .byte   $0d                     ; rom size: 64 Mbit (8 MB extended LoROM)
 .else
         .byte   $0a                     ; rom size: 16 Mbit
 .endif

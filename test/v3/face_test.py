@@ -59,9 +59,15 @@ for f in range(1400):
         e2.press('a')
     e2.run()
 e2.run(600)
-plain = e2.rgb()
+# background animations (torches since the layer B fix) run on their own
+# clock: the plain game's screen must match at one of the next 256 frames
+same = False
+for _ in range(256):
+    e2.run(1)
+    if e2.rgb() == after:
+        same = True
+        break
 e2.frame_png('build/test/v3/pool/face_plain.png')
-same = after == plain
 ok = shots > 0 and e.wram()[FACE_SHOWN] == 0 and same
 print('screen after the dialogues == screen without them: %s' % same)
 print('->', 'ok' if ok else 'FAIL')

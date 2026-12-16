@@ -164,7 +164,59 @@ def load_map(rom, k):
                                item=struct.unpack_from("<H", r, 2)[0],
                                gil=struct.unpack_from("<I", r, 4)[0],
                                open=r[8], layer=r[9]))
-    return dict(ts=ts, w=w, h=h, layers=layers, planes=planes, chests=chests)
+    return dict(ts=ts, w=w, h=h, layers=layers, planes=planes, chests=chests, flags=flags)
+
+
+# quad entries: a GBA tile word (tile | flips | palette << 12), 0, PRIO | word
+# (a layer B tile: SNES priority, over the sprites), or (word A, word B): a
+# layer B tile with transparent pixels over a layer A tile, composited.
+PRIO = 0x10000
+
+
+def make_quads(m, meta, gfx, legacy=False):
+    """(layer A cell, layer B cell) -> 4 quad entries. Advance draws layer B
+    over layer A and over the sprites (the Baron throne room's pillar tops
+    and door wall are layer B): B where it has pixels, with the SNES priority
+    bit, composited with A where B is partly transparent. A map with only one
+    layer has no foreground: its tiles as they are."""
+    ntiles = len(gfx) // 32
+    both = m["flags"] & 3 == 3
+    cache = {}
+
+    def info(e):
+        t = (e & 0x3FF) - 0x200
+        if not e & 0x3FF or t < 0 or t >= ntiles:
+            return False, False
+        if t not in cache:
+            b = gfx[t * 32:t * 32 + 32]
+            cache[t] = (any(b), all(x & 0x0F and x & 0xF0 for x in b))
+        return cache[t]
+
+    def quads(a, b):
+        out = []
+        for i in range(4):
+            ea, eb = meta[a][i], meta[b][i]
+            oa, _ = info(ea)
+            ob, full = info(eb)
+            if legacy:                          # too many metatiles: A over B
+                out.append(ea if oa else eb if ob else 0)
+            elif ob and both:
+                out.append(eb | PRIO if full or not oa else (ea, eb))
+            elif ob:
+                out.append(eb)
+            elif oa:
+                out.append(ea)
+            else:
+                out.append(0)
+        return tuple(out)
+    return quads
+
+
+def quad_words(q):
+    """The GBA tile words of a quad entry (for the animation slots)."""
+    if isinstance(q, tuple):
+        return [w for w in q if w]
+    return [q & 0xFFFF] if q else []
 
 
 def tile_px(gfx, t):
@@ -244,6 +296,8 @@ class Converter:
     def __init__(self, rom):
         self.rom = rom
         self.ts_cache = {}
+        self.legacy = False         # make_quads: A over B (metatile limit)
+        self.legacy_maps = []
 
     def tileset(self, ts):
         if ts not in self.ts_cache:
@@ -288,7 +342,7 @@ class Converter:
         warn = set()
         # animated tiles (GBA tile set +8): their own slots, in order, for
         # the animations this map uses (a frame's transfer is then one run)
-        used = {e & 0x3FF for q, _ in mt for e in q if e}
+        used = {w & 0x3FF for q, _ in mt for e in q for w in quad_words(e)}
         recs = []
         for frames in anims:
             dst = {d + i for tr, _ in frames for c, _, _, d in tr for i in range(c)}
@@ -311,12 +365,121 @@ class Converter:
                 fr.append((dur, xs))
             self.anim_out.append(fr)
 
+        def row(e):
+            return e >> 12 if 1 <= e >> 12 <= 7 else 1
+
+        def to_row(px, src, dst):
+            """px's colours from palette row src to row dst: the same colour
+            where dst has it, else the nearest."""
+            def dist(c1, c2):
+                return sum(((c1 >> s & 31) - (c2 >> s & 31)) ** 2 for s in (0, 5, 10))
+            m = {0: 0}
+            for c in {c for r in px for c in r} - {0}:
+                m[c] = min(range(1, 16), key=lambda j: (dist(pal[dst][j], pal[src][c]), j))
+            return tuple(tuple(m[c] for c in r) for r in px)
+
+        # animated layer B tiles over layer A tiles: each pair gets a tile of
+        # its own, refreshed by a companion animation (same frames and
+        # durations) with B's frame composited over A, in B's orientation
+        anim_comp = {}
+        for ri, (frames, dstset) in enumerate(recs):
+            pairs = sorted({e for q, _ in mt for e in q if isinstance(e, tuple) and
+                            e[1] & 0x3FF in dstset and e[0] & 0x3FF not in slot})
+            if not pairs or len(self.anim_out) >= 8:   # ex/field9.asm: 8 timers
+                if pairs:
+                    self.anim_full = getattr(self, "anim_full", 0) + 1
+                continue
+            n0 = len(tiles)
+            under = []
+            for ea, eb in pairs:
+                pa = flip(tile_px(gfx, (ea & 0x3FF) - 0x200),
+                          (ea ^ eb) >> 10 & 1, (ea ^ eb) >> 11 & 1)
+                under.append(to_row(pa, row(ea), row(eb)))
+                anim_comp[(ea, eb)] = (len(tiles), row(eb))
+                pb = tile_px(gfx, (eb & 0x3FF) - 0x200)
+                tiles.append(snes_4bpp(tuple(tuple(b or a for a, b in zip(r1, r2))
+                                             for r1, r2 in zip(under[-1], pb))))
+            cur = {}                            # g -> its latest frame's pixels
+            fr = []
+            for tr, dur in frames:
+                for c, res, src, dst in tr:
+                    rp = self.rom.res(res)
+                    for i in range(c):
+                        cur[dst + i] = tile_px(self.rom.g[rp:rp + 32 * (src + c)], src + i)
+                data = b""
+                for (ea, eb), pa in zip(pairs, under):
+                    pb = cur.get(eb & 0x3FF) or tile_px(gfx, (eb & 0x3FF) - 0x200)
+                    data += snes_4bpp(tuple(tuple(b or a for a, b in zip(r1, r2))
+                                            for r1, r2 in zip(pa, pb)))
+                fr.append((dur, [(n0 * 16, data)]))
+            self.anim_out.append(fr)
+
+        def composite(ea, eb):
+            """Layer B tile eb over layer A tile ea: (pixels, palette row), or
+            None when A's colours are not all in B's row nor B's in A's."""
+            pa = flip(tile_px(gfx, (ea & 0x3FF) - 0x200), ea >> 10 & 1, ea >> 11 & 1)
+            pb = flip(tile_px(gfx, (eb & 0x3FF) - 0x200), eb >> 10 & 1, eb >> 11 & 1)
+            ra, rb = row(ea), row(eb)
+
+            def remap(px, src, dst):
+                m = {0: 0}
+                for c in {c for r in px for c in r} - {0}:
+                    j = next((j for j in range(1, 16) if pal[dst][j] == pal[src][c]), None)
+                    if j is None:
+                        return None
+                    m[c] = j
+                return tuple(tuple(m[c] for c in r) for r in px)
+            if ra == rb:
+                return tuple(tuple(b or a for a, b in zip(r1, r2)) for r1, r2 in zip(pa, pb)), rb
+            qa = remap(pa, ra, rb)
+            if qa is not None:
+                return tuple(tuple(b or a for a, b in zip(r1, r2)) for r1, r2 in zip(qa, pb)), rb
+            qb = remap(pb, rb, ra)
+            if qb is not None:
+                return tuple(tuple(b or a for a, b in zip(r1, r2)) for r1, r2 in zip(pa, qb)), ra
+
+            # no exact match: A's colours to the nearest of B's row
+            def dist(c1, c2):
+                return sum(((c1 >> s & 31) - (c2 >> s & 31)) ** 2 for s in (0, 5, 10))
+            m = {0: 0}
+            for c in {c for r in pa for c in r} - {0}:
+                m[c] = min(range(1, 16), key=lambda j: dist(pal[rb][j], pal[ra][c]))
+            self.comp_near = getattr(self, "comp_near", 0) + 1
+            return tuple(tuple(b or m[a] for a, b in zip(r1, r2)) for r1, r2 in zip(pa, pb)), rb
+
+        def put(px):
+            if px not in seen:
+                n = len(tiles)
+                tiles.append(snes_4bpp(px))
+                for hf in (0, 1):
+                    for vf in (0, 1):
+                        seen.setdefault(flip(px, hf, vf), (n, hf, vf))
+            return seen[px]
+
         def word(e):
             if not e:
                 return 0
+            if isinstance(e, tuple):            # layer B over layer A
+                ea, eb = e
+                if e in anim_comp:              # animated B: its own tile
+                    n, r = anim_comp[e]
+                    return n | r << 10 | 0x2000 | (eb >> 10 & 1) << 14 | (eb >> 11 & 1) << 15
+                c = None
+                if ea & 0x3FF not in slot and eb & 0x3FF not in slot:
+                    c = composite(ea, eb)
+                if c is None:
+                    self.comp_fail = getattr(self, "comp_fail", 0) + 1
+                    return word(eb | PRIO)
+                n, hf, vf = put(c[0])
+                return n | c[1] << 10 | 0x2000 | hf << 14 | vf << 15
+            prio = 0x2000 if e & PRIO else 0
+            e &= 0xFFFF
             if e & 0x3FF in slot:
-                p = e >> 12 if 1 <= e >> 12 <= 7 else 1
-                return slot[e & 0x3FF] | p << 10 | (e >> 10 & 1) << 14 | (e >> 11 & 1) << 15
+                p = row(e)
+                return slot[e & 0x3FF] | p << 10 | prio | (e >> 10 & 1) << 14 | (e >> 11 & 1) << 15
+            return plain(e) | prio
+
+        def plain(e):
             t = (e & 0x3FF) - 0x200
             px = flip(tile_px(gfx, t), e >> 10 & 1, e >> 11 & 1)
             if px not in seen:
@@ -345,25 +508,11 @@ class Converter:
         return layout, b"".join(tiles), tset, len(ids), len(tiles), warn
 
     def part(self, k):
-        """A GBA map with its tile set and a (layer A, layer B) -> 4 BG
-        entries function (A over B where opaque)."""
+        """A GBA map with its tile set and a (layer A, layer B) -> 4 quad
+        entries function (make_quads: B over A and the sprites)."""
         m = load_map(self.rom, k)
         pal, gfx, meta = self.tileset(m["ts"])
-        ntiles = len(gfx) // 32
-        opq = {}
-
-        def opaque(e):
-            t = (e & 0x3FF) - 0x200
-            if not e & 0x3FF or t < 0 or t >= ntiles:
-                return False
-            if t not in opq:
-                opq[t] = any(gfx[t * 32:t * 32 + 32])
-            return opq[t]
-
-        def quads(a, b):
-            return tuple(meta[a][i] if opaque(meta[a][i]) else
-                         (meta[b][i] if opaque(meta[b][i]) else 0) for i in range(4))
-        return m, pal, gfx, quads
+        return m, pal, gfx, make_quads(m, meta, gfx, self.legacy)
 
     @staticmethod
     def border_void(m, quads, gfx):
@@ -376,7 +525,7 @@ class Converter:
                   if x in (0, w - 1) or y in (0, h - 1)]
         pair = Counter(border).most_common(1)[0][0]
         q = quads(*pair)
-        if len(set(q)) != 1 or not q[0]:
+        if len(set(q)) != 1 or not q[0] or isinstance(q[0], tuple):
             return None
         px = tile_px(gfx, (q[0] & 0x3FF) - 0x200)
         return pair if len({c for row in px for c in row}) == 1 else None
@@ -483,19 +632,7 @@ class Converter:
         A, B = m["layers"]
         P1, P2 = m["planes"]
         enc = rom.u32(MAPT + 28 * k + 24) != 0     # random battles here
-        opq = {}
-
-        def opaque(e):
-            t = (e & 0x3FF) - 0x200
-            if not e & 0x3FF or t < 0 or t >= ntiles:
-                return False
-            if t not in opq:
-                opq[t] = any(gfx[t * 32:t * 32 + 32])
-            return opq[t]
-
-        def quads(a, b):
-            return tuple(meta[a][i] if opaque(meta[a][i]) else
-                         (meta[b][i] if opaque(meta[b][i]) else 0) for i in range(4))
+        quads = make_quads(m, meta, gfx, self.legacy)
 
         # cells -> metatile keys
         keys = [[None] * w for _ in range(h)]
@@ -1033,8 +1170,14 @@ def main():
                     over[(x, y)] = (bits, 0)
         try:
             conv_maps[k] = conv.convert(k, over, ev.PATCHES.get(k, ()))
-        except ValueError as e:       # too many metatiles or tiles: later
-            skipped.append(str(e))
+        except ValueError:            # B over A: too many metatiles or tiles
+            conv.legacy = True
+            try:
+                conv_maps[k] = conv.convert(k, over, ev.PATCHES.get(k, ()))
+                conv.legacy_maps.append(k)
+            except ValueError as e:   # later
+                skipped.append(str(e))
+            conv.legacy = False
     snes_id = {k: FIRST_ID + min(i, N_REAL) for i, (k, _) in enumerate(NEW_MAPS) if k in conv_maps}
     pools = [read_pool(rom, n) for n in range(10)]
     assert sorted(m for p in pools for m in p) == sorted(POOL_MAPS), pools
@@ -1115,13 +1258,25 @@ def main():
     snes = SnesMaps(root)
     rep_index, rep_lines = [0] * 512, ["RepExt9:"]
     n = 0
+    import os
+    only = os.environ.get("FF4U_G2_ONLY")     # debug builds: these SNES maps only (hex)
+    only = {int(x, 16) for x in only.split(",")} if only else None
     for mid, parts in rep_plan(root, rom, snes, report):
+        if only is not None and mid not in only:
+            continue
         extra = ev.SNES_TILES.get(mid, [])
         try:
             c = conv.compose(mid, parts, snes, [(x, y) for x, y, _ in extra])
-        except ValueError as e:
-            report.append("SNES %03x: skipped (%s)" % (mid, e))
-            continue
+        except ValueError:
+            conv.legacy = True
+            try:
+                c = conv.compose(mid, parts, snes, [(x, y) for x, y, _ in extra])
+                conv.legacy_maps.append("SNES %03x" % mid)
+            except ValueError as e:
+                report.append("SNES %03x: skipped (%s)" % (mid, e))
+                continue
+            finally:
+                conv.legacy = False
         g = packer.add("Gfx", c["gfx"])
         t = packer.add("Set", c["tset"])
         la = packer.add("Lay", c["layout"])
@@ -1282,6 +1437,10 @@ def main():
     notes.save()
     print("\n".join(report))
     print("skipped: " + ("; ".join(skipped) or "none"))
+    print("animations without room for their composites: %d" % getattr(conv, "anim_full", 0))
+    print("layer B over A: %d composite tiles to the nearest colours; A over B (metatile "
+          "limit): %s" % (getattr(conv, "comp_near", 0),
+                          " ".join(str(k) for k in conv.legacy_maps) or "none"))
     print("%d maps, %d banks (%s)" % (len(NEW_MAPS), len(packer.banks),
                                      ", ".join("$%04x" % u for u in packer.used)))
 

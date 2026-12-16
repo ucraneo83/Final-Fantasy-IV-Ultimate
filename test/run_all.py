@@ -60,7 +60,7 @@ def run(name):
         out = (r.stdout + r.stderr)
     except subprocess.TimeoutExpired:
         return name, False, 'timeout after %d s' % secs, time.time() - t0
-    out = '\n'.join(l for l in out.splitlines() if 'Map_LoROM' not in l)
+    out = '\n'.join(l for l in out.splitlines() if 'Map_LoROM' not in l and 'Map_JumboLoROM' not in l)
     try:
         good = bool(ok(out))
     except Exception as ex:                      # a crashed test fails
