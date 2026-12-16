@@ -1,0 +1,100 @@
+"""Dash test (ex/dash9.asm): a new game to the first player control in
+Baron Castle (state build/test/v3/dash_start.state, made again unless --reuse), then a walk in
+each mode: tiles moved in 16 frames and the speed ($06ac).
+
+  ON (default)       dash: 2 tiles, speed 1
+  ON + B             dash: 2 tiles (B changes nothing, as Advance)
+  OFF                walk: 1 tile, speed 0
+  OFF + B            dash: 2 tiles
+python3 -I test/v3/dash.py [--reuse] [direction]"""
+import ctypes as C
+import os
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from retro import Retro, CORES, BUTTONS  # noqa: E402
+
+OUT = 'build/test/v3/'
+STATE = OUT + 'dash_start.state'
+CFG = 0x470E                    # DASH9_CFG: SRAM $70:470E (EXT9 + $70E)
+MEM_SAVE_RAM = 0
+os.makedirs(OUT, exist_ok=True)
+e = Retro(CORES['.sfc'], 'rom/ff4u.sfc', OUT)
+
+
+def control(W):
+    return W[0x1700] == 3 and W[0x6d5] == 1 and W[0x6b1] == 0 and W[0x6ab] == 0
+
+
+REUSE = "--reuse" in sys.argv
+if REUSE:
+    sys.argv.remove("--reuse")
+if not (REUSE and os.path.exists(STATE)):
+    for f in range(30000):
+        if f in (900, 1100):
+            e.press('start')
+        elif f > 1300 and f % 24 == 0:
+            e.press('a', 4)
+        e.run()
+        W = e.wram()
+        if f > 1300 and f % 24 == 12 and (W[0x1701] << 8 | W[0x1702]) == 0x02b and control(W):
+            # still in control 60 frames later (not between two event lines)
+            e.run(60)
+            if control(e.wram()):
+                break
+    e.save_state(STATE)
+    e.frame_png(OUT + 'dash_start.png')
+    print('start state at frame', f)
+
+
+def sram_set(off, val):
+    p = e.lib.retro_get_memory_data(MEM_SAVE_RAM)
+    C.memmove(p + off, bytes([val]), 1)
+
+
+def walk(d, cfg, b, n=16):
+    e.load_state(STATE)
+    e.run(1)
+    sram_set(CFG, cfg)
+    e.run(2)
+    W = e.wram()
+    x0, y0 = W[0x1706], W[0x1707]
+    e.held = {BUTTONS[d]} | ({BUTTONS['b']} if b else set())
+    sp = set()
+    for _ in range(n):
+        e.run(1)
+        sp.add(e.wram()[0x6ac])
+    e.held = set()
+    e.run(20)
+    W = e.wram()
+    return abs(W[0x1706] - x0) + abs(W[0x1707] - y0), sorted(sp)
+
+
+d = sys.argv[1] if len(sys.argv) > 1 else 'left'
+want = {('ON', False): 2, ('ON', True): 2, ('OFF', False): 1, ('OFF', True): 2}
+ok = True
+for (mode, b), tiles in want.items():
+    got, sp = walk(d, 0 if mode == 'ON' else 1, b)
+    good = got == tiles
+    ok &= good
+    print(f"{mode:3s} {'+ B' if b else '   '}: {got} tiles, speed {sp} (want {tiles}) {'ok' if good else 'FAIL'}")
+# OFF, B pressed and released mid-walk, both ways: the party still stops on
+# a tile (scroll $065a / $065c a multiple of 16) and can walk again
+for d2 in ('left', 'right'):
+    for pattern in ((0, 13), (5, 30), (9, 21)):
+        e.load_state(STATE)
+        e.run(1)
+        sram_set(CFG, 1)
+        e.run(2)
+        for f in range(40):
+            e.held = {BUTTONS[d2]} | ({BUTTONS['b']} if pattern[0] <= f < pattern[1] else set())
+            e.run(1)
+        e.held = set()
+        e.run(30)
+        W = e.wram()
+        aligned = W[0x65a] & 15 == 0 and W[0x65c] & 15 == 0 and W[0x6ab] == 0 and W[0x6d5] == 1
+        ok &= aligned
+        print(f"OFF, {d2}, B frames {pattern}: scroll {W[0x65a]:02x},{W[0x65c]:02x} stopped {W[0x6ab] == 0} "
+              f"control {W[0x6d5]} {'ok' if aligned else 'FAIL'}")
+e.frame_png(OUT + 'dash_end.png')
+print('->', 'ok' if ok else 'FAIL')
+sys.exit(0 if ok else 1)

@@ -168,6 +168,7 @@ VwfBlankGfx:
 ; 32 KB save ram: a 2 KB extension per slot (ex/sram9.asm)
 
 .include "sram9.asm"
+.include "dash9.asm"                    ; Advance's dash (after sram9: EXT9)
 
 ; ------------------------------------------------------------------------------
 

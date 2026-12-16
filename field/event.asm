@@ -75,7 +75,7 @@ ExecEventExt:
         jsl     EvtStart9               ; $09d3, EVT9_BANK
         lda     #$0f
         sta     $80
-:
+:       jsl     DashOff9                ; advance: events move at their own speed
 .endif
 @e206:  ldy     #$0000
         lda     #$01

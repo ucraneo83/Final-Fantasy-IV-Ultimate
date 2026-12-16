@@ -671,6 +671,7 @@ CheckTriggerSub:
 @9be4:  lda     #$01                    ; enable player control
         sta     $d5
 .if ULTIMATE
+        jsl     Dash9                   ; advance: dash in towns and dungeons
         jsl     EntryTrig9              ; a new map's entry event
         bvs     :+                      ; (v set: none pending)
         jmp     RunExt9

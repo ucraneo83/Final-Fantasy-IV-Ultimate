@@ -7,8 +7,8 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w3b.sfc`: the ROM (CRC32 `DC77720C`, build b745573).
-- `ff4u_w3b.msu` and `ff4u_w3b-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_dash.sfc`: the ROM (CRC32 `54FF8D97`: the W2 build plus the dash).
+- `ff4u_dash.msu` and `ff4u_dash-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. Any emulator with MSU-1 works
   (snes9x 1.60+, bsnes, Mesen). Without them the game plays normally, just
   without movies.
@@ -31,7 +31,8 @@ know it. A save state or a save file next to the spot saves a lot of time.
 | 6 | Maps | Most maps use the Advance art. 67 still use the SNES art (known); report any map whose tiles look broken or mixed. |
 | 7 | Movies (MSU-1) | Each scene below plays its PSP movie instead of the SNES cutscene, then the story goes on. Report a movie that plays at the wrong moment, twice, or not at all, and any scene that is skipped. |
 | 8 | Mysidia, Hall of Prayers, after the Giant of Babil | Stepping into the altar room opens the party menu (Kain, Rosa, Rydia, Edge, Cid, Yang, Edward, Palom, Porom): A moves a character in or out, B leaves. Characters keep their level and equipment. Returning characters who were never with you come back at the SNES levels (Advance's returning levels: not done). |
-| 9 | Ending | The ending plays to the end with its two movies (solar system, the moon departs). |
+| 9 | Towns and dungeons | Dash, on by default as in Advance: the party moves twice as fast without a button (8 frames a tile; Advance 7). Not on the world map, not in scripted moves. The Config row to turn it off is not there yet. |
+| 10 | Ending | The ending plays to the end with its two movies (solar system, the moon departs). |
 
 Movies, in story order:
 
@@ -51,7 +52,7 @@ Movies, in story order:
 
 ## Not done yet (no need to report)
 
-- Dash, the Advance Config options, the Advance menu layout, the bestiary,
+- The Advance Config options (B Button Dash row included), the Advance menu layout, the bestiary,
   the Music Room, the toad / pig / mini sprites, the four Advance bug fixes
   (W3).
 - Cave of Trials (Mt. Ordeals) and the Lunar Ruins: the character trials of

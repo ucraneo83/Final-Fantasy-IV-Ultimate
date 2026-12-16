@@ -40,6 +40,7 @@ add('map-sweep', PY + ['test/sweep_all.py'], lambda o: '-> ok' in o)
 for t in ('trial_party', 'trial_patch', 'trial_panel', 'trial_cracks', 'trial_keys',
           'trial_twins', 'trial_kain', 'face_test'):
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
+add('dash', PY + ['test/v3/dash.py'], lambda o: '-> ok' in o)
 add('saveload', PY + ['test/v3/saveload.py'], lambda o: "live ext marker b'ULTIMATE'" in o)
 add('trial_boss', PY + ['test/v3/trial_boss.py'], lambda o: 'failed: none' in o)
 add('ruin_walk', PY + ['test/v3/ruin_walk.py', '41'], lambda o: 'order ok 41' in o)

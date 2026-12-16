@@ -39,6 +39,8 @@ Live extension layout:
 | +$6FC | 9 | PATCH_MASK: the current new map's applied patches (GBA op 6E, special $72+k) |
 | +$705 | 6 | P9_*: Patch9 scratch |
 | +$70B | 3 | T9_SET, T9_X, T9_Y: the cell a trigger left the player on (ex/field9.asm TrigAgain9) |
-| +$70E | $D0 | free |
+| +$70E | 1 | DASH9_CFG: bit 0 = B Button Dash OFF (0 = ON, Advance's new-game default; ex/dash9.asm) |
+| +$70F | 1 | DASH9_ACT: the party's speed ($ac) is the dash's |
+| +$710 | $CE | free |
 | +$7E0 | 8 | R9_*: roster menu scratch |
 | +$7FE | 2 | $1BE4 when saved |
