@@ -7,11 +7,31 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_dash.sfc`: the ROM (CRC32 `54FF8D97`: the W2 build plus the dash).
-- `ff4u_dash.msu` and `ff4u_dash-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w4.sfc`: the ROM (CRC32 `0F1B9E91`: the opening fixes below). It is
+  an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
+- `ff4u_w4.msu` and `ff4u_w4-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. Any emulator with MSU-1 works
   (snes9x 1.60+, bsnes, Mesen). Without them the game plays normally, just
   without movies.
+
+## Fixed since the last ROM (`ff4u_dash`, the opening play-test)
+
+- Baron throne room: pillar tops, door wall and carpet as in Advance
+  (Advance's front layer drawn over the back one and over the characters).
+- Baigan no longer ends on top of the king (NPC moves after a dialogue).
+- The airship deck flies over Advance's sky (the other ship scenes too: sky
+  or underworld ground); the opening's clouds move.
+- The desert near Baron, the bars at the screen edges and the landing zoom.
+- Cecil stays visible on the Baron courtyard's central path.
+- Cells outside the rooms can no longer be walked on.
+
+## Known, not fixed yet (no need to report)
+
+- Doors do not play Advance's opening animation.
+- Some SNES maps hold several small rooms and Advance has a picture for only
+  one of them: the others show black (to be listed and drawn).
+- A character behind a partly see-through front tile (a doorway's edge) is
+  hidden for that whole tile.
 
 ## How to report
 
