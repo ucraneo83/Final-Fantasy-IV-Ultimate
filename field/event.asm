@@ -213,7 +213,14 @@ _00e2a2:
         cmp     #$d0
         bcc     @e2b4
         jmp     @e340
-@e2b4:  ldx     $b3
+@e2b4:
+.if ULTIMATE
+; the vanilla command handlers expect b = 0 (tax / tay with 16-bit index:
+; _00e35f moved the wrong npc, or none, after a dialogue drawn by the ex code)
+        lda     #0
+        xba
+.endif
+        ldx     $b3
         lda     $09d5,x
         sta     $0a16
         cmp     #$ff
