@@ -7,7 +7,8 @@
 ; | properties come from MapProp9 and MapExt9 (build/u/field9.asm, made by    |
 ; | tools/gba_field.py), each with its own tile set (128 metatiles, 4bpp      |
 ; | graphics, tile properties, BG palettes 1-7) and a layout of up to 64x64.  |
-; | BG1 shows the map (the GBA's two layers merged); BG2 is empty.            |
+; | BG1 shows the map (the GBA's two layers merged); BG2 is empty, or a G2    |
+; | ship's sky (Bg2Sky9).                                                     |
 ; | Vanilla maps take the vanilla path with SUB_W = SUB_H = 32.               |
 ; | Formats: docs/notes/field_formats.md.                                     |
 ; +----------------------------------------------------------------------------+
@@ -751,7 +752,8 @@ Xfer:   lda     #$80
 ; [ decode a sub-map layout ] (top of DecodeSubTilemap)
 
 ; a: layout id. Carry clear: a vanilla map (a kept). On a new map the
-; layout is decoded here (carry set): id 0 = BG2, empty (metatile 0); any
+; layout is decoded here (carry set): id 0 = BG2, empty (metatile 0) or a
+; G2 background (Bg2Sky9); any
 ; other = BG1, the map's layout at y * $100 + x, the rest the fill tile.
 
 .a8
@@ -780,8 +782,10 @@ Fill:   sta     f:$7f5c71,x
         cpx     #$4000
         bne     Fill
         lda     $1c
-        beq     Done
-        ldx     #10                     ; layout
+        bne     :+
+        jsr     Bg2Sky9                 ; BG2: a G2 map's background
+        bra     Done
+:       ldx     #10                     ; layout
         jsr     Unpack9::At
         jsr     SrcUnpacked
         lda     f:F9_EXT+1
@@ -809,6 +813,90 @@ Col:    lda     [$18],y
 Done:   plp
         sec
         rtl
+.endproc
+
+; ------------------------------------------------------------------------------
+
+; [ G2: a ship's background on BG2 ] (DecodeSub9; a8, i16; dp $18-$1f)
+
+; A vanilla map drawn from the GBA (F9_ON clear: on a new map +26 is the
+; encounter rate) whose RepExt9 +26 points at a background
+; (tools/gba_field.py BG2_REP: the sky or the underworld behind a deck, as
+; the GBA draws them on BG3): width, height, then its metatiles, repeated
+; over the 32 x 32 BG2 layout. 0: BG2 stays empty.
+
+BG9_ROW         = $7f9c7c               ; the source row
+BG9_N           = $7f9c7d               ; rows left
+
+.a8
+.i16
+.proc Bg2Sky9
+        lda     f:F9_ON
+        beq     :+
+        rts
+:       lda     f:F9_EXT+26
+        sta     $18
+        lda     f:F9_EXT+27
+        sta     $19
+        lda     f:F9_EXT+28
+        sta     $1a
+        ora     $19
+        ora     $18
+        bne     :+
+        rts
+:       lda     [$18]
+        sta     $1b                     ; width
+        ldy     #1
+        lda     [$18],y
+        sta     $1c                     ; height
+        lda     #0
+        sta     f:BG9_ROW
+        lda     #32
+        sta     f:BG9_N
+        ldy     #2                      ; the source row's first metatile
+        sty     $1e
+        ldx     #0                      ; layout: y * $100 + x
+Row:    phx
+        ldy     $1e
+        stz     $1d                     ; column in the source row
+Col:    lda     [$18],y
+        sta     f:$7f5c71,x
+        inx
+        iny
+        inc     $1d
+        lda     $1d
+        cmp     $1b
+        bcc     :+
+        stz     $1d                     ; the row again
+        ldy     $1e
+:       txa
+        and     #$1f
+        bne     Col                     ; 32 columns
+        plx
+        longa
+        txa
+        clc
+        adc     #$0100
+        tax
+        lda     $1b
+        and     #$00ff
+        clc
+        adc     $1e
+        sta     $1e                     ; next source row
+        shorta
+        lda     f:BG9_ROW
+        inc
+        cmp     $1c
+        bcc     :+
+        ldy     #2                      ; the first row again
+        sty     $1e
+        lda     #0
+:       sta     f:BG9_ROW
+        lda     f:BG9_N
+        dec
+        sta     f:BG9_N
+        bne     Row
+Done:   rts
 .endproc
 
 ; ------------------------------------------------------------------------------

@@ -97,6 +97,28 @@ after G1, or in parallel with G2.
   the 8 MB layout (docs/sequel_readiness.md rule 2). Checked: the throne
   room matches the GBA screen (tools/dev/gba_map_png.py renders a GBA map
   in both orders).
+  Still to settle (play-test, Baron courtyard $24): on the GBA, layer B is
+  BG2 (priority 2) and layer A BG3 (3), sprites priority 3; a sprite on
+  an upper-level cell is raised over B. The courtyard's B is only the
+  central gatehouse, which SNES events walk Cecil through: the merged
+  tile with the priority bit hides him there.
+
+- G2 ship backgrounds (2026-12-16, play-test: the opening's sky was
+  black): the GBA's flags-$10 maps (airship decks, layer B only) get a
+  background on BG3 from engine code: resource 0x10A8 (blue sky, 16 x 16
+  metatiles), 0x1277 (the underworld seen from above, 14 x 32), both in
+  tile set 0 (its tiles $30D-$3FF and palette row 7 are the sky's);
+  0x1286 is a darker sky in tile set 27, which no map uses. No table links
+  maps to them (event code picks one), so tools/gba_field.py `BG2_REP`
+  names one per SNES map from what vanilla's BG2 shows there: the sky on
+  $A3-$A5, $C0, $C4, $D0, $D7, the underworld on $C6, $D8, black kept on
+  $C3 (docked), $D6, $D9. The background's metatiles join the map's tile
+  set (152 of 256, 248 of 384 tiles on the deck maps) and RepExt9 +26
+  points at it (width, height, metatiles); ex/field9.asm `Bg2Sky9` repeats
+  it over the 32 x 32 BG2 layout; vanilla's BG2 scroll ($0FE4) moves it
+  (0.5 px a frame on $C0; the GBA's sky moves 0.375). `REP_OVERRIDE`: the
+  flying Enterprise maps take GBA 28 (deck in flight) instead of 27
+  (docked at the stone pier, only $C3).
 
 - G3 ✓ (2026-12-09): the overworld, underground and moon are drawn from
   the GBA (tools/gba_world.py, ex/world9.asm). GBA world records (0x0F2560,

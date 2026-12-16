@@ -530,7 +530,7 @@ class Converter:
         px = tile_px(gfx, (q[0] & 0x3FF) - 0x200)
         return pair if len({c for row in px for c in row}) == 1 else None
 
-    def compose(self, mid, parts, snes, extra=()):
+    def compose(self, mid, parts, snes, extra=(), bg=None):
         """G2: the picture of vanilla map mid from GBA maps. parts: (k, dx,
         dy), GBA cell (gx, gy) at SNES (gx - dx, gy - dy), the first part's
         tile set for all (parts with another are dropped); snes: the SNES
@@ -617,11 +617,21 @@ class Converter:
                 keys[cy][cx] = SECRET + j
         if chest_key is None and any(key == "chest" for row in keys for key in row):
             chest_key = ((0, 0, 0, 0), (0, 0x80))   # no GBA chest: invisible
+        # the background on BG2 (BG2_REP): a GBA tilemap resource in the same
+        # tile set, its layer A only, metatiles shared with the map
+        bg_keys, bg_dim = [], None
+        if bg is not None:
+            d = self.rom.dec(bg)
+            bw, bh = struct.unpack_from("<HH", d)
+            bq = make_quads({"flags": 1}, self.tileset(ts0)[2], gfx0)
+            bg_keys = [(bq(d[4 + i], 0), (0, 0)) for i in range(bw * bh)]
+            bg_dim = (bw, bh)
         layout, gfx, tset, nmeta, ntiles, warn = self.assemble(
             mid, keys, chest_key, open_key, gfx0, pal0, fixed, range(SECRET, SECRET + 8),
-            self.anims(ts0))
+            self.anims(ts0), extra=bg_keys)
+        bg2 = bytes(bg_dim) + bytes(self.ids[key] for key in bg_keys) if bg_dim else None
         return dict(W=W, H=H, layout=layout, gfx=gfx, tset=tset, nmeta=nmeta,
-                    ntiles=ntiles, warn=warn, dropped=dropped, anim=self.anim_out)
+                    ntiles=ntiles, warn=warn, dropped=dropped, anim=self.anim_out, bg2=bg2)
 
     def convert(self, k, overrides=None, patches=()):
         rom = self.rom
@@ -788,6 +798,23 @@ EXTRA_REP = {
     0x17a: [(319, 0, 0)],
 }
 
+# G2: the Enterprise's deck (SNES layout 195) is one GBA map per state: 27
+# docked at the stone pier (SNES $C3), 28 in flight (layer B only, flags
+# $10: the engine draws a sky behind it). Each flying SNES map takes 28.
+REP_OVERRIDE = {m: [(28, -7, -3)] for m in (0x0a3, 0x0a4, 0x0a5, 0x0c6, 0x0d0, 0x0d6,
+                                           0x0d7, 0x0d8, 0x0d9)}
+
+# G2: the background behind a ship's deck (vanilla: BG2), as the GBA draws
+# it on BG3 for its flags-$10 maps: a tilemap resource in tile set 0, layer
+# A, repeated (ex/field9.asm Bg2Sky9). Per SNES map, from what the vanilla
+# BG2 shows there (GBA event code picks the picture): 0x10A8 the blue sky
+# (16 x 16), 0x1277 the underworld seen from above (14 x 32). Vanilla's
+# black ones ($C3 docked, $D6, $D9) stay black. (0x1286 is a darker sky in
+# tile set 27, which no map uses.)
+SKY, UNDERWORLD = 0x10A8, 0x1277
+BG2_REP = {0x0c0: SKY, 0x0c4: SKY, 0x0a3: SKY, 0x0a4: SKY, 0x0a5: SKY, 0x0d0: SKY,
+           0x0d7: SKY, 0x0c6: UNDERWORLD, 0x0d8: UNDERWORLD}
+
 COPIES_FROM = 327        # GBA maps from here on are later copies of places
                          # (Lunar Ruins illusions, epilogue): only used for a
                          # layout that has no original
@@ -845,6 +872,7 @@ def rep_plan(root, rom, snes, report):
         plan += [(m, [p for p, _ in parts]) for m in maps]
     done = {m for m, _ in plan}
     plan += [(m, p) for m, p in EXTRA_REP.items() if m not in done]
+    plan = [(m, REP_OVERRIDE.get(m, p)) for m, p in plan]
     return sorted(plan)
 
 
@@ -1265,18 +1293,27 @@ def main():
         if only is not None and mid not in only:
             continue
         extra = ev.SNES_TILES.get(mid, [])
-        try:
-            c = conv.compose(mid, parts, snes, [(x, y) for x, y, _ in extra])
-        except ValueError:
-            conv.legacy = True
+
+        def compose_any(bg):
             try:
-                c = conv.compose(mid, parts, snes, [(x, y) for x, y, _ in extra])
-                conv.legacy_maps.append("SNES %03x" % mid)
-            except ValueError as e:
-                report.append("SNES %03x: skipped (%s)" % (mid, e))
-                continue
-            finally:
-                conv.legacy = False
+                return conv.compose(mid, parts, snes, [(x, y) for x, y, _ in extra], bg)
+            except ValueError:
+                conv.legacy = True
+                try:
+                    c = conv.compose(mid, parts, snes, [(x, y) for x, y, _ in extra], bg)
+                    conv.legacy_maps.append("SNES %03x" % mid)
+                    return c
+                except ValueError as e:
+                    return e
+                finally:
+                    conv.legacy = False
+        c = compose_any(BG2_REP.get(mid))
+        if isinstance(c, ValueError) and mid in BG2_REP:
+            report.append("SNES %03x: background dropped (%s)" % (mid, c))
+            c = compose_any(None)
+        if isinstance(c, ValueError):
+            report.append("SNES %03x: skipped (%s)" % (mid, c))
+            continue
         g = packer.add("Gfx", c["gfx"])
         t = packer.add("Set", c["tset"])
         la = packer.add("Lay", c["layout"])
@@ -1287,10 +1324,13 @@ def main():
                       "        .faraddr %s" % la, "        .res    3",
                       "        .faraddr %s" % (packer.add("Trg", b"".join(bytes(trig_record(x, y, tr_index[n])) for x, y, n in extra)) if extra else "0"),
                       "        .word   $%04x" % (5 * len(extra)), "        .res    3",
-                      "        .word   $%04x" % animtab.add(c["anim"]), "        .res    6"]
-        report.append("SNES %03x <- GBA %s: %dx%d, %d metatiles, %d tiles%s" % (
+                      "        .word   $%04x" % animtab.add(c["anim"]),
+                      "        .faraddr %s" % (packer.add("Bg2", c["bg2"]) if c["bg2"] else "0"),
+                      "        .res    3"]     # +26: BG2 background (Bg2Sky9)
+        report.append("SNES %03x <- GBA %s: %dx%d, %d metatiles, %d tiles%s%s" % (
             mid, " ".join("%d(%+d,%+d)" % p for p in parts), c["W"], c["H"], c["nmeta"],
-            c["ntiles"], ", dropped %s (other tile set)" % c["dropped"] if c["dropped"] else ""))
+            c["ntiles"], ", dropped %s (other tile set)" % c["dropped"] if c["dropped"] else "",
+            ", background $%04x" % BG2_REP[mid] if c["bg2"] else ""))
     report.append("G2: %d vanilla maps drawn from the GBA" % n)
     lines = ["; generated by tools/gba_field.py from the GBA ROM: do not edit", ""]
     for n, bank in enumerate(packer.banks):
