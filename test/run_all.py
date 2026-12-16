@@ -6,9 +6,11 @@
 A test passes when its last line ends with '-> ok' or is one of the plain
 verdicts below; a test passes alone, so none shares files with another
 (each writes its own names in build/test/v3/pool/); `after` marks a test
-that needs another's output. Exit status 1 when any test fails.
+that needs another's output. Exit status 1 when any test fails. The verdicts
+go to build/test/results.json (make progress reads them).
 """
 import concurrent.futures as cf
+import json
 import os
 import subprocess
 import sys
@@ -28,6 +30,11 @@ def arrow(out):                                  # "... -> ok"
 
 
 add('make-check', ['make', 'check'], lambda o: 'matches the original ROM' in o)
+# ROM room (docs/sequel_readiness.md rule 6): the base game's remaining work
+# must leave this much free until the 8 MB layout (W4)
+ROM_FLOOR_KB = 256
+add('rom-space', PY + ['tools/rom_space.py', '--floor', str(ROM_FLOOR_KB)],
+    lambda o: o.rstrip().endswith('-> ok'), secs=60)
 add('newgame', PY + ['test/newgame_smoke.py', '18000'], lambda o: '-> ok' in o)
 add('map-sweep', PY + ['test/sweep_all.py'], lambda o: '-> ok' in o)
 for t in ('trial_party', 'trial_patch', 'trial_panel', 'trial_cracks', 'trial_keys',
@@ -72,6 +79,10 @@ def main():
     for d in ('world', 'bbg', 'sweepf', 'open', 'sweep', 'audit'):
         os.makedirs('build/test/v3/' + d, exist_ok=True)
     fails, t0 = [], time.time()
+    try:                                         # verdicts for make progress
+        results = json.load(open('build/test/results.json'))
+    except (OSError, ValueError):
+        results = {}
     first = [n for n in names if not T[n][2] or T[n][2] not in names]
     later = [n for n in names if n not in first]
     for batch in (first, later):
@@ -79,8 +90,11 @@ def main():
             for name, good, last, secs in ex.map(run, batch):
                 print('%-18s %-4s %4ds  %s' % (name, 'ok' if good else 'FAIL', secs, last),
                       flush=True)
+                results[name] = {'ok': good, 'last': last, 'at': time.strftime('%Y-%m-%d %H:%M')}
                 if not good:
                     fails.append(name)
+    os.makedirs('build/test', exist_ok=True)
+    json.dump(results, open('build/test/results.json', 'w'), indent=1, sort_keys=True)
     print('%d tests, %d failed, %d s%s' % (len(names), len(fails), time.time() - t0,
                                            ': ' + ' '.join(fails) if fails else ''))
     return 1 if fails else 0

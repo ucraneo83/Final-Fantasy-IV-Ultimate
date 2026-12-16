@@ -65,6 +65,18 @@ def main():
         lines.append("        .byte   $%02x, $%02x, %d      ; event %d:%d" % (movie, special, mode, ev, off))
     open(hooks_path, "w").write("\n".join(lines) + "\n")
     print("events: %d movie hooks" % len(hooks))
+    sys.path.insert(0, here)
+    import progress
+    notes = progress.Notes("ff4", "event_patch")
+    notes.total("movie", range(15))             # 15: The After Years' (P10)
+    notes.set("movie", 0, "imported", "at power-on (ex/movie.asm)")
+    for ev, off, special, movie, mode in hooks:
+        if movie != 0xFF:
+            notes.set("movie", movie, "imported")
+        elif mode == 2:                         # direction: 13 or 14
+            notes.set("movie", 13, "imported")
+            notes.set("movie", 14, "imported")
+    notes.save()
 
 
 if __name__ == "__main__":

@@ -18,7 +18,7 @@ MODULES = field menu btlgfx battle sound cutscene
 # FF4 Ultimate: the ex module (new code and data) is linked into ff4u only
 MODULES_U = $(MODULES) ex
 
-.PHONY: all rip check test gba-text gba-fonts gba-dlg gba-names ex encode-jp encode-en clean $(VERSIONS) $(MODULES)
+.PHONY: all rip check test progress gba-text gba-fonts gba-dlg gba-names ex encode-jp encode-en clean $(VERSIONS) $(MODULES)
 
 # disable default suffix rules
 .SUFFIXES:
@@ -107,6 +107,11 @@ check: ff4-jp1
 # make test T="trial kain" for those whose names contain a word
 test: ff4u
 	python3 -I test/run_all.py $(T)
+
+# content progress (tools/progress.py): what the generators imported, what
+# the tests and play-tests saw; rewrites its block in docs/status.md
+progress: ff4u
+	$(PYTHON) -I tools/progress.py ff4
 
 encode-jp: ff4-jp-data.json
 	node tools/encode-ff4.js ff4-jp-data.json

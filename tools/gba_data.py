@@ -19,6 +19,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gba_text  # noqa: E402
+import progress  # noqa: E402
 
 ATTACK = 0x0E64F4
 PRICE = 0x0ECBE8
@@ -83,9 +84,17 @@ def main():
     es_index = element_status(g, outdir, eq, atk)
     equip_prop9(g, outdir, proxies, eq, es_index)
     item_mask9(g, outdir, proxies, eq)
-    shops9(g, outdir)
+    notes = progress.Notes("ff4", "gba_data")
+    notes.total("new_item", range(NEW_ITEM_FIRST, NEW_ITEM_LAST + 1))
+    for gi in range(NEW_ITEM_FIRST, NEW_ITEM_LAST + 1):
+        notes.set("new_item", gi, "imported")            # ids + $10 (item_proxy)
+    shops9(g, outdir, notes)
     monsters9(g, outdir)
-    formations9(g, outdir)
+    notes.total("new_monster", range(NEW_MONSTER_FIRST, NEW_MONSTER_FIRST + NEW_MONSTERS))
+    for k in range(NEW_MONSTERS):
+        notes.set("new_monster", NEW_MONSTER_FIRST + k, "imported")
+    formations9(g, outdir, notes)
+    notes.save()
 
 
 def item_proxy(g, outdir):
@@ -241,7 +250,7 @@ def price_byte(p):
     return 0x80 | min(127, round(p / 1000))
 
 
-def shops9(g, outdir):
+def shops9(g, outdir, notes=None):
     """ShopTbl9: 48 shops x 8 u16 ids ($FFFF ends): SNES shops 0-32 and
     43-47 as ripped, GBA shops 33-42 (new; GBA ids $FC+ -> + $10; key
     items dropped first past 8). ItemPriceU24: 24-bit prices of ids 0-511."""
@@ -258,6 +267,29 @@ def shops9(g, outdir):
         else:
             cur.append(v)
     out = []
+    if notes:
+        # GBA shops 0-42 by content: the GBA renumbered the SNES shops (its
+        # 0-32 are the SNES 0-32 stocks in another order, some twice); the
+        # SNES events open SNES 0-32, the translated GBA maps' events GBA
+        # 33-42 (in the unused SNES slots 33-42)
+        S = [sorted(b for b in snes[j] if b != 0xFF) for j in range(33)]
+        G = [sorted(i + NEW_ITEM_SHIFT if i >= NEW_ITEM_FIRST else i for i in st[1:]) for st in gba]
+        notes.total("shop", range(len(gba)))
+        for k, ids in enumerate(G):
+            if 33 <= k <= 42:
+                notes.set("shop", k, "imported" if len(ids) <= 8 else "partial",
+                          "" if len(ids) <= 8 else "more than 8 items: key items dropped")
+            elif ids in S:
+                notes.set("shop", k, "imported", "the stock of SNES shop %d" % S.index(ids))
+            else:
+                notes.set("shop", k, "kept_snes", "stock differs from every SNES shop")
+        for j, st in enumerate(S):
+            if st not in G:
+                near = max(range(len(G)), key=lambda k: len(set(st) & set(G[k])) - 0.1 * len(set(st) ^ set(G[k])))
+                notes.check("shop", "SNES shop %d has no equal GBA shop (closest GBA %d: +%s -%s): "
+                            "what does the GBA town open instead?" % (
+                                j, near, " ".join("%x" % x for x in sorted(set(G[near]) - set(st))) or "none",
+                                " ".join("%x" % x for x in sorted(set(st) - set(G[near]))) or "none"))
     for k in range(48):
         if 33 <= k <= 42:
             ids = [i + NEW_ITEM_SHIFT if i >= NEW_ITEM_FIRST else i for i in gba[k][1:]]
@@ -452,7 +484,7 @@ def gba_formation(g, n):
         p += 8
 
 
-def formations9(g, outdir):
+def formations9(g, outdir, notes=None):
     """BattleProp9 (formations 512-767: the GBA's new ones 512-750) and
     BattleHi9 (bit 8 of each formation's three types, 768 formations; bit 3:
     its position set is in MonsterPosHi9, the vanilla table being full).
@@ -467,6 +499,8 @@ def formations9(g, outdir):
     pos_hi = []
     import gba_monsters
     recs, hi = [], [0] * 768
+    if notes:
+        notes.total("formation", range(512, 751))
     for n in range(512, 768):
         if n > 750:
             recs.append(bytes([0, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0]))
@@ -482,6 +516,9 @@ def formations9(g, outdir):
             while cnt > 0:
                 types.append((mid, min(cnt, 3), fl))
                 cnt -= 3
+        if notes:
+            notes.set("formation", n, "imported" if len(types) <= 3 else "partial",
+                      "" if len(types) <= 3 else "more than 3 monster kinds: cut to 3")
         types = types[:3]
         boss = any(g[MONSTERS + t[0] * 28 + 26] & 1 for t in types)
         counts = tuple(t[1] for t in types)

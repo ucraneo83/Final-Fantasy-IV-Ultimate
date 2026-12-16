@@ -37,7 +37,19 @@ contain a word; `python3 test/run_all.py -j 4` limits the parallelism):
 the load of all 383 vanilla maps (test/sweep_all.py), the Lunar Ruins
 trial tests, the six trial walks (test/walk.py walker, test/battle.py
 menu fights, test/mapdump.py live map dump), the portrait screen check
-and the switch table test. About 5.5 minutes on 8 cores (2026-12-15).
+and the switch table test, and the ROM space floor (tools/rom_space.py:
+fails under ROM_FLOOR_KB free). About 5 minutes on 8 cores (2026-12-15).
+The verdicts go to build/test/results.json.
+
+## make progress
+
+`make progress` (tools/progress.py, docs/sequel_readiness.md rule 4)
+merges what the generators imported (build/progress/<game>/*.json, written
+during the build), the tests that passed and the units they check
+(build/test/results.json, test/coverage.json, the map sweep per map) and
+what people saw in play-tests (docs/progress/seen_<game>.json), prints a
+table per kind of content and rewrites its block in docs/status.md. When a
+test checks content, add its units to test/coverage.json.
 Tools for finding a trial's route and its flags: tools/dev/
 (trial_explorer.py, switch_setters.py, flag_switch.py, state_holds.py,
 stage_blocks.py, gba_script_dis.py, audit_switches.py, maprep_coverage.py,

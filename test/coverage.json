@@ -1,0 +1,11 @@
+{
+  "_doc": "Per game: test name (test/run_all.py) -> the content units it checks, as kind:ids (ranges a-b, comma lists). tools/progress.py counts a unit as tested when one of its tests last passed (build/test/results.json). The map sweep's per-map results are read directly.",
+  "ff4": {
+    "trial_kain_walk": ["new_map:351-360"],
+    "trial_edge_walk": ["new_map:385-389"],
+    "trial_edward_walk": ["new_map:391-396"],
+    "trial_twins_walk": ["new_map:398-412"],
+    "trial_rydia_walk": ["new_map:417"],
+    "trial_yang_walk": ["new_map:419"]
+  }
+}

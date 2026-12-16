@@ -1262,6 +1262,24 @@ def main():
                 lines.append("        .byte   " + ",".join("$%02x" % v for v in data[j:j + 16]))
     lines.append('.segment "ex_evt9"')        # (ex/ex.asm goes on in this segment)
     open(outdir + "/field9.asm", "w").write("\n".join(lines) + "\n")
+    import progress
+    notes = progress.Notes("ff4", "gba_field")
+    notes.total("new_map", [k for k, _ in NEW_MAPS])
+    for k, _ in NEW_MAPS:
+        if k in conv_maps:
+            notes.set("new_map", k, "imported")
+        else:
+            notes.set("new_map", k, "missing", "too many metatiles or tiles")
+    notes.total("map_art", range(FIRST_ID))
+    for mid in range(FIRST_ID):
+        if rep_index[mid]:
+            notes.set("map_art", mid, "imported")
+        else:
+            notes.set("map_art", mid, "kept_snes", "SNES art")
+    for gm in sorted(map_strings):
+        for sid in map_strings[gm]:
+            notes.set("map_string", sid, "imported")
+    notes.save()
     print("\n".join(report))
     print("skipped: " + ("; ".join(skipped) or "none"))
     print("%d maps, %d banks (%s)" % (len(NEW_MAPS), len(packer.banks),
