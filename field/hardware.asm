@@ -64,7 +64,11 @@ InitHWRegs:
         sta     hWOBJSEL
         lda     #$01
         sta     hWH0
+.if ULTIMATE
+        lda     #$ef                    ; Advance's 15 cells, centred on the
+.else                                   ; party: x 240-255 masked (bg1/bg2/obj)
         lda     #$fe
+.endif
         sta     hWH1
         stz     hWH2
         lda     #$ff

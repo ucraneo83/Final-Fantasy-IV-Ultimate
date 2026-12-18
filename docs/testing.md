@@ -7,14 +7,28 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w11.sfc`: the ROM (CRC32 `8662E85F`: the fixes below). It is
+- `ff4u_w13.sfc`: the ROM (CRC32 `769AF4DF`: the fixes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w11.msu` and `ff4u_w11-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w13.msu` and `ff4u_w13-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. Any emulator with MSU-1 works
   (snes9x 1.60+, bsnes, Mesen). Without them the game plays normally, just
   without movies.
 
-## Fixed since the last ROM (`ff4u_w10`)
+## Changed since the last ROM (`ff4u_w12`)
+
+- Towns, dungeons and the world map show Advance's view: 15 cells wide,
+  centred on the party, with a black bar on the right edge of the screen
+  (the SNES showed 16 cells with the party left of centre, so a room like
+  the Baron throne room showed its right wall but not its left one).
+  Dialogue boxes, portraits and place names are centred in that view too.
+
+## Fixed in `ff4u_w12`
+
+- Battle backgrounds' colours: the airship deck's rail keeps its shading
+  and no longer shows dark squares under it; most other backgrounds gain
+  a little too (sky, clouds, edges).
+
+## Fixed in `ff4u_w11`
 
 - The Baron Castle gate (the courtyard's double door, and the outer one on
   the town side) now shows open when the story opens it, with Advance's
@@ -62,13 +76,11 @@ Advance port changed or added.
 
 ## Known, not fixed yet (no need to report)
 
-- The Baron throne room shows its right wall but not its left one when
-  the party stands on the carpet. The wall is drawn: the SNES screen is 16
-  cells wide with the party in the 8th, so it shows one more cell on the
-  right than on the left (the SNES game does the same); Advance's screen
-  is 15 cells wide, centred.
-- Some details of the battle backgrounds (the airship deck's rail edge
-  looks blocky).
+- The item selection window that some events open was not moved with
+  the dialogue box: if it reaches into the right-hand black bar, report it.
+- Battle backgrounds keep a little of the SNES limits (two palettes of 15
+  colours, fewer tiles in battles with many kinds of monsters): report any
+  that look clearly worse than Advance.
 - In the Lunar Ruins, the doors that run a script (the hubs' trial doors,
   Kain's trial town) stay shut in the picture while the party goes through.
 - Rooms drawn after the SNES layout can show a cell with Advance's picture

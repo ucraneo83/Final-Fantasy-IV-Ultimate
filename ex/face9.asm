@@ -25,7 +25,8 @@
 ; | in a frame without a text upload ($ed = 0).                               |
 ; +----------------------------------------------------------------------------+
 
-FACE_X = 16                             ; screen position of the portrait
+FACE_X = 8                              ; screen position of the portrait
+                                        ; (the box moved 8 left: DlgIrqTop9)
 FACE_Y = 20
 FACE_TILE = $1f0                        ; its sprite tiles (vram $5F00)
 ; its OAM entries: 80-87 and 116-123, which the field leaves empty (NPCs
@@ -390,12 +391,18 @@ FaceNoPrio:
 ; ------------------------------------------------------------------------------
 
 ; [ dialogue irqs: bg3 tiles (as before), and with a portrait window 2 hides
-;   bg1/bg2 in its columns over the window's lines ]
+;   bg1/bg2 in its columns over the window's lines; the box 8 pixels left
+;   (bg3 h-scroll $108, was $100): centred in Advance's 15 cells, x 0-239,
+;   the field masking x 240-255 (InitHWRegs) ]
 
 .a8
 .proc DlgIrqTop9
         lda     #$06                    ; bg3 tiles at $6000 (vwf)
         sta     hBG34NBA
+        lda     #$08                    ; the box: x 0-239
+        sta     hBG3HOFS
+        lda     #$01
+        sta     hBG3HOFS
         lda     f:FACE_SHOWN
         beq     :+
         lda     #$bb                    ; bg1/bg2: window 1 inverted (as

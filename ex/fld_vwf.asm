@@ -131,8 +131,9 @@ Done:   plb
         stx     $4305
         lda     #1
         sta     $420b
-; the window: 26 x 4 at (3, 2) of the left screen
-        ldx     #$2843
+; the window: 26 x 4 at (2, 2) of the left screen (x 16-223: centred in
+; Advance's 15 cells, the field masking x 240-255)
+        ldx     #$2842
         stx     $2116
         ldx     #$2016
         stx     $2118
@@ -143,9 +144,9 @@ Done:   plb
         bne     :-
         ldx     #$2018
         stx     $2118
-        ldx     #$2863
+        ldx     #$2862
         jsr     Blank
-        ldx     #$2883
+        ldx     #$2882
         stx     $2116
         ldx     #$2019
         stx     $2118
@@ -177,7 +178,7 @@ Space:  lda     #$20ff
         stx     $2118
         ldx     #$201a
         stx     $2118
-        ldx     #$28a3
+        ldx     #$28a2
         stx     $2116
         ldx     #$201b
         stx     $2118

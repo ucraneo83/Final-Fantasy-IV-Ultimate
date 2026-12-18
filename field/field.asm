@@ -2148,7 +2148,11 @@ UpdateWipeNMI:
         sec
         sbc     f:WipeScanlineTbl,x
         sta     hWH0
+.if ULTIMATE
+        lda     #$70                    ; centred on the party (x 120), open:
+.else                                   ; x 1-239 (InitHWRegs)
         lda     #$7f
+.endif
         clc
         adc     f:WipeScanlineTbl,x
         sta     hWH1

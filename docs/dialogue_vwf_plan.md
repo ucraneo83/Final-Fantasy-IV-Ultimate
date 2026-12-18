@@ -136,3 +136,14 @@ Lunar/underground maps; D2 re-checks them (battle never draws field dialogue).
   event script: map load + special): the prologue scrolls in English over
   Baron; the prophecy fades in line by line.
 - Left for the menus: the yes/no window labels.
+
+## Advance's 15-cell view (2026-12-18, user's choice)
+
+The field masks x 240-255 (field/hardware.asm InitHWRegs: window 1 =
+x 1-239 on BG1, BG2 and sprites; the screen wipe is centred on x 120), so
+the party (x 112-127) is centred as on Advance's 240-pixel screen. The
+dialogue box moves 8 pixels left with it (ex/face9.asm DlgIrqTop9: BG3
+h-scroll $108, was $100; the portrait at FACE_X = 8, was 16) and the place
+name box one tile left (ex/fld_vwf.asm, x 16-223). The item selection
+window (update_item_window_irq, bank $00) is not moved. Test:
+test/v3/screen_bar.py.
