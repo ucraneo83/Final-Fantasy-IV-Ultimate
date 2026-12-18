@@ -97,22 +97,43 @@ def fit_pal(t, restarts):
     return wkmeans(cols, w.astype(float), 15, restarts)
 
 
-def palettes(src, rows):
-    """Two palettes of 15 colours and each cell's palette (0 or 1)."""
+def palettes(src, rows, top=6, iters=12):
+    """Two palettes of 15 colours and each cell's palette (0 or 1).
+
+    Every split of the GBA palette rows between the two is tried with a
+    quick fit; from the best `top` splits the fit alternates (palettes from
+    their cells, cells to their better palette) until the cells stay, and
+    the lowest error seen wins. (Before 2026-12-18 only the best split was
+    refined, 3 times: one palette could be spent on a plain area while the
+    other drew sky, rail and deck, as on the ship deck, GBA 15: its rail
+    lost its shading and showed dark squares. Error 8.49 -> 8.03, mean of
+    the 22, colours only; none worse.)"""
+    def total(pals):
+        return np.minimum(tile_err(src, pals[0]), tile_err(src, pals[1])).sum()
+
+    def fit(grp, restarts):
+        return [fit_pal(src[grp == p], restarts) if (grp == p).any() else snap(src[:1, 0]) for p in (0, 1)]
+
     used = sorted(set(rows))
-    best = None
+    cands = []
     for bits in itertools.product((0, 1), repeat=len(used) - 1):
         side = dict(zip(used, (0,) + bits))
         grp = np.array([side[r] for r in rows])
-        pals = [fit_pal(src[grp == p], 1) if (grp == p).any() else snap(src[:1, 0]) for p in (0, 1)]
-        e = np.minimum(tile_err(src, pals[0]), tile_err(src, pals[1])).sum()
-        if best is None or e < best[0]:
-            best = (e, grp)
-    grp = best[1]
-    for _ in range(3):
-        pals = [fit_pal(src[grp == p], 4) if (grp == p).any() else snap(src[:1, 0]) for p in (0, 1)]
-        grp = np.stack([tile_err(src, P) for P in pals], 1).argmin(1)
-    return pals, grp
+        cands.append((total(fit(grp, 1)), grp))
+    cands.sort(key=lambda c: c[0])
+    best = None
+    for _, grp in cands[:top]:
+        for _ in range(iters):
+            pals = fit(grp, 4)
+            e = total(pals)
+            if best is None or e < best[0]:
+                best = (e, pals)
+            ng = np.stack([tile_err(src, P) for P in pals], 1).argmin(1)
+            if (ng == grp).all():
+                break
+            grp = ng
+    pals = best[1]
+    return pals, np.stack([tile_err(src, P) for P in pals], 1).argmin(1)
 
 
 def quantise(src, pals, grp):

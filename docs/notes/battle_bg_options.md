@@ -88,6 +88,15 @@ Measured with the 16-row picture (tools/dev/bbg_progressive.py, mean over
 With 18 rows there are more cells for the same tiles: 576 is the full
 picture, and most battles load 534-576 (formation 0: 576, Asura: 417).
 
+2026-12-18 (play-test: the airship deck's rail looked blocky, dark
+squares under it): the palette fit kept only the best split of the GBA
+rows and refined it 3 times, so one palette could be spent on a plain area
+(GBA 15: the lower deck) while the other drew sky, rail and deck top. Now
+the best 6 splits are refined until the cells stay (tools/gba_battle_bg2.py
+`palettes`): colours-only error 8.49 -> 8.03 (mean of the 22, none worse;
+GBA 15 10.47 -> 9.76). test/v3/bbg_deck.py checks the deck's sky-and-rail
+band on screen (rms 17.6 -> 16.1).
+
 Left: option 5 (LZSS), which would give back about 150 KB. Options 3 and
 4 only if banding is reported in play.
 
