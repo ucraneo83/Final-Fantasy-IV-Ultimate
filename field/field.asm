@@ -43,7 +43,7 @@
 .import F9_ON: far, SUB_W: far, SUB_H: far, F9_ROW: far, TRIG_RAM: far
 .import F9_BG1: far, FORM9: far, PROP9: far, EVT9_BANK: far, F9_PENDING: far, F9_GFX: far
 .import EvtStart9, ExtTrigger9, EntryTrig9, RecTrig9, Dash9, DashOff9
-.import IsDoor9, DOOR9_OPEN: far, SkyStep9, Bg2Split9
+.import IsDoor9, DOOR9_OPEN: far, SkyStep9, Bg2Split9, Bg2Stream9, TfrBg2Stream9
 .import ExitHalf9, SubBattleRate9, SubBattleGrp9, SubBattles9, SubBattlesHi9
 .import SubRate9, SubGrp9, RunChestCheck9, RunChestSet9, RuinBuild9, RuinExit9, RuinGate9
 .import DlgPtrNew9, RuinSpecial9
@@ -2309,7 +2309,11 @@ FieldNMI:
         beq     @9338
         stz     $94
         jsr     TfrBG1Tilemap
-@9338:  jsl     TfrChestDoor
+@9338:
+.if ULTIMATE
+        jsl     TfrBg2Stream9           ; G2 layer A's new column / row
+.endif
+        jsl     TfrChestDoor
         jsr     TfrSecretDoor
         jsr     TfrMapTitle
         jsr     HideMapTitle

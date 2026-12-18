@@ -163,13 +163,21 @@ after G1, or in parallel with G2.
   layer B on BG1 (priority where it has pixels) with its properties, the
   same metatile ids for both; doors, chests and secret blocks stay merged
   on BG1 (the engine redraws those there). RepExt9 +13: the BG2 layout,
-  unpacked by `DecodeSub9`; `Bg2Split9` keeps BG2's scroll on BG1's. Only
-  maps up to 32 x 32 (BG2 holds a whole 32 x 32 map in vram: no
-  streaming): 227 of 316; the 33-34 wide ones (Baron $000, the courtyard
-  $024) and the bigger ones stay merged (left: BG2 streaming). A map that
-  then passes 256 metatiles is merged again. `FF4U_G2_MERGED=1` builds all
-  merged (debug). test/v3/layers.py: a character on three such cells shows
-  56-66 pixels (merged: 0-14).
+  unpacked by `DecodeSub9`; `Bg2Split9` keeps BG2's scroll on BG1's. A
+  map up to 32 x 32 fits BG2's vram whole. A bigger one (Baron $000 33 x
+  33, the courtyard $024 34 x 34, ...) streams: BG2's vram is a ring of 32
+  x 32 metatiles; layer A is kept in the BG1 layout's unused columns
+  ($7f5c71 + y * $100 + $80 + x, `Bg2Big`, which also draws the 32 rows
+  around the party with the screen off); each step of the party
+  (`UpdateScrollSub` -> `Bg2Stream9`) builds layer A's new column or row of
+  16 metatiles, cut into runs at the ring's screen edges (`B2Row`,
+  `B2Col`, `B2Runs`, RAM $7F:9E80-$9FB2), and the field nmi sends them
+  (`TfrBg2Stream9`). 266 of 316 maps have their layers apart (the others
+  have one layer, a ship's sky on BG2, or pass 256 metatiles apart). A
+  map that passes 256 metatiles is merged again. `FF4U_G2_MERGED=1` builds
+  all merged (debug). test/v3/layers.py: a character on four such cells
+  shows 56-172 pixels (merged: 0-14); test/v3/bg2_stream.py: after a walk
+  on $000 and $024, BG2's vram on screen equals a ring drawn at once.
 
 - G2 cave water (2026-12-18, play-test: a grid of squares on the Eblan
   cave's floor and the Underground Waterway's ground): vanilla

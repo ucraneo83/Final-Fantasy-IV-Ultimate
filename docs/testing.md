@@ -7,9 +7,9 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w7.sfc`: the ROM (CRC32 `462228F6`: the fixes below). It is
+- `ff4u_w8.sfc`: the ROM (CRC32 `C0223FB9`: the fixes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w7.msu` and `ff4u_w7-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w8.msu` and `ff4u_w8-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. Any emulator with MSU-1 works
   (snes9x 1.60+, bsnes, Mesen). Without them the game plays normally, just
   without movies.
@@ -22,8 +22,8 @@ Advance port changed or added.
 - Townspeople and guards (the Dwarf Castle's above all) drawn with the
   wrong colours: each NPC now has Advance's own colours, chosen per map.
 - A character behind bars, a counter's edge or a doorway's edge now shows
-  through the see-through parts, as in Advance (most maps; the larger
-  ones, Baron and its courtyard among them, not yet).
+  through the see-through parts, as in Advance, the larger maps (Baron and
+  its courtyard among them) included.
 
 ## Fixed in `ff4u_w5`
 
@@ -51,7 +51,7 @@ Advance port changed or added.
 
 ## Known, not fixed yet (no need to report)
 
-- On the larger maps (Baron, the Baron courtyard and about 40 more), a
+- On Advance's own new maps (the Cave of Trials, the Lunar Ruins), a
   character behind a partly see-through front tile is still hidden for
   that whole tile.
 - In the Lunar Ruins, the doors that run a script (the hubs' trial doors,

@@ -389,6 +389,9 @@ UpdateScrollWorld:
 ; [ update tilemap scrolling (sub-map) ]
 
 UpdateScrollSub:
+.if ULTIMATE
+        jsl     Bg2Stream9              ; G2 layer A on BG2: its column / row
+.endif
 @f75f:  lda     $ab
         bne     @f764       ; return if not moving
         rts

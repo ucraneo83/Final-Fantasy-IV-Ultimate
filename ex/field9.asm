@@ -783,12 +783,16 @@ Fill:   sta     f:$7f5c71,x
         bne     Fill
         lda     $1c
         bne     BG1
+        lda     #0
+        sta     f:$7f0000+B2BIG
         lda     f:F9_ON                 ; BG2: a G2 map's layer A
         bne     Sky
         lda     f:F9_EXT+13
         ora     f:F9_EXT+14
         ora     f:F9_EXT+15
         beq     Sky
+        jsr     Big                     ; over 32 x 32: it streams (Bg2Big;
+        bcs     Done                    ; BG2 stays empty here)
         ldx     #13
         jsr     Lay
         bra     Done
@@ -797,9 +801,30 @@ Sky:    jsr     Bg2Sky9                 ; BG2: a G2 map's background
 BG1:    ldx     #10                     ; layout
         jsr     Lay
         jsr     PatchAll9               ; (a reload: the patches so far)
+        lda     f:F9_ON
+        bne     Done
+        lda     f:F9_EXT+13
+        ora     f:F9_EXT+14
+        ora     f:F9_EXT+15
+        beq     Done
+        jsr     Big
+        bcc     Done
+        jsr     Bg2Big                  ; layer A beside BG1's, BG2's ring
 Done:   plp
         sec
         rtl
+; carry set: the map is over 32 x 32 (B2BIG set)
+Big:    lda     f:F9_EXT
+        cmp     #33
+        bcs     :+
+        lda     f:F9_EXT+1
+        cmp     #33
+        bcs     :+
+        rts
+:       lda     #1
+        sta     f:$7f0000+B2BIG
+        sec
+        rts
 ; the layout at F9_EXT + x (W x H) to $7f5c71 + y * $100 + x
 Lay:    jsr     Unpack9::At
         jsr     SrcUnpacked
@@ -901,6 +926,425 @@ No:     clc
 .endproc
 
 .export Bg2Split9
+
+; ------------------------------------------------------------------------------
+
+; G2 layers apart on a map over 32 x 32 (B2BIG): BG2's vram is a ring of 32
+; x 32 metatiles (64 x 64 tiles at $3000), so layer A streams in as BG1's
+; layout does (UpdateScrollSub): a column or row of 16 metatiles when the
+; party steps, 32 rows around the party when the map is drawn. Layer A is
+; kept beside BG1's layout, in its unused columns: $7f5c71 + y * $100 +
+; $80 + x (Bg2Big). Addresses below are in bank $7F (db = $7F).
+
+B2BUF   = $9e80                         ; 2 lines of up to 64 tile words
+B2SEG   = $9f80                         ; up to 6 runs: vmain, vram (16),
+                                        ; words, buffer offset (16)
+B2N     = $9fa4                         ; runs to send (TfrBg2Stream9)
+B2BIG   = $9fa5                         ; 1: layer A streams on this map
+B2MX    = $9fa6                         ; first metatile x, y; count
+B2MY    = $9fa7
+B2CNT   = $9fa8
+B2I     = $9fa9
+B2A     = $9faa                         ; tile along the line (x or y)
+B2C     = $9fab                         ; tile across (y or x)
+B2REM   = $9fac                         ; tiles left in the line
+B2OFF   = $9fad                         ; buffer offset (16)
+B2VM    = $9faf                         ; vmain: $80 a row, $81 a column
+B2NB    = $9fb0                         ; runs being built
+B2T     = $9fb1                         ; word: temporary
+B2LAY   = $5c71 + $80                   ; layer A: + y * $100 + x
+
+; [ a row of B2CNT metatiles of layer A from (B2MX, B2MY) ] (a8 i16, db $7F)
+
+.a8
+.i16
+.proc B2Row
+        stz     B2I
+Mt:     lda     B2MY
+        and     #$3f
+        xba
+        lda     B2MX
+        clc
+        adc     B2I
+        and     #$3f
+        tax
+        lda     B2LAY,x
+        longa
+        and     #$00ff
+        asl
+        tax
+        lda     B2I
+        and     #$00ff
+        asl2
+        tay
+        lda     .loword(FORM9)+$000,x   ; top line: TL TR, bottom: BL BR
+        sta     B2BUF,y
+        lda     .loword(FORM9)+$200,x
+        sta     B2BUF+2,y
+        lda     .loword(FORM9)+$400,x
+        sta     B2BUF+128,y
+        lda     .loword(FORM9)+$600,x
+        sta     B2BUF+130,y
+        shorta
+        inc     B2I
+        lda     B2I
+        cmp     B2CNT
+        bne     Mt
+        lda     #$80                    ; runs along x
+        sta     B2VM
+        stz     B2NB
+        ldy     #0
+        lda     B2MY
+        and     #$1f
+        asl
+        sta     B2C
+        ldx     #0
+        jsr     Line
+        inc     B2C
+        ldx     #128
+        jsr     Line
+        lda     B2NB
+        sta     B2N
+        rts
+Line:   stx     B2OFF
+        lda     B2MX
+        and     #$1f
+        asl
+        sta     B2A
+        lda     B2CNT
+        asl
+        sta     B2REM
+        jmp     B2Runs
+.endproc
+
+; [ a column of B2CNT metatiles of layer A from (B2MX, B2MY) ]
+
+.proc B2Col
+        stz     B2I
+Mt:     lda     B2MY
+        clc
+        adc     B2I
+        and     #$3f
+        xba
+        lda     B2MX
+        and     #$3f
+        tax
+        lda     B2LAY,x
+        longa
+        and     #$00ff
+        asl
+        tax
+        lda     B2I
+        and     #$00ff
+        asl2
+        tay
+        lda     .loword(FORM9)+$000,x   ; left column: TL BL, right: TR BR
+        sta     B2BUF,y
+        lda     .loword(FORM9)+$400,x
+        sta     B2BUF+2,y
+        lda     .loword(FORM9)+$200,x
+        sta     B2BUF+128,y
+        lda     .loword(FORM9)+$600,x
+        sta     B2BUF+130,y
+        shorta
+        inc     B2I
+        lda     B2I
+        cmp     B2CNT
+        bne     Mt
+        lda     #$81                    ; runs along y (vram + 32)
+        sta     B2VM
+        stz     B2NB
+        ldy     #0
+        lda     B2MX
+        and     #$1f
+        asl
+        sta     B2C
+        ldx     #0
+        jsr     Line
+        inc     B2C
+        ldx     #128
+        jsr     Line
+        lda     B2NB
+        sta     B2N
+        rts
+Line:   stx     B2OFF
+        lda     B2MY
+        and     #$1f
+        asl
+        sta     B2A
+        lda     B2CNT
+        asl
+        sta     B2REM
+        jmp     B2Runs
+.endproc
+
+; [ cut a line (B2A, B2C, B2REM tiles from B2OFF) into runs that stay in one
+;   32 x 32 tile screen; y = the run table's offset ]
+
+.proc B2Runs
+Run:    lda     B2A                     ; tiles to the screen's edge
+        and     #$1f
+        eor     #$1f
+        inc
+        cmp     B2REM
+        bcc     :+
+        lda     B2REM
+:       sta     B2SEG+3,y               ; words
+        lda     B2VM
+        sta     B2SEG,y
+        cmp     #$81
+        beq     :+
+        lda     B2A                     ; a row: x = along, y = across
+        xba
+        lda     B2C
+        bra     :++
+:       lda     B2C                     ; a column: x = across, y = along
+        xba
+        lda     B2A
+:       xba                             ; a = x, b = y
+        longa
+        sta     B2T
+        and     #$1f00                  ; (y & 31) * 32
+        lsr3
+        sta     B2SEG+1,y
+        lda     B2T
+        and     #$001f                  ; + (x & 31)
+        clc
+        adc     B2SEG+1,y
+        clc
+        adc     #$3000
+        sta     B2SEG+1,y
+        lda     B2T                     ; x & 32: the right screens
+        and     #$0020
+        beq     :+
+        lda     B2SEG+1,y
+        clc
+        adc     #$0400
+        sta     B2SEG+1,y
+:       lda     B2T
+        and     #$2000                  ; y & 32: the lower screens
+        beq     :+
+        lda     B2SEG+1,y
+        clc
+        adc     #$0800
+        sta     B2SEG+1,y
+:       lda     B2OFF
+        sta     B2SEG+4,y
+        lda     B2SEG+3,y               ; offset += words * 2
+        and     #$00ff
+        asl
+        clc
+        adc     B2OFF
+        sta     B2OFF
+        shorta
+        lda     B2A                     ; along += words (ring of 64)
+        clc
+        adc     B2SEG+3,y
+        and     #$3f
+        sta     B2A
+        lda     B2REM
+        sec
+        sbc     B2SEG+3,y
+        sta     B2REM
+        iny
+        iny
+        iny
+        iny
+        iny
+        iny
+        inc     B2NB
+        lda     B2REM
+        beq     :+
+        jmp     Run
+:       rts
+.endproc
+
+; [ the party steps: layer A's new column or row ] (UpdateScrollSub; a8 i16)
+
+.proc Bg2Stream9
+        php
+        shorta
+        longi
+        lda     f:$7f0000+B2BIG
+        beq     Done
+        lda     f:F9_GFX
+        beq     Done
+        lda     f:F9_ON
+        bne     Done
+        lda     $ab
+        beq     Done
+        phb
+        lda     #$7f
+        pha
+        plb
+        lda     #16
+        sta     B2CNT
+        lda     $ab
+        lsr
+        bcs     Vert
+        lda     $ab                     ; right: x + 9, left: x - 8
+        and     #$02
+        beq     :+
+        lda     f:$001706
+        clc
+        adc     #9
+        bra     :++
+:       lda     f:$001706
+        sec
+        sbc     #8
+:       sta     B2MX
+        lda     f:$001707
+        sec
+        sbc     #7
+        sta     B2MY
+        jsr     B2Col
+        bra     Out
+Vert:   lda     $ab                     ; down: y + 8, up: y - 8
+        and     #$02
+        beq     :+
+        lda     f:$001707
+        clc
+        adc     #8
+        bra     :++
+:       lda     f:$001707
+        sec
+        sbc     #8
+:       sta     B2MY
+        lda     f:$001706
+        sec
+        sbc     #7
+        sta     B2MX
+        jsr     B2Row
+Out:    plb
+Done:   plp
+        rtl
+.endproc
+
+; [ send the runs to vram ] (field nmi; or with the screen off)
+
+.proc TfrBg2Stream9
+        php
+        shorta
+        longi
+        lda     f:$7f0000+B2N
+        beq     Done
+        phb
+        lda     #$7f
+        pha
+        plb
+        ldx     #0
+Run:    lda     a:B2SEG,x
+        sta     f:hVMAINC
+        longa
+        lda     a:B2SEG+1,x
+        sta     f:hVMADDL
+        lda     a:B2SEG+4,x
+        clc
+        adc     #B2BUF
+        sta     f:$004302
+        lda     a:B2SEG+3,x
+        and     #$00ff
+        asl
+        sta     f:$004305
+        shorta
+        lda     #$7f
+        sta     f:$004304
+        lda     #$01
+        sta     f:$004300
+        lda     #<hVMDATAL
+        sta     f:$004301
+        lda     #1
+        sta     f:hMDMAEN
+        inx
+        inx
+        inx
+        inx
+        inx
+        inx
+        dec     a:B2N
+        bne     Run
+        lda     #$80
+        sta     f:hVMAINC
+        plb
+Done:   plp
+        rtl
+.endproc
+
+; [ layer A beside BG1's layout, and BG2's ring around the party ]
+; (DecodeSub9, a big map's BG1; the screen is off)
+
+.proc Bg2Big
+        php
+        shorta
+        longi
+        phb
+        lda     #$7f
+        pha
+        plb
+        ldx     #0                      ; columns $80-$bf of 64 rows: empty
+:       txa
+        and     #$c0
+        cmp     #$80
+        bne     :+
+        stz     $5c71,x
+:       inx
+        cpx     #$4000
+        bne     :--
+        plb
+        ldx     #13                     ; layer A (W x H)
+        jsr     Unpack9::At
+        jsr     SrcUnpacked
+        lda     f:F9_EXT+1
+        sta     $1b                     ; rows
+        ldx     #$0080
+        ldy     #0
+Row:    stx     $1e
+        lda     f:F9_EXT
+        sta     $1d
+Col:    lda     [$18],y
+        sta     f:$7f5c71,x
+        inx
+        iny
+        dec     $1d
+        bne     Col
+        longa
+        lda     $1e
+        clc
+        adc     #$0100
+        tax
+        shorta
+        dec     $1b
+        bne     Row
+        phb                             ; 32 rows of 32 around the party
+        lda     #$7f
+        pha
+        plb
+        lda     #32
+        sta     B2CNT
+        lda     f:$001706
+        sec
+        sbc     #16
+        sta     B2MX
+        lda     f:$001707
+        sec
+        sbc     #16
+        sta     B2MY
+        lda     #32
+        pha
+:       jsr     B2Row
+        jsl     TfrBg2Stream9
+        inc     B2MY
+        pla
+        dec
+        pha
+        bne     :-
+        pla
+        plb
+        plp
+        rts
+.endproc
+
+.export Bg2Stream9, TfrBg2Stream9
 
 .a8
 .i16

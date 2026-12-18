@@ -25,7 +25,8 @@ RP = sys.argv[1] if len(sys.argv) > 1 else 'rom/ff4u.sfc'
 ROM = open(RP, 'rb').read()
 I0 = ROM.find(OPENING)
 assert I0 > 0
-CELLS = [(0x042, 8, 6), (0x030, 11, 5), (0x089, 6, 5)]
+CELLS = [(0x042, 8, 6), (0x030, 11, 5), (0x089, 6, 5),
+         (0x000, 28, 19)]                    # Baron (33 x 33: BG2 streams)
 
 
 def shot(mid, x, y, tag):

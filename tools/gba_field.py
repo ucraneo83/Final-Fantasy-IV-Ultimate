@@ -563,8 +563,8 @@ class Converter:
         side (SnesMaps.cells). Returns the layout in the SNES frame (at
         least 32 x 32), its graphics and tile set. split: layer A apart on
         BG2 (bg2lay, the same metatile ids) where the map has both layers
-        and is at most 32 x 32 (BG2 holds a whole 32 x 32 map); else
-        bg2lay is None."""
+        (over 32 x 32 it streams: ex/field9.asm Bg2Stream9); else bg2lay
+        is None."""
         info = snes.cells(mid)
         for x, y in extra:                  # extra triggers (gba_events)
             b0, b1, _ = info.get((x, y), (0, 0, None))
@@ -754,7 +754,7 @@ class Converter:
         # puts layer B on BG1 with its properties, layer A on BG2. A sprite
         # then hides only behind B's own pixels, not behind a whole merged
         # tile (Advance: B is BG2 priority 2 over the sprites, A is BG3).
-        split = split and bg is None and W <= 32 and H <= 32 and \
+        split = split and bg is None and \
             any(m["flags"] & 3 == 3 for _, _, _, m, _ in srcs)
         bg2_keys = []
         if split:
