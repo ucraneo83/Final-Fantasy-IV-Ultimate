@@ -323,6 +323,14 @@ segments {
     ex_spr0: load = bank_f8, type = ro;         # G5: field sprites (tools/gba_sprites.py)
     ex_spr1: load = bank_f9, type = ro;
     ex_spr2: load = bank_fa, type = ro;
+    ex_spr3: load = bank_80, type = ro;         # G5: per-map NPC palette variants
+    ex_spr4: load = bank_81, type = ro;
+    ex_spr5: load = bank_82, type = ro;
+    ex_spr6: load = bank_83, type = ro;
+    ex_spr7: load = bank_84, type = ro;
+    ex_spr8: load = bank_85, type = ro;
+    ex_spr9: load = bank_86, type = ro;
+    ex_npcpal: load = bank_87, type = ro;       # G5: MapNpc9, NpcSet9, variant lists
     ex_bbg0: load = bank_fb, type = ro;         # G4: battle backgrounds (tools/gba_battle_bg.py)
     ex_bbg1: load = bank_fc, type = ro;
     ex_bbg2: load = bank_fd, type = ro;

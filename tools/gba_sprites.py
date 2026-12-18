@@ -285,6 +285,138 @@ def sprite_variants(g, root):
     return bytes(pal9), variants
 
 
+def npc_sets(g, root):
+    """Per-map NPC palettes (G5, 2026-12-18). The SNES gives a map's NPCs four
+    OBJ palettes (4-7: NPCProp +3 bits 2-3), taken from shared entries
+    13-30; one entry served up to 48 GBA sprites, each with its own GBA
+    palette, so k-means over them all gave wrong colours (the Dwarf Castle
+    guards). Here each map's slot gets the colours of the graphics in that
+    slot on that map only: one GBA sprite: its own palette and pixels; one
+    SNES-art graphic: the vanilla entry's colours; several: k-means over
+    them. Returns ({map id: (4 keys, 4 x 16 colours)}, {graphic: [(key,
+    4bpp data)]}); key: the graphic's variant for that slot (Sprite9Var):
+    $20 + n for slot contents n (n < 220)."""
+    import numpy as np
+    sys.path.insert(0, __file__.rsplit("/", 1)[0])
+    import gba_field as gf
+    rom = gf.Rom(g)
+    match, snes = sprite_match(g, root)
+    d = root + "/field/data/"
+    prop = gf.asm_blocks(d + "map_prop_jp.asm", "MapProp")
+    npcs = gf.asm_blocks(d + "npc_prop_jp.asm", "NPCProp")
+    gid = gf.asm_blocks(d + "npc_gfx_id_jp.asm", "NPCGfxID")
+    import re
+    src = open(root + "/field/gfx/map_sprite_pal.asm").read()
+    spal = bytes(int(x, 16) for x in re.findall(r"\$([0-9a-fA-F]{2})", src[src.index("MapSpritePal_0000:"):]))
+    rgb = lambda c: ((c & 31) << 3, (c >> 5 & 31) << 3, (c >> 10 & 31) << 3)  # noqa: E731
+    bgr = lambda c: (int(c[0]) >> 3) | (int(c[1]) >> 3) << 5 | (int(c[2]) >> 3) << 10  # noqa: E731
+    scol = lambda e, i: rgb(spal[e * 16 + 2 * i] | spal[e * 16 + 2 * i + 1] << 8) if e * 16 + 2 * i + 1 < len(spal) else (0, 0, 0)  # noqa: E731
+
+    def member(gr, e):
+        """(graphic, its picture source): the GBA palette resource of the
+        colour variant nearest to the vanilla entry e's colours, or None:
+        the SNES art in entry e's colours."""
+        fit, pr, fr, alts = match[gr]
+        if fit < MIN_FIT:
+            return (gr, None, e)
+        if len(alts) > 1:
+            want = [scol(e, i) for i in range(1, 8)]
+
+            def far(c):
+                pp = rom.res(c[1])
+                have = [rgb(rom.u16(pp + 2 * i)) for i in range(1, 16)]
+                return sum(min(sum((a - b) ** 2 for a, b in zip(w, h)) for h in have) for w in want)
+            pr = min(alts, key=far)[1]
+        return (gr, pr, None)
+
+    def frames(gr, pr):
+        return [f for c in match[gr][3] if c[1] == pr for f in [c[2]]][0] if pr != match[gr][1] \
+            else match[gr][2]
+
+    def pixels(gr, pr, e):
+        """per tile: 64 (colour index in its own palette, colour) or None"""
+        tiles = []
+        if pr is not None:
+            pp = rom.res(pr)
+            pal = [rgb(rom.u16(pp + 2 * i)) for i in range(16)]
+            for f in frames(gr, pr):
+                p = rom.res(pr + 1 + f)
+                for t in range(4):
+                    tb = g[p + 32 * t:p + 32 * t + 32]
+                    tiles.append([(c, pal[c]) if c else None for c in
+                                  (tb[y * 4 + x // 2] >> (4 * (x & 1)) & 15 for y in range(8) for x in range(8))])
+        else:
+            b = snes[gr]
+            for t in range(len(b) // 24):
+                tb = b[24 * t:24 * t + 24]
+                px = []
+                for y in range(8):
+                    for x in range(8):
+                        m = 0x80 >> x
+                        c = (1 if tb[2 * y] & m else 0) | (2 if tb[2 * y + 1] & m else 0) | (4 if tb[16 + y] & m else 0)
+                        px.append((c, scol(e, c)) if c else None)
+                tiles.append(px)
+        return tiles
+
+    sets, records, variants = {}, {}, {}
+    for mid, p in sorted(prop.items()):
+        half = 1 if mid >= 256 or p[10] & 0x80 else 0
+        rec = npcs.get(p[3] + 256 * half, b"")
+        slots = [set() for _ in range(4)]
+        for j in range(0, len(rec) - 3, 4):
+            if rec[j] == 0:
+                break
+            gr = gid.get(rec[j] + 256 * half, b"\0")[0]
+            if gr < 0x0E or gr not in snes:
+                continue
+            sel = (rec[j + 3] & 0x0C) >> 2
+            nib = p[6] & 15 if sel < 2 else p[6] >> 4
+            slots[sel].add(member(gr, 13 + 2 * nib + (sel & 1)))
+        if not any(slots):
+            continue
+        keys, pals = [], []
+        for s in slots:
+            key = frozenset(s)
+            if not s:
+                keys.append(0)
+                pals.append([0] * 16)
+                continue
+            if key not in sets:
+                ms = sorted(s, key=lambda m: (m[0], m[1] or 0, m[2] or 0))
+                if len(ms) == 1:                 # its own colours, as they are
+                    gr, pr, e = ms[0]
+                    if pr is not None:
+                        pp = rom.res(pr)
+                        cols = [0] + [rom.u16(pp + 2 * i) for i in range(1, 16)]
+                    else:
+                        cols = [0] + [bgr(scol(e, i)) for i in range(1, 8)] + [0] * 8
+                    remap = {ms[0]: None}
+                else:                            # several: k-means over them
+                    px = np.array([c for m in ms for t in pixels(*m) for v in t if v for c in [v[1]]], float)
+                    cents = palette15(px)
+                    cols = [0] + [bgr(c) for c in cents]
+                    cols += [0] * (16 - len(cols))
+                    remap = {m: cents for m in ms}
+                n = len(sets)
+                assert n < 220, "too many NPC palette sets"
+                sets[key] = (0x20 + n, cols)
+                for m in ms:
+                    gr = m[0]
+                    data = bytearray()
+                    for t in pixels(*m):
+                        if remap[m] is None:
+                            idx = [v[0] if v else 0 for v in t]
+                        else:
+                            idx = [int(((remap[m] - np.array(v[1], float)) ** 2).sum(1).argmin()) + 1
+                                   if v else 0 for v in t]
+                        data += planar([idx[y * 8:y * 8 + 8] for y in range(8)])
+                    variants.setdefault(gr, []).append((0x20 + n, bytes(data)))
+            keys.append(sets[key][0])
+            pals.append(sets[key][1])
+        records[mid] = (keys, pals)
+    return records, variants
+
+
 # "Miss" over the two tiles of the battle's "ミス" (MiscBattleGfx $1C-$1D):
 # fill (colour 2) with an outline (colour 1), like the damage digits
 MISS = ["X...X.X.",              # one row down when drawn: M rows 1-6,
@@ -371,6 +503,9 @@ def main():
     open(out + "/battle_char_pal9.asm", "w").write("\n".join(lines) + "\n")
     root = __file__.rsplit("/", 2)[0]
     pal9, variants = sprite_variants(g, root)
+    records, npc_var = npc_sets(g, root)
+    for gr, vs in npc_var.items():
+        variants.setdefault(gr, []).extend(vs)
     lines = ["; generated by tools/gba_sprites.py from the GBA ROM: do not edit", ""]
     lines += ['.segment "ex_field"', "; 37 entries x 16 colours (MapSpritePal with the GBA's colours)",
               "MapSpritePal9:"]
@@ -381,6 +516,29 @@ def main():
     lines += ["        .faraddr %s" % ("Spr9V_%02x" % i if i in variants else "Spr9None") for i in range(0x6B)]
     lines.append("Spr9None:")
     lines.append("        .byte   0")
+    # per map (9-bit id): its NPC palette record + 1 (0: the shared entries)
+    recs, uniq = [], {}
+    for mid in range(512):
+        r = records.get(mid)
+        if r is None:
+            recs.append(0)
+            continue
+        blob = bytes(r[0]) + b"".join(struct.pack("<16H", *c) for c in r[1])
+        if blob not in uniq:
+            uniq[blob] = len(uniq)
+        recs.append(uniq[blob] + 1)
+    lines.append('.segment "ex_npcpal"')
+    lines.append("; per map: its NPC palettes (NpcSet9 record + 1, 0: none)")
+    lines.append("MapNpc9:")
+    for j in range(0, 512, 16):
+        lines.append("        .word   " + ",".join("%d" % v for v in recs[j:j + 16]))
+    lines.append("; 4 variant keys (Sprite9Var), then OBJ palettes 4-7 (4 x 16 colours)")
+    lines.append("NpcSet9:")
+    for blob in uniq:
+        lines.append("        .byte   " + ",".join("$%02x" % v for v in blob[:4]))
+        for j in range(4, len(blob), 16):
+            lines.append("        .byte   " + ",".join("$%02x" % v for v in blob[j:j + 16]))
+    print("NPC palette records: %d maps, %d unique" % (sum(1 for v in recs if v), len(uniq)))
     for i in sorted(variants):
         lines.append("Spr9V_%02x:" % i)
         lines.append("        .byte   %d" % len(variants[i]))

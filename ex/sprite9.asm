@@ -43,10 +43,12 @@ Next:   lda     [$18],y
         beq     Got
         dec     $1d
         beq     First
-        tya
-        clc
-        adc     #6
-        tay
+        iny                             ; the next record (6 bytes; not tya/
+        iny                             ; adc/tay: with i16, tay also took
+        iny                             ; the accumulator's hidden high byte,
+        iny                             ; so only the first variant was ever
+        iny                             ; found, 2026-12-18)
+        iny
         bra     Next
 First:  ldy     #1                      ; no variant for this entry: the first
 Got:    longa
@@ -120,6 +122,20 @@ Npc:    ldx     $09cf
         lda     f:NPCProp+3,x
         and     #$0c
         lsr2                            ; 0-3: the map's pair 1 or 2
+        pha
+        jsr     NpcRec9                 ; this map's own NPC palettes:
+        bcc     Shared                  ; the slot's variant key
+        pla
+        longa
+        and     #$0003
+        stx     $1a
+        clc
+        adc     $1a
+        tax
+        shorta
+        lda     f:NpcSet9,x
+        bra     Ent
+Shared: pla
         pha
         cmp     #2
         lda     $0fe1
@@ -226,7 +242,38 @@ Out:    longa
         rtl
 .endproc
 
-; [ load npc palettes ] (LoadNPCPal): a = pair, y = $00 (OBJ 4-5) or $40
+; [ the current map's NPC palette record ] -> carry set: x = its offset in
+; NpcSet9 (tools/gba_sprites.py npc_sets: 4 variant keys, then OBJ palettes
+; 4-7, 132 bytes); carry clear: none (the shared entries 13-30)
+
+.proc NpcRec9
+        lda     f:$001701
+        and     #1
+        xba
+        lda     f:$001702
+        longa
+        asl
+        tax
+        lda     f:MapNpc9,x
+        beq     No
+        dec
+        asl2                            ; * 132
+        pha
+        asl5
+        clc
+        adc     1,s
+        tax
+        pla
+        shorta
+        sec
+        rts
+No:     shorta
+        clc
+        rts
+.endproc
+
+; [ load npc palettes ] (LoadNPCPal): a = pair, y = $00 (OBJ 4-5) or $40;
+; a map with its own NPC palettes (MapNpc9): OBJ 4-7 from its record
 
 .proc LoadNPCPal9
         php
@@ -234,7 +281,30 @@ Out:    longa
         longi
         phy
         sta     $3d
+        jsr     NpcRec9
+        bcc     Pair
+        longa
+        txa
+        clc
+        adc     #4
+        clc
+        adc     1,s                     ; + y
+        tax
+        shorta
+        lda     #64
+        sta     $3d
+:       lda     f:NpcSet9,x
+        sta     a:$0e5b,y               ; (db = 0)
+        inx
+        iny
+        dec     $3d
+        bne     :-
+        ply
         lda     #0
+        xba
+        plp
+        rtl
+Pair:   lda     #0
         xba
         lda     $3d
         longa

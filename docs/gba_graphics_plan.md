@@ -156,6 +156,49 @@ after G1, or in parallel with G2.
   $006 (ids $70-$73), Cecil's trial: layout id, open id, the BG1 tilemap
   words, the door's pixels on screen, leaving through it.
 
+- G2 layers apart (2026-12-18): a merged tile (layer B partly see-through
+  over A) carried the priority bit as a whole, so a character behind bars
+  or a counter's edge vanished for the whole 8x8 tile. Now `compose(split=
+  True)` puts layer A on SNES BG2 (no priority, below the sprites) and
+  layer B on BG1 (priority where it has pixels) with its properties, the
+  same metatile ids for both; doors, chests and secret blocks stay merged
+  on BG1 (the engine redraws those there). RepExt9 +13: the BG2 layout,
+  unpacked by `DecodeSub9`; `Bg2Split9` keeps BG2's scroll on BG1's. Only
+  maps up to 32 x 32 (BG2 holds a whole 32 x 32 map in vram: no
+  streaming): 227 of 316; the 33-34 wide ones (Baron $000, the courtyard
+  $024) and the bigger ones stay merged (left: BG2 streaming). A map that
+  then passes 256 metatiles is merged again. `FF4U_G2_MERGED=1` builds all
+  merged (debug). test/v3/layers.py: a character on three such cells shows
+  56-66 pixels (merged: 0-14).
+
+- G2 cave water (2026-12-18, play-test: a grid of squares on the Eblan
+  cave's floor and the Underground Waterway's ground): vanilla
+  `TfrCaveWaterGfx` copies its animated cave water into BG tiles $43-$4A
+  every frame on the SNES cave tile set ($0E); on the 27 G2 maps with
+  that tile set ($03A-$03E Mt. Hobs, $054, $06C-$07B the Underground
+  Waterway, $083, $0A0, $0C7-$0CD the Eblan cave) those tiles are the GBA
+  picture's. It now returns at once when F9_GFX is set (the GBA tile set's
+  own animations, ANIM9, are the ones that run). tools/dev/g2_render.py
+  draws a G2 map from the converter's output as the SNES does, next to
+  the GBA picture, and lists the cells that differ: the Eblan cave
+  converted exactly, so the fault had to be at run time.
+  test/v3/cave_water.py (tiles $43-$4A on three cave maps).
+
+- G5 NPC palettes (2026-12-18, play-test: the Dwarf Castle guards
+  garbled): two faults. (1) `FindVar9` stepped to a graphic's next variant
+  with tya/adc/tay in a8 i16, and tay also took the accumulator's hidden
+  high byte: only a graphic's first variant was ever found, so most NPCs
+  were drawn with another palette entry's indices. (2) The SNES NPC
+  palette entries 13-30 are shared by up to 48 GBA sprites, each with its
+  own GBA palette; one k-means over all of them gave poor colours. Now
+  each map has its own OBJ palettes 4-7 (tools/gba_sprites.py `npc_sets`,
+  MapNpc9 / NpcSet9 in segment ex_npcpal): per slot the graphics in it on
+  that map: one GBA sprite keeps its own palette and pixels, one SNES-art
+  graphic the vanilla entry's colours, several a k-means over them only
+  (228 maps, 161 records, 530 variants in ex_spr0-7). `NpcRec9`,
+  `LoadNPCPal9`, `LoadNPC9`. test/v3/npc_pal.py (palettes and each NPC's
+  variant in vram on five maps).
+
 - G2 rooms Advance leaves out (2026-12-17, play-test: map $8A, 3 of its 4
   rooms black and impassable): an SNES map can hold several small rooms
   that Advance draws as maps of their own (reached by event warps, so no

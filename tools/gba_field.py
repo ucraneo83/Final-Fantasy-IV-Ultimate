@@ -225,6 +225,16 @@ def make_quads(m, meta, gfx, legacy=False):
             else:
                 out.append(0)
         return tuple(out)
+
+    def split(a, b):
+        """G2 layers apart: (layer A's quads for SNES BG2, below the
+        sprites; layer B's for BG1, with the priority bit where it has
+        pixels, as in quads)."""
+        qa = tuple(meta[a][i] if info(meta[a][i])[0] else 0 for i in range(4))
+        qb = tuple((meta[b][i] | PRIO if both else meta[b][i]) if info(meta[b][i])[0] else 0
+                   for i in range(4))
+        return qa, qb
+    quads.split = split
     return quads
 
 
@@ -546,12 +556,15 @@ class Converter:
         px = tile_px(gfx, (q[0] & 0x3FF) - 0x200)
         return pair if len({c for row in px for c in row}) == 1 else None
 
-    def compose(self, mid, parts, snes, extra=(), bg=None):
+    def compose(self, mid, parts, snes, extra=(), bg=None, split=False):
         """G2: the picture of vanilla map mid from GBA maps. parts: (k, dx,
         dy), GBA cell (gx, gy) at SNES (gx - dx, gy - dy), the first part's
         tile set for all (parts with another are dropped); snes: the SNES
         side (SnesMaps.cells). Returns the layout in the SNES frame (at
-        least 32 x 32), its graphics and tile set."""
+        least 32 x 32), its graphics and tile set. split: layer A apart on
+        BG2 (bg2lay, the same metatile ids) where the map has both layers
+        and is at most 32 x 32 (BG2 holds a whole 32 x 32 map); else
+        bg2lay is None."""
         info = snes.cells(mid)
         for x, y in extra:                  # extra triggers (gba_events)
             b0, b1, _ = info.get((x, y), (0, 0, None))
@@ -576,6 +589,7 @@ class Converter:
         chest_key = open_key = None
         opens = {}                          # door cells: the open picture
         drawn, open_pic = {}, {}            # cell: (part, A, B); its open door
+        split_of = {}                       # cell: (A's quads, B's quads)
         for si, (k, dx, dy, m, quads) in enumerate(srcs):
             A, B = m["layers"]
             P1, P2 = m["planes"]
@@ -597,6 +611,7 @@ class Converter:
                             opens[(x, y)] = quads(v & 0xFF, b) if v >> 8 == 1 else quads(a, v & 0xFF)
                             open_pic[(si, a, b)] = opens[(x, y)]
                     drawn[(x, y)] = (si, A[gy][gx], B[gy][gx])
+                    split_of[(x, y)] = quads.split(A[gy][gx], B[gy][gx])
                     b0, b1 = cell_props(p1, p2)
                     b1 &= 0x7F                  # GBA exits/chests: no trigger
                     if 0x20 <= p1 < 0x40 or 0x20 <= p2 < 0x40:
@@ -682,6 +697,7 @@ class Converter:
                 elif kind == "treasure":
                     b1 |= 0x80
                 keys[y][x] = (srcs[si][4](a, b), (b0, b1))
+                split_of[(x, y)] = srcs[si][4].split(a, b)
                 if src in open_pic:
                     opens[(x, y)] = open_pic[src]
                 self.synth += 1
@@ -733,6 +749,24 @@ class Converter:
         self.door_pairs = min(len(pairs), len(DOOR_IDS))
         if chest_key is None and any(key == "chest" for row in keys for key in row):
             chest_key = ((0, 0, 0, 0), (0, 0x80))   # no GBA chest: invisible
+        # layers apart: every cell drawn from the GBA (not a door, chest or
+        # secret block: the engine redraws those on BG1, they stay merged)
+        # puts layer B on BG1 with its properties, layer A on BG2. A sprite
+        # then hides only behind B's own pixels, not behind a whole merged
+        # tile (Advance: B is BG2 priority 2 over the sprites, A is BG3).
+        split = split and bg is None and W <= 32 and H <= 32 and \
+            any(m["flags"] & 3 == 3 for _, _, _, m, _ in srcs)
+        bg2_keys = []
+        if split:
+            for y in range(H):
+                for x in range(W):
+                    k = keys[y][x]
+                    qs = split_of.get((x, y))
+                    if isinstance(k, tuple) and qs:
+                        keys[y][x] = (qs[1], k[1])
+                        bg2_keys.append((qs[0], (0, 0)))
+                    else:
+                        bg2_keys.append(empty)
         # the background on BG2 (BG2_REP): a GBA tilemap resource in the same
         # tile set, its layer A only, metatiles shared with the map
         bg_keys, bg_dim = [], None
@@ -744,11 +778,13 @@ class Converter:
             bg_dim = (bw, bh)
         layout, gfx, tset, nmeta, ntiles, warn = self.assemble(
             mid, keys, chest_key, open_key, gfx0, pal0, fixed, range(SECRET, SECRET + 8),
-            self.anims(ts0), extra=bg_keys)
+            self.anims(ts0), extra=bg_keys + bg2_keys)
         bg2 = bytes(bg_dim) + bytes(self.ids[key] for key in bg_keys) if bg_dim else None
+        bg2lay = bytes(self.ids[key] for key in bg2_keys) if split else None
         return dict(W=W, H=H, layout=layout, gfx=gfx, tset=tset, nmeta=nmeta,
                     ntiles=ntiles, warn=warn, dropped=dropped, anim=self.anim_out, bg2=bg2,
-                    doors=self.door_pairs, door_skip=self.door_skip, synth=self.synth)
+                    doors=self.door_pairs, door_skip=self.door_skip, synth=self.synth,
+                    bg2lay=bg2lay)
 
     def convert(self, k, overrides=None, patches=()):
         rom = self.rom
@@ -1434,6 +1470,11 @@ def main():
         extra = ev.SNES_TILES.get(mid, [])
 
         def compose_any(bg):
+            try:                            # layers apart (BG2), then merged
+                return conv.compose(mid, parts, snes, [(x, y) for x, y, _ in extra], bg,
+                                    split=not os.environ.get("FF4U_G2_MERGED"))
+            except ValueError:              # (FF4U_G2_MERGED: debug builds merged)
+                pass
             try:
                 return conv.compose(mid, parts, snes, [(x, y) for x, y, _ in extra], bg)
             except ValueError:
@@ -1460,7 +1501,8 @@ def main():
         n += 1
         rep_lines += ["        .byte   %d,%d" % (c["W"], c["H"]), "        .faraddr %s" % g,
                       "        .word   $%04x" % len(c["gfx"]), "        .faraddr %s" % t,
-                      "        .faraddr %s" % la, "        .res    3",
+                      "        .faraddr %s" % la,
+                      "        .faraddr %s" % (packer.add("Lay", c["bg2lay"]) if c["bg2lay"] else "0"),
                       "        .faraddr %s" % (packer.add("Trg", b"".join(bytes(trig_record(x, y, tr_index[n])) for x, y, n in extra)) if extra else "0"),
                       "        .word   $%04x" % (5 * len(extra)), "        .res    3",
                       "        .word   $%04x" % animtab.add(c["anim"]),
@@ -1473,6 +1515,7 @@ def main():
             ", background $%04x" % BG2_REP[mid] if c["bg2"] else "",
             ", %d door pairs%s" % (c["doors"], ", doors left shut at %s" % c["door_skip"]
                                    if c["door_skip"] else "") if c["doors"] else "") +
+            (", layers apart (A on BG2)" if c["bg2lay"] else "") +
             (", %d cells drawn from the SNES layout" % c["synth"] if c["synth"] else ""))
     report.append("G2: %d vanilla maps drawn from the GBA" % n)
     lines = ["; generated by tools/gba_field.py from the GBA ROM: do not edit", ""]

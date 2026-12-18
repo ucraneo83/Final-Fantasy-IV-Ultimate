@@ -54,6 +54,11 @@ MoonTilemapPtrs:
 ; [ update bg2 scroll ]
 
 UpdateBG2Scroll:
+.if ULTIMATE
+        jsl     Bg2Split9               ; G2 layer A on BG2: with BG1
+        bcc     @f533
+        rts
+.endif
 @f533:  lda     $c9
         bne     @f545
         lda     $1700

@@ -41,9 +41,9 @@
 .import RosterMenu_ext, StartExt9
 .import DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
 .import F9_ON: far, SUB_W: far, SUB_H: far, F9_ROW: far, TRIG_RAM: far
-.import F9_BG1: far, FORM9: far, PROP9: far, EVT9_BANK: far, F9_PENDING: far
+.import F9_BG1: far, FORM9: far, PROP9: far, EVT9_BANK: far, F9_PENDING: far, F9_GFX: far
 .import EvtStart9, ExtTrigger9, EntryTrig9, RecTrig9, Dash9, DashOff9
-.import IsDoor9, DOOR9_OPEN: far, SkyStep9
+.import IsDoor9, DOOR9_OPEN: far, SkyStep9, Bg2Split9
 .import ExitHalf9, SubBattleRate9, SubBattleGrp9, SubBattles9, SubBattlesHi9
 .import SubRate9, SubGrp9, RunChestCheck9, RunChestSet9, RuinBuild9, RuinExit9, RuinGate9
 .import DlgPtrNew9, RuinSpecial9
@@ -1314,6 +1314,11 @@ LoadCaveWaterGfx:
 ; [ transfer cave water graphics to vram ]
 
 TfrCaveWaterGfx:
+.if ULTIMATE
+        lda     f:F9_GFX                ; a map drawn from the GBA: its tiles
+        beq     @8a94                   ; $43-$4A are the GBA picture's, not
+        rts                             ; the SNES cave water (2026-12-18)
+.endif
 @8a94:  lda     $0fdd                   ; tileset
         cmp     #$0e
         beq     @8a9c                   ; branch if overworld cave

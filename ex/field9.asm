@@ -752,8 +752,8 @@ Xfer:   lda     #$80
 ; [ decode a sub-map layout ] (top of DecodeSubTilemap)
 
 ; a: layout id. Carry clear: a vanilla map (a kept). On a new map the
-; layout is decoded here (carry set): id 0 = BG2, empty (metatile 0) or a
-; G2 background (Bg2Sky9); any
+; layout is decoded here (carry set): id 0 = BG2, empty (metatile 0), a G2
+; map's layer A (RepExt9 +13: Bg2Split9) or a G2 background (Bg2Sky9); any
 ; other = BG1, the map's layout at y * $100 + x, the rest the fill tile.
 
 .a8
@@ -782,11 +782,26 @@ Fill:   sta     f:$7f5c71,x
         cpx     #$4000
         bne     Fill
         lda     $1c
-        bne     :+
-        jsr     Bg2Sky9                 ; BG2: a G2 map's background
+        bne     BG1
+        lda     f:F9_ON                 ; BG2: a G2 map's layer A
+        bne     Sky
+        lda     f:F9_EXT+13
+        ora     f:F9_EXT+14
+        ora     f:F9_EXT+15
+        beq     Sky
+        ldx     #13
+        jsr     Lay
         bra     Done
-:       ldx     #10                     ; layout
-        jsr     Unpack9::At
+Sky:    jsr     Bg2Sky9                 ; BG2: a G2 map's background
+        bra     Done
+BG1:    ldx     #10                     ; layout
+        jsr     Lay
+        jsr     PatchAll9               ; (a reload: the patches so far)
+Done:   plp
+        sec
+        rtl
+; the layout at F9_EXT + x (W x H) to $7f5c71 + y * $100 + x
+Lay:    jsr     Unpack9::At
         jsr     SrcUnpacked
         lda     f:F9_EXT+1
         sta     $1b                     ; rows
@@ -809,10 +824,7 @@ Col:    lda     [$18],y
         shorta
         dec     $1b
         bne     Row
-        jsr     PatchAll9               ; (a reload: the patches so far)
-Done:   plp
-        sec
-        rtl
+        rts
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -861,6 +873,34 @@ Van:    clc
 .endproc
 
 .export SkyStep9
+
+; [ G2 layers apart: layer A on BG2 scrolls with BG1 ] (UpdateBG2Scroll,
+; nmi) -> carry set on such a map (RepExt9 +13: its BG2 layout), BG2's
+; scroll ($5e, $60) = BG1's ($5a, $5c); carry clear elsewhere
+
+.a8
+.proc Bg2Split9
+        lda     f:F9_ON
+        bne     No
+        lda     f:F9_GFX
+        beq     No
+        lda     f:F9_EXT+13
+        ora     f:F9_EXT+14
+        ora     f:F9_EXT+15
+        beq     No
+        longa
+        lda     $5a
+        sta     $5e
+        lda     $5c
+        sta     $60
+        shorta
+        sec
+        rtl
+No:     clc
+        rtl
+.endproc
+
+.export Bg2Split9
 
 .a8
 .i16
