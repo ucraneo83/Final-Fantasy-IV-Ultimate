@@ -7,22 +7,25 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w10.sfc`: the ROM (CRC32 `A514337F`: the fixes below). It is
+- `ff4u_w11.sfc`: the ROM (CRC32 `8662E85F`: the fixes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w10.msu` and `ff4u_w10-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w11.msu` and `ff4u_w11-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. Any emulator with MSU-1 works
   (snes9x 1.60+, bsnes, Mesen). Without them the game plays normally, just
   without movies.
 
-## Fixed since the last ROM (`ff4u_w9`)
+## Fixed since the last ROM (`ff4u_w10`)
+
+- The Baron Castle gate (the courtyard's double door, and the outer one on
+  the town side) now shows open when the story opens it, with Advance's
+  open gate: its open picture had been the closed one again.
+
+## Fixed in `ff4u_w6`-`ff4u_w10`
 
 - The band of sea across the world map during the opening's flight.
 - The map after the menu (a black band, half the room repeated).
 - Cecil (any party leader) losing his lower half while a portrait is
   shown (the airship deck in the opening).
-
-## Fixed in `ff4u_w6`-`ff4u_w9`
-
 - The grid of squares on cave floors (the Eblan cave, the Underground
   Waterway, Mt. Hobs: 27 maps): the SNES cave water was being copied over
   Advance's floor tiles every frame.
@@ -59,10 +62,11 @@ Advance port changed or added.
 
 ## Known, not fixed yet (no need to report)
 
-- The Baron Castle gate (the courtyard's double door) stays shut when the
-  party goes in; Advance opens it.
-- The Baron throne room's left wall is missing (Advance's picture has it
-  one cell left of the SNES map's edge).
+- The Baron throne room shows its right wall but not its left one when
+  the party stands on the carpet. The wall is drawn: the SNES screen is 16
+  cells wide with the party in the 8th, so it shows one more cell on the
+  right than on the left (the SNES game does the same); Advance's screen
+  is 15 cells wide, centred.
 - Some details of the battle backgrounds (the airship deck's rail edge
   looks blocky).
 - In the Lunar Ruins, the doors that run a script (the hubs' trial doors,

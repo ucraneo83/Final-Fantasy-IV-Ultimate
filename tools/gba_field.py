@@ -43,6 +43,13 @@ CHEST_OPEN, CHEST_SHUT = 0x77, 0x78
 DOORS = (0x70, 0x71)     # the SNES opens a door when the player steps on these
 # G2 doors (ex/field9.asm IsDoor9): pair i is closed $70+i, open $6F-i
 DOOR_IDS, DOOR_OPEN = (0x70, 0x71, 0x72, 0x73), (0x6F, 0x6E, 0x6D, 0x6C)
+# G2 secret blocks with Advance's open picture: the SNES opens a 2 x 2 block
+# of metatiles $60-$63 with event command $D5 (they become $64-$67); where
+# Advance opens the same gate with a map patch (GBA op 6E) in its story
+# scenes, $64-$67 take that patch's picture (else the closed one again):
+# SNES map: [(GBA map, x, y of the block, patch source, layer)]. The Baron
+# Castle courtyard's inner and outer gates (GBA scripts 144, 145).
+SECRET_PATCH = {0x024: [(5, 17, 18, 8, 1), (5, 17, 29, 8, 1)]}
 SECRET = 0x60            # event $D5: block $60-$63 becomes $64-$67
 SYNTH_R = 7              # G2: cells around a room the GBA leaves out that are
                          # drawn from the SNES layout (Converter.compose)
@@ -589,6 +596,7 @@ class Converter:
         keys = [[empty] * W for _ in range(H)]
         chest_key = open_key = None
         opens = {}                          # door cells: the open picture
+        secret_open = {}                    # SECRET_PATCH cells: the open picture
         drawn, open_pic = {}, {}            # cell: (part, A, B); its open door
         split_of = {}                       # cell: (A's quads, B's quads)
         for si, (k, dx, dy, m, quads) in enumerate(srcs):
@@ -604,6 +612,11 @@ class Converter:
                     if (A[gy][gx], B[gy][gx]) == void:
                         continue                # outside the room: empty
                     q = quads(A[gy][gx], B[gy][gx])
+                    for bk, bx, by, bsrc, blayer in SECRET_PATCH.get(mid, ()):
+                        if bk == k and 0 <= gx - bx < 2 and 0 <= gy - by < 2:
+                            nm = self.rom.g[patch_src(bsrc) + (gy - by) * 2 + gx - bx]
+                            a, b = A[gy][gx], B[gy][gx]
+                            secret_open[(x, y)] = quads(nm, b) if blayer == 1 else quads(a, nm)
                     for p in (p1, p2):
                         xi = p - 0x40
                         if 0 <= xi < min(0x40, len(m["exits"])) and m["exits"][xi]["door"] >> 8 in (1, 2):
@@ -725,7 +738,8 @@ class Converter:
             for j, (cx, cy) in enumerate(cells):
                 q, pr = keys[cy][cx]
                 fixed[SECRET + j] = (q, pr)
-                fixed[SECRET + 4 + j] = (q, (tp[2 * (SECRET + 4 + j)], tp[2 * (SECRET + 4 + j) + 1]))
+                fixed[SECRET + 4 + j] = (secret_open.get((cx, cy), q),     # (SECRET_PATCH)
+                                         (tp[2 * (SECRET + 4 + j)], tp[2 * (SECRET + 4 + j) + 1]))
                 keys[cy][cx] = SECRET + j
         # doors: vanilla OpenDoor puts metatile $6F on a $70/$71 cell when the
         # party steps in (up or down) and plays the door sound, as the GBA

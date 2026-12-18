@@ -359,6 +359,12 @@ GBA map:
   +12) replace BGAnimTbl / UpdateAnimPal for these maps (to survey in G0).
 - Event tile changes (event command $D5 and the secret doors) refer to
   SNES metatile ids: each such map gets those ids mapped to GBA metatiles.
+  A secret block's open ids ($64-$67) take the cell's picture again (the
+  wall the secret passage shows) unless Advance opens the same spot with a
+  map patch: tools/gba_field.py SECRET_PATCH (GBA op 6E's source, layer and
+  block) gives those the patch's metatiles. The Baron courtyard's inner and
+  outer gates (GBA scripts 144, 145; SNES $D5 in the story): before
+  2026-12-18 they stayed shut in the picture (test/v3/secret_gate.py).
 - G2 prototype (2026-12-08): MapRep9 / RepExt9 and F9_GFX: a vanilla map
   keeps its record, triggers, NPCs and events and is drawn with its GBA map
   shifted into the SNES frame. Tested on Baron (SNES 0 <- GBA 30, offset
