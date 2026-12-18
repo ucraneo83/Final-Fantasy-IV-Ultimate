@@ -12,7 +12,7 @@
 ; | FACE_W px further right and leaves the page's portrait in FACE_WANT.      |
 ; | Here, in the field's nmi (every frame, TfrDlgText) and its dialogue irqs: |
 ; | - the portrait (the G6 menu portrait of the character's class, 32x32,     |
-; |   4bpp: Portrait9 / PortraitPal9) is 16 8x8 sprites (OAM 112-127,         |
+; |   4bpp: Portrait9 / PortraitPal9) is 16 8x8 sprites (OAM 80-87, 116-123,  |
 ; |   priority 3, palette 7, tiles $1F0-$1FF at vram $5F00: the last NPC      |
 ; |   graphic slot, never used, as no map has more than 12 NPCs);             |
 ; | - the vram tiles and palette 7 under it are saved and put back when it    |
@@ -28,7 +28,10 @@
 FACE_X = 16                             ; screen position of the portrait
 FACE_Y = 20
 FACE_TILE = $1f0                        ; its sprite tiles (vram $5F00)
-FACE_OAM = 112                          ; its OAM entries
+; its OAM entries: 80-87 and 116-123, which the field leaves empty (NPCs
+; 64-79 and 96-111, the party 92-93 and 124-125, others 91, 95, 112-113,
+; events 0-63). Until 2026-12-18 it took 112-127 and the party's lower
+; half (124-125) vanished while a portrait was shown.
 FACE_VRAM = $4000 + FACE_TILE * 16
 FACE_COL = 2                            ; bg3 columns 2-5 under it
 OBJ_PAL7 = $0ebb                        ; sprite palette 7 (field cgram copy)
@@ -141,11 +144,37 @@ Done:   lda     #0
 .a8
 .i16
 .proc WriteOam
-        lda     #FACE_OAM * 2           ; OAM word of entry 112
+        lda     #80 * 2                 ; entries 80-87: sprites 0-7
         sta     hOAMADDL
         stz     hOAMADDH
         ldx     #0
-:       txa                             ; x = FACE_X + (i & 3) * 8
+        jsr     Eight
+        lda     #116 * 2                ; entries 116-123: sprites 8-15
+        sta     hOAMADDL
+        stz     hOAMADDH
+        jsr     Eight
+        lda     #$0a                    ; high table (word $100 + n / 8):
+        sta     hOAMADDL                ; entries 80-87 (bytes 20, 21)
+        lda     #1                      ; 8x8, x < 256
+        sta     hOAMADDH
+        stz     hOAMDATA
+        stz     hOAMDATA
+        lda     #$0e                    ; bytes 28-31: entries 112-127, ours
+        sta     hOAMADDL                ; 116-123; 112-115 and 124-127 as
+        lda     #1                      ; the field's buffer has them
+        sta     hOAMADDH
+        lda     $051c
+        sta     hOAMDATA
+        stz     hOAMDATA
+        stz     hOAMDATA
+        lda     $051f
+        sta     hOAMDATA
+        stz     hOAMADDL                ; back to the table's start: the
+        stz     hOAMADDH                ; field's upload only sets the low
+        rts                             ; byte (the high one stayed 1, and
+                                        ; every later upload was shifted)
+; 8 sprites from x (i = 0-15)
+Eight:  txa                             ; x = FACE_X + (i & 3) * 8
         and     #3
         asl3
         clc
@@ -163,20 +192,11 @@ Done:   lda     #0
         lda     #$3f                    ; priority 3, palette 7, tile bit 8
         sta     hOAMDATA
         inx
-        cpx     #16
-        bne     :-
-        lda     #(FACE_OAM / 8) & $ff   ; high table: 8x8, x < 256 (word
-        sta     hOAMADDL                ; $100 + 14: entries 112-127)
-        lda     #1
-        sta     hOAMADDH
-        stz     hOAMDATA
-        stz     hOAMDATA
-        stz     hOAMDATA
-        stz     hOAMDATA
-        stz     hOAMADDL                ; back to the table's start: the
-        stz     hOAMADDH                ; field's upload only sets the low
-        rts                             ; byte (the high one stayed 1, and
-.endproc                                ; every later upload was shifted)
+        txa
+        and     #7
+        bne     Eight
+        rts
+.endproc
 
 ; ------------------------------------------------------------------------------
 

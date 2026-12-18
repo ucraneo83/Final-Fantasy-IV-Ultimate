@@ -7,14 +7,21 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w9.sfc`: the ROM (CRC32 `B00905B5`: the fixes below). It is
+- `ff4u_w10.sfc`: the ROM (CRC32 `A514337F`: the fixes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w9.msu` and `ff4u_w9-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w10.msu` and `ff4u_w10-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. Any emulator with MSU-1 works
   (snes9x 1.60+, bsnes, Mesen). Without them the game plays normally, just
   without movies.
 
-## Fixed since the last ROM (`ff4u_w5`)
+## Fixed since the last ROM (`ff4u_w9`)
+
+- The band of sea across the world map during the opening's flight.
+- The map after the menu (a black band, half the room repeated).
+- Cecil (any party leader) losing his lower half while a portrait is
+  shown (the airship deck in the opening).
+
+## Fixed in `ff4u_w6`-`ff4u_w9`
 
 - The grid of squares on cave floors (the Eblan cave, the Underground
   Waterway, Mt. Hobs: 27 maps): the SNES cave water was being copied over
@@ -52,6 +59,12 @@ Advance port changed or added.
 
 ## Known, not fixed yet (no need to report)
 
+- The Baron Castle gate (the courtyard's double door) stays shut when the
+  party goes in; Advance opens it.
+- The Baron throne room's left wall is missing (Advance's picture has it
+  one cell left of the SNES map's edge).
+- Some details of the battle backgrounds (the airship deck's rail edge
+  looks blocky).
 - In the Lunar Ruins, the doors that run a script (the hubs' trial doors,
   Kain's trial town) stay shut in the picture while the party goes through.
 - Rooms drawn after the SNES layout can show a cell with Advance's picture

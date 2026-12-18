@@ -186,6 +186,21 @@ after G1, or in parallel with G2.
   (merged: 0-14); test/v3/bg2_stream.py: after a walk
   on $000 and $024, BG2's vram on screen equals a ring drawn at once.
 
+- The menu's return (2026-12-18, play-test: a hall split by a black band
+  after the menu): the main menu draws over BG2's map in vram
+  ($3000-$3fff) and `FadeInMenu` does not draw the map again. Harmless
+  while BG2 was empty; with layer A (and a ship's sky) on BG2 the map came
+  back broken. Every map with layer A keeps its copy beside BG1's layout
+  (`Bg2Big`, now for all sizes), a ship's sky too (`Bg2Sky9` with B2SKY
+  writes a 64 x 64 copy at x $80); `Bg2Restore9` (from `FadeInMenu`, the
+  screen off) draws BG2's ring again (`B2Ring`). test/v3/menu_return.py.
+
+- Portraits and the party (2026-12-18, play-test: Cecil clipped on the
+  airship deck): the portrait's 16 sprites took OAM 112-127, where the
+  party's lower half is (124-125). Now 80-87 and 116-123 (ex/face9.asm
+  WriteOam; the high table's bytes 28 and 31 are rewritten from the
+  field's buffer). test/v3/face_party.py.
+
 - G2 cave water (2026-12-18, play-test: a grid of squares on the Eblan
   cave's floor and the Underground Waterway's ground): vanilla
   `TfrCaveWaterGfx` copies its animated cave water into BG tiles $43-$4A
@@ -229,6 +244,11 @@ after G1, or in parallel with G2.
   consistency was tried and dropped: it punched holes in walls and doors.
   test/v3/rooms.py: eight cells in $08A, $074, $100, $101 (a picture, not
   black on screen, the party walks).
+
+- G3 world rows (2026-12-18, play-test: a band of sea across the opening's
+  flight): `ModOverworld9`'s scratch (WMOD_TMP) was at $7f9c40, inside the
+  decoded row buffer's slot 63 (x 207-238 of rows 63, 127, 191, 255);
+  moved to $7f9fc0. test/v3/world_rows.py.
 
 - G3 ✓ (2026-12-09): the overworld, underground and moon are drawn from
   the GBA (tools/gba_world.py, ex/world9.asm). GBA world records (0x0F2560,

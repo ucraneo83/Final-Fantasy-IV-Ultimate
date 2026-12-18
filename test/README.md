@@ -30,7 +30,7 @@ libretro cores are not the Debian/Ubuntu ones. Local setup: docs/local_setup.md.
 
 ## make test
 
-`make test` (test/run_all.py) builds `rom/ff4u.sfc` and runs 32 tests in
+`make test` (test/run_all.py) builds `rom/ff4u.sfc` and runs 35 tests in
 parallel, a verdict line each (`T="trial kain"` runs those whose names
 contain a word; `python3 test/run_all.py -j 4` limits the parallelism):
 `make check`, a new game played to Baron castle (test/newgame_smoke.py),
@@ -40,7 +40,8 @@ menu fights, test/mapdump.py live map dump), the portrait screen check
 and the switch table test, the field checks (dash, doors opening as
 Advance's, the rooms drawn from the SNES layout, the one-frame page turn,
 the ships' sky speed, layers A and B apart and BG2 streaming on the large
-maps, the per-map NPC palettes, the cave maps' own floor tiles), and
+maps, the per-map NPC palettes, the cave maps' own floor tiles, the world
+map's rows, BG2 after the menu, the party beside a portrait), and
 the ROM space floor (tools/rom_space.py: fails under ROM_FLOOR_KB free).
 About 10 minutes on 8 cores (2026-12-18).
 The verdicts go to build/test/results.json.

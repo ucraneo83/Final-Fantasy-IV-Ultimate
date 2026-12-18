@@ -169,7 +169,11 @@ WorldRows9Ptrs:
 ; decoded ($93): those cells are set to $ff first, then each cell it wrote
 ; gets its new id (WorldXlat9_0) and the others their decoded id back.
 
-WMOD_TMP        = $7f9c40               ; 32 bytes + 2
+WMOD_TMP        = $7f9fc0               ; 32 bytes + 2 (was $7f9c40: inside
+                                        ; the row buffer's slot 63, x 207-
+                                        ; 238: world rows 63, 127, 191 and
+                                        ; 255 lost cells, a band of sea
+                                        ; across the opening's flight)
 
 .proc ModOverworld9
         php

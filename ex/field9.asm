@@ -788,6 +788,7 @@ Fill:   sta     f:$7f5c71,x
         bne     BG1
         lda     #0
         sta     f:$7f0000+B2BIG
+        sta     f:B2SKY
         jsr     B2Ptr                   ; BG2: the map's layer A
         lda     f:B2PTR
         ora     f:B2PTR+1
@@ -806,13 +807,67 @@ BG1:    ldx     #10                     ; layout
         lda     f:B2PTR
         ora     f:B2PTR+1
         ora     f:B2PTR+2
-        beq     Done
-        jsr     Big
-        bcc     Done
-        jsr     Bg2Big                  ; layer A beside BG1's, BG2's ring
+        bne     :+
+        jsr     SkyCopy                 ; a ship's sky: a copy for the menu
+        bra     Done
+:       jsr     Bg2Big                  ; layer A beside BG1's, BG2's ring
+                                        ; (a big map streams from it, the
+                                        ; menu's return redraws BG2 from it)
 Done:   plp
         sec
         rtl
+; a G2 background (Bg2Sky9) beside BG1's layout too: x $80-$bf of 64 rows,
+; its 32 x 32 copied to 64 x 64 (B2Ring reads (x & 63, y & 63))
+SkyCopy:
+        lda     f:F9_ON
+        bne     :+
+        lda     f:F9_EXT+26
+        ora     f:F9_EXT+27
+        ora     f:F9_EXT+28
+        bne     :++
+:       rts
+:       lda     #1
+        sta     f:B2SKY
+        jsr     Bg2Sky9
+        lda     #0
+        sta     f:B2SKY
+        ldx     #0
+:       txa                             ; x $a0-$bf = x $80-$9f
+        and     #$e0
+        cmp     #$a0
+        bne     :+
+        phx
+        longa
+        txa
+        sec
+        sbc     #$0020
+        tax
+        shorta
+        lda     f:$7f5c71,x
+        plx
+        sta     f:$7f5c71,x
+:       inx
+        cpx     #$2000                  ; rows 0-31
+        bne     :--
+        ldx     #$2000                  ; rows 32-63 = rows 0-31
+:       txa
+        and     #$c0
+        cmp     #$80
+        bne     :+
+        phx
+        longa
+        txa
+        sec
+        sbc     #$2000
+        tax
+        shorta
+        lda     f:$7f5c71,x
+        plx
+        sta     f:$7f5c71,x
+:       inx
+        cpx     #$4000
+        bne     :--
+        rts
 ; B2PTR: a new map's from NewBg2_9, a G2 map's from RepExt9 +13
 B2Ptr:  lda     f:F9_ON
         beq     G2
@@ -889,6 +944,7 @@ Col:    lda     [$18],y
 
 BG9_ROW         = $7f9c7c               ; the source row
 BG9_N           = $7f9c7d               ; rows left
+B2SKY           = $7f9fb3               ; 1: Bg2Sky9 writes its copy at x $80
 
 ; [ the sky's speed ] (UpdateBG2Scroll, continuous scroll) -> carry set on a
 ; map with a G2 background (RepExt9 +26): Z set when it moves this frame,
@@ -1336,7 +1392,18 @@ Col:    lda     [$18],y
         shorta
         dec     $1b
         bne     Row
-        phb                             ; 32 rows of 32 around the party
+        plp
+        jmp     B2Ring
+.endproc
+
+; [ BG2's ring: 32 rows of 32 metatiles of layer A around the party ] (the
+; screen off: a map's load, the menu's return)
+
+.proc B2Ring
+        php
+        shorta
+        longi
+        phb
         lda     #$7f
         pha
         plb
@@ -1367,6 +1434,33 @@ Col:    lda     [$18],y
 
 .export Bg2Stream9, TfrBg2Stream9
 
+; [ the menu's return: BG2 again ] (FadeInMenu, a sub-map, the screen off)
+; The menu draws over BG2's map in vram ($3000-$3fff): a map with layer A
+; on BG2 gets it back from its copy beside BG1's layout (Bg2Big).
+
+.proc Bg2Restore9
+        php
+        shorta
+        longi
+        lda     f:F9_GFX
+        beq     Done
+        lda     f:B2PTR
+        ora     f:B2PTR+1
+        ora     f:B2PTR+2
+        bne     :+
+        lda     f:F9_ON                 ; a G2 background (a ship's sky)
+        bne     Done
+        lda     f:F9_EXT+26
+        ora     f:F9_EXT+27
+        ora     f:F9_EXT+28
+        beq     Done
+:       jsr     B2Ring
+Done:   plp
+        rtl
+.endproc
+
+.export Bg2Restore9
+
 .a8
 .i16
 .proc Bg2Sky9
@@ -1395,6 +1489,9 @@ Col:    lda     [$18],y
         ldy     #2                      ; the source row's first metatile
         sty     $1e
         ldx     #0                      ; layout: y * $100 + x
+        lda     f:B2SKY
+        beq     Row
+        ldx     #$0080                  ; (a copy beside BG1's layout)
 Row:    phx
         ldy     $1e
         stz     $1d                     ; column in the source row
