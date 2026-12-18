@@ -132,6 +132,45 @@ after G1, or in parallel with G2.
   (0.5 px a frame on $C0; the GBA's sky moves 0.375). `REP_OVERRIDE`: the
   flying Enterprise maps take GBA 28 (deck in flight) instead of 27
   (docked at the stone pier, only $C3).
+  Sky speed (2026-12-17): on a map with such a background the continuous
+  BG2 scroll moves on 3 frames of 8 (0.375 px a frame, as Advance):
+  ex/field9.asm `SkyStep9`, called by `UpdateBG2Scroll`; test/v3/sky.py.
+
+- G2 doors (2026-12-17, play-test: doors stayed shut): a GBA exit record's
+  u16 at +8 is the door: 0 none, else layer << 8 | the open door's
+  metatile (219 of the 221 SNES door cells have one, 2 of the 708 other
+  exits). The GBA puts that metatile on the exit's cell in the frame the
+  party steps in (one frame, no animation: measured in Baron Castle, GBA
+  map 7: 73 -> 74 on layer A), as vanilla `OpenDoor` puts metatile $6F on a
+  $70/$71 cell. G2 had given door cells ordinary ids. Now `compose` gives
+  every SNES door cell with a GBA door the id $70 + i and the GBA's open
+  picture $6F - i, one pair per (closed, open) picture (map $006 has four:
+  $70-$73; RepExt9 +29 holds the count); `convert` does the same on the new
+  maps, where $70-$73 are always kept for doors, except door cells that run
+  a translated script (the Lunar Ruins hubs' sealed doors, Kain's trial:
+  the SNES would open them before the script decides; they stay shut).
+  `IsDoor9` (ex/field9.asm) replaces vanilla's $70/$71 compare in
+  `MovePlayer` and leaves the open id in `DOOR9_OPEN` for `GetDoorTiles`;
+  vanilla maps keep $70/$71 -> $6F. A layer-0 door value (Edge's trial
+  locks, op 6E) is not a door. test/v3/door.py: Baron Castle, Baron, map
+  $006 (ids $70-$73), Cecil's trial: layout id, open id, the BG1 tilemap
+  words, the door's pixels on screen, leaving through it.
+
+- G2 rooms Advance leaves out (2026-12-17, play-test: map $8A, 3 of its 4
+  rooms black and impassable): an SNES map can hold several small rooms
+  that Advance draws as maps of their own (reached by event warps, so no
+  exit leads to them), or not at all. `compose` now finds the SNES rooms
+  with no picture (reachable from a trigger, 8+ cells, 2+ wide and high:
+  a 1-cell strip is a path or wall top Advance took out and stays shut)
+  and draws every empty cell within `SYNTH_R` (7) of them with the GBA
+  picture its SNES metatile has most often elsewhere on the same map, with
+  the SNES properties; a door keeps its open picture. 15 maps: $002, $00C,
+  $00F, $018, $01D, $049, $05A, $061, $074, $078, $08A, $0F7, $100, $101,
+  $146 (`make` report: "cells drawn from the SNES layout"). Not on the
+  ship decks (their sky shows there). A threshold on the mapping's
+  consistency was tried and dropped: it punched holes in walls and doors.
+  test/v3/rooms.py: eight cells in $08A, $074, $100, $101 (a picture, not
+  black on screen, the party walks).
 
 - G3 ✓ (2026-12-09): the overworld, underground and moon are drawn from
   the GBA (tools/gba_world.py, ex/world9.asm). GBA world records (0x0F2560,

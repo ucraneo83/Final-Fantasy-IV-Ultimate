@@ -7,14 +7,27 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w4.sfc`: the ROM (CRC32 `0F1B9E91`: the opening fixes below). It is
+- `ff4u_w5.sfc`: the ROM (CRC32 `C34B4DC9`: the fixes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w4.msu` and `ff4u_w4-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w5.msu` and `ff4u_w5-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. Any emulator with MSU-1 works
   (snes9x 1.60+, bsnes, Mesen). Without them the game plays normally, just
   without movies.
 
-## Fixed since the last ROM (`ff4u_dash`, the opening play-test)
+## Fixed since the last ROM (`ff4u_w4`)
+
+- Doors open again, with Advance's own open door: the door changes in the
+  frame the party steps in, as in Advance (Advance has no multi-frame door
+  animation either: every door there opens with one picture change).
+- Maps holding several small rooms of which Advance draws only some (the
+  castle rooms of map $8A, the river islands of $74, $100, $101 and 11
+  more) no longer show black, impassable rooms: those rooms are drawn in
+  Advance's graphics after the SNES layout.
+- Dialogue pages turn at once, text and portrait in the same frame, as in
+  Advance (the SNES scrolled the old page up).
+- The sky behind the ships moves at Advance's speed.
+
+## Fixed in `ff4u_w4` (the opening play-test)
 
 - Baron throne room: pillar tops, door wall and carpet as in Advance
   (Advance's front layer drawn over the back one and over the characters).
@@ -27,11 +40,13 @@ Advance port changed or added.
 
 ## Known, not fixed yet (no need to report)
 
-- Doors do not play Advance's opening animation.
-- Some SNES maps hold several small rooms and Advance has a picture for only
-  one of them: the others show black (to be listed and drawn).
 - A character behind a partly see-through front tile (a doorway's edge) is
   hidden for that whole tile.
+- In the Lunar Ruins, the doors that run a script (the hubs' trial doors,
+  Kain's trial town) stay shut in the picture while the party goes through.
+- Rooms drawn after the SNES layout can show a cell with Advance's picture
+  of a similar spot (a wall edge, a corner) where the SNES map differs:
+  report any that look broken.
 
 ## How to report
 

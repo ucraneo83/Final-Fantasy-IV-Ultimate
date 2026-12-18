@@ -828,6 +828,40 @@ Done:   plp
 BG9_ROW         = $7f9c7c               ; the source row
 BG9_N           = $7f9c7d               ; rows left
 
+; [ the sky's speed ] (UpdateBG2Scroll, continuous scroll) -> carry set on a
+; map with a G2 background (RepExt9 +26): Z set when it moves this frame,
+; 3 frames of 8 (0.375 px a frame, as Advance's sky; vanilla: 0.5 px, every
+; other frame); carry clear elsewhere (vanilla's rate)
+
+.a8
+.proc SkyStep9
+        lda     f:F9_ON
+        bne     Van
+        lda     f:F9_GFX
+        beq     Van
+        lda     f:F9_EXT+26
+        ora     f:F9_EXT+27
+        ora     f:F9_EXT+28
+        beq     Van
+        lda     $7a                     ; frames 0, 3 and 5 of 8
+        and     #7
+        beq     Move
+        cmp     #3
+        beq     Move
+        cmp     #5
+        beq     Move
+        lda     #1
+        sec
+        rtl
+Move:   lda     #0
+        sec
+        rtl
+Van:    clc
+        rtl
+.endproc
+
+.export SkyStep9
+
 .a8
 .i16
 .proc Bg2Sky9
@@ -2248,6 +2282,55 @@ Off:    rts
 .endproc
 
 .export Patch9
+
+; [ door check ] (MovePlayer) a8: A = the metatile the party steps into (up
+; or down) -> Z set if it is a door, DOOR9_OPEN = its open metatile
+; (GetDoorTiles). Vanilla maps: $70 and $71 both open as $6F. A vanilla map
+; drawn from the GBA (G2) has n door pairs (RepExt9 +29), a new map four
+; ($70-$73 are kept for doors there): $70 + i opens as $6F - i, i < n,
+; each the GBA's own closed and open door pictures (tools/gba_field.py
+; DOOR_IDS, DOOR_OPEN; GBA exit records +8).
+
+DOOR9_OPEN      = $7fcba5               ; the door being opened
+
+.a8
+.proc IsDoor9
+        sec
+        sbc     #$70
+        bcc     No
+        cmp     #4
+        bcs     No
+        pha                             ; i
+        lda     f:F9_ON
+        bne     New
+        lda     f:F9_GFX
+        bne     G2
+        pla                             ; vanilla: $70, $71
+        cmp     #2
+        bcs     No
+        lda     #$6f
+        bra     Yes
+New:    lda     #4                      ; n
+        bra     :+
+G2:     lda     f:F9_EXT+29
+:       sec
+        sbc     1,s                     ; n - i
+        beq     No1
+        bcc     No1
+        pla
+        eor     #$ff                    ; $6f - i
+        clc
+        adc     #$70
+Yes:    sta     f:DOOR9_OPEN
+        lda     #0
+        rtl
+No1:    pla
+No:     lda     #1
+        rtl
+.endproc
+
+.export IsDoor9, DOOR9_OPEN
+
 ; [ map dialogue on a new map ] (GetDlgPtr0) -> carry set: started
 ; (VwfStartMap takes the map's own table; the vanilla table has no entry for
 ; ids $17F+, and scanning it for the string could take very long)

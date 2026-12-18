@@ -71,8 +71,15 @@ UpdateBG2Scroll:
         and     #$c0
         lsr6
         tay
+.if ULTIMATE
+        jsl     SkyStep9                ; a G2 sky: Advance's speed
+        bcs     :+
+.endif
         lda     $7a
         and     BG2ScrollRateTbl,y     ; bg2 scroll speed
+.if ULTIMATE
+:
+.endif
         bne     @f57b
         lda     $0fe4
         and     #$30

@@ -22,7 +22,7 @@ import hashlib
 import re
 import struct
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from gba_tose import decompress  # noqa: E402
@@ -40,7 +40,11 @@ MAP_BANK0 = 0xC1         # ex_map0
 BANK_SIZE = 0x8000
 CHEST_OPEN, CHEST_SHUT = 0x77, 0x78
 DOORS = (0x70, 0x71)     # the SNES opens a door when the player steps on these
+# G2 doors (ex/field9.asm IsDoor9): pair i is closed $70+i, open $6F-i
+DOOR_IDS, DOOR_OPEN = (0x70, 0x71, 0x72, 0x73), (0x6F, 0x6E, 0x6D, 0x6C)
 SECRET = 0x60            # event $D5: block $60-$63 becomes $64-$67
+SYNTH_R = 7              # G2: cells around a room the GBA leaves out that are
+                         # drawn from the SNES layout (Converter.compose)
 NMETA = 256              # metatiles per map (ex/field9.asm: FORM9, PROP9)
 
 # (GBA map, template SNES map for the properties)
@@ -164,7 +168,19 @@ def load_map(rom, k):
                                item=struct.unpack_from("<H", r, 2)[0],
                                gil=struct.unpack_from("<I", r, 4)[0],
                                open=r[8], layer=r[9]))
-    return dict(ts=ts, w=w, h=h, layers=layers, planes=planes, chests=chests, flags=flags)
+    # exits (12 bytes): u16 map, x, y, facing, pad, u16 location name, u16
+    # door, u16 0; door: 0 none, else layer << 8 | the open door's metatile,
+    # which the GBA puts on that layer's cell when the party steps in
+    exits = []
+    ep = rom.u32(a + 8)
+    if ep:
+        ep -= 0x08000000
+        n = max([p - 0x40 for P in planes for row in P for p in row if 0x40 <= p < 0x80],
+                default=-1) + 1
+        for i in range(n):
+            exits.append(dict(map=rom.u16(ep + 12 * i), door=rom.u16(ep + 12 * i + 8)))
+    return dict(ts=ts, w=w, h=h, layers=layers, planes=planes, chests=chests, flags=flags,
+                exits=exits)
 
 
 # quad entries: a GBA tile word (tile | flips | palette << 12), 0, PRIO | word
@@ -558,7 +574,9 @@ class Converter:
         empty = ((0, 0, 0, 0), (0, 0))
         keys = [[empty] * W for _ in range(H)]
         chest_key = open_key = None
-        for k, dx, dy, m, quads in srcs:
+        opens = {}                          # door cells: the open picture
+        drawn, open_pic = {}, {}            # cell: (part, A, B); its open door
+        for si, (k, dx, dy, m, quads) in enumerate(srcs):
             A, B = m["layers"]
             P1, P2 = m["planes"]
             void = self.border_void(m, quads, gfx0)
@@ -571,6 +589,14 @@ class Converter:
                     if (A[gy][gx], B[gy][gx]) == void:
                         continue                # outside the room: empty
                     q = quads(A[gy][gx], B[gy][gx])
+                    for p in (p1, p2):
+                        xi = p - 0x40
+                        if 0 <= xi < min(0x40, len(m["exits"])) and m["exits"][xi]["door"] >> 8 in (1, 2):
+                            v = m["exits"][xi]["door"]
+                            a, b = A[gy][gx], B[gy][gx]
+                            opens[(x, y)] = quads(v & 0xFF, b) if v >> 8 == 1 else quads(a, v & 0xFF)
+                            open_pic[(si, a, b)] = opens[(x, y)]
+                    drawn[(x, y)] = (si, A[gy][gx], B[gy][gx])
                     b0, b1 = cell_props(p1, p2)
                     b1 &= 0x7F                  # GBA exits/chests: no trigger
                     if 0x20 <= p1 < 0x40 or 0x20 <= p2 < 0x40:
@@ -598,6 +624,67 @@ class Converter:
                     elif kind == "treasure":
                         b1 |= 0x80
                     keys[y][x] = "chest" if kind == "chest" else (q, (b0, b1))
+        # rooms the GBA picture leaves out (an SNES map of several rooms of
+        # which Advance draws only some, e.g. $08A, $074): a reachable SNES
+        # room with no picture (8+ cells, 2+ wide and high: a 1-cell strip
+        # is a path or wall top Advance took out, left shut), and every
+        # empty cell within SYNTH_R of it, takes the GBA picture its SNES
+        # metatile has most often elsewhere on this map, with the SNES
+        # properties; a door keeps its open picture.
+        # Not on the ship decks (BG2_REP: the sky shows there).
+        slay = snes.layout(snes.bg1(mid))
+        self.synth = 0
+        if bg is None:
+            corr = defaultdict(Counter)
+            for (x, y), src in drawn.items():
+                if x < 32 and y < 32 and isinstance(keys[y][x], tuple):
+                    corr[slay[y * 32 + x]][src] += 1
+            walk = {p for p, (b0, b1, kind) in info.items() if b0 & 3 or kind}
+            stack = [p for p in walk if info[p][2] == "trigger" or info[p][1] & 0x80]
+            reach = set(stack)
+            while stack:
+                x, y = stack.pop()
+                for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if n in walk and n not in reach:
+                        reach.add(n)
+                        stack.append(n)
+            black = {(x, y) for x, y in reach if x < W and y < H and keys[y][x] == empty}
+            near, seen = set(), set()
+            for s in sorted(black):
+                if s in seen:
+                    continue
+                stack, room = [s], []
+                seen.add(s)
+                while stack:
+                    x, y = stack.pop()
+                    room.append((x, y))
+                    for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                        if n in black and n not in seen:
+                            seen.add(n)
+                            stack.append(n)
+                xs, ys = {p[0] for p in room}, {p[1] for p in room}
+                if len(room) < 8 or len(xs) < 2 or len(ys) < 2:
+                    continue
+                for x, y in room:
+                    near.update((xx, yy) for xx in range(x - SYNTH_R, x + SYNTH_R + 1)
+                                for yy in range(y - SYNTH_R, y + SYNTH_R + 1)
+                                if 0 <= xx < min(W, 32) and 0 <= yy < min(H, 32))
+            for x, y in sorted(near, key=lambda p: (p[1], p[0])):
+                t = slay[y * 32 + x]
+                sb0, sb1, kind = info.get((x, y), (0, 0, None))
+                if keys[y][x] != empty or t == 0 or not corr[t] or kind == "chest":
+                    continue                # (SNES metatile 0: nothing there)
+                src = corr[t].most_common(1)[0][0]
+                si, a, b = src
+                b0, b1 = sb0, sb1
+                if kind == "trigger":
+                    b0, b1 = b0 or 3, b1 | 0x80
+                elif kind == "treasure":
+                    b1 |= 0x80
+                keys[y][x] = (srcs[si][4](a, b), (b0, b1))
+                if src in open_pic:
+                    opens[(x, y)] = open_pic[src]
+                self.synth += 1
         for (x, y), (_, _, kind) in info.items():
             if kind == "chest" and x < W and y < H and keys[y][x] == empty:
                 keys[y][x] = "chest"
@@ -623,6 +710,27 @@ class Converter:
                 fixed[SECRET + j] = (q, pr)
                 fixed[SECRET + 4 + j] = (q, (tp[2 * (SECRET + 4 + j)], tp[2 * (SECRET + 4 + j) + 1]))
                 keys[cy][cx] = SECRET + j
+        # doors: vanilla OpenDoor puts metatile $6F on a $70/$71 cell when the
+        # party steps in (up or down) and plays the door sound, as the GBA
+        # puts its exit's open door there (GBA exit +8). An SNES door cell
+        # with a GBA door takes its closed picture as $70 and the open one
+        # as $6F; each other pair of pictures the next of DOOR_IDS /
+        # DOOR_OPEN (RepExt9 +29: their number, for IsDoor9).
+        pairs, self.door_skip = [], []
+        for (x, y), oq in sorted(opens.items(), key=lambda c: (c[0][1], c[0][0])):
+            if not (x < 32 and y < 32 and lay[y * 32 + x] in DOORS and
+                    isinstance(keys[y][x], tuple)):
+                continue
+            pair = (keys[y][x], (oq, keys[y][x][1]))
+            if pair not in pairs:
+                pairs.append(pair)
+            i = pairs.index(pair)
+            if i < len(DOOR_IDS):
+                keys[y][x] = DOOR_IDS[i]
+                fixed[DOOR_IDS[i]], fixed[DOOR_OPEN[i]] = pair
+            else:
+                self.door_skip.append((x, y))
+        self.door_pairs = min(len(pairs), len(DOOR_IDS))
         if chest_key is None and any(key == "chest" for row in keys for key in row):
             chest_key = ((0, 0, 0, 0), (0, 0x80))   # no GBA chest: invisible
         # the background on BG2 (BG2_REP): a GBA tilemap resource in the same
@@ -639,7 +747,8 @@ class Converter:
             self.anims(ts0), extra=bg_keys)
         bg2 = bytes(bg_dim) + bytes(self.ids[key] for key in bg_keys) if bg_dim else None
         return dict(W=W, H=H, layout=layout, gfx=gfx, tset=tset, nmeta=nmeta,
-                    ntiles=ntiles, warn=warn, dropped=dropped, anim=self.anim_out, bg2=bg2)
+                    ntiles=ntiles, warn=warn, dropped=dropped, anim=self.anim_out, bg2=bg2,
+                    doors=self.door_pairs, door_skip=self.door_skip, synth=self.synth)
 
     def convert(self, k, overrides=None, patches=()):
         rom = self.rom
@@ -714,8 +823,29 @@ class Converter:
                 if tl2 and B[gy][gx] and not B2[gy][gx] and exit_:
                     keys[y][x] = (keys[y][x][0], (0, 0))
             patched.append(cells)
+        # doors, as in compose: an exit with a door (GBA exit +8, layer 1 or
+        # 2) is $70 + i with its closed picture, $6F - i the open one; on new
+        # maps $72 / $73 are always kept for doors (IsDoor9 takes four). A
+        # door cell that runs a translated script (overrides: the Lunar Ruins
+        # hubs' sealed doors, Kain's trial) stays shut: the SNES opens a door
+        # before the script decides (TODO: open those from the script)
+        pairs, fixed = [], {}
+        for xi, x, y in exit_cells:
+            v = m["exits"][xi]["door"] if xi < len(m["exits"]) else 0
+            if v >> 8 not in (1, 2) or not isinstance(keys[y][x], tuple) or \
+                    overrides and (x + x0, y + y0) in overrides:
+                continue
+            a, b = A[y + y0][x + x0], B[y + y0][x + x0]
+            oq = quads(v & 0xFF, b) if v >> 8 == 1 else quads(a, v & 0xFF)
+            pair = (keys[y][x], (oq, keys[y][x][1]))
+            if pair not in pairs:
+                pairs.append(pair)
+            i = pairs.index(pair)
+            if i < len(DOOR_IDS):
+                keys[y][x] = DOOR_IDS[i]
+                fixed[DOOR_IDS[i]], fixed[DOOR_OPEN[i]] = pair
         layout, gfx_out, tset, nmeta, ntiles, warn = self.assemble(
-            k, keys, chest_key, open_key, gfx, pal, anims=self.anims(m["ts"]),
+            k, keys, chest_key, open_key, gfx, pal, fixed, DOOR_IDS[2:], anims=self.anims(m["ts"]),
             extra=[key for cells in patched for _, _, key in cells])
         patched = [[(x, y, self.ids[key]) for x, y, key in cells] for cells in patched]
         a = MAPT + 28 * k
@@ -726,7 +856,7 @@ class Converter:
         return dict(k=k, w=w, h=h, gfx=gfx_out, tset=tset, layout=layout, anim=self.anim_out,
                     nmeta=nmeta, ntiles=ntiles, warn=warn, chests=m["chests"], patched=patched,
                     crop=(x0, y0), chest_cells=chest_cells, exit_cells=exit_cells,
-                    exits=exits)
+                    exits=exits, doors=len(pairs))
 
 
 # GBA maps outside the new areas that exits lead to: SNES map (overworld
@@ -1285,8 +1415,9 @@ def main():
         exts.append((c["w"], c["h"], g, len(c["gfx"]), t, lay, nchest, tr, len(trig), half,
                      entry, k, title, animtab.add(c["anim"])) + enc.get(k, (0, 0)) + (int(pool),)
                     + ((ruin_kind[k], nchest, n0) if k in ruin_kind and n0 else (0, 0, 0)))
-        report.append("%03x gba %d: %dx%d, %d metatiles, %d tiles, %d chests, %d triggers%s" % (
+        report.append("%03x gba %d: %dx%d, %d metatiles, %d tiles, %d chests, %d triggers%s%s" % (
             mid, k, c["w"], c["h"], c["nmeta"], c["ntiles"], nchest, len(trig) // 5,
+            ", %d door pairs" % c["doors"] if c["doors"] else "",
             ", palette rows %s used as 1" % sorted(c["warn"]) if c["warn"] else ""))
     report.append("treasure flags used: $%02x-$%02x, run chests %d" % (TREASURE_BASE, treasure - 1, run_chest))
     report.append("translated scripts: %s" % "; ".join(w for w in ev.TRANSLATE_WARN if "op 25" not in w))
@@ -1334,11 +1465,15 @@ def main():
                       "        .word   $%04x" % (5 * len(extra)), "        .res    3",
                       "        .word   $%04x" % animtab.add(c["anim"]),
                       "        .faraddr %s" % (packer.add("Bg2", c["bg2"]) if c["bg2"] else "0"),
-                      "        .res    3"]     # +26: BG2 background (Bg2Sky9)
-        report.append("SNES %03x <- GBA %s: %dx%d, %d metatiles, %d tiles%s%s" % (
+                      "        .byte   %d" % c["doors"],    # +26: BG2 background (Bg2Sky9),
+                      "        .res    2"]     # +29: door pairs (IsDoor9)
+        report.append("SNES %03x <- GBA %s: %dx%d, %d metatiles, %d tiles%s%s%s" % (
             mid, " ".join("%d(%+d,%+d)" % p for p in parts), c["W"], c["H"], c["nmeta"],
             c["ntiles"], ", dropped %s (other tile set)" % c["dropped"] if c["dropped"] else "",
-            ", background $%04x" % BG2_REP[mid] if c["bg2"] else ""))
+            ", background $%04x" % BG2_REP[mid] if c["bg2"] else "",
+            ", %d door pairs%s" % (c["doors"], ", doors left shut at %s" % c["door_skip"]
+                                   if c["door_skip"] else "") if c["doors"] else "") +
+            (", %d cells drawn from the SNES layout" % c["synth"] if c["synth"] else ""))
     report.append("G2: %d vanilla maps drawn from the GBA" % n)
     lines = ["; generated by tools/gba_field.py from the GBA ROM: do not edit", ""]
     for n, bank in enumerate(packer.banks):

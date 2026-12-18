@@ -220,20 +220,30 @@ CheckPlayerMoveSub:
         cmp     #$00
         bne     @aa22
         lda     $070c
+.if ULTIMATE
+        jsl     IsDoor9     ; G2 maps: up to four doors
+        bne     @aa36
+.else
         cmp     #$70        ; closed door 1
         beq     @aa16
         cmp     #$71        ; closed door 2
         bne     @aa36
+.endif
 @aa16:  lda     $1707
         dec
         sta     $0e
         jsr     OpenDoor
         jmp     @aa36
 @aa22:  lda     $070e
+.if ULTIMATE
+        jsl     IsDoor9
+        bne     @aa36
+.else
         cmp     #$70        ; closed door 1
         beq     @aa2d
         cmp     #$71        ; closed door 2
         bne     @aa36
+.endif
 @aa2d:  lda     $1707
         inc
         sta     $0e
@@ -444,16 +454,23 @@ GetBG1VRAMPtr:
 ; [ get open door tiles ]
 
 GetDoorTiles:
-@ab60:  longa
 .if ULTIMATE
-        lda     f:FORM9+$000+$de
+        phx
+        longa
+        lda     f:DOOR9_OPEN            ; IsDoor9: $6f, or a G2 door's
+        and     #$00ff
+        asl
+        tax
+        lda     f:FORM9+$000,x
         sta     $0700
-        lda     f:FORM9+$200+$de
+        lda     f:FORM9+$200,x
         sta     $0702
-        lda     f:FORM9+$400+$de
+        lda     f:FORM9+$400,x
         sta     $0704
-        lda     f:FORM9+$600+$de
+        lda     f:FORM9+$600,x
+        plx
 .else
+@ab60:  longa
         lda     $7f48de
         sta     $0700
         lda     $7f49de

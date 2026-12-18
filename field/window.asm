@@ -1113,6 +1113,24 @@ OpenDlgWindow:
 .if ULTIMATE
         jsr     VwfWaitTfr
 .endif
+.if ULTIMATE
+; Advance turns a page at once (the next page replaces the window's text and
+; portrait in one frame): the 64 px scroll in one step; auto-scrolling
+; dialogue still scrolls. A first portrait takes two nmis (ex/face9.asm
+; Change: FACE_STAGE 1 after the first): the page waits for the second.
+        lda     $cb
+        bne     :++
+        jsr     WaitVblankLong
+        lda     f:FACE_STAGE
+        beq     :+
+        jsr     WaitVblankLong
+:       lda     $bb
+        clc
+        adc     #$40
+        sta     $bb
+        jmp     @b344
+:
+.endif
         lda     #$10
         sta     $07
 @b372:  jsr     WaitVblankLong

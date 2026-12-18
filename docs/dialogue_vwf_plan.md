@@ -15,6 +15,11 @@ the ff4u build only (`ULTIMATE`). The vanilla build stays byte-exact.
   slots of 8 tile rows (`$BA & 3`), so the tilemap is a ring of 4 pages.
 - `OpenDlgWindow` then scrolls BG3 up by 64 px (`$BB`, 4 px a frame, or
   slowly for auto-scrolling text) so the new page slides in under the old one.
+  FF4 Ultimate (2026-12-17): Advance replaces the page in one frame (text
+  and portrait; captured in the GBA opening, Cecil's pages), so the 64 px
+  are one step, after a first portrait's second nmi (`FACE_STAGE`) so both
+  show in the same frame; auto-scrolling text still scrolls.
+  test/v3/page_turn.py.
   The window frame comes from `DlgTilesTop/Mid/Btm`, the split between the
   dialogue (right screen) and the map (left screen) from two IRQs.
 - VRAM (words): BG3 tiles at `$2000` (256 2bpp tiles of font), BG3 map
