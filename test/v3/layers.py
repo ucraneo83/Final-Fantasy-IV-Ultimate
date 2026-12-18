@@ -26,7 +26,9 @@ ROM = open(RP, 'rb').read()
 I0 = ROM.find(OPENING)
 assert I0 > 0
 CELLS = [(0x042, 8, 6), (0x030, 11, 5), (0x089, 6, 5),
-         (0x000, 28, 19)]                    # Baron (33 x 33: BG2 streams)
+         (0x000, 28, 19),                    # Baron (33 x 33: BG2 streams)
+         (0x189, 20, 18), (0x190, 8, 6)]     # new maps: a Lunar Ruins hub
+                                             # (25 x 48), Kain's trial
 
 
 def shot(mid, x, y, tag):
@@ -40,6 +42,12 @@ def shot(mid, x, y, tag):
         if f in (900, 1100, 1300):
             e.press('start' if f < 1300 else 'a')
         e.run()
+    for f in range(40):                 # an entry script's lines (new maps)
+        W = e.wram()
+        if W[0x6D5] == 1 and W[0x6B1] == 0 and W[0x6AB] == 0:
+            break
+        e.press('a', 4)
+        e.run(20)
     e.run(30)
     e.frame_png('%s/layers_%03x_%s.png' % (OUT, mid, tag))
     w, h, px = e.rgb()

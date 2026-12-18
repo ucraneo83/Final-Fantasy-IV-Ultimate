@@ -19,6 +19,7 @@ SNES engine); up to 256 metatiles per map.
 Formats: docs/notes/field_formats.md.
 """
 import hashlib
+import os
 import re
 import struct
 import sys
@@ -786,7 +787,10 @@ class Converter:
                     doors=self.door_pairs, door_skip=self.door_skip, synth=self.synth,
                     bg2lay=bg2lay)
 
-    def convert(self, k, overrides=None, patches=()):
+    def convert(self, k, overrides=None, patches=(), split=False):
+        """A new map (Cave of Trials, Lunar Ruins). split: layer A apart on
+        BG2 (bg2lay; doors, chests and the cells GBA op 6E patches stay
+        merged on BG1), as Converter.compose."""
         rom = self.rom
         m = load_map(rom, k)
         pal, gfx, meta = self.tileset(m["ts"])
@@ -801,6 +805,7 @@ class Converter:
         keys = [[None] * w for _ in range(h)]
         chest_key = open_key = None
         exit_cells, chest_cells = [], {}
+        split_of = {}
         for y in range(h):
             for x in range(w):
                 gy, gx = y + y0, x + x0
@@ -826,6 +831,7 @@ class Converter:
                     keys[y][x] = "chest"
                 else:
                     keys[y][x] = (q, pr)
+                    split_of[(x, y)] = quads.split(a, b)
         # GBA op 6E patches (tools/gba_events.py PATCHES): each patched cell's
         # key; a patch that takes the upper layer's tile off an exit opens a
         # door: shut (impassable) until then
@@ -880,9 +886,25 @@ class Converter:
             if i < len(DOOR_IDS):
                 keys[y][x] = DOOR_IDS[i]
                 fixed[DOOR_IDS[i]], fixed[DOOR_OPEN[i]] = pair
+        # layers apart (as compose): not a door, chest or patched cell
+        empty = ((0, 0, 0, 0), (0, 0))
+        split = split and m["flags"] & 3 == 3
+        bg2_keys = []
+        if split:
+            pc = {(x, y) for cells in patched for x, y, _ in cells}
+            for y in range(h):
+                for x in range(w):
+                    key = keys[y][x]
+                    qs = split_of.get((x, y))
+                    if isinstance(key, tuple) and qs and (x, y) not in pc:
+                        keys[y][x] = (qs[1], key[1])
+                        bg2_keys.append((qs[0], (0, 0)))
+                    else:
+                        bg2_keys.append(empty)
         layout, gfx_out, tset, nmeta, ntiles, warn = self.assemble(
             k, keys, chest_key, open_key, gfx, pal, fixed, DOOR_IDS[2:], anims=self.anims(m["ts"]),
-            extra=[key for cells in patched for _, _, key in cells])
+            extra=[key for cells in patched for _, _, key in cells] + bg2_keys)
+        bg2lay = bytes(self.ids[key] for key in bg2_keys) if split else None
         patched = [[(x, y, self.ids[key]) for x, y, key in cells] for cells in patched]
         a = MAPT + 28 * k
         ep = rom.u32(a + 8) - 0x08000000
@@ -892,7 +914,7 @@ class Converter:
         return dict(k=k, w=w, h=h, gfx=gfx_out, tset=tset, layout=layout, anim=self.anim_out,
                     nmeta=nmeta, ntiles=ntiles, warn=warn, chests=m["chests"], patched=patched,
                     crop=(x0, y0), chest_cells=chest_cells, exit_cells=exit_cells,
-                    exits=exits, doors=len(pairs))
+                    exits=exits, doors=len(pairs), bg2lay=bg2lay)
 
 
 # GBA maps outside the new areas that exits lead to: SNES map (overworld
@@ -1370,6 +1392,12 @@ def main():
                             bits |= p[0] & 3
                 if bits:
                     over[(x, y)] = (bits, 0)
+        try:                          # layers apart, else merged
+            conv_maps[k] = conv.convert(k, over, ev.PATCHES.get(k, ()),
+                                        split=not os.environ.get("FF4U_G2_MERGED"))
+            continue
+        except ValueError:
+            pass
         try:
             conv_maps[k] = conv.convert(k, over, ev.PATCHES.get(k, ()))
         except ValueError:            # B over A: too many metatiles or tiles
@@ -1403,6 +1431,7 @@ def main():
     run_chest = 0
     enc = encounter_groups(rom, conv_maps)
     ruin_lines, ruin_kind = ruin_tables(rom, conv_maps)
+    new_bg2 = []                    # per new map: its layer A layout (BG2)
     for i, (k, tmpl) in enumerate(NEW_MAPS):
         mid = FIRST_ID + min(i, N_REAL)
         assert mid & 0xFF < 0xFB
@@ -1411,7 +1440,9 @@ def main():
         if c is None:
             props.append(None)
             exts.append(None)
+            new_bg2.append("0")
             continue
+        new_bg2.append(packer.add("Lay", c["bg2lay"]) if c.get("bg2lay") else "0")
         trig, nchest = triggers(c, conv_maps, snes_id, report)
         for x, y, tname in ev.MAP_TILES.get(k, []):
             x0, y0 = c["crop"]
@@ -1454,14 +1485,14 @@ def main():
         report.append("%03x gba %d: %dx%d, %d metatiles, %d tiles, %d chests, %d triggers%s%s" % (
             mid, k, c["w"], c["h"], c["nmeta"], c["ntiles"], nchest, len(trig) // 5,
             ", %d door pairs" % c["doors"] if c["doors"] else "",
-            ", palette rows %s used as 1" % sorted(c["warn"]) if c["warn"] else ""))
+            ", palette rows %s used as 1" % sorted(c["warn"]) if c["warn"] else "") +
+            (", layers apart (A on BG2)" if c.get("bg2lay") else ""))
     report.append("treasure flags used: $%02x-$%02x, run chests %d" % (TREASURE_BASE, treasure - 1, run_chest))
     report.append("translated scripts: %s" % "; ".join(w for w in ev.TRANSLATE_WARN if "op 25" not in w))
     # G2: vanilla maps drawn with their GBA maps
     snes = SnesMaps(root)
     rep_index, rep_lines = [0] * 512, ["RepExt9:"]
     n = 0
-    import os
     only = os.environ.get("FF4U_G2_ONLY")     # debug builds: these SNES maps only (hex)
     only = {int(x, 16) for x in only.split(",")} if only else None
     for mid, parts in rep_plan(root, rom, snes, report):
@@ -1562,7 +1593,10 @@ def main():
         lines.append("        .word   $%04x" % an)             # +24: Anim9Data + 1
         lines.append("        .byte   %d,%d,%d" % (erate, egrp, runc))   # +26
         lines.append("        .byte   %d,%d,%d" % (rk, r0, rn))   # +29: ruins list, exit 0 records
-    lines += ['.segment "ex_rep"', "MapRep9:"]
+    lines += ['.segment "ex_rep"', "; per new map (F9_IDX): its layer A layout on BG2 (0: merged)",
+              "NewBg2_9:"]
+    lines += ["        .faraddr %s" % v for v in new_bg2]
+    lines += ["MapRep9:"]
     for j in range(0, 512, 16):
         lines.append("        .word   " + ",".join("$%04x" % v for v in rep_index[j:j + 16]))
     lines += rep_lines

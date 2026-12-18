@@ -173,10 +173,17 @@ after G1, or in parallel with G2.
   16 metatiles, cut into runs at the ring's screen edges (`B2Row`,
   `B2Col`, `B2Runs`, RAM $7F:9E80-$9FB2), and the field nmi sends them
   (`TfrBg2Stream9`). 266 of 316 maps have their layers apart (the others
-  have one layer, a ship's sky on BG2, or pass 256 metatiles apart). A
+  have one layer, a ship's sky on BG2, or pass 256 metatiles apart).
+  Advance's new maps too (2026-12-18): `Converter.convert(split=True)`,
+  the cells op 6E patches kept merged (Patch9 redraws BG1 only); their
+  BG2 layout is in NewBg2_9 (per F9_IDX, beside MapExt9, which has no free
+  byte). `DecodeSub9` copies the map's pointer (NewBg2_9 or RepExt9 +13)
+  to B2PTR ($7fcbd0, F9_EXT + 32), which `Bg2Split9`, `Bg2Stream9` and
+  `Bg2Big` read: 125 new maps apart, 391 in all. A
   map that passes 256 metatiles is merged again. `FF4U_G2_MERGED=1` builds
-  all merged (debug). test/v3/layers.py: a character on four such cells
-  shows 56-172 pixels (merged: 0-14); test/v3/bg2_stream.py: after a walk
+  all merged (debug). test/v3/layers.py: a character on six such cells
+  (a Lunar Ruins hub and Kain's trial among them) shows 56-172 pixels
+  (merged: 0-14); test/v3/bg2_stream.py: after a walk
   on $000 and $024, BG2's vram on screen equals a ring drawn at once.
 
 - G2 cave water (2026-12-18, play-test: a grid of squares on the Eblan

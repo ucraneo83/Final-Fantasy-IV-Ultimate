@@ -33,6 +33,9 @@ F9_EXT          = $7fcbb0               ; its MapExt9 record (32 bytes):
                                         ; +24 Anim9Data + 1, +26 encounter
                                         ; rate, +27 group, +28 1: per-run
                                         ; chests (a Lunar Ruins pool floor)
+B2PTR           = $7fcbd0               ; (F9_EXT + 32) the map's layer A
+                                        ; layout on BG2 (24-bit, 0: none):
+                                        ; RepExt9 +13 or NewBg2_9[F9_IDX]
 F9_ROW          = $7fcbe0               ; 64 words: y * SUB_W (npc map rows)
 ; $7fc000-$7fdfff is the menu's tile stage: all of the above is set again
 ; by F9Refresh when the map is reloaded.
@@ -785,15 +788,14 @@ Fill:   sta     f:$7f5c71,x
         bne     BG1
         lda     #0
         sta     f:$7f0000+B2BIG
-        lda     f:F9_ON                 ; BG2: a G2 map's layer A
-        bne     Sky
-        lda     f:F9_EXT+13
-        ora     f:F9_EXT+14
-        ora     f:F9_EXT+15
+        jsr     B2Ptr                   ; BG2: the map's layer A
+        lda     f:B2PTR
+        ora     f:B2PTR+1
+        ora     f:B2PTR+2
         beq     Sky
         jsr     Big                     ; over 32 x 32: it streams (Bg2Big;
         bcs     Done                    ; BG2 stays empty here)
-        ldx     #13
+        ldx     #32                     ; (B2PTR = F9_EXT + 32)
         jsr     Lay
         bra     Done
 Sky:    jsr     Bg2Sky9                 ; BG2: a G2 map's background
@@ -801,11 +803,9 @@ Sky:    jsr     Bg2Sky9                 ; BG2: a G2 map's background
 BG1:    ldx     #10                     ; layout
         jsr     Lay
         jsr     PatchAll9               ; (a reload: the patches so far)
-        lda     f:F9_ON
-        bne     Done
-        lda     f:F9_EXT+13
-        ora     f:F9_EXT+14
-        ora     f:F9_EXT+15
+        lda     f:B2PTR
+        ora     f:B2PTR+1
+        ora     f:B2PTR+2
         beq     Done
         jsr     Big
         bcc     Done
@@ -813,6 +813,31 @@ BG1:    ldx     #10                     ; layout
 Done:   plp
         sec
         rtl
+; B2PTR: a new map's from NewBg2_9, a G2 map's from RepExt9 +13
+B2Ptr:  lda     f:F9_ON
+        beq     G2
+        lda     #0
+        xba
+        lda     f:F9_IDX
+        longa
+        sta     $1e
+        asl
+        clc
+        adc     $1e
+        tax
+        lda     f:NewBg2_9,x
+        sta     f:B2PTR
+        shorta
+        lda     f:NewBg2_9+2,x
+        sta     f:B2PTR+2
+        rts
+G2:     lda     f:F9_EXT+13
+        sta     f:B2PTR
+        lda     f:F9_EXT+14
+        sta     f:B2PTR+1
+        lda     f:F9_EXT+15
+        sta     f:B2PTR+2
+        rts
 ; carry set: the map is over 32 x 32 (B2BIG set)
 Big:    lda     f:F9_EXT
         cmp     #33
@@ -905,13 +930,11 @@ Van:    clc
 
 .a8
 .proc Bg2Split9
-        lda     f:F9_ON
-        bne     No
         lda     f:F9_GFX
         beq     No
-        lda     f:F9_EXT+13
-        ora     f:F9_EXT+14
-        ora     f:F9_EXT+15
+        lda     f:B2PTR
+        ora     f:B2PTR+1
+        ora     f:B2PTR+2
         beq     No
         longa
         lda     $5a
@@ -1169,8 +1192,6 @@ Run:    lda     B2A                     ; tiles to the screen's edge
         beq     Done
         lda     f:F9_GFX
         beq     Done
-        lda     f:F9_ON
-        bne     Done
         lda     $ab
         beq     Done
         phb
@@ -1291,7 +1312,7 @@ Done:   plp
         cpx     #$4000
         bne     :--
         plb
-        ldx     #13                     ; layer A (W x H)
+        ldx     #32                     ; layer A (W x H) at B2PTR
         jsr     Unpack9::At
         jsr     SrcUnpacked
         lda     f:F9_EXT+1
