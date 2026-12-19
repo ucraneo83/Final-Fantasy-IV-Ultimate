@@ -16,6 +16,15 @@ CFG9_ROWS       = 7
 CFG9_ROW        = $1b48                 ; the cursor's row (as RosterMenu)
 CFG9_LEVEL      = $1b49                 ; 3 bytes: window color R, G, B (0-7)
 CFG9_COMP       = $1b4c                 ; window color: the component (0-2)
+CFG9_SAVE       = $1b4d                 ; 5 bytes: $16aa and the levels on
+                                        ; entry to Window Color (B: back)
+CFG9_PAL        = $1b60                 ; 32 bytes: OBJ palette 7 kept
+CFG9_OAM        = $0340                 ; 27 sprites: the bars (3 x 9)
+CFG9_T0         = $1b52                 ; scratch (not the menu's direct page
+CFG9_T1         = $1b53                 ; $42-$45: UpdateCtrl reads $43-$44 as
+CFG9_T2         = $1b54                 ; its button map index, so a value
+CFG9_T3         = $1b55                 ; left in $44 scrambled the buttons)
+CFG9_BAR        = $70                   ; OBJ tiles $170-$175 (vram $5700)
 
 ; attribute bytes of bg1 (15, y) (buffer $7e:b600 + y * 64 + x * 2 + 1), on
 ; the values' main rows 7-15
@@ -26,7 +35,27 @@ CFG9_A13        = $b600 + 13 * 64 + 31
 CFG9_A15        = $b600 + 15 * 64 + 31
 
 ConfigMenuSelect9:
+        ldx     #$5700                  ; the bars' tiles (OBJ $170-$175)
+        stx     $1d
+        ldx     #.loword(Cfg9BarGfx)
+        stx     $1f
+        lda     #^Cfg9BarGfx
+        sta     $0121
+        ldx     #6 * 32
+        stx     $0122
+        jsr     TfrVRAM
         jsr     SelectBG1
+        jsr     Cfg9DrawMain
+        stz     CFG9_ROW
+        jsr     Cfg9Help
+        jsr     Cfg9Colors
+        jsr     TfrBG1Tiles
+        jsr     FadeIn
+        jmp     Cfg9Loop
+
+; [ the main screen: windows, labels, values ]
+
+Cfg9DrawMain:
         jsr     ClearBG1Tiles
         ldy     #.loword(Cfg9TitleWindow)
         jsr     DrawWindow
@@ -60,13 +89,10 @@ ConfigMenuSelect9:
         ldx     #bg_pos 15,11
         ldy     #.loword(BattleNumText)
         jsr     CopyText
-        jsr     Cfg9Levels
-        stz     CFG9_ROW
-        jsr     Cfg9Help
-        jsr     Cfg9Colors
-        jsr     TfrBG1Tiles
-        jsr     FadeIn
+        jmp     Cfg9Levels
+
 ; frame loop
+Cfg9Loop:
 @loop:  lda     CFG9_ROW                ; cursor: x 8, on the row's main row
         asl4
         clc
@@ -91,6 +117,8 @@ ConfigMenuSelect9:
         cmp     #5
         bne     @no_a
         jsr     Cfg9Color               ; Window Color: R, G, B
+        jsr     Cfg9Release
+        jmp     @loop
 @no_a:  lda     $01
         and     #JOY_DOWN
         beq     @no_d
@@ -125,7 +153,7 @@ ConfigMenuSelect9:
 ; [ change the row's value by a (+1 / -1) ]
 
 Cfg9Change:
-        sta     $45
+        sta     CFG9_T3
         lda     CFG9_ROW
         bne     @speed
         lda     $16be                   ; 0: Wait / Active
@@ -157,8 +185,8 @@ Cfg9Change:
         sta     $16b7
 @done:  jmp     Cfg9Colors
 @none:  rts
-@step6: clc                             ; a + $45, kept in 0-5
-        adc     $45
+@step6: clc                             ; a + CFG9_T3, kept in 0-5
+        adc     CFG9_T3
         bmi     @lo
         cmp     #6
         bcc     :+
@@ -167,32 +195,85 @@ Cfg9Change:
 @lo:    tdc
         rts
 
-; [ window color: up / down pick R, G or B, left / right its level (0-7),
-;   the windows' colour changing at once; A or B back to the rows ]
-; (Advance has a window of its own here, with bars: not yet)
+; [ Window Color: Advance's window: R, G and B, each a level 0-7 with a bar;
+;   up / down pick one, left / right its level, the windows' colour
+;   changing at once; A keeps it, B puts back the one on entry ]
 
 Cfg9Color:
+        longa
+        lda     $16aa
+        sta     CFG9_SAVE
+        lda     CFG9_LEVEL
+        sta     CFG9_SAVE+2
+        shorta
+        lda     CFG9_LEVEL+2
+        sta     CFG9_SAVE+4
+        ldx     #0                      ; OBJ palette 7: the bars' colours
+@pal:   lda     $a1e0,x
+        sta     CFG9_PAL,x
+        lda     f:Cfg9BarPal,x
+        sta     $a1e0,x
+        inx
+        cpx     #32
+        bne     @pal
+        ldy     #.loword(Cfg9TitleWindow)
+        jsr     DrawWindow
+        ldy     #.loword(Cfg9ColorTitle)
+        jsr     DrawPosText
+        ldy     #.loword(Cfg9MainWindow)
+        jsr     DrawWindow
+        ldy     #.loword(Cfg9LessWindow)
+        jsr     DrawWindow
+        ldx     #0
+@lab:   phx
+        longa
+        txa
+        asl
+        tax
+        lda     f:Cfg9SubTbl,x
+        tay
+        shorta
+        jsr     DrawPosText
+        plx
+        inx
+        cpx     #CFG9_SUB
+        bne     @lab
+        ldy     #.loword(Cfg9HelpWindow)
+        jsr     DrawWindow
+        ldy     #.loword(CH5A)
+        jsr     DrawPosText
+        jsr     Cfg9SubDigits
         stz     CFG9_COMP
-@loop:  lda     CFG9_COMP               ; cursor: before the letter
-        asl2
+        jsr     Cfg9Release             ; (the A that opened it)
+@loop:  lda     CFG9_COMP               ; cursor: before R, G or B (x 16)
+        asl5                            ; y 70, 102, 134
         clc
-        adc     #13                     ; x 13, 17, 21 (cells) * 8
-        asl3
+        adc     #70
         xba
-        lda     #$86                    ; y: row 5's main row (17 * 8 - 2)
-        xba
+        lda     #$10
         tax
         tdc
         ldy     #$0300
         jsr     DrawCursor
+        jsr     Cfg9Bars
         jsr     TfrSpritesVblank
         jsr     TfrBG1Tiles
         jsr     TfrPal
         jsr     UpdateCtrlMenu
         lda     $01
         and     #JOY_B
-        bne     @out
-        lda     $00
+        beq     :+
+        longa                           ; B: the colour on entry
+        lda     CFG9_SAVE
+        sta     $16aa
+        lda     CFG9_SAVE+2
+        sta     CFG9_LEVEL
+        shorta
+        lda     CFG9_SAVE+4
+        sta     CFG9_LEVEL+2
+        jsr     UpdateWindowColor_far
+        bra     @out
+:       lda     $00
         and     #JOY_A
         bne     @out
         lda     $01
@@ -219,25 +300,128 @@ Cfg9Color:
         jsr     @step
 :       lda     $01
         and     #JOY_RIGHT
-        beq     @loop
+        beq     :+
         lda     #$01
         jsr     @step
-        bra     @loop
-@out:   rts
+:       jmp     @loop
+@out:   ldx     #0                      ; OBJ palette 7 back, the bars off
+:       lda     CFG9_PAL,x
+        sta     $a1e0,x
+        inx
+        cpx     #32
+        bne     :-
+        ldx     #0
+:       lda     #$f0
+        sta     CFG9_OAM+1,x
+        inx4
+        cpx     #27 * 4
+        bne     :-
+        jsr     Cfg9DrawMain            ; the main screen again
+        jsr     Cfg9Help
+        jmp     Cfg9Colors
 ; the component's level + a (0-7), the colour from the levels
-@step:  sta     $45
+@step:  sta     CFG9_T3
         lda     CFG9_COMP
         jsr     Tax16
         lda     CFG9_LEVEL,x
         clc
-        adc     $45
+        adc     CFG9_T3
         bmi     @no
         cmp     #8
         bcs     @no
         sta     CFG9_LEVEL,x
         jsr     Cfg9SetColor
-        jmp     Cfg9Colors
+        jmp     Cfg9SubDigits
 @no:    rts
+
+; [ wait until no button is held (the menu's reads repeat a held one) ]
+
+Cfg9Release:
+        jsr     TfrSpritesVblank
+        jsr     TfrBG1Tiles
+        jsr     TfrPal
+        jsr     UpdateCtrl_far
+        lda     $00
+        ora     $01
+        bne     Cfg9Release
+        rts
+
+; [ the bars: 9 sprites each (left cap, 7 segments, right cap), the first
+;   (level) segments in the component's colour; x 64, y 72 / 104 / 136 ]
+
+Cfg9Bars:
+        ldy     #0                      ; OAM offset
+        stz     CFG9_T0                     ; component
+@c:     lda     #0
+        xba
+        lda     CFG9_T0
+        tax
+        lda     CFG9_LEVEL,x
+        sta     CFG9_T1
+        lda     f:Cfg9BarY,x
+        sta     CFG9_T2
+        stz     CFG9_T3                     ; segment 0-8
+@s:     lda     CFG9_T3
+        asl3
+        clc
+        adc     #64
+        sta     CFG9_OAM,y
+        lda     CFG9_T2
+        sta     CFG9_OAM+1,y
+        lda     CFG9_T3
+        beq     @lcap
+        cmp     #8
+        beq     @rcap
+        dec                             ; segment n (1-7) filled if n <= level
+        cmp     CFG9_T1
+        bcs     @empty
+        lda     CFG9_T0
+        clc
+        adc     #CFG9_BAR + 3
+        bra     @t
+@empty: lda     #CFG9_BAR + 2
+        bra     @t
+@lcap:  lda     #CFG9_BAR
+        bra     @t
+@rcap:  lda     #CFG9_BAR + 1
+@t:     sta     CFG9_OAM+2,y
+        lda     #$3f                    ; priority 3, palette 7, tile + $100
+        sta     CFG9_OAM+3,y
+        iny4
+        inc     CFG9_T3
+        lda     CFG9_T3
+        cmp     #9
+        bne     @s
+        inc     CFG9_T0
+        lda     CFG9_T0
+        cmp     #3
+        bne     @c
+        rts
+
+; [ the levels' digits in the Window Color window ]
+
+Cfg9SubDigits:
+        ldx     #0
+@lv:    phx
+        lda     CFG9_LEVEL,x
+        asl
+        jsr     Tax16
+        longa
+        lda     f:Cfg9DigitTbl,x
+        tay
+        lda     1,s
+        and     #$00ff
+        asl
+        tax
+        lda     f:Cfg9SubDigitPos,x
+        tax
+        shorta
+        jsr     CopyText
+        plx
+        inx
+        cpx     #3
+        bne     @lv
+        rts
 
 ; [ $16aa (the window colour) from the levels: each component
 ;   round(level * 31 / 7) ]
@@ -249,29 +433,26 @@ Cfg9SetColor:
         longa
         and     #$001f
         asl5
-        sta     $45
+        sta     CFG9_T3
         shorta
         lda     CFG9_LEVEL+1            ; green: bits 5-9
         jsr     Tax16
         lda     f:Cfg9CompOf,x
         longa
         and     #$001f
-        ora     $45
+        ora     CFG9_T3
         asl5
-        sta     $45
+        sta     CFG9_T3
         shorta
         lda     CFG9_LEVEL              ; red: bits 0-4
         jsr     Tax16
         lda     f:Cfg9CompOf,x
         longa
         and     #$001f
-        ora     $45
+        ora     CFG9_T3
         sta     $16aa
         shorta
         jmp     UpdateWindowColor_far
-
-Cfg9CompOf:
-        .byte   0,4,9,13,18,22,27,31
 
 ; [ the help window: the row's help text ]
 
@@ -373,16 +554,16 @@ Cfg9Colors:
 ;   in use (0 left, 1 right) ]
 
 Cfg9Pair:
-        sta     $44
+        sta     CFG9_T2
         lda     #7                      ; left: white if a = 0, else grey
-        sta     $43
-        lda     $44
+        sta     CFG9_T1
+        lda     CFG9_T2
         beq     :+
         lda     #$04
 :       jsr     Cfg9Run
         lda     #7                      ; right (x is there now): white if 1
-        sta     $43
-        lda     $44
+        sta     CFG9_T1
+        lda     CFG9_T2
         eor     #$01
         beq     :+
         lda     #$04
@@ -391,42 +572,38 @@ Cfg9Pair:
 ; [ 1-6 (cells 15, 17, ... 25): a = the one in use ]
 
 Cfg9Six:
-        sta     $44
-        stz     $45
+        sta     CFG9_T2
+        stz     CFG9_T3
 @n:     lda     #1
-        sta     $43
-        lda     $45
-        cmp     $44
+        sta     CFG9_T1
+        lda     CFG9_T3
+        cmp     CFG9_T2
         beq     :+
         lda     #$04
         bra     :++
 :       tdc
 :       jsr     Cfg9Run
         inx2                            ; (Cfg9Run left x after the cell)
-        inc     $45
-        lda     $45
+        inc     CFG9_T3
+        lda     CFG9_T3
         cmp     #6
         bne     @n
         rts
 
-; [ palette a (0 white, 4 grey) for $43 cells from attribute x; x after ]
+; [ palette a (0 white, 4 grey) for CFG9_T1 cells from attribute x; x after ]
 
 Cfg9Run:
-        sta     $42
+        sta     CFG9_T0
 @c:     lda     a:$0000,x
         and     #$e3
-        ora     $42
+        ora     CFG9_T0
         sta     a:$0000,x
         inx2
-        dec     $43
+        dec     CFG9_T1
         bne     @c
         rts
 
 ; ------------------------------------------------------------------------------
-
-; level (0-7) of each 5-bit component: the nearest of round(L * 31 / 7)
-Cfg9LevelOf:
-        .byte   0,0,0,1,1,1,1,2,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,5,6,6,6,6,7,7,7
 
 Cfg9TitleWindow:
         def_window 1,1,18,2
@@ -438,6 +615,10 @@ Cfg9NameText:
         def_ptxt 23,2,{CONFIG_STR,0}
 Cfg9MainWindow:
         def_window 1,5,28,15
+Cfg9ColorTitle:
+        def_ptxt 3,2,{CFG9_COLOR_STR,0}
+Cfg9LessWindow:
+        def_window 20,7,8,7
 Cfg9HelpWindow:
         def_window 1,22,18,4
 Cfg9KeyWindow:
@@ -497,3 +678,51 @@ CD6:    .byte   $86,0
 CD7:    .byte   $87,0
 Cfg9DigitPos:
         .word   bg_pos 16,17, bg_pos 20,17, bg_pos 24,17
+
+; the Window Color window's labels
+CFG9_SUB = 7
+Cfg9SubTbl:
+        .addr   CS0, CS1, CS2, CS3, CS4, CS5, CS6
+CS0:    def_ptxt 4,8,{CFG9_R_STR,0}
+CS1:    def_ptxt 4,12,{CFG9_G_STR,0}
+CS2:    def_ptxt 4,16,{CFG9_B_STR,0}
+CS3:    def_ptxt 22,9,{CFG9_LT_STR,0}
+CS4:    def_ptxt 24,9,{CFG9_LESS_STR,0}
+CS5:    def_ptxt 22,12,{CFG9_GT_STR,0}
+CS6:    def_ptxt 24,12,{CFG9_MORE_STR,0}
+Cfg9SubDigitPos:
+        .word   bg_pos 6,9, bg_pos 6,13, bg_pos 6,17
+
+; (long-addressed data: in bank $B6, bank $01 being full)
+.pushseg
+.segment "ex_menu"
+; level (0-7) of each 5-bit component: the nearest of round(L * 31 / 7)
+Cfg9LevelOf:
+        .byte   0,0,0,1,1,1,1,2,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,5,6,6,6,6,7,7,7
+Cfg9CompOf:
+        .byte   0,4,9,13,18,22,27,31
+Cfg9BarY:
+        .byte   72, 104, 136
+
+; OBJ palette 7 in the Window Color window: 1 light edge, 2 dark edge,
+; 3 empty, 4 red, 5 green, 6 blue
+Cfg9BarPal:
+        .word   $0000, $6318, $1084, $0c63, $001f, $03e0, $7c00, $0000
+        .word   $0000, $0000, $0000, $0000, $0000, $0000, $0000, $0000
+
+; the bars' tiles (4bpp, drawn for this port): left cap, right cap, empty,
+; red, green, blue
+Cfg9BarGfx:
+        .byte   $00,$00,$7f,$00,$7f,$3f,$7f,$3f,$7f,$3f,$7f,$3f,$00,$7f,$00,$00
+        .byte   $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+        .byte   $00,$00,$fe,$00,$fe,$fc,$fe,$fc,$fe,$fc,$fe,$fc,$00,$fe,$00,$00
+        .byte   $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+        .byte   $00,$00,$ff,$00,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$00,$ff,$00,$00
+        .byte   $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+        .byte   $00,$00,$ff,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$ff,$00,$00
+        .byte   $00,$00,$00,$00,$ff,$00,$ff,$00,$ff,$00,$ff,$00,$00,$00,$00,$00
+        .byte   $00,$00,$ff,$00,$ff,$00,$ff,$00,$ff,$00,$ff,$00,$00,$ff,$00,$00
+        .byte   $00,$00,$00,$00,$ff,$00,$ff,$00,$ff,$00,$ff,$00,$00,$00,$00,$00
+        .byte   $00,$00,$ff,$00,$00,$ff,$00,$ff,$00,$ff,$00,$ff,$00,$ff,$00,$00
+        .byte   $00,$00,$00,$00,$ff,$00,$ff,$00,$ff,$00,$ff,$00,$00,$00,$00,$00
+.popseg

@@ -195,6 +195,10 @@ tools/text_map.json CFG9_*; a help text's lines by "line"), the value in
 use white (palette 0) and the others grey (palette 1: attribute bits 2-4
 only, the VWF tiles' bits 0-1 kept), help per row at the bottom. Window
 Color shows Advance's levels 0-7 (component = round(level * 31 / 7), the
-nearest level shown for an SNES colour); A edits them in place (Advance's
-window with bars: to do). B Button Dsh. is ex/dash9.asm's DASH9_CFG.
+nearest level shown for an SNES colour); A opens Advance's Window Color
+window (R, G, B with bars: sprites, tiles drawn for the port at OBJ
+$170-$175, OBJ palette 7 kept and put back; A keeps, B restores). Scratch
+is $7E:1B52-1B57, not the menu's direct page $42-$45: UpdateCtrl takes
+$43-$44 as a 16-bit button-map index, so a value left in $44 scrambled
+the buttons. B Button Dsh. is ex/dash9.asm's DASH9_CFG.
 Test: test/v3/config_menu.py.

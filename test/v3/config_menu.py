@@ -2,8 +2,11 @@
 Castle ($02A), the menu (X), Config (6 down), then:
   B Button Dsh. (row 3): right turns the dash OFF (SRAM DASH9_CFG bit 0)
   Battle Speed (row 1): right adds 1 ($16ac)
-  Window Color (row 5): A, then right on R raises its level: $16aa's red
-And the screen shows Advance's rows (shot build/test/v3/pool/config9.png).
+  Window Color (row 5): A opens Advance's window, right on R raises its
+  level and A keeps it: $16aa's red up; again, right on G and B (cancel):
+  $16aa as before
+And the screen shows Advance's rows (shots build/test/v3/pool/config9.png,
+config9_color.png).
 
   python3 -I test/v3/config_menu.py [rom]"""
 import ctypes as C
@@ -52,18 +55,26 @@ press('up', 2)                                    # row 1: Battle Speed
 press('right')
 speed1 = e.wram()[0x16ac]
 press('down', 4)                                  # row 5: Window Color
-press('a')
+press('a', wait=40)
 press('right', 2)                                 # R + 2
-press('b')
+e.frame_png(OUT + '/config9_color.png')
+press('a', wait=40)                               # A: keep it
 W = e.wram()
 col1 = W[0x16aa] | W[0x16ab] << 8
+press('a', wait=40)
+press('down')
+press('right', 2)                                 # G + 2, then B: cancel
+press('b', wait=40)
+W = e.wram()
+col2 = W[0x16aa] | W[0x16ab] << 8
 ok_dash = dash0 == 0 and dash1 == 1
 ok_speed = speed1 == min(5, speed0 + 1)
 ok_col = ((col1 & 31) > (col0 & 31) and (col1 >> 5 & 31) == (col0 >> 5 & 31)
-          and abs((col1 >> 10) - (col0 >> 10)) <= 2)   # (levels: blue 12 -> level 3 -> 13)
-print('dash bit %d -> %d %s; battle speed %d -> %d %s; window colour $%04x -> $%04x %s' % (
+          and abs((col1 >> 10) - (col0 >> 10)) <= 2    # (levels: blue 12 -> level 3 -> 13)
+          and col2 == col1)
+print('dash bit %d -> %d %s; battle speed %d -> %d %s; window colour $%04x -> $%04x, cancelled $%04x %s' % (
     dash0, dash1, 'ok' if ok_dash else 'FAIL', speed0, speed1, 'ok' if ok_speed else 'FAIL',
-    col0, col1, 'ok' if ok_col else 'FAIL'))
+    col0, col1, col2, 'ok' if ok_col else 'FAIL'))
 good = ok_dash and ok_speed and ok_col
 print('->', 'ok' if good else 'FAIL')
 sys.exit(0 if good else 1)

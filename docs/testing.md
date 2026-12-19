@@ -7,23 +7,29 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w17.sfc`: the ROM (CRC32 `94ECD199`: the fixes below). It is
+- `ff4u_w18.sfc`: the ROM (CRC32 `16EFACA6`: the fixes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w17.msu` and `ff4u_w17-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w18.msu` and `ff4u_w18-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. Any emulator with MSU-1 works
   (snes9x 1.60+, bsnes, Mesen). Without them the game plays normally, just
   without movies.
 
-## Changed since the last ROM (`ff4u_w16`)
+## Changed since the last ROM (`ff4u_w17`)
+
+- Config, Window Color: A opens Advance's window: R, G and B, each a level
+  0-7 with a bar; up / down pick one, left / right change it (the windows
+  change colour at once); A keeps the colour, B puts back the one you had.
+- Config (fixed): after a setting was changed, buttons could act as other
+  buttons (A moving the cursor down, for one) until the screen was left.
+
+## Changed in `ff4u_w17`
 
 - The Config screen is Advance's: Battle Mode, Battle Speed, Battle Msg.,
   B Button Dsh. (ON: dash without B, the default; OFF: dash while B is
   held), Cursor Pos. (Default / Keep), Window Color (R, G, B levels 0-7),
   Bestiary, with the setting in use in white and a help line at the
   bottom. The SNES's Sound and Controller rows are gone (as on Advance).
-  Not yet as Advance: Window Color is set on the same screen (A, then up /
-  down for R, G, B and left / right for the level; Advance opens a window
-  with bars), and Bestiary does nothing yet (the bestiary is not done).
+  Bestiary does nothing yet (the bestiary is not done).
 
 ## Fixed in `ff4u_w16`
 
@@ -159,7 +165,7 @@ Movies, in story order:
 
 ## Not done yet (no need to report)
 
-- Advance's Window Color window (bars), the Advance menu layout, the bestiary,
+- The Advance menu layout, the bestiary,
   the Music Room, the toad / pig / mini sprites, the four Advance bug fixes
   (W3).
 - Cave of Trials (Mt. Ordeals) and the Lunar Ruins: the character trials of

@@ -2780,6 +2780,22 @@
 "CFG9_WAIT_STR": {
 "cells": 4,
 "gba": 2763
+},
+"CFG9_LESS_STR": {
+"cells": 4,
+"gba": 2798
+},
+"CFG9_MORE_STR": {
+"cells": 4,
+"gba": 2797
+},
+"CFG9_LT_STR": {
+"cells": 1,
+"en": "<"
+},
+"CFG9_GT_STR": {
+"cells": 1,
+"en": ">"
 }
 }
 }
