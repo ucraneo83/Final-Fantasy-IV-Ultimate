@@ -1941,8 +1941,14 @@ InitDlgIRQ:
         stx     hVTIMEL
         lda     #$a1
         sta     hNMITIMEN               ; enable nmi and irq
+.if ULTIMATE
+        jsl     DlgHofs9                ; bg3 h-scroll 8: the box's top
+        nop                             ; border 8 left as its rows
+        nop
+.else
         stz     hBG3HOFS
         stz     hBG3HOFS
+.endif
         lda     #$03
         sta     hBG3VOFS
         stz     hBG3VOFS
@@ -1969,20 +1975,24 @@ update_dlg_irq:
         ldx     #8
 @b729:  dex
         bne     @b729
+.if ULTIMATE
+        jsl     DlgIrqTop9              ; bg3 scroll ($108: the box 8 left),
+.else                                   ; tiles at $6000 (vwf), portrait
         stz     hBG3HOFS                ; scroll to right screen
         lda     #1
         sta     hBG3HOFS
         lda     $bb                     ; dialogue window scroll position
         sta     hBG3VOFS                ; bg3 v-scroll
         stz     hBG3VOFS
-.if ULTIMATE
-        jsl     DlgIrqTop9              ; bg3 tiles at $6000 (vwf), portrait
 .endif
         rts
 ; 2nd irq
 @b73d:  ldx     #8                      ; wait a few cycles
 @b740:  dex
         bne     @b740
+.if ULTIMATE
+        jsl     DlgIrqBtm9              ; bg3 scroll (8: as the box), tiles
+.else                                   ; back at $2000, portrait
         stz     hBG3HOFS                ; scroll to left screen
         stz     hBG3HOFS
         lda     $df                     ; dialogue window height
@@ -1992,8 +2002,6 @@ update_dlg_irq:
         adc     #5
         sta     hBG3VOFS                ; bg3 v-scroll
         stz     hBG3VOFS
-.if ULTIMATE
-        jsl     DlgIrqBtm9              ; bg3 tiles back at $2000, portrait
 .endif
         lda     #$81
         sta     hNMITIMEN               ; enable nmi (disable irq)

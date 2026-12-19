@@ -81,11 +81,32 @@ Keep:   rtl                             ; (sprites: TfrSprites9)
 
 .a8
 .i16
+; BG3's base h-scroll while a dialogue window is open: 8, so the box's top
+; and bottom borders (drawn at the base scroll, above the 1st and below the
+; 2nd dialogue irq) move 8 left with its rows (DlgIrqTop9: $108); back to
+; 0 once it is closed (BG3_SHIFT: it was set)
+BG3_SHIFT       = $7f9ff0
+
 .proc TfrSprites9
         jsl     TfrSprites
         lda     f:FACE_SHOWN
         beq     :+
         jsr     WriteOam
+:       lda     $df                     ; a dialogue window (opening too)
+        beq     Off
+        lda     #8
+        sta     f:hBG3HOFS
+        lda     #0
+        sta     f:hBG3HOFS
+        lda     #1
+        sta     f:BG3_SHIFT
+        rtl
+Off:    lda     f:BG3_SHIFT
+        beq     :+
+        lda     #0
+        sta     f:BG3_SHIFT
+        sta     f:hBG3HOFS
+        sta     f:hBG3HOFS
 :       rtl
 .endproc
 
@@ -397,12 +418,15 @@ FaceNoPrio:
 
 .a8
 .proc DlgIrqTop9
+        lda     #$08                    ; right screen, the box at x 0-239
+        sta     hBG3HOFS                ; ($108: one write, in place of the
+        lda     #$01                    ; irq's $100; a line between the two
+        sta     hBG3HOFS                ; showed the top border unshifted)
+        lda     $bb                     ; dialogue window scroll position
+        sta     hBG3VOFS                ; (as the irq did)
+        stz     hBG3VOFS
         lda     #$06                    ; bg3 tiles at $6000 (vwf)
         sta     hBG34NBA
-        lda     #$08                    ; the box: x 0-239
-        sta     hBG3HOFS
-        lda     #$01
-        sta     hBG3HOFS
         lda     f:FACE_SHOWN
         beq     :+
         lda     #$bb                    ; bg1/bg2: window 1 inverted (as
@@ -412,6 +436,16 @@ FaceNoPrio:
 
 .a8
 .proc DlgIrqBtm9
+        lda     #$08                    ; left screen, 8 left as the box
+        sta     hBG3HOFS                ; (TfrSprites9; in place of the
+        stz     hBG3HOFS                ; irq's 0)
+        lda     $df                     ; dialogue window height
+        asl3
+        eor     #$ff
+        clc
+        adc     #5
+        sta     hBG3VOFS                ; bg3 v-scroll (as the irq did)
+        stz     hBG3VOFS
         lda     #$02                    ; bg3 tiles back at $2000
         sta     hBG34NBA
         lda     f:FACE_SHOWN
@@ -421,4 +455,12 @@ FaceNoPrio:
 :       rtl
 .endproc
 
-.export VwfNmi9, DlgIrqTop9, DlgIrqBtm9, TfrSprites9
+.a8
+.proc DlgHofs9                          ; (InitDlgIRQ, every frame of a box:
+        lda     #$08                    ; it set 0, which left the top
+        sta     hBG3HOFS                ; border, above the 1st irq, where
+        stz     hBG3HOFS                ; it was)
+        rtl
+.endproc
+
+.export VwfNmi9, DlgIrqTop9, DlgIrqBtm9, TfrSprites9, DlgHofs9

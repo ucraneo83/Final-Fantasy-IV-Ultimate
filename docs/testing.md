@@ -7,14 +7,23 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w13.sfc`: the ROM (CRC32 `769AF4DF`: the fixes below). It is
+- `ff4u_w14.sfc`: the ROM (CRC32 `A768F399`: the fixes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w13.msu` and `ff4u_w13-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w14.msu` and `ff4u_w14-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. Any emulator with MSU-1 works
   (snes9x 1.60+, bsnes, Mesen). Without them the game plays normally, just
   without movies.
 
-## Changed since the last ROM (`ff4u_w12`)
+## Fixed since the last ROM (`ff4u_w13`)
+
+- Dialogue boxes (the crewman on the airship deck in the opening): the top
+  and bottom borders were 8 pixels right of the rest of the box.
+- The stone door in the Baron Castle entrance hall (to the room with the
+  three chests) shows open once the story opens it; Cecil had walked
+  through it shut. The same fix covers 14 more hidden doors on other maps
+  that Advance draws open: if one still looks shut after it opens, report it.
+
+## Changed in `ff4u_w13`
 
 - Towns, dungeons and the world map show Advance's view: 15 cells wide,
   centred on the party, with a black bar on the right edge of the screen

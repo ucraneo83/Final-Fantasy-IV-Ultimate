@@ -45,11 +45,15 @@ DOORS = (0x70, 0x71)     # the SNES opens a door when the player steps on these
 DOOR_IDS, DOOR_OPEN = (0x70, 0x71, 0x72, 0x73), (0x6F, 0x6E, 0x6D, 0x6C)
 # G2 secret blocks with Advance's open picture: the SNES opens a 2 x 2 block
 # of metatiles $60-$63 with event command $D5 (they become $64-$67); where
-# Advance opens the same gate with a map patch (GBA op 6E) in its story
-# scenes, $64-$67 take that patch's picture (else the closed one again):
-# SNES map: [(GBA map, x, y of the block, patch source, layer)]. The Baron
-# Castle courtyard's inner and outer gates (GBA scripts 144, 145).
-SECRET_PATCH = {0x024: [(5, 17, 18, 8, 1), (5, 17, 29, 8, 1)]}
+# Advance opens the same spot with map patches (GBA op 6E: x, y, layer,
+# w, h, source) starting at the block's corner, $64-$67 take the patched
+# picture (else the closed one again). The GBA map's own script's patches
+# of up to 2 x 2 are taken (Converter.secret_patches: 17 blocks on 15
+# maps, the Baron Castle hall's stone door among them); patches from story
+# scenes, whose map is not recorded, are listed here: SNES map: [(GBA map,
+# x, y, layer, w, h, source)]. The Baron Castle courtyard's inner and outer
+# gates (GBA scripts 144, 145).
+SECRET_PATCH = {0x024: [(5, 17, 18, 1, 2, 2, 8), (5, 17, 29, 1, 2, 2, 8)]}
 SECRET = 0x60            # event $D5: block $60-$63 becomes $64-$67
 SYNTH_R = 7              # G2: cells around a room the GBA leaves out that are
                          # drawn from the SNES layout (Converter.compose)
@@ -564,6 +568,26 @@ class Converter:
         px = tile_px(gfx, (q[0] & 0x3FF) - 0x200)
         return pair if len({c for row in px for c in row}) == 1 else None
 
+    def secret_patches(self, mid, k):
+        """GBA map patches that may open a secret block of SNES map mid on
+        GBA map k: (x, y, layer, w, h, source): SECRET_PATCH's, and k's own
+        script's of up to 2 x 2 (cached)."""
+        own = getattr(self, "_own_patches", {})
+        self._own_patches = own
+        if k not in own:
+            import contextlib
+            import io
+            import gba_script as gs
+            sid = gs.map_script_id(self.rom.g, k)
+            own[k] = []                     # (no script: none)
+            if sid is not None:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    sc = gs.Script(self.rom.g, sid)
+                own[k] = [(a[0], a[1], a[2], a[3], a[4], a[5] | a[6] << 8)
+                          for _, (op, a, _n) in sorted(sc.ops.items())
+                          if op == 0x6E and len(a) >= 7 and a[3] <= 2 and a[4] <= 2]
+        return [e[1:] for e in SECRET_PATCH.get(mid, ()) if e[0] == k] + own[k]
+
     def compose(self, mid, parts, snes, extra=(), bg=None, split=False):
         """G2: the picture of vanilla map mid from GBA maps. parts: (k, dx,
         dy), GBA cell (gx, gy) at SNES (gx - dx, gy - dy), the first part's
@@ -596,7 +620,7 @@ class Converter:
         keys = [[empty] * W for _ in range(H)]
         chest_key = open_key = None
         opens = {}                          # door cells: the open picture
-        secret_open = {}                    # SECRET_PATCH cells: the open picture
+        secret_open = {}                    # secret block cells: GBA patches
         drawn, open_pic = {}, {}            # cell: (part, A, B); its open door
         split_of = {}                       # cell: (A's quads, B's quads)
         for si, (k, dx, dy, m, quads) in enumerate(srcs):
@@ -612,11 +636,11 @@ class Converter:
                     if (A[gy][gx], B[gy][gx]) == void:
                         continue                # outside the room: empty
                     q = quads(A[gy][gx], B[gy][gx])
-                    for bk, bx, by, bsrc, blayer in SECRET_PATCH.get(mid, ()):
-                        if bk == k and 0 <= gx - bx < 2 and 0 <= gy - by < 2:
-                            nm = self.rom.g[patch_src(bsrc) + (gy - by) * 2 + gx - bx]
-                            a, b = A[gy][gx], B[gy][gx]
-                            secret_open[(x, y)] = quads(nm, b) if blayer == 1 else quads(a, nm)
+                    for px, py, pl, pw, ph, src in self.secret_patches(mid, k):
+                        if 0 <= gx - px < pw and 0 <= gy - py < ph:
+                            nm = self.rom.g[patch_src(src) + (gy - py) * pw + gx - px]
+                            secret_open.setdefault((x, y), [A[gy][gx], B[gy][gx], quads, []])[3].append(
+                                (px - dx, py - dy, pl, nm))   # (its corner, SNES frame)
                     for p in (p1, p2):
                         xi = p - 0x40
                         if 0 <= xi < min(0x40, len(m["exits"])) and m["exits"][xi]["door"] >> 8 in (1, 2):
@@ -737,9 +761,16 @@ class Converter:
                 continue                    # another picture: not this block
             for j, (cx, cy) in enumerate(cells):
                 q, pr = keys[cy][cx]
+                oq = q                      # open: the patches at this block
+                if (cx, cy) in secret_open:
+                    a, b, qf, pats = secret_open[(cx, cy)]
+                    hit = [(pl, nm) for ox, oy, pl, nm in pats if (ox, oy) == (x, y)]
+                    for pl, nm in hit:
+                        a, b = (nm, b) if pl == 1 else (a, nm)
+                    if hit:
+                        oq = qf(a, b)
                 fixed[SECRET + j] = (q, pr)
-                fixed[SECRET + 4 + j] = (secret_open.get((cx, cy), q),     # (SECRET_PATCH)
-                                         (tp[2 * (SECRET + 4 + j)], tp[2 * (SECRET + 4 + j) + 1]))
+                fixed[SECRET + 4 + j] = (oq, (tp[2 * (SECRET + 4 + j)], tp[2 * (SECRET + 4 + j) + 1]))
                 keys[cy][cx] = SECRET + j
         # doors: vanilla OpenDoor puts metatile $6F on a $70/$71 cell when the
         # party steps in (up or down) and plays the door sound, as the GBA

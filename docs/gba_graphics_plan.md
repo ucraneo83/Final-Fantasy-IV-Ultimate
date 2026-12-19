@@ -365,6 +365,10 @@ GBA map:
   block) gives those the patch's metatiles. The Baron courtyard's inner and
   outer gates (GBA scripts 144, 145; SNES $D5 in the story): before
   2026-12-18 they stayed shut in the picture (test/v3/secret_gate.py).
+  Since then the GBA map's own script's patches of up to 2 x 2 starting at
+  the block's corner are taken too (Converter.secret_patches): 17 blocks on
+  15 maps, the Baron Castle hall's stone door ($02A) among them; story
+  scenes' patches (their map is not recorded) stay in SECRET_PATCH.
 - G2 prototype (2026-12-08): MapRep9 / RepExt9 and F9_GFX: a vanilla map
   keeps its record, triggers, NPCs and events and is drawn with its GBA map
   shifted into the SNES frame. Tested on Baron (SNES 0 <- GBA 30, offset
