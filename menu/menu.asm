@@ -28,6 +28,7 @@
 .if ULTIMATE
 .import Portrait9: far, PortraitPal9: far
 .import SaveExt9, RosterIn9, RosterSeed9, RosterToggle9
+.import DASH9_CFG: far
 .export RosterMenu_ext
 .endif
 .import ExecSound_ext
@@ -3904,6 +3905,7 @@ GetCharStatus:
 .include "namingway.asm"
 .if ULTIMATE
 .include "roster9.asm"                  ; the Hall of Prayers party change
+.include "config9.asm"                  ; Advance's Config screen
 .endif
 .include "equip.asm"
 .include "shop.asm"

@@ -334,6 +334,9 @@ def main():
     labels = []
     for key, v in sorted(tm["menu_label"].items()):
         text = name(v["gba"]) if "gba" in v else v["en"]
+        if "line" in v:                     # one line of a GBA text ({156} ends a line)
+            raw = gba_text.decode(g, ptrs[v["gba"]], dec).split("{156}")[v["line"]]
+            text = re.sub(r" {2,}", " ", re.sub(r"\{[0-9A-F]{3}\}", "", raw)).strip()
         text = text.replace("\\pad", "\x00")
         if key.endswith(tuple("_ALPHA_STR%d" % i for i in range(1, 9))):
             # naming grid: 10 raw codes a row, read by index ($00 = no letter)

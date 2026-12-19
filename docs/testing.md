@@ -7,14 +7,38 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w14.sfc`: the ROM (CRC32 `A768F399`: the fixes below). It is
+- `ff4u_w17.sfc`: the ROM (CRC32 `94ECD199`: the fixes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w14.msu` and `ff4u_w14-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w17.msu` and `ff4u_w17-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. Any emulator with MSU-1 works
   (snes9x 1.60+, bsnes, Mesen). Without them the game plays normally, just
   without movies.
 
-## Fixed since the last ROM (`ff4u_w13`)
+## Changed since the last ROM (`ff4u_w16`)
+
+- The Config screen is Advance's: Battle Mode, Battle Speed, Battle Msg.,
+  B Button Dsh. (ON: dash without B, the default; OFF: dash while B is
+  held), Cursor Pos. (Default / Keep), Window Color (R, G, B levels 0-7),
+  Bestiary, with the setting in use in white and a help line at the
+  bottom. The SNES's Sound and Controller rows are gone (as on Advance).
+  Not yet as Advance: Window Color is set on the same screen (A, then up /
+  down for R, G, B and left / right for the level; Advance opens a window
+  with bars), and Bestiary does nothing yet (the bestiary is not done).
+
+## Fixed in `ff4u_w16`
+
+- Dashing: the party's legs move twice as fast as when walking (a new step
+  every 4 frames, as Advance's 3-4), no longer at the walk's pace.
+
+## Fixed in `ff4u_w15`
+
+- Townspeople, soldiers and other NPCs walking up or down: their second
+  step is Advance's own picture (Baigan leading Cecil in the opening:
+  checked frame by frame against Advance). The SNES mirrored the first
+  step's legs instead, which looked slightly off. The party leader and
+  party members shown as NPCs are not covered yet.
+
+## Fixed in `ff4u_w14`
 
 - Dialogue boxes (the crewman on the airship deck in the opening): the top
   and bottom borders were 8 pixels right of the rest of the box.
@@ -114,7 +138,7 @@ know it. A save state or a save file next to the spot saves a lot of time.
 | 6 | Maps | Most maps use the Advance art. 67 still use the SNES art (known); report any map whose tiles look broken or mixed. |
 | 7 | Movies (MSU-1) | Each scene below plays its PSP movie instead of the SNES cutscene, then the story goes on. Report a movie that plays at the wrong moment, twice, or not at all, and any scene that is skipped. |
 | 8 | Mysidia, Hall of Prayers, after the Giant of Babil | Stepping into the altar room opens the party menu (Kain, Rosa, Rydia, Edge, Cid, Yang, Edward, Palom, Porom): A moves a character in or out, B leaves. Characters keep their level and equipment. Returning characters who were never with you come back at the SNES levels (Advance's returning levels: not done). |
-| 9 | Towns and dungeons | Dash, on by default as in Advance: the party moves twice as fast without a button (8 frames a tile; Advance 7). Not on the world map, not in scripted moves. The Config row to turn it off is not there yet. |
+| 9 | Towns and dungeons | Dash, on by default as in Advance: the party moves twice as fast without a button (8 frames a tile; Advance 7). Not on the world map, not in scripted moves. Config: B Button Dsh. OFF dashes only while B is held. |
 | 10 | Ending | The ending plays to the end with its two movies (solar system, the moon departs). |
 
 Movies, in story order:
@@ -135,7 +159,7 @@ Movies, in story order:
 
 ## Not done yet (no need to report)
 
-- The Advance Config options (B Button Dash row included), the Advance menu layout, the bestiary,
+- Advance's Window Color window (bars), the Advance menu layout, the bestiary,
   the Music Room, the toad / pig / mini sprites, the four Advance bug fixes
   (W3).
 - Cave of Trials (Mt. Ordeals) and the Lunar Ruins: the character trials of

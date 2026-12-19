@@ -36,7 +36,11 @@ ConfigMenu:
         jsr     ResetSprites
         jsr     TfrSprites
         jsr     InitCtrl_far
+.if ULTIMATE
+        jsr     ConfigMenuSelect9       ; Advance's (config9.asm)
+.else
         jsr     ConfigMenuSelect
+.endif
         jsr     FadeOut
         lda     #$1f
         sta     f:hTM
@@ -50,6 +54,8 @@ ConfigMenu:
         jmp     FadeIn
 
 ; ------------------------------------------------------------------------------
+
+.if !ULTIMATE                           ; (Advance's Config: config9.asm)
 
 ; [ config menu (select option) ]
 
@@ -519,6 +525,8 @@ CalcColorComponents:
 
 ; ------------------------------------------------------------------------------
 
+.endif
+
 ; [ set stereo/mono ]
 
 SetStereoMono:
@@ -533,6 +541,8 @@ SetStereoMono:
 ; ------------------------------------------------------------------------------
 
 .if !SIMPLE_CONFIG
+
+.if !ULTIMATE                           ; (Advance's Config: config9.asm)
 
 ; [ button mapping menu ]
 
@@ -695,6 +705,8 @@ SelectBtnMap:
 
 ; ------------------------------------------------------------------------------
 
+.endif
+
 ; [ validate button mapping ]
 
 ValidateBtnMap:
@@ -725,6 +737,8 @@ LoadBtnMapError:
 .endif
 
 ; ------------------------------------------------------------------------------
+
+.if !ULTIMATE                           ; (Advance's Config: config9.asm)
 
 ; [ get button mapping cursor x position ]
 
@@ -982,6 +996,8 @@ GraySpeedNumeral:
         rts
 
 ; ------------------------------------------------------------------------------
+
+.endif
 
 ; [ load button map ]
 

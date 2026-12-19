@@ -2661,6 +2661,125 @@
 "ROSTER_POROM_STR": {
 "cells": 6,
 "en": "Porom"
+},
+"CFG9_ACTIVE_STR": {
+"cells": 5,
+"gba": 2764
+},
+"CFG9_BESTIARY_STR": {
+"cells": 6,
+"gba": 2796
+},
+"CFG9_B_STR": {
+"cells": 1,
+"en": "B"
+},
+"CFG9_CANCEL_STR": {
+"cells": 5,
+"gba": 2774
+},
+"CFG9_COLOR_STR": {
+"cells": 8,
+"gba": 2747
+},
+"CFG9_CONFIRM_STR": {
+"cells": 5,
+"gba": 2773
+},
+"CFG9_DASH_STR": {
+"cells": 7,
+"gba": 2745
+},
+"CFG9_DEFAULT_STR": {
+"cells": 5,
+"gba": 2765
+},
+"CFG9_G_STR": {
+"cells": 1,
+"en": "G"
+},
+"CFG9_H0A_STR": {
+"cells": 14,
+"gba": 2775,
+"line": 0
+},
+"CFG9_H0B_STR": {
+"cells": 14,
+"gba": 2775,
+"line": 1
+},
+"CFG9_H1A_STR": {
+"cells": 14,
+"gba": 2778,
+"line": 0
+},
+"CFG9_H2A_STR": {
+"cells": 14,
+"gba": 2780,
+"line": 0
+},
+"CFG9_H2B_STR": {
+"cells": 14,
+"gba": 2780,
+"line": 1
+},
+"CFG9_H3A_STR": {
+"cells": 14,
+"gba": 2782,
+"line": 0
+},
+"CFG9_H3B_STR": {
+"cells": 14,
+"gba": 2782,
+"line": 1
+},
+"CFG9_H4A_STR": {
+"cells": 14,
+"gba": 2785,
+"line": 0
+},
+"CFG9_H4B_STR": {
+"cells": 14,
+"gba": 2785,
+"line": 1
+},
+"CFG9_H5A_STR": {
+"cells": 14,
+"gba": 2791,
+"line": 0
+},
+"CFG9_H6A_STR": {
+"cells": 14,
+"gba": 2792,
+"line": 0
+},
+"CFG9_KEEP_STR": {
+"cells": 4,
+"gba": 2766
+},
+"CFG9_KEY_A_STR": {
+"cells": 1,
+"en": "A"
+},
+"CFG9_KEY_B_STR": {
+"cells": 1,
+"en": "B"
+},
+"CFG9_OFF_STR": {
+"cells": 3,
+"gba": 2768
+},
+"CFG9_ON_STR": {
+"cells": 2,
+"gba": 2767
+},
+"CFG9_R_STR": {
+"cells": 1,
+"en": "R"
+},
+"CFG9_WAIT_STR": {
+"cells": 4,
+"gba": 2763
 }
 }
 }

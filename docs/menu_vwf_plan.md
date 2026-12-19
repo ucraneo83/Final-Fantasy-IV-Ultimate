@@ -185,3 +185,16 @@ gauges keep the 8x8 font (its Latin glyphs replaced by the GBA ones).
 | V4 ✓ | Every menu screen: items, magic, equip, status, order, config, save/load, shops, naming (English alphabet) | screenshots of each screen | Opus · high |
 | V5 ✓ | Battle: commands, monster list, names, messages and battle dialogue | a battle with each window | Opus · high |
 | V6 ✓ | Field: map titles, yes/no, item select, gil windows | screenshots | Sonnet · high |
+
+## Advance's Config screen (W3, 2026-12-18)
+
+menu/config9.asm (in place of ConfigMenuSelect; the SNES screens, the
+button mapping and multi-controller menus are left out of the ULTIMATE
+build): Advance's rows and labels (GBA text 2738-2796 by index,
+tools/text_map.json CFG9_*; a help text's lines by "line"), the value in
+use white (palette 0) and the others grey (palette 1: attribute bits 2-4
+only, the VWF tiles' bits 0-1 kept), help per row at the bottom. Window
+Color shows Advance's levels 0-7 (component = round(level * 31 / 7), the
+nearest level shown for an SNES colour); A edits them in place (Advance's
+window with bars: to do). B Button Dsh. is ex/dash9.asm's DASH9_CFG.
+Test: test/v3/config_menu.py.

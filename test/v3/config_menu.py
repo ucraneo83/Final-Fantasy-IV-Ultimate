@@ -1,0 +1,69 @@
+"""Advance's Config screen (menu/config9.asm): a new game warped into Baron
+Castle ($02A), the menu (X), Config (6 down), then:
+  B Button Dsh. (row 3): right turns the dash OFF (SRAM DASH9_CFG bit 0)
+  Battle Speed (row 1): right adds 1 ($16ac)
+  Window Color (row 5): A, then right on R raises its level: $16aa's red
+And the screen shows Advance's rows (shot build/test/v3/pool/config9.png).
+
+  python3 -I test/v3/config_menu.py [rom]"""
+import ctypes as C
+import sys
+sys.path.insert(0, 'test')
+from retro import Retro, CORES  # noqa: E402
+
+OUT = 'build/test/v3/pool'
+ROM = sys.argv[1] if len(sys.argv) > 1 else 'rom/ff4u.sfc'
+OPENING = bytes.fromhex("fa2ce91cfd00fec08c0b00")
+CFG = 0x470E                    # DASH9_CFG: SRAM $70:470E
+r = bytearray(open(ROM, 'rb').read())
+i0 = r.find(OPENING)
+assert i0 > 0
+scr = bytes([0xFE, 0x2A, 8, 10, 0, 0xFF])
+r[i0:i0 + len(scr)] = scr
+open(OUT + '/config_t.sfc', 'wb').write(r)
+e = Retro(CORES['.sfc'], OUT + '/config_t.sfc', 'build/test/v3')
+for f in range(1760):
+    if f in (900, 1100, 1300):
+        e.press('start' if f < 1300 else 'a')
+    e.run()
+
+
+def sram(off):
+    p = e.lib.retro_get_memory_data(0)
+    return C.string_at(p + off, 1)[0]
+
+
+def press(b, n=1, wait=24):
+    for _ in range(n):
+        e.press(b)
+        e.run(wait)
+
+
+press('x', wait=90)
+press('down', 6)
+press('a', wait=90)
+e.frame_png(OUT + '/config9.png')
+W = e.wram()
+dash0, speed0, col0 = sram(CFG) & 1, W[0x16ac], W[0x16aa] | W[0x16ab] << 8
+press('down', 3)                                  # row 3: B Button Dsh.
+press('right')
+dash1 = sram(CFG) & 1
+press('up', 2)                                    # row 1: Battle Speed
+press('right')
+speed1 = e.wram()[0x16ac]
+press('down', 4)                                  # row 5: Window Color
+press('a')
+press('right', 2)                                 # R + 2
+press('b')
+W = e.wram()
+col1 = W[0x16aa] | W[0x16ab] << 8
+ok_dash = dash0 == 0 and dash1 == 1
+ok_speed = speed1 == min(5, speed0 + 1)
+ok_col = ((col1 & 31) > (col0 & 31) and (col1 >> 5 & 31) == (col0 >> 5 & 31)
+          and abs((col1 >> 10) - (col0 >> 10)) <= 2)   # (levels: blue 12 -> level 3 -> 13)
+print('dash bit %d -> %d %s; battle speed %d -> %d %s; window colour $%04x -> $%04x %s' % (
+    dash0, dash1, 'ok' if ok_dash else 'FAIL', speed0, speed1, 'ok' if ok_speed else 'FAIL',
+    col0, col1, 'ok' if ok_col else 'FAIL'))
+good = ok_dash and ok_speed and ok_col
+print('->', 'ok' if good else 'FAIL')
+sys.exit(0 if good else 1)
