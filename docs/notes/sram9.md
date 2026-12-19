@@ -20,7 +20,7 @@ Live extension layout:
 | Offset | Size | Use |
 |---|---|---|
 | +$000 | $400 | reserve character records by character id (16 x $40, the party record format of $1000): the Hall of Prayers party change |
-| +$400 | $200 | free (bestiary, trial records, music player, ...) |
+| +$400 | $200 | KILL9_LO: the bestiary's kills, u16 per GBA monster id 0-255 (ex/bestiary9.asm) |
 | +$600 | 1 | Lunar Ruins: RUIN_SEL, the pool floor the virtual id $1DB shows (ex/field9.asm) |
 | +$601 | 1 | RUIN_NEXT: RUIN_SEL once exit 0 is taken |
 | +$602 | 2 | RUIN_RNG: the shuffle's random state |
@@ -41,6 +41,7 @@ Live extension layout:
 | +$70B | 3 | T9_SET, T9_X, T9_Y: the cell a trigger left the player on (ex/field9.asm TrigAgain9) |
 | +$70E | 1 | DASH9_CFG: bit 0 = B Button Dash OFF (0 = ON, Advance's new-game default; ex/dash9.asm) |
 | +$70F | 1 | DASH9_ACT: the party's speed ($ac) is the dash's |
-| +$710 | $CE | free |
+| +$710 | 54 | KILL9_HI: kills of GBA monster ids 256-282 ($100-$13A) |
+| +$746 | $9A | free |
 | +$7E0 | 8 | R9_*: roster menu scratch |
 | +$7FE | 2 | $1BE4 when saved |

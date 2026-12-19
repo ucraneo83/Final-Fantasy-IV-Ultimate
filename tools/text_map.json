@@ -2796,6 +2796,30 @@
 "CFG9_GT_STR": {
 "cells": 1,
 "en": ">"
+},
+"BEST9_TITLE_STR": {
+"cells": 8,
+"gba": 2796
+},
+"BEST9_SLAIN_STR": {
+"cells": 14,
+"gba": 4679
+},
+"BEST9_PCT_STR": {
+"cells": 1,
+"gba": 4680
+},
+"BEST9_UNK_STR": {
+"cells": 9,
+"gba": 4718
+},
+"BEST9_L_STR": {
+"cells": 1,
+"en": "L"
+},
+"BEST9_R_STR": {
+"cells": 1,
+"en": "R"
 }
 }
 }

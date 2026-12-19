@@ -88,6 +88,11 @@ build/u/field9.asm: $(GBA_ROM) tools/gba_field.py tools/gba_events.py tools/gba_
 U_DATA += build/u/battle_char_pal9.asm build/u/portrait9.asm build/u/sprite9.asm build/u/misc_battle_gfx9.asm
 build/u/battle_char_pal9.asm build/u/portrait9.asm build/u/sprite9.asm build/u/misc_battle_gfx9.asm &: $(GBA_ROM) tools/gba_sprites.py tools/gba_world.py tools/gba_field.py menu/gfx/portrait_gfx.asm menu/gfx/portrait_pal.asm field/gfx/map_sprite_gfx_jp.asm field/gfx/map_sprite_pal.asm btlgfx/gfx/misc_sprite_gfx_jp.asm
 	$(PYTHON) -I tools/gba_sprites.py $(GBA_ROM) build/u
+# Advance's bestiary (tools/gba_bestiary.py, W3)
+U_DATA += build/u/bestiary9.asm
+build/u/bestiary9.asm: $(GBA_ROM) tools/gba_bestiary.py
+	$(PYTHON) -I tools/gba_bestiary.py $(GBA_ROM) build/u
+
 # the battle backgrounds (tools/gba_battle_bg.py, P4G G4)
 U_DATA += build/u/battle_bg9.asm
 build/u/battle_bg9.asm: $(GBA_ROM) tools/gba_battle_bg.py tools/gba_battle_bg2.py tools/gba_world.py

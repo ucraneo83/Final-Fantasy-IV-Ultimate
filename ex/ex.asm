@@ -169,6 +169,7 @@ VwfBlankGfx:
 
 .include "sram9.asm"
 .include "dash9.asm"                    ; Advance's dash (after sram9: EXT9)
+.include "bestiary9.asm"                ; Advance's bestiary (EXT9)
 
 ; ------------------------------------------------------------------------------
 

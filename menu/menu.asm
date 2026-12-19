@@ -29,6 +29,8 @@
 .import Portrait9: far, PortraitPal9: far
 .import SaveExt9, RosterIn9, RosterSeed9, RosterToggle9
 .import DASH9_CFG: far
+.import Best9Kills, Best9Percent, Best9Name
+.importzp BEST9_COUNT
 .export RosterMenu_ext
 .endif
 .import ExecSound_ext
@@ -3906,6 +3908,7 @@ GetCharStatus:
 .if ULTIMATE
 .include "roster9.asm"                  ; the Hall of Prayers party change
 .include "config9.asm"                  ; Advance's Config screen
+.include "bestiary9.asm"                ; Advance's bestiary
 .endif
 .include "equip.asm"
 .include "shop.asm"

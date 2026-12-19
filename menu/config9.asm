@@ -115,8 +115,21 @@ Cfg9Loop:
         beq     @no_a
         lda     CFG9_ROW
         cmp     #5
-        bne     @no_a
+        bne     :+
         jsr     Cfg9Color               ; Window Color: R, G, B
+        jsr     Cfg9Release
+        jmp     @loop
+:       cmp     #6
+        bne     @no_a
+        jsl     Bestiary9               ; Bestiary (bestiary9.asm; it leaves
+        jsr     Cfg9DrawMain            ; the screen faded out)
+        jsr     Cfg9Help
+        jsr     Cfg9Colors
+        lda     #$f0                    ; (the bestiary's cursor: off until
+        sta     $0301                   ; the loop draws this screen's)
+        jsr     TfrSprites
+        jsr     TfrBG1Tiles
+        jsr     FadeIn
         jsr     Cfg9Release
         jmp     @loop
 @no_a:  lda     $01
@@ -145,8 +158,9 @@ Cfg9Loop:
         jsr     Cfg9Change
 @no_l:  lda     $01
         and     #JOY_RIGHT
-        beq     @loop
-        lda     #$01
+        bne     :+
+        jmp     @loop
+:       lda     #$01
         jsr     Cfg9Change
         jmp     @loop
 
@@ -625,9 +639,6 @@ Cfg9KeyWindow:
         def_window 21,22,8,4
 
 CFG9_FIXED = 20
-Cfg9FixedTbl:
-        .addr   CF0, CF1, CF2, CF3, CF4, CF5, CF6, CF7, CF8, CF9
-        .addr   CF10, CF11, CF12, CF13, CF14, CF15, CF16, CF17, CF18, CF19
 CF0:    def_ptxt 3,6,{BATTLE_MODE_STR,0}
 CF1:    def_ptxt 3,8,{BATTLE_SPEED_STR,0}
 CF2:    def_ptxt 3,10,{BATTLE_MSG_STR,0}
@@ -650,9 +661,6 @@ CF18:   def_ptxt 24,23,{CFG9_CONFIRM_STR,0}
 CF19:   def_ptxt 24,25,{CFG9_CANCEL_STR,0}
 
 ; the help of each row: two lines (0: none)
-Cfg9HelpTbl:
-        .addr   CH0A, CH0B, CH1A, 0, CH2A, CH2B, CH3A, CH3B
-        .addr   CH4A, CH4B, CH5A, 0, CH6A, 0
 CH0A:   def_ptxt 3,23,{CFG9_H0A_STR,0}
 CH0B:   def_ptxt 3,25,{CFG9_H0B_STR,0}
 CH1A:   def_ptxt 3,23,{CFG9_H1A_STR,0}
@@ -666,8 +674,6 @@ CH5A:   def_ptxt 3,23,{CFG9_H5A_STR,0}
 CH6A:   def_ptxt 3,23,{CFG9_H6A_STR,0}
 
 ; the level digits (CopyText: one row) and their places (R, G, B)
-Cfg9DigitTbl:
-        .addr   CD0, CD1, CD2, CD3, CD4, CD5, CD6, CD7
 CD0:    .byte   $80,0
 CD1:    .byte   $81,0
 CD2:    .byte   $82,0
@@ -676,13 +682,9 @@ CD4:    .byte   $84,0
 CD5:    .byte   $85,0
 CD6:    .byte   $86,0
 CD7:    .byte   $87,0
-Cfg9DigitPos:
-        .word   bg_pos 16,17, bg_pos 20,17, bg_pos 24,17
 
 ; the Window Color window's labels
 CFG9_SUB = 7
-Cfg9SubTbl:
-        .addr   CS0, CS1, CS2, CS3, CS4, CS5, CS6
 CS0:    def_ptxt 4,8,{CFG9_R_STR,0}
 CS1:    def_ptxt 4,12,{CFG9_G_STR,0}
 CS2:    def_ptxt 4,16,{CFG9_B_STR,0}
@@ -690,8 +692,6 @@ CS3:    def_ptxt 22,9,{CFG9_LT_STR,0}
 CS4:    def_ptxt 24,9,{CFG9_LESS_STR,0}
 CS5:    def_ptxt 22,12,{CFG9_GT_STR,0}
 CS6:    def_ptxt 24,12,{CFG9_MORE_STR,0}
-Cfg9SubDigitPos:
-        .word   bg_pos 6,9, bg_pos 6,13, bg_pos 6,17
 
 ; (long-addressed data: in bank $B6, bank $01 being full)
 .pushseg
@@ -725,4 +725,24 @@ Cfg9BarGfx:
         .byte   $00,$00,$00,$00,$ff,$00,$ff,$00,$ff,$00,$ff,$00,$00,$00,$00,$00
         .byte   $00,$00,$ff,$00,$00,$ff,$00,$ff,$00,$ff,$00,$ff,$00,$ff,$00,$00
         .byte   $00,$00,$00,$00,$ff,$00,$ff,$00,$ff,$00,$ff,$00,$00,$00,$00,$00
+.popseg
+
+; (the pointer tables, read long: in bank $88, bank $01 being full; what
+;  they point to stays in bank $01, read by DrawPosText / CopyText there)
+.pushseg
+.segment "ex_menu2"
+Cfg9FixedTbl:
+        .addr   CF0, CF1, CF2, CF3, CF4, CF5, CF6, CF7, CF8, CF9
+        .addr   CF10, CF11, CF12, CF13, CF14, CF15, CF16, CF17, CF18, CF19
+Cfg9HelpTbl:
+        .addr   CH0A, CH0B, CH1A, 0, CH2A, CH2B, CH3A, CH3B
+        .addr   CH4A, CH4B, CH5A, 0, CH6A, 0
+Cfg9DigitTbl:
+        .addr   CD0, CD1, CD2, CD3, CD4, CD5, CD6, CD7
+Cfg9DigitPos:
+        .word   bg_pos 16,17, bg_pos 20,17, bg_pos 24,17
+Cfg9SubTbl:
+        .addr   CS0, CS1, CS2, CS3, CS4, CS5, CS6
+Cfg9SubDigitPos:
+        .word   bg_pos 6,9, bg_pos 6,13, bg_pos 6,17
 .popseg

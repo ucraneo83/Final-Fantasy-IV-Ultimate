@@ -29,6 +29,7 @@
 .endif
 .import BtlTypesHi, SameTypeXY, TypeHiBc, LoadMonster9, MonsterHpHi
 .import AddMonsterXP, AddMonsterGil, GilOfSlot, Grimoire9, BattlePropByte
+.import KillCount9
 .import AiSelScript, AiSelCondScript, AiSelAction, AiRdScript, AiRdCondScript
 .import AiRdCond, AiRdAct1, AiRdAct2, AiHpThr, AiHpGe, DropSet9, DropPut
 .import StealItem9, StealProxy9, STEAL_HI: far, MSG_HI: far

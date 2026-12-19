@@ -7,14 +7,24 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w18.sfc`: the ROM (CRC32 `16EFACA6`: the fixes below). It is
+- `ff4u_w19.sfc`: the ROM (CRC32 `C26420FC`: the fixes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w18.msu` and `ff4u_w18-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w19.msu` and `ff4u_w19-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. Any emulator with MSU-1 works
   (snes9x 1.60+, bsnes, Mesen). Without them the game plays normally, just
   without movies.
 
-## Changed since the last ROM (`ff4u_w17`)
+## Changed since the last ROM (`ff4u_w18`)
+
+- The bestiary (Config -> Bestiary): Advance's list of 253 monsters in its
+  order, nine a page, each with its number, name (or ???????? until you
+  have slain one) and how many you have slain, "Monsters slain N %" on
+  top; up / down move, L / R turn the page, B goes back. Every battle won
+  now counts the monsters slain (saved with the game; games saved with
+  older ROMs start from 0). Not yet: A on a monster (Advance shows its
+  picture, stats, treasure and weaknesses).
+
+## Changed in `ff4u_w18`
 
 - Config, Window Color: A opens Advance's window: R, G and B, each a level
   0-7 with a bar; up / down pick one, left / right change it (the windows
@@ -29,7 +39,7 @@ Advance port changed or added.
   held), Cursor Pos. (Default / Keep), Window Color (R, G, B levels 0-7),
   Bestiary, with the setting in use in white and a help line at the
   bottom. The SNES's Sound and Controller rows are gone (as on Advance).
-  Bestiary does nothing yet (the bestiary is not done).
+  Bestiary: see `ff4u_w19`.
 
 ## Fixed in `ff4u_w16`
 
@@ -165,7 +175,7 @@ Movies, in story order:
 
 ## Not done yet (no need to report)
 
-- The Advance menu layout, the bestiary,
+- The Advance menu layout, the bestiary's monster pages,
   the Music Room, the toad / pig / mini sprites, the four Advance bug fixes
   (W3).
 - Cave of Trials (Mt. Ordeals) and the Lunar Ruins: the character trials of

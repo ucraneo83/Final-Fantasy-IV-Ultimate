@@ -32,6 +32,8 @@ WinUpdate:
         jsl     AddMonsterXP            ; 9-bit ids (ex/items.asm)
         ldx     $b7
         jsl     AddMonsterGil
+        ldx     $b7
+        jsl     KillCount9              ; the bestiary's count (ex/bestiary9.asm)
 .else
         ldx     $b7
         lda     $358b,x
