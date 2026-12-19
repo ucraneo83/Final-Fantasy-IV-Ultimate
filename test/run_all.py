@@ -62,6 +62,7 @@ add('bestiary_kills', PY + ['test/v3/bestiary_kills.py'], lambda o: '-> ok' in o
 add('bestiary_list', PY + ['test/v3/bestiary_list.py'], lambda o: '-> ok' in o)
 add('menu_borders', PY + ['test/v3/menu_borders.py'], lambda o: '-> ok' in o)
 add('bestiary_pic', PY + ['test/v3/bestiary_pic.py'], lambda o: '-> ok' in o)
+add('status_sprites', PY + ['test/v3/status_sprites.py'], lambda o: '-> ok' in o)
 add('opening_npc', PY + ['test/v3/opening_npc.py'], lambda o: '-> ok' in o)
 add('saveload', PY + ['test/v3/saveload.py'], lambda o: "live ext marker b'ULTIMATE'" in o)
 add('trial_boss', PY + ['test/v3/trial_boss.py'], lambda o: 'failed: none' in o)

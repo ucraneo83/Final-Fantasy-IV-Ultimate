@@ -247,7 +247,8 @@ Out:    lda     #$04
 
 .export NpcPose9
 
-; [ load player graphics ] (LoadPlayerGfx, nmi): $06 graphic
+; [ load player graphics ] (LoadPlayerGfx, nmi): $06 graphic ($0e mini and
+;   $0f toad: the leader's class's own, virtual graphics $6b+ / $79+)
 
 .proc LoadPlayer9
         php
@@ -265,7 +266,18 @@ Out:    lda     #$04
         lda     f:PlayerPalTbl,x
         sta     $1c
         lda     $06
-        jsr     FindVar9
+        cmp     #$0e                    ; mini / toad: the class's own
+        beq     @mini                   ; (tools/gba_sprites.py MINI9, TOAD9)
+        cmp     #$0f
+        bne     @find
+        txa
+        clc
+        adc     #$79
+        bra     @find
+@mini:  txa
+        clc
+        adc     #$6b
+@find:  jsr     FindVar9
         bcc     Out
         ldx     #$4000
         jsr     TfrVar9

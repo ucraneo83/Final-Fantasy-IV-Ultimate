@@ -156,6 +156,29 @@ def sprites(g, root):
 
 
 PLAYER_PAL = [0, 0, 1, 2, 2, 2, 0, 1, 1, 3, 0, 1, 0, 0, 0, 0, 0, 0]   # PlayerPalTbl
+# The leader as a mini or a toad: the GBA draws each class's own (its sprite
+# table 0x0D6CB8: entries 0-13 the minis, 14-27 the toads, 28-41 the normal
+# sprites, in its class order k). The SNES has one graphic for all ($0E
+# mini, $0F toad): virtual graphics MINI9 + class and TOAD9 + class instead
+# (ex/sprite9.asm LoadPlayer9), frames in the normal sprites' order.
+MINI9, TOAD9, N_CLASS = 0x6B, 0x79, 14
+STATUS_FRAMES = [0, 2, 4, 5, 6, 7, 8, 9]
+
+
+def status_sprites(g, match):
+    """{virtual graphic: (GBA palette resource, frames)} for the minis and
+    toads, by the class's normal sprite (match[class]) found at 28 + k."""
+    sys.path.insert(0, __file__.rsplit("/", 1)[0])
+    import gba_field as gf
+    rom = gf.Rom(g)
+    ent = [rom.u16(SPRITES + 4 * i) for i in range(42)]
+    out = {}
+    for c in range(N_CLASS):
+        k = ent.index(match[c][1], 28) - 28
+        assert 0 <= k < 14, (c, k)
+        out[MINI9 + c] = (ent[k], STATUS_FRAMES)
+        out[TOAD9 + c] = (ent[14 + k], STATUS_FRAMES)
+    return out
 
 
 def sprite_usage(root):
@@ -170,9 +193,10 @@ def sprite_usage(root):
     use = {}
     for c in range(0x0E):
         use.setdefault(PLAYER_PAL[c], set()).add(c)
-    for c in (0x0E, 0x0F, 0x10):                  # toad, pig, mini: any member
-        for e in range(4):
-            use.setdefault(e, set()).add(c)
+    for e in range(4):                            # pig: any member
+        use.setdefault(e, set()).add(0x10)
+    for c in range(N_CLASS):                      # each class's mini and toad
+        use.setdefault(PLAYER_PAL[c], set()).update((MINI9 + c, TOAD9 + c))
     for mid, p in prop.items():
         half = 1 if mid >= 256 or p[10] & 0x80 else 0
         rec = npcs.get(p[3] + 256 * half, b"")
@@ -226,6 +250,7 @@ def sprite_variants(g, root):
     from gba_battle_bg import kmeans
     rom = gf.Rom(g)
     match, snes = sprite_match(g, root)
+    status = status_sprites(g, match)
     src = open(root + "/field/gfx/map_sprite_pal.asm").read()
     spal = bytes(int(x, 16) for x in re.findall(r"\$([0-9a-fA-F]{2})", src[src.index("MapSpritePal_0000:"):]))
     rgb = lambda c: ((c & 31) << 3, (c >> 5 & 31) << 3, (c >> 10 & 31) << 3)  # noqa: E731
@@ -234,6 +259,18 @@ def sprite_variants(g, root):
     def source(gr, e):
         """per tile: 64 colours (None: see-through); of the GBA colour
         variants, the one nearest to the SNES colours of entry e"""
+        if gr in status:                          # a class's own mini / toad
+            pr, fr = status[gr]
+            pp = rom.res(pr)
+            pal = [rgb(rom.u16(pp + 2 * i)) for i in range(16)]
+            tiles = []
+            for f in fr:
+                p = rom.res(pr + 1 + f)
+                for t in range(4):
+                    tb = g[p + 32 * t:p + 32 * t + 32]
+                    tiles.append([pal[c] if c else None for c in
+                                  (tb[y * 4 + x // 2] >> (4 * (x & 1)) & 15 for y in range(8) for x in range(8))])
+            return tiles
         fit, pr, fr, alts = match[gr]
         if fit >= MIN_FIT and len(alts) > 1:
             want = [scol(e, i) for i in range(1, 8)]
@@ -526,7 +563,7 @@ def main():
         lines.append("        .byte   " + ",".join("$%02x" % v for v in pal9[j:j + 16]))
     lines.append("; per SNES graphic: its variants (palette entry, 4bpp tiles, size)")
     lines.append("Sprite9Var:")
-    lines += ["        .faraddr %s" % ("Spr9V_%02x" % i if i in variants else "Spr9None") for i in range(0x6B)]
+    lines += ["        .faraddr %s" % ("Spr9V_%02x" % i if i in variants else "Spr9None") for i in range(TOAD9 + N_CLASS)]
     lines.append("Spr9None:")
     lines.append("        .byte   0")
     # per map (9-bit id): its NPC palette record + 1 (0: the shared entries)

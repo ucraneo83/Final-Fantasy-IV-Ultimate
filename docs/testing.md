@@ -7,14 +7,21 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w22.sfc`: the ROM (CRC32 `603C9252`: the fixes below). It is
+- `ff4u_w23.sfc`: the ROM (CRC32 `3253F522`: the fixes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w22.msu` and `ff4u_w22-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w23.msu` and `ff4u_w23-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. Any emulator with MSU-1 works
   (snes9x 1.60+, bsnes, Mesen). Without them the game plays normally, just
   without movies.
 
-## Changed since the last ROM (`ff4u_w21`)
+## Fixed since the last ROM (`ff4u_w22`)
+
+- A party leader who is a toad, a mini or a pig on the field is drawn as
+  Advance draws them: each character's own toad (coloured like them: Cecil
+  dark purple, Rosa green...) and own mini (a tiny Cecil, Rosa...), and the
+  pig. Before, the toad was a blue blob and the mini a generic figure.
+
+## Changed in `ff4u_w22`
 
 - The bestiary's monster pages show the monster over its battle
   background, as Advance: the same background and the monster at the same
@@ -209,7 +216,7 @@ Movies, in story order:
 ## Not done yet (no need to report)
 
 - The Advance menu layout,
-  the Music Room, the toad / pig / mini sprites, the four Advance bug fixes
+  the Music Room, the four Advance bug fixes
   (W3).
 - Cave of Trials (Mt. Ordeals) and the Lunar Ruins: the character trials of
   Kain, Edge, Edward, Palom and Porom, Rydia and Yang pass their tests;

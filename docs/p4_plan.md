@@ -306,6 +306,16 @@ next entry at its arrival point (the destination's own GBA exit 0).
   Found: the field sprite for toad, pig and mini (graphics $0f, $0e, $10)
   is wrong with the G5 sprites: noise on a new map, the normal sprite on a
   vanilla one (status set by event $e4). Not R5's: left for G5.
+  Done 2026-12-19 (W3): the GBA draws each class's own toad and mini (its
+  sprite table 0x0D6CB8: entries 0-13 minis, 14-27 toads, in its class
+  order k; normal sprites at 28 + k) and one pig (1287). tools/gba_sprites.py
+  status_sprites: virtual graphics $6b + class (mini) and $79 + class
+  (toad), frames in the normal sprites' order, the class's palette entry
+  fitted with them; ex/sprite9.asm LoadPlayer9 asks for them for $0e / $0f.
+  The old toad / mini kept the SNES art in the GBA party colours (the blue
+  blob). Test test/v3/status_sprites.py. Also fixed: sram9 / dash9 /
+  bestiary9 code had landed in segment ex_spr9 (no .segment after the
+  sprite data's include in ex/ex.asm), now ex_field again.
 - R5 the twins' trial walked ✓ (2026-12-09): test/v3/trial_twins_walk.py
   plays it from a new game (Cecil, Palom, Porom at GBA 398) to the done
   switch and back at the hub, 47 legs, about 30 s: the scene, each twin's
