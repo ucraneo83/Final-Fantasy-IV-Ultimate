@@ -1245,6 +1245,9 @@ FadeInMenu:
         lda     #$07                    ; set bg mode 7
         sta     $2105
         jsr     LoadPlayerGfxWorld
+.if ULTIMATE
+        jsl     TfrWorldGfx             ; the menu's text tiles (vram $2800-
+.endif                                  ; $3fff) were over the world's (G3)
         jmp     @8a3e
 @8a23:  lda     #$09                    ; set bg mode 1
         sta     $2105

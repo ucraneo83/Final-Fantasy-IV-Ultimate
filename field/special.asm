@@ -2287,6 +2287,10 @@ Special_05:
 
 Special_09:
 @d3f2:  jsr     ScreenOff
+.if ULTIMATE
+        lda     #0                      ; its own (SNES) scenery: no G2 tile
+        sta     f:F9_GFX                ; animation over tiles 0-127 (the map
+.endif                                  ; before's, ex/field9.asm TfrBGAnimGfx9)
         lda     #$17
         sta     $212c
         stz     $2130

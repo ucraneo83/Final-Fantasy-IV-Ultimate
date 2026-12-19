@@ -7,14 +7,36 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w23.sfc`: the ROM (CRC32 `3253F522`: the fixes below). It is
+- `ff4u_w25.sfc`: the ROM (CRC32 `1DB31C1A`: the fixes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w23.msu` and `ff4u_w23-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w25.msu` and `ff4u_w25-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. Any emulator with MSU-1 works
   (snes9x 1.60+, bsnes, Mesen). Without them the game plays normally, just
   without movies.
 
-## Fixed since the last ROM (`ff4u_w22`)
+## Fixed since the last ROM (`ff4u_w24`)
+
+- The world map after the menu: tiles near Baron (the desert's edges, the
+  snowy peaks) came back black; the menu's text had used their place.
+- The prologue ("Cecil was stripped of his command..."): the trees and
+  fields over Baron were garbled (the room before kept animating its tiles
+  there).
+- Rosa (and everyone sharing her colours) green instead of white since
+  `ff4u_w23`: the toads' and minis' colours had taken the place of hers.
+- The location window: names with a character's name ("Cid's House",
+  "Rosa's House") lost the name.
+
+## Changed in `ff4u_w24`
+
+- The main menu's right column, the first step of Advance's menu layout:
+  the commands as Advance names them ("Equipment"), a location window with
+  Advance's name of the place you are in (two lines, as Advance: "Castle
+  Baron - / First Floor"; nothing on the world map), and "Play time" with
+  "Gil" in one window. For now the time sits under "Play time" (Advance:
+  on the same line); the party window's new layout comes next and makes
+  room for it. Report any place whose name looks wrong.
+
+## Fixed in `ff4u_w23`
 
 - A party leader who is a toad, a mini or a pig on the field is drawn as
   Advance draws them: each character's own toad (coloured like them: Cecil

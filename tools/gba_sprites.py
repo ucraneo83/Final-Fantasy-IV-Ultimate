@@ -311,8 +311,14 @@ def sprite_variants(g, root):
                           for i in range(1, 8)] + [0] * 8
             pal9 += b"".join(struct.pack("<H", c) for c in cols)
             continue
-        px = [c for gr in sorted(use[e]) for t in source(gr, e) for c in t if c is not None]
-        cents = palette15(np.array(px, float))
+        # the normal sprites' colours first; the toads and minis (status)
+        # only get the slots left (else Rosa's white went to her toad's
+        # green, 2026-12-19); their pixels map to the nearest colour
+        px = [c for gr in sorted(use[e]) if gr not in status for t in source(gr, e) for c in t if c is not None]
+        sx = [c for gr in sorted(use[e]) if gr in status for t in source(gr, e) for c in t if c is not None]
+        cents = palette15(np.array(px, float)) if px else np.zeros((0, 3))
+        if len(cents) < 15 and sx:
+            cents = np.concatenate([cents, palette15(np.array(sx, float), k=15 - len(cents))])
         pals[e] = cents
         cols = [0] + [(int(r) >> 3) | (int(gg) >> 3) << 5 | (int(b) >> 3) << 10 for r, gg, b in cents]
         cols += [0] * (16 - len(cols))
