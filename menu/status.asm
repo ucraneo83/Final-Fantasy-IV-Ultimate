@@ -49,8 +49,13 @@ StatusMenuMain:
         sta     $b1
         sta     $a5
         jsr     SelectBG4
+.if ULTIMATE
+        ldy     #$026e                  ; (23,9): the commands' column (W3 L1)
+        lda     #$06                    ; 6 tiles wide
+.else
         ldy     #$0270                  ; (19,16)
         lda     #$05                    ; 5 tiles wide
+.endif
         clc                             ; set tiles to zero
         jsr     ClearText_far          ; hide the next row of text
         ldy     #.loword(MainOptionsWindow)

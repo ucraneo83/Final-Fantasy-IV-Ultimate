@@ -1330,7 +1330,11 @@ _8662:  lda     $65
         inc
         sta     $1d
         tdc                             ; hide tile (black)
+.if ULTIMATE
+@866b:  jsl     HideCell9               ; (+ tile bits 8-9: a text cell's)
+.else
 @866b:  sta     a:$0000,x
+.endif
         inx2
         dec     $1d
         bne     @866b
@@ -1457,7 +1461,11 @@ _8725:  lda     $66
         inc
         sta     $1d
 @872d:  lda     #$00
+.if ULTIMATE
+        jsl     HideCell9               ; (+ tile bits 8-9: a text cell's)
+.else
         sta     a:$0000,x
+.endif
         jsr     NextRowX
         dec     $1d
         bne     @872d

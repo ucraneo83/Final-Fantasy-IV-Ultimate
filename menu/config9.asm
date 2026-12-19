@@ -4,7 +4,8 @@
 ; | description: FF4 Ultimate W3: Advance's Config screen                      |
 ; |                                                                            |
 ; | Rows as Advance (GBA text 2738-2796): Battle Mode (Wait / Active), Battle |
-; | Speed and Battle Msg. (1-6), B Button Dsh. (ON / OFF), Cursor Pos.        |
+; | Speed and Battle Msg. (1-6), Auto-Dash (OFF / ON, as FF5 / FF6 Ultimate;  |
+; | Advance's B Button Dsh. was ON / OFF), Cursor Pos.                          |
 ; | (Default / Keep), Window Color (R, G, B: 0-7), Bestiary. The value in use |
 ; | is white, the others grey; the row's help is in the window at the bottom; |
 ; | up / down move (wrapping), left / right change, B leaves. The SNES rows   |
@@ -188,7 +189,7 @@ Cfg9Change:
         bra     @done
 @dash:  cmp     #3
         bne     @cur
-        lda     f:DASH9_CFG             ; 3: B Button Dash (bit 0: OFF)
+        lda     f:DASH9_CFG             ; 3: Auto-Dash (bit 0: on)
         eor     #$01
         sta     f:DASH9_CFG
         bra     @done
@@ -534,7 +535,7 @@ Cfg9Colors:
         ldx     #CFG9_A11       ; battle msg.
         lda     $16ad
         jsr     Cfg9Six
-        ldx     #CFG9_A13       ; ON / OFF
+        ldx     #CFG9_A13       ; OFF / ON
         lda     f:DASH9_CFG
         and     #$01
         jsr     Cfg9Pair
@@ -648,8 +649,8 @@ CF5:    def_ptxt 3,16,{CFG9_COLOR_STR,0}
 CF6:    def_ptxt 3,18,{CFG9_BESTIARY_STR,0}
 CF7:    def_ptxt 15,6,{CFG9_WAIT_STR,0}
 CF8:    def_ptxt 22,6,{CFG9_ACTIVE_STR,0}
-CF9:    def_ptxt 15,12,{CFG9_ON_STR,0}
-CF10:   def_ptxt 22,12,{CFG9_OFF_STR,0}
+CF9:    def_ptxt 15,12,{CFG9_OFF_STR,0}
+CF10:   def_ptxt 22,12,{CFG9_ON_STR,0}
 CF11:   def_ptxt 15,14,{CFG9_DEFAULT_STR,0}
 CF12:   def_ptxt 22,14,{CFG9_KEEP_STR,0}
 CF13:   def_ptxt 15,16,{CFG9_R_STR,0}

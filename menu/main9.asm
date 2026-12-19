@@ -217,4 +217,63 @@ ML9Name:
 @x:     ply
         rts
 
+; [ hide a window cell (the window animations, HideWindowRow / HideWindowCol):
+;   tile low byte a (0) and the attribute's tile bits 8-9 cleared too: a
+;   text cell's tile is $100 up (ex/menu_vwf.asm), so writing only the low
+;   byte showed pool tile $100 (another string's first letters: "CeCeCe"
+;   while the Status window opened) ] (a8, x = buffer address, db $7e)
+
+.a8
+HideCell9:
+        sta     a:$0000,x
+        pha
+        lda     a:$0001,x
+        and     #$fc
+        sta     a:$0001,x
+        pla
+        rtl
+
+; [ ClearText (menu/system.asm): a cells of two rows (the mark row and the
+;   text row) at bg_pos y, carry set: tile $00, clear: $ff (blank); the
+;   attribute's tile bits cleared too (a text cell's low byte alone left
+;   pool tile $100 / $1ff: the Status window's "Or" + a black block) ]
+
+.a8
+ClearText9:
+        stz     $1f
+        bcs     :+
+        dec     $1f
+:       pha
+        sta     $1d
+        sta     $1e
+        longa
+        tya
+        clc
+        adc     $29
+        tay
+        shorta
+        phy
+        jsr     @row
+        ply
+        longa
+        tya
+        clc
+        adc     #$0040                  ; next line
+        tay
+        shorta
+        lda     $1e
+        sta     $1d
+        jsr     @row
+        pla
+        rtl
+@row:   lda     $1f
+        sta     a:$0000,y
+        lda     a:$0001,y
+        and     #$fc
+        sta     a:$0001,y
+        iny2
+        dec     $1d
+        bne     @row
+        rts
+
 .popseg

@@ -2,10 +2,11 @@
 Baron Castle (state build/test/v3/dash_start.state, made again unless --reuse), then a walk in
 each mode: tiles moved in 16 frames and the speed ($06ac).
 
-  ON (default)       dash: 2 tiles, speed 1
-  ON + B             dash: 2 tiles (B changes nothing, as Advance)
-  OFF                walk: 1 tile, speed 0
-  OFF + B            dash: 2 tiles
+Auto-Dash (as FF5 / FF6 Ultimate, user 2026-12-19):
+  OFF (default)      walk: 1 tile, speed 0
+  OFF + B            dash: 2 tiles, speed 1
+  ON                 dash: 2 tiles
+  ON + B             walk: 1 tile (holding B walks)
 and the party's step frames (the leader's top-left tile, OAM $0472): a new
 step every 8 frames walking, every 4 dashing (half a tile each, as
 Advance: its dash changes step every 3-4 frames; ex/dash9.asm DashStep9;
@@ -19,7 +20,7 @@ from retro import Retro, CORES, BUTTONS  # noqa: E402
 
 OUT = 'build/test/v3/'
 STATE = OUT + 'dash_start.state'
-CFG = 0x470E                    # DASH9_CFG: SRAM $70:470E (EXT9 + $70E)
+CFG = 0x470E                    # DASH9_CFG: SRAM $70:470E (EXT9 + $70E), bit 0 Auto-Dash
 MEM_SAVE_RAM = 0
 os.makedirs(OUT, exist_ok=True)
 e = Retro(CORES['.sfc'], 'rom/ff4u.sfc', OUT)
@@ -77,10 +78,10 @@ def walk(d, cfg, b, n=16):
 
 
 d = sys.argv[1] if len(sys.argv) > 1 else 'left'
-want = {('ON', False): 2, ('ON', True): 2, ('OFF', False): 1, ('OFF', True): 2}
+want = {('OFF', False): 1, ('OFF', True): 2, ('ON', False): 2, ('ON', True): 1}
 ok = True
 for (mode, b), tiles in want.items():
-    got, sp, changes = walk(d, 0 if mode == 'ON' else 1, b, 36)
+    got, sp, changes = walk(d, 1 if mode == 'ON' else 0, b, 36)
     steps = (7, 8) if tiles == 2 else (3, 4)     # step changes in 32 frames
     good = changes in steps
     ok &= good
@@ -92,7 +93,7 @@ for d2 in ('left', 'right'):
     for pattern in ((0, 13), (5, 30), (9, 21)):
         e.load_state(STATE)
         e.run(1)
-        sram_set(CFG, 1)
+        sram_set(CFG, 0)
         e.run(2)
         for f in range(40):
             e.held = {BUTTONS[d2]} | ({BUTTONS['b']} if pattern[0] <= f < pattern[1] else set())

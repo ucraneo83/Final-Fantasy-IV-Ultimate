@@ -257,6 +257,10 @@ BtnDefault:
 ; set tiles to zero if carry clear, $ff if carry set
 
 ClearText:
+.if ULTIMATE
+        jml     ClearText9              ; (+ the cells' tile bits 8-9: a text
+                                        ; cell's tile is $100 up; menu/main9.asm)
+.else
 @fe9e:  stz     $1f
         bcs     @fea4
         dec     $1f
@@ -289,6 +293,7 @@ ClearText:
         bne     @fecb
         pla
         rtl
+.endif
 
 ; ------------------------------------------------------------------------------
 

@@ -159,7 +159,7 @@ class Walker:
         w, h = W[EXT], W[EXT + 1]
         _, x0, y0 = self.pos()
         p = self.props(W, x0, y0)[0]
-        z0 = W[0xD2] & 3 if p & 4 else p & 3
+        z0 = W[0x6D2] & 3 if p & 4 else p & 3    # field dp $0600: $d2 = $06d2
         start = (x0, y0, z0)
         prev = {start: None}
         q = deque([start])

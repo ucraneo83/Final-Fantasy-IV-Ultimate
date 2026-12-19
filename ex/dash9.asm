@@ -5,13 +5,14 @@
 ; +----------------------------------------------------------------------------+
 ; | file: ex/dash9.asm                                                         |
 ; |                                                                            |
-; | description: dash in towns and dungeons (Advance's B Button Dash)          |
+; | description: dash in towns and dungeons (Auto-Dash, as FF5 / FF6 Ultimate) |
 ; +----------------------------------------------------------------------------+
 
-; FF4 Advance (GBA script 2745, 2782-2784, Config "B Button Dsh."):
-;   ON  (a new game's default): walk faster in towns and dungeons without
-;       pressing B; B changes nothing;
-;   OFF: walk faster while B is held.
+; As FF5 Ultimate and FF6 (user 2026-12-19: "renamed auto dash and work
+; exactly like ff5 ult and ff6"), in place of Advance's B Button Dash (GBA
+; 2745, 2782-2784: ON always dashes and B changes nothing):
+;   Auto-Dash OFF (a new game's default): walk faster while B is held;
+;   Auto-Dash ON: always walk faster; holding B walks.
 ; Not on the world map (Advance has a world map dash only in its debug menu)
 ; and not while an event moves the party.
 ;
@@ -27,7 +28,7 @@
 ; timing stays aligned. Before an event runs the dash's speed is taken back
 ; (DashOff9), so scripted moves and event command $D7 work as on the SNES.
 
-DASH9_CFG       = EXT9+$70e             ; bit 0: B Button Dash OFF (0: ON)
+DASH9_CFG       = EXT9+$70e             ; bit 0: Auto-Dash on (0: off)
 DASH9_ACT       = EXT9+$70f             ; 1 while $ac is the dash's
 
 ; [ the party is on a tile with player control (sub-map) ]
@@ -42,11 +43,13 @@ DASH9_ACT       = EXT9+$70f             ; 1 while $ac is the dash's
         lda     $1704
         bne     Off                     ; a vehicle
         lda     f:DASH9_CFG
-        lsr
-        bcc     Want                    ; ON: always
+        lsr                             ; c: Auto-Dash
         lda     $03
-        and     #JOY_B
-        beq     Off                     ; OFF: only while B is held
+        and     #JOY_B                  ; (and keeps c)
+        bcc     NoAuto
+        bne     Off                     ; Auto-Dash on: B held walks
+        bra     Want
+NoAuto: beq     Off                     ; off: only while B is held
 Want:   lda     $ac
         bne     Done                    ; the dash's, or an event's speed
         lda     #1

@@ -330,6 +330,7 @@ segments {
     ex_spr7: load = bank_84, type = ro;
     ex_spr8: load = bank_85, type = ro;
     ex_spr9: load = bank_86, type = ro;
+    ex_spr10: load = bank_6f, type = ro;        # (the map data grows up from bank_40)
     ex_npcpal: load = bank_87, type = ro;
     ex_menu2: load = bank_88, type = ro;          # W3: the bestiary (menu/bestiary9.asm)       # G5: MapNpc9, NpcSet9, variant lists
     ex_bpic0: load = bank_89, type = ro;         # W3 B5: the bestiary's pictures (tools/gba_bestiary_pic.py)

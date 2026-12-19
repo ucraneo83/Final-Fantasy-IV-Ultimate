@@ -7,14 +7,38 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w25.sfc`: the ROM (CRC32 `1DB31C1A`: the fixes below). It is
+- `ff4u_w28.sfc`: the ROM (CRC32 `68CA0FA7`: the fixes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w25.msu` and `ff4u_w25-<track>.pcm`: the PSP movies for MSU-1. They
-  must sit next to the ROM, named like it. Any emulator with MSU-1 works
-  (snes9x 1.60+, bsnes, Mesen). Without them the game plays normally, just
-  without movies.
+- `ff4u_w28.msu` and `ff4u_w28-<track>.pcm`: the PSP movies for MSU-1. They
+  must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
+  does not load this 8 MB ROM yet: black screen; bsnes untested). Without
+  them the game plays normally, just without movies.
 
-## Fixed since the last ROM (`ff4u_w24`)
+## Fixed since the last ROM (`ff4u_w27`)
+
+- Rosa walked away facing you (moonwalking) in the castle before meeting
+  Cid: her "walking up" frames were front views. The same mix-up is fixed
+  for a few other characters and NPCs.
+
+## Changed since the last ROM (`ff4u_w27`)
+
+- Config: "B Button Dsh." is now **Auto-Dash** (OFF / ON), working as in
+  FF5 Ultimate and FF6: OFF (a new game's setting): hold B to dash; ON:
+  always dash, hold B to walk. With a save from an earlier ROM the setting
+  shows the other way round: check it once in Config.
+
+## Fixed in `ff4u_w27`
+
+- Cecil (the party leader) flickering now and then on the airship deck in
+  the opening: for one frame his sprite was drawn with other colours and
+  tiles.
+
+## Fixed in `ff4u_w26`
+
+- Menu: opening and closing Status (and Items) showed stray letters
+  ("CeCeCe") and black blocks in the right column while the windows moved.
+
+## Fixed in `ff4u_w25`
 
 - The world map after the menu: tiles near Baron (the desert's edges, the
   snowy peaks) came back black; the menu's text had used their place.

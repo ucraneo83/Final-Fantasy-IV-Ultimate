@@ -14,6 +14,10 @@
 ; [ draw player sprite (sub-map) ]
 
 DrawPlayerSub:
+.if ULTIMATE
+        lda     #0                      ; b = 0: tax below moves 16 bits (a
+        xba                             ; caller's b left the palette and tiles
+.endif                                  ; of one frame wrong: the flicker)
 @b1e0:  lda     $d3
         beq     @b1e5
         rtl
@@ -177,7 +181,12 @@ DrawPlayerWorld:
         lda     $1704
         beq     @b31d
 @b31c:  rtl
-@b31d:  phb
+@b31d:
+.if ULTIMATE
+        lda     #0                      ; b = 0 (as DrawPlayerSub)
+        xba
+.endif
+        phb
         lda     #.bankbyte(*)
         pha
         plb

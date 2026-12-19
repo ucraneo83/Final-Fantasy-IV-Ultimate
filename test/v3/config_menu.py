@@ -1,6 +1,6 @@
 """Advance's Config screen (menu/config9.asm): a new game warped into Baron
 Castle ($02A), the menu (X), Config (6 down), then:
-  B Button Dsh. (row 3): right turns the dash OFF (SRAM DASH9_CFG bit 0)
+  Auto-Dash (row 3): a new game's is OFF; right turns it ON (SRAM DASH9_CFG bit 0)
   Battle Speed (row 1): right adds 1 ($16ac)
   Window Color (row 5): A opens Advance's window, right on R raises its
   level and A keeps it: $16aa's red up; again, right on G and B (cancel):
@@ -51,7 +51,7 @@ e.frame_png(OUT + '/config9.png')
 frames = menu_frames.broken(e.vram())
 W = e.wram()
 dash0, speed0, col0 = sram(CFG) & 1, W[0x16ac], W[0x16aa] | W[0x16ab] << 8
-press('down', 3)                                  # row 3: B Button Dsh.
+press('down', 3)                                  # row 3: Auto-Dash
 press('right')
 dash1 = sram(CFG) & 1
 press('up', 2)                                    # row 1: Battle Speed

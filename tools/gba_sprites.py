@@ -64,6 +64,18 @@ def walk_frames(gr, fr, snes):
     return list(fr)
 
 
+def walk_fix(fr, n):
+    """A GBA walk sheet (n >= 6 frames) is 0-1 front, 2-3 back, 4-5 side.
+    The silhouettes alone cannot tell a front from a back (Rosa's back was
+    the GBA's second front step, so she walked up facing down, 2026-12-19):
+    when the match is plainly a walk (front in 0-1, both sides in 4-5), use
+    that order: front 0, back 2, sides 4 and 5."""
+    fr = list(fr)
+    if n >= 6 and len(fr) >= 4 and fr[0] in (0, 1) and fr[2] in (4, 5) and fr[3] in (4, 5):
+        fr[0:4] = [0, 2, 4, 5]
+    return fr
+
+
 def sprite_match(g, root):
     """{SNES graphic: (fit, GBA palette resource, [GBA frame per SNES frame])}"""
     import re
@@ -115,7 +127,7 @@ def sprite_match(g, root):
         sm = [smask(b, f) for f in range(nf)]
         cands = []
         for pr, G in gm.items():
-            fr = [max(range(len(G)), key=lambda j: iou(sm[f], G[j])) for f in range(nf)]
+            fr = walk_fix([max(range(len(G)), key=lambda j: iou(sm[f], G[j])) for f in range(nf)], len(G))
             sc = float(np.mean([iou(sm[f], G[fr[f]]) for f in range(nf)])) if nf else 0
             cands.append((sc, pr, fr))
         cands.sort(key=lambda c: -c[0])

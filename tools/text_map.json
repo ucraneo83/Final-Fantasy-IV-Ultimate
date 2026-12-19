@@ -2687,7 +2687,7 @@
 },
 "CFG9_DASH_STR": {
 "cells": 7,
-"gba": 2745
+"en": "Auto-Dash"
 },
 "CFG9_DEFAULT_STR": {
 "cells": 5,
@@ -2724,13 +2724,11 @@
 },
 "CFG9_H3A_STR": {
 "cells": 14,
-"gba": 2782,
-"line": 0
+"en": "On: always dash."
 },
 "CFG9_H3B_STR": {
 "cells": 14,
-"gba": 2782,
-"line": 1
+"en": "Hold B to walk."
 },
 "CFG9_H4A_STR": {
 "cells": 14,
