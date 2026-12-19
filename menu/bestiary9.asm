@@ -164,6 +164,8 @@ B9DrawFrame:
         ldy     #.loword(BK5)
         jsl     B9W_PosText
         jsr     B9BtnPal                ; L, R on the list window's top
+        lda     #B9_PAL_BUTTON
+        sta     f:B9P_BTN
         lda     #10                     ; corners, A, B: Advance's buttons
         sta     B9_LINE                 ; (one-row text: the two-row kind
         lda     #2                      ; blanked the border above them)
@@ -356,10 +358,23 @@ B9_TPAL         = $1ba8                 ; B9Tint: the palette bits
 B9_TCNT         = $1ba9                 ; B9Tint: cells
 B9_PAL_YELLOW   = $08                   ; menu palette 2: Advance's yellow numbers
 B9_PAL_BUTTON   = $10                   ; menu palette 4 (set here): buttons
+B9_PAL_BTN_E    = $2c                   ; the entry's: palette 3, in front (mode 1)
+B9_PIC_ROW      = 6                     ; the picture: screen rows 6-21, cells 0-15
+
+; bank $7f, the menu's part (ex/menu_vwf.asm: the field's data is below $a000)
+B9P_SAVE        = $7faf00               ; 256: palettes $7e:a000-$a0ff
+B9P_SCR         = $7fae40               ; 24: scroll shadows $8a-$a1
+B9P_DST         = $7fae20               ; 2: a map row's VRAM address
+B9P_SRC         = $7fae10               ; 3 (+1): a DMA's source
+B9P_BG          = $7fae14               ; 3 (+1): the background's record
+B9P_MON         = $7fae18               ; 3 (+1): the monster's record
+B9P_N           = $7fae1c               ; 2: tiles
+B9P_BTN         = $7fae1e               ; 1: the buttons' palette bits
 
 B9Entry:
         stz     B9_PAGE
         jsl     B9W_FadeOut
+        jsr     B9PicSave
         jsr     B9EntryDraw
         jsl     B9W_TfrBG1
         jsl     B9W_FadeIn
@@ -373,6 +388,8 @@ B9Entry:
         and     #JOY_B
         beq     :+
         jsl     B9W_FadeOut             ; back to the list
+        jsr     B9PicLeave
+        jsr     B9KeepTop
         jsr     B9DrawFrame
         jsr     B9DrawPage
         jsl     B9W_TfrBG1
@@ -400,6 +417,31 @@ B9Entry:
         lda     #$ff
         jsr     B9NextSlain
         bra     @loop
+
+; [ the list's page: the one of nine holding B9_CUR, if B9_CUR is not on
+;   the page shown (L / R in an entry can go to another page) ]
+
+.a8
+B9KeepTop:
+        longa
+        lda     B9_CUR
+        sec
+        sbc     B9_TOP
+        bcc     @set
+        cmp     #9
+        bcc     @ok
+@set:   lda     B9_CUR
+@m:     cmp     #9
+        bcc     @r
+        sbc     #9
+        bra     @m
+@r:     sta     B9_T
+        lda     B9_CUR
+        sec
+        sbc     B9_T
+        sta     B9_TOP
+@ok:    shorta
+        rts
 
 ; [ the previous (a = $ff) / next (a = 1) slain entry, if any: drawn ]
 
@@ -448,8 +490,10 @@ B9Word:
 
 ; [ the whole entry screen ]
 
+.a8
 B9EntryDraw:
-        jsr     B9BtnPal
+        lda     #B9_PAL_BTN_E
+        sta     f:B9P_BTN
         jsl     B9W_ClearBG1
         ldx     #.loword(B9EwName)
         jsr     B9Win
@@ -461,14 +505,14 @@ B9EntryDraw:
         shorta
         jsr     B9NameCol               ; centred in cells 1-14
         pha
-        lda     #2
+        lda     #3
         sta     B9_LINE
         pla
         jsr     B9At
         lda     f:B9_PTR+2
         ldy     B9_PTR
         jsr     B9RowFar
-        lda     #4                      ; L, R
+        lda     #B9_PIC_ROW             ; L, R: on the picture's top corners
         sta     B9_LINE
         lda     #1
         ldy     #.loword(B9L_L)
@@ -476,7 +520,7 @@ B9EntryDraw:
         lda     #14
         ldy     #.loword(B9L_R)
         jsr     B9Button
-        lda     #26                     ; A Switch  B Cancel (Advance's places:
+        lda     #24                     ; A Switch  B Cancel (Advance's places:
         sta     B9_LINE                 ; inside the window's cells 1-14)
         lda     #1
         ldy     #.loword(B9L_A)
@@ -490,7 +534,8 @@ B9EntryDraw:
         lda     #9
         ldy     #.loword(B9L_CANCEL)
         jsr     B9PutAt
-        jmp     B9Panel                 ; the right-hand panel
+        jsr     B9Panel                 ; the right-hand panel
+        jmp     B9PicLoad               ; the picture (the screen is off)
 
 ; [ the column that centres the name at B9_PTR in cells 1-14 (its width
 ;   taken as 6 pixels a character; "$04 lo hi" is one) ] -> a
@@ -922,9 +967,342 @@ B9Num24:
         lda     #B9_PAL_YELLOW
         jmp     B9Tint
 
+; ------------------------------------------------------------------------------
+
+; [ the picture (B5): Advance's monster over its battle background ]
+
+; The entry screen runs in mode 1: its text (the BG1 buffer, map $6000,
+; tiles $2000) is shown on BG3, which reads the same 2bpp tiles and colours
+; 0-31; the picture is BG2 (the background, map $7000) and BG1 (the
+; monster, map $7400: mode 1 draws BG1 in front), 4bpp tiles at $4000 + 16 * index (tools/
+; gba_bestiary_pic.py: background 128-383 = $4800, empty 384 = $5800,
+; monster 385-511 and 640-767 = $5810, $6800), palettes 1-6 and 7 (colours
+; 16-127). (Not $6400: the text's transfer each frame covers $6000-$67ff.) The text keeps colours 0-15: the entry's buttons use palette 3.
+; The field restores this VRAM itself after the menu; leaving the entry
+; puts back the menu's BG2 / BG3 maps, the Config bars' tiles, the
+; palettes and the scroll.
+
+; [ save the palettes and the scroll shadows ] (on entering from the list)
+
+.a8
+B9PicSave:
+        longa
+        phb
+        lda     #$00ff
+        ldx     #$a000
+        ldy     #.loword(B9P_SAVE)
+        mvn     #$7e,#^B9P_SAVE
+        plb
+        shorta
+        ldx     #0
+@s:     lda     $8a,x
+        sta     f:B9P_SCR,x
+        inx
+        cpx     #24
+        bne     @s
+        rts
+
+; [ back to the list's screen ]
+
+.a8
+B9PicLeave:
+        lda     #0
+        sta     f:hBGMODE
+        lda     #$62
+        sta     f:hBG1SC
+        lda     #$6a
+        sta     f:hBG1SC+1
+        lda     #$72
+        sta     f:hBG1SC+2
+        lda     #$22
+        sta     f:hBG12NBA
+        lda     #$13                    ; (Config's)
+        sta     f:hTM
+        ldx     #0
+@s:     lda     f:B9P_SCR,x
+        sta     $8a,x
+        inx
+        cpx     #24
+        bne     @s
+        longa
+        phb
+        lda     #$00ff
+        ldx     #.loword(B9P_SAVE)
+        ldy     #$a000
+        mvn     #^B9P_SAVE,#$7e
+        plb
+        shorta
+        jsl     UpdateScrollRegs_ext
+        jsl     B9W_TfrPal
+        jsl     B9W_TfrBG2              ; the menu's BG2 / BG3 maps
+        jsl     B9W_TfrBG3
+        lda     #^Cfg9BarGfx            ; the Window Color bars' tiles
+        ldx     #.loword(Cfg9BarGfx)
+        jsr     B9SetSrc
+        ldx     #$5700
+        ldy     #6 * 32
+        jmp     B9DmaV
+
+; [ the entry's picture (B9_CUR), with the screen off ]
+
+.a8
+B9PicLoad:
+        lda     #$09                    ; mode 1, BG3 in front
+        sta     f:hBGMODE
+        lda     #$74                    ; BG1: the monster (in front of BG2)
+        sta     f:hBG1SC
+        lda     #$70                    ; BG2: the background
+        sta     f:hBG1SC+1
+        lda     #$62                    ; BG3: the text
+        sta     f:hBG1SC+2
+        lda     #$44
+        sta     f:hBG12NBA
+        lda     #$17
+        sta     f:hTM
+        longa                           ; BG3 where BG1 was; BG1, BG2 at 0
+        lda     f:B9P_SCR + $90 - $8a
+        sta     $9c
+        lda     f:B9P_SCR + $93 - $8a
+        sta     $9f
+        stz     $90
+        stz     $93
+        stz     $8a
+        stz     $8d
+        lda     B9_CUR                  ; the entry's background and monster
+        asl
+        asl
+        tax
+        lda     f:B9PicEntry+1,x
+        sta     f:B9P_MON
+        lda     f:B9PicEntry+3,x
+        and     #$00ff
+        sta     f:B9P_MON+2
+        lda     f:B9PicEntry,x
+        and     #$00ff
+        sta     B9_T
+        asl
+        clc
+        adc     B9_T
+        tax
+        lda     f:B9PicBg,x
+        sta     f:B9P_BG
+        lda     f:B9PicBg+2,x
+        and     #$00ff
+        sta     f:B9P_BG+2
+        shorta
+        jsl     UpdateScrollRegs_ext
+        lda     #^B9PicZero             ; the empty tile, both maps empty
+        ldx     #.loword(B9PicZero)
+        jsr     B9SetSrc
+        ldx     #$5800
+        ldy     #32
+        jsr     B9DmaV
+        lda     #^B9PicEmptyMap
+        ldx     #.loword(B9PicEmptyMap)
+        jsr     B9SetSrc
+        ldx     #$7000
+        ldy     #$0800
+        jsr     B9DmaV
+        lda     #^B9PicEmptyMap
+        ldx     #.loword(B9PicEmptyMap)
+        jsr     B9SetSrc
+        ldx     #$7400
+        ldy     #$0800
+        jsr     B9DmaV
+; the background: palettes 1-6, map, tiles
+        longa
+        lda     f:B9P_BG
+        tax
+        shorta
+        lda     f:B9P_BG+2
+        jsr     B9SetSrc
+        ldx     #$a020
+        ldy     #6 * 32
+        jsr     B9DmaW
+        ldx     #6 * 32
+        jsr     B9SrcAdd
+        ldx     #$7000
+        jsr     B9MapRows
+        jsr     B9Count
+        ldx     #$4800
+        jsr     B9DmaV
+; the monster: palette 7, map, tiles (127 at $5810, the rest at $6800)
+        longa
+        lda     f:B9P_MON
+        tax
+        shorta
+        lda     f:B9P_MON+2
+        jsr     B9SetSrc
+        ldx     #$a0e0
+        ldy     #32
+        jsr     B9DmaW
+        ldx     #32
+        jsr     B9SrcAdd
+        ldx     #$7400
+        jsr     B9MapRows
+        jsr     B9Count
+        cpy     #127 * 32 + 1
+        bcc     @one
+        ldy     #127 * 32
+        ldx     #$5810
+        jsr     B9DmaV
+        ldx     #127 * 32
+        jsr     B9SrcAdd
+        longa
+        lda     f:B9P_N
+        sec
+        sbc     #127
+        asl
+        asl
+        asl
+        asl
+        asl
+        tay
+        shorta
+        ldx     #$6800
+        bra     @dma
+@one:   ldx     #$5810
+@dma:   jsr     B9DmaV
+        longa                           ; palette 3: the buttons
+        lda     #$7fff
+        sta     $a01a
+        lda     #$39ce
+        sta     $a01c
+        stz     $a01e
+        shorta
+        jsl     B9W_TfrPal
+        rts
+
+; [ the source: a = bank, x = address ]
+
+.a8
+B9SetSrc:
+        sta     f:B9P_SRC+2
+        longa
+        txa
+        sta     f:B9P_SRC
+        shorta
+        rts
+
+; [ the source + x ]
+
+.a8
+B9SrcAdd:
+        longa
+        txa
+        clc
+        adc     f:B9P_SRC
+        sta     f:B9P_SRC
+        shorta
+        rts
+
+; [ the tile count at the source -> B9P_N; source + 2; y = bytes ]
+
+.a8
+B9Count:
+        phb
+        lda     f:B9P_SRC+2
+        pha
+        plb
+        longa
+        lda     f:B9P_SRC
+        tax
+        lda     a:$0000,x
+        sta     f:B9P_N
+        asl
+        asl
+        asl
+        asl
+        asl
+        tay
+        shorta
+        plb
+        ldx     #2
+        jmp     B9SrcAdd
+
+; [ 16 map rows (32 bytes each) from the source to map x, rows B9_PIC_ROW.. ]
+
+.a8
+B9MapRows:
+        longa
+        txa
+        clc
+        adc     #B9_PIC_ROW * 32
+        sta     f:B9P_DST
+        shorta
+        lda     #16
+        sta     B9_COL
+@r:     longa
+        lda     f:B9P_DST
+        tax
+        clc
+        adc     #32
+        sta     f:B9P_DST
+        shorta
+        ldy     #32
+        jsr     B9DmaV
+        ldx     #32
+        jsr     B9SrcAdd
+        dec     B9_COL
+        bne     @r
+        rts
+
+; [ DMA (channel 7) of y bytes from the source to VRAM x / WRAM $7e:x ]
+
+.a8
+B9DmaV:
+        cpy     #0
+        beq     @z
+        lda     #$80
+        sta     f:hVMAINC
+        longa
+        txa
+        sta     f:$002116
+        lda     f:B9P_SRC
+        sta     f:$004372
+        tya
+        sta     f:$004375
+        shorta
+        lda     f:B9P_SRC+2
+        sta     f:$004374
+        lda     #$01
+        sta     f:$004370
+        lda     #$18
+        sta     f:$004371
+        lda     #$80
+        sta     f:hMDMAEN
+@z:     rts
+
+.a8
+B9DmaW:
+        cpy     #0
+        beq     @z
+        longa
+        txa
+        sta     f:hWMADDL
+        shorta
+        lda     #0
+        sta     f:hWMADDL+2
+        longa
+        lda     f:B9P_SRC
+        sta     f:$004372
+        tya
+        sta     f:$004375
+        shorta
+        lda     f:B9P_SRC+2
+        sta     f:$004374
+        lda     #$00
+        sta     f:$004370
+        lda     #$80
+        sta     f:$004371
+        lda     #$80
+        sta     f:hMDMAEN
+@z:     rts
+
 ; [ palette 4: Advance's buttons (L, R, A, B): white, a black letter, a
 ;   grey edge (BG1 palette 4: unused by the menu otherwise) ]
 
+.a8
 B9BtnPal:
         longa
         lda     #$7fff
@@ -937,6 +1315,7 @@ B9BtnPal:
 
 ; [ a button (y: its letter, a string here) at column a, line B9_LINE ]
 
+.a8
 B9Button:
         pha
         jsr     B9PutAt
@@ -980,7 +1359,7 @@ B9Button:
         plx
         lda     #1
         sta     B9_TCNT
-        lda     #B9_PAL_BUTTON
+        lda     f:B9P_BTN
         ; fall through
 
 ; [ palette bits a for B9_TCNT cells from offset x (B9At) ]
@@ -1020,9 +1399,9 @@ B9Win:
 
 ; windows (bg_pos, width, height: as def_window)
 B9EwName:       .word   bg_pos 0,0
-                .byte   14,2
-B9EwKeys:       .word   bg_pos 0,24
-                .byte   14,2
+                .byte   14,4
+B9EwKeys:       .word   bg_pos 0,22
+                .byte   14,4
 B9EwPanel:      .word   bg_pos 16,0
                 .byte   14,26
 
@@ -1111,6 +1490,12 @@ B9W_FadeOut:    jsr     FadeOut
 B9W_FadeIn:     jsr     FadeIn
                 rtl
 B9W_WinTiles:   jsr     DrawWindowTiles
+                rtl
+B9W_TfrBG2:     jsr     TfrBG2Tiles
+                rtl
+B9W_TfrBG3:     jsr     TfrBG3Tiles
+                rtl
+B9W_TfrPal:     jsr     TfrPal
                 rtl
 B9W_Dec7:       jsr     HexToDec7
                 rtl

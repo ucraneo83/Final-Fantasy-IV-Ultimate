@@ -7,14 +7,26 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w21.sfc`: the ROM (CRC32 `8A63042A`: the fixes below). It is
+- `ff4u_w22.sfc`: the ROM (CRC32 `603C9252`: the fixes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w21.msu` and `ff4u_w21-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w22.msu` and `ff4u_w22-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. Any emulator with MSU-1 works
   (snes9x 1.60+, bsnes, Mesen). Without them the game plays normally, just
   without movies.
 
-## Fixed since the last ROM (`ff4u_w20`)
+## Changed since the last ROM (`ff4u_w21`)
+
+- The bestiary's monster pages show the monster over its battle
+  background, as Advance: the same background and the monster at the same
+  place on it, pixel for pixel (the SNES picture is 128 x 128, a little
+  more of the background than Advance's 120 x 120). L and R sit on the
+  picture's top corners. Known: Demon Wall shows only its sprite (Advance
+  adds a stone strip and more wall).
+- The bestiary list: after L / R in a monster's page, B returns to the
+  list's page holding the last monster shown (the cursor could be off the
+  list before).
+
+## Fixed in `ff4u_w21`
 
 - The bestiary's window borders: the entry's key window lost a piece of its
   right side under "Cancel", and the list window's top edge had two gaps
@@ -60,7 +72,7 @@ Advance port changed or added.
   held), Cursor Pos. (Default / Keep), Window Color (R, G, B levels 0-7),
   Bestiary, with the setting in use in white and a help line at the
   bottom. The SNES's Sound and Controller rows are gone (as on Advance).
-  Bestiary: see `ff4u_w19` and `ff4u_w20`.
+  Bestiary: see `ff4u_w19` to `ff4u_w22`.
 
 ## Fixed in `ff4u_w16`
 
@@ -196,7 +208,7 @@ Movies, in story order:
 
 ## Not done yet (no need to report)
 
-- The Advance menu layout, the bestiary's monster pictures,
+- The Advance menu layout,
   the Music Room, the toad / pig / mini sprites, the four Advance bug fixes
   (W3).
 - Cave of Trials (Mt. Ordeals) and the Lunar Ruins: the character trials of

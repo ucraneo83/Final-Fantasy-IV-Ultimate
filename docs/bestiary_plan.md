@@ -79,6 +79,33 @@ Entry screen:
   as Advance). test/v3/menu_frames.py checks every window frame; used by
   bestiary_list, config_menu and menu_borders (main, Item, Magic, Equip,
   Status, Config, Save).
+- B5 picture (tools/gba_bestiary_pic.py -> build/u/bestiary_pic9.asm, 23
+  segments ex_bpic0-22 in banks $89-$9f, ~600 KB, 19 used): measured on
+  Advance's screens (captures of 16 entries matched pixel for pixel):
+  the background is record byte +5 minus 1 (gba_battle_bg tables), its
+  column 0, the 120 x 120 window's top line its row 4; the monster's top
+  left x = 56 - 8 * (tile columns // 2), y = 80 - 8 * (tile rows // 2),
+  byte +4 bit 0 raises it 18 lines (fliers), bit 1 puts its top at y 20;
+  entries 196-198 (records with +2 = 0) and 218 (Demon Wall) measured
+  apart. No shadows. The SNES shows 128 x 128 (Advance 120 x 120): the
+  background's 16 x 16 tiles exactly (own tiles, flips, 6 palettes) and the
+  monster 1:1 at the same place on it, re-tiled with flips (multi-palette
+  ones quantized to 15 colours as in battle).
+  Entry screen in mode 1 (menu/bestiary9.asm B9PicLoad / B9PicLeave): text
+  on BG3 (same map $6000, tiles $2000, colours 0-15; buttons palette 3),
+  monster BG1 (map $7400), background BG2 (map $7000), 4bpp tiles from
+  $4000 (background $4800, empty $5800, monster $5810 and $6800), palettes
+  1-7. Checked: the field restores all of that VRAM itself after the menu
+  (garbage there changes nothing on return); not $6400 (the text's transfer
+  each frame covers $6000-$67ff). Leaving restores the BG2 / BG3 maps
+  from the menu's buffers, the Window Color bars ($5700), the palettes
+  (saved at $7f:af00) and the scroll shadows ($7f:ae40). Test
+  test/v3/bestiary_pic.py: Goblin, Helldiver, Octomammoth, Lunar Dragon
+  exact against the GBA data. L / R in an entry: the list comes back on
+  the page holding the last one shown.
+  Known: Demon Wall's Advance picture also has a stone strip on the left
+  and a wider wall (more than its sprite record: drawn apart there); the
+  L / R / A / B buttons are one cell (Advance's: two).
 - Element bits (Fire, Ice, Lightning, Darkness, Holy, Throw = bits 0-5),
   status order (Poison, Blind, Silence, Pig, Mini, Toad, Petrify, Death,
   then Berserk ...: GBA text 4694-4707) and Advance's labels (4679-4728)

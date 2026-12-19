@@ -162,3 +162,7 @@ B9_PTR          = $7e1b9b               ; 3: Best9Name's result
 .export Best9Kills, Best9Percent, Best9Name
 
 .include "../build/u/bestiary9.asm"     ; the entries (tools/gba_bestiary.py)
+
+; the pictures (tools/gba_bestiary_pic.py): segments ex_bpic0-22, banks $89-$9f
+.export B9PicEntry, B9PicBg, B9PicZero, B9PicEmptyMap
+.include "../build/u/bestiary_pic9.asm"

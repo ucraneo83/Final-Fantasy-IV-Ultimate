@@ -332,6 +332,29 @@ segments {
     ex_spr9: load = bank_86, type = ro;
     ex_npcpal: load = bank_87, type = ro;
     ex_menu2: load = bank_88, type = ro;          # W3: the bestiary (menu/bestiary9.asm)       # G5: MapNpc9, NpcSet9, variant lists
+    ex_bpic0: load = bank_89, type = ro;         # W3 B5: the bestiary's pictures (tools/gba_bestiary_pic.py)
+    ex_bpic1: load = bank_8a, type = ro;
+    ex_bpic2: load = bank_8b, type = ro;
+    ex_bpic3: load = bank_8c, type = ro;
+    ex_bpic4: load = bank_8d, type = ro;
+    ex_bpic5: load = bank_8e, type = ro;
+    ex_bpic6: load = bank_8f, type = ro;
+    ex_bpic7: load = bank_90, type = ro;
+    ex_bpic8: load = bank_91, type = ro;
+    ex_bpic9: load = bank_92, type = ro;
+    ex_bpic10: load = bank_93, type = ro;
+    ex_bpic11: load = bank_94, type = ro;
+    ex_bpic12: load = bank_95, type = ro;
+    ex_bpic13: load = bank_96, type = ro;
+    ex_bpic14: load = bank_97, type = ro;
+    ex_bpic15: load = bank_98, type = ro;
+    ex_bpic16: load = bank_99, type = ro;
+    ex_bpic17: load = bank_9a, type = ro;
+    ex_bpic18: load = bank_9b, type = ro;
+    ex_bpic19: load = bank_9c, type = ro;
+    ex_bpic20: load = bank_9d, type = ro;
+    ex_bpic21: load = bank_9e, type = ro;
+    ex_bpic22: load = bank_9f, type = ro;
     ex_bbg0: load = bank_fb, type = ro;         # G4: battle backgrounds (tools/gba_battle_bg.py)
     ex_bbg1: load = bank_fc, type = ro;
     ex_bbg2: load = bank_fd, type = ro;

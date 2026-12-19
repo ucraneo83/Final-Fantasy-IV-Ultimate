@@ -92,6 +92,9 @@ build/u/battle_char_pal9.asm build/u/portrait9.asm build/u/sprite9.asm build/u/m
 U_DATA += build/u/bestiary9.asm
 build/u/bestiary9.asm: $(GBA_ROM) tools/gba_bestiary.py
 	$(PYTHON) -I tools/gba_bestiary.py $(GBA_ROM) build/u
+U_DATA += build/u/bestiary_pic9.asm
+build/u/bestiary_pic9.asm: $(GBA_ROM) tools/gba_bestiary_pic.py tools/gba_monsters.py tools/gba_battle_bg.py
+	$(PYTHON) -I tools/gba_bestiary_pic.py $(GBA_ROM) build/u
 
 # the battle backgrounds (tools/gba_battle_bg.py, P4G G4)
 U_DATA += build/u/battle_bg9.asm
