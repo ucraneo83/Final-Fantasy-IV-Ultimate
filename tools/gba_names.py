@@ -179,6 +179,80 @@ def font(g, outdir):
     open(os.path.join(outdir, "window_gfx.asm"), "w").write("\n".join(lines) + "\n")
 
 
+# Advance names every map (GBA text 2327 + GBA map id, "Not Used n" for the
+# unused ids); the main menu's location window shows the name of the GBA
+# map that the SNES map is (docs/notes/map_gba_snes.csv, high confidence
+# only; others keep the SNES title).
+LOC_TEXT0 = 2327
+
+
+def slot_of(c):
+    """SNES name slot ($1500 + slot * 6) of GBA character c (CHAR)."""
+    return next(k for k, v in enumerate(CHAR) if v == 244 + c)
+
+
+def location_names(g, ptrs, dec, enc):
+    """LocMap9: per SNES map (512) its name + 1 (0: none); LocName9: the
+    names (.faraddr), LocBrk9: where each one's second line starts."""
+    import csv
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    best = {}
+    for r in csv.DictReader(open(os.path.join(root, "docs/notes/map_gba_snes.csv"))):
+        if r["confidence"] != "high" or not r["snes_maps"]:
+            continue
+        for m in r["snes_maps"].split():
+            m, k = int(m), int(r["gba"])
+            if m not in best or k < best[m]:
+                best[m] = k
+    names, ids, brks = [], {}, []
+    per_map = [0] * 512
+    for m in range(512):
+        if m not in best:
+            continue
+        raw = gba_text.decode(g, ptrs[LOC_TEXT0 + best[m]], dec)
+        if raw.startswith("Not Used"):
+            continue
+        # a character's name ({158} + GBA character): "$06 slot", the name
+        # from RAM ($1500 + slot * 6) at draw time (menu/main9.asm ML9Copy)
+        raw = re.sub(r"\{(15[89A-F]|16[0-3])\}", lambda mm: "\x06%c" % chr(0x100 + slot_of(int(mm.group(1), 16) - 0x158)), raw)
+        parts = [re.sub(r" {2,}", " ", re.sub(r"\{[0-9A-F]{3}\}", "", t)).strip() for t in raw.split("{156}")]
+        key = tuple(parts)
+        if key not in ids:
+            out, brk = bytearray(), 0
+            for n, part in enumerate(parts):
+                if n:
+                    brk = len(out)
+                for ch in part:
+                    if ord(ch) >= 0x100:                # (the slot after $06)
+                        out.append(ord(ch) - 0x100)
+                    elif ch == "\x06":
+                        out.append(0x06)
+                    elif ch in SNES_CODE:
+                        out.append(SNES_CODE[ch])
+                    elif ord(ch) in enc:
+                        out += bytes((0x04, enc[ord(ch)] & 0xFF, enc[ord(ch)] >> 8))
+                if n + 1 < len(parts):
+                    out.append(SNES_CODE[" "])
+            out.append(0)
+            ids[key] = len(names)
+            names.append(bytes(out))
+            brks.append(brk)
+        per_map[m] = ids[key] + 1
+    lines = ["", "; the main menu's location names (tools/gba_names.py location_names)",
+             ".pushseg", '.segment "ex_menu2"', "LocMap9:"]
+    lines += ["        .byte   " + ",".join("%d" % v for v in per_map[k:k + 16]) for k in range(0, 512, 16)]
+    lines.append("LocBrk9:")
+    lines += ["        .byte   " + ",".join("%d" % v for v in brks[k:k + 16]) for k in range(0, len(brks), 16)]
+    lines.append("LocName9:")
+    lines += ["        .addr   LocName9_%d" % k for k in range(len(names))]
+    for k, b in enumerate(names):
+        lines.append("LocName9_%d:\n        .byte   %s" % (k, ",".join("$%02X" % x for x in b)))
+    lines.append(".popseg")
+    assert len(names) < 255
+    print("location names: %d maps, %d names" % (sum(1 for v in per_map if v), len(names)))
+    return lines
+
+
 def main():
     g = open(sys.argv[1], "rb").read()
     assert g[0xAC:0xB0] == gba_text.GAME_CODE, "not FF4 Advance (USA)"
@@ -406,6 +480,7 @@ def main():
     # 0-120: the SNES titles; 128-137: the new areas' (P4: GBA area names
     # 2677-2686, shown on maps $17F+ through MapExt9 +23); 121-127 empty
     lines += ["        .faraddr FldMapTitle_%d" % i for i in range(138)]
+    brk = [0] * 138
     for i in range(138):
         if 121 <= i < 128:
             v = {"en": ""}
@@ -415,14 +490,31 @@ def main():
         else:
             v = tm["map_title"].get(str(i), {"en": ""})
         text = v["en"] if "en" in v else name(v["gba"][0])
+        # where the GBA breaks the title in two lines ({156}): the menu's
+        # location window (menu/main9.asm) draws the rest on a second line
+        cut = None
+        if "gba" in v:
+            first = gba_text.decode(g, ptrs[v["gba"][0]], dec).split("{156}")
+            if len(first) > 1:
+                cut = len(re.sub(r" {2,}", " ", re.sub(r"\{[0-9A-F]{3}\}", "", first[0])).strip()) + 1
         out = bytearray()
-        for ch in text:
+        for k, ch in enumerate(text):
+            if k == cut:
+                brk[i] = len(out)
             if ch in SNES_CODE:
                 out.append(SNES_CODE[ch])
             elif ord(ch) in enc:
                 out += bytes((0x04, enc[ord(ch)] & 0xFF, enc[ord(ch)] >> 8))
         out.append(0)
         lines.append("FldMapTitle_%d:\n        .byte   %s" % (i, ",".join("$%02X" % x for x in out)))
+    lines.append("; per title: the byte where its second line starts (0: one line); in")
+    lines.append("; bank $88 with the menu code that reads it (menu/main9.asm)")
+    lines.append(".pushseg")
+    lines.append('.segment "ex_menu2"')
+    lines.append("FldMapTitleBrk:")
+    lines += ["        .byte   " + ",".join("%d" % b for b in brk[k:k + 16]) for k in range(0, 138, 16)]
+    lines.append(".popseg")
+    lines += location_names(g, ptrs, dec, enc)
     open(os.path.join(outdir, "map_title.asm"), "w").write("\n".join(lines) + "\n")
     # item descriptions (menu, items $CE-$E6): "$02 17" (the window's cells)
     # + SNES codes / $04, $00 ends; the GBA's soft breaks {183} are spaces

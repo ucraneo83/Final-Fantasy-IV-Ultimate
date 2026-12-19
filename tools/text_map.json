@@ -2092,9 +2092,8 @@
 "gba": 2716
 },
 "EQUIP_STR": {
-"cells": 4,
-"en": "Equip ",
-"from_gba": 2756
+"cells": 7,
+"gba": 2756
 },
 "EVADE_STR": {
 "cells": 5,
@@ -2561,9 +2560,9 @@
 "gba": 3308
 },
 "TIME_STR": {
-"cells": 4,
-"en": "TIME",
-"from_gba": 4340
+"cells": 6,
+"gba": 2694,
+"line": 0
 },
 "TREASURE_EXCHANGE_STR": {
 "cells": 8,

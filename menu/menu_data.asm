@@ -131,13 +131,33 @@ NameLettersWindow:
 MainCharWindow:
 @db61:  def_window 0,0,22,26
 
-MainGilWindow:
+MainGilWindow:                          ; (ULTIMATE: Advance's location window)
+.if ULTIMATE
+@db65:  def_window 21,18,8,2
+.else
 @db65:  def_window 21,23,8,3
+.endif
 
-MainTimeWindow:
+MainTimeWindow:                         ; (ULTIMATE: play time and gil, as Advance)
+.if ULTIMATE
+@db69:  def_window 21,22,8,4
+.else
 @db69:  def_window 22,19,7,2
+.endif
 
 MainOptionsWindow:
+.if ULTIMATE                            ; (Advance: one column wider, "Equipment")
+@db6d:  def_window 21,0,8,17
+        def_ptxt 23,1,{ITEM_STR,1}
+        def_ptxt 23,3,{MAGIC_STR,1}
+        def_ptxt 23,5,{EQUIP_STR,1}
+        def_ptxt 23,7,{STATUS_STR,1}
+        def_ptxt 23,9,{ORDER_STR,1}
+        def_ptxt 23,11,{ROW_STR,1}
+        def_ptxt 23,13,{CONFIG_STR,1}
+SavePosText:
+@dba5:  def_ptxt 23,15,{SAVE_STR,0}
+.else
 @db6d:  def_window 22,0,7,17
         def_ptxt 24,1,{ITEM_STR,1}
         def_ptxt 24,3,{MAGIC_STR,1}
@@ -148,6 +168,7 @@ MainOptionsWindow:
         def_ptxt 24,13,{CONFIG_STR,1}
 SavePosText:
 @dba5:  def_ptxt 24,15,{SAVE_STR,0}
+.endif
 
 MagicLabelPosText:
 @dbab:  def_ptxt 24,3,{MAGIC_STR,0}

@@ -1,0 +1,75 @@
+# W3 extras and the Advance menu layout: survey and plan (2026-12-19)
+
+## Advance's extras (title screen)
+
+Advance's title menu (GBA text 4345-4351): "PRESS ANY BUTTON", New Game,
+Load Game, Continue, Extras; Extras: Bestiary, Music Player. With no save
+data only New Game shows (captured); Extras needs cleared-game data (GBA
+4333 "Save cleared game data?", 4334 "Cleared game data has not been
+saved. Return to the title screen..."): the ending offers to save it.
+
+- Music Player: 46 titles in game order, GBA text 6166-6211 ("Prologue",
+  "The Kingdom of Baron", "Theme of Love", ... "The Final Battle",
+  "Epilogue 1-3"), then "Dummy 1-10" (6212-6221, unused). Each maps to an
+  SNES song id (the SNES has the same score). Its screen is not captured
+  yet: it needs cleared-game data in the GBA save.
+- The developers' rooms in the Dwarf Castle (SNES maps $129 Dev Team
+  Office, $12A "Music Room", $12B Break Room; GBA titles 2563-2565) are
+  only map names: present in the port with Advance's art and titles
+  (checked by warping there, 2026-12-19). Not the Music Player.
+
+Plan (E1-E4):
+- E1 cleared-game data: at the ending, Advance's "Save cleared game
+  data?" and a save slot holding it (SRAM extension, docs/notes/sram9.md).
+- E2 the title / load screen: Extras when cleared data exists.
+- E3 Music Player: the 46 titles (labels by GBA index), up / down, A plays
+  the song (SNES song id table, checked by ear against Advance), B back.
+- E4 Bestiary from Extras (the Config one exists: menu/bestiary9.asm).
+- Capture Advance's Extras and Music Player screens first (a GBA save
+  with cleared data: find its flag in the GBA save format).
+
+## Advance's menu layout (captured from gb_15500.state)
+
+- Main menu: party window cols 0-18 full height (portrait; name and class
+  on the first line; "Lv" and HP / MP on the second and third); commands
+  (Items, Magic, Equipment, Status, Order, Row, Config, Quicksave, Save:
+  GBA 2754-2761, one 8-pixel line each); a location window (the map's
+  title, two lines: "Castle Baron - / Second Floor"); "Play time 0:04" /
+  "Gil" / the amount (GBA 2694).
+- Items: "Use / Sort / Trash" bar and an "Items" title window on top, the
+  list, a one-line description window at the bottom.
+- Magic: the character window (L / R), the message window.
+- Equipment: "Equipment / Best Equip." bar and title (Best Equip.: an
+  Advance command, to port), the character (portrait, name, handedness),
+  R. Hand / L. Hand / Head / Body / Arms with icons, attack / defense /
+  magic defense values.
+- Status: two pages (A Switch), title window (L / R), Lv / HP / MP / EXP /
+  For next level, then Ability (Strength, Agility, Stamina, Intellect,
+  Spirit) and Attack / Precision / Defense / Evasion / Magic Defense /
+  Magic Evasion with multipliers.
+- Quicksave: not ported (docs/plan.md P5).
+
+Plan (L1-L6): L1 main menu (right column: commands with Advance's names,
+location window, play time / gil), L2 party blocks, L3 Items (bar,
+description window), L4 Equipment (+ Best Equip.), L5 Status (two pages),
+L6 the rest (Order, Row, Save, shops, Namingway, Fat Chocobo) after
+capturing each.
+
+## Done
+
+- L1 (2026-12-19, part): the main menu's right column: the commands with
+  Advance's names ("Equipment": GBA 2756) one column wider (21-30), the
+  location window (menu/main9.asm MainLoc9: Advance's name of the map,
+  GBA text 2327 + GBA map id through docs/notes/map_gba_snes.csv (high
+  confidence; 274 SNES maps, 162 names, tools/gba_names.py
+  location_names), broken in two lines where the GBA breaks it; the new
+  maps keep their MapExt9 title, other maps their SNES title; no name on
+  the world maps), "Play time" (GBA 2694 line 0) and "Gil" in one window.
+  Interim: the time is on its own line under "Play time" (Advance: the
+  same line), as the column is 8 cells; the column gets wider with L2
+  (party window cols 0-18, right column 19-31, as Advance's 19 / 11).
+  Lessons: the VWF clears one cell per code after a proportional string
+  (a $04 code is one letter): one-row text in a narrow window needs the
+  fit code "$02 n"; .a8 at every routine head after code ending in a16.
+- Music Room: Advance's real one is the Music Player (title Extras),
+  E1-E4 above; the Dwarf Castle's "Music Room" map is only a name.

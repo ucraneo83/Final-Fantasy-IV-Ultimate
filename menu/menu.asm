@@ -32,6 +32,7 @@
 .import Best9Kills, Best9Percent, Best9Name, LongItemName
 .import Best9Hp: far, Best9Stat: far, Best9GilExp: far, Best9Item: far, Best9Kind: far
 .import B9PicEntry: far, B9PicBg: far, B9PicZero: far, B9PicEmptyMap: far
+.import FldMapTitleTbl: far, FldMapTitleBrk: far, LocMap9: far, LocBrk9: far, LocName9: far
 .importzp BEST9_COUNT
 .export RosterMenu_ext
 .endif
@@ -1645,6 +1646,22 @@ Iny_4:
 ; [ draw game time and gil ]
 
 DrawTimeGil:
+.if ULTIMATE                            ; Advance: "Play time  h:mm" / "Gil" /
+@87c2:  jsr     SelectBG3               ; the amount, and the location window
+        ldy     #.loword(GilPosText)+2  ; (the time on its own line until the
+        ldx     #bg_pos 22,25           ; column is wider: L2)
+        jsr     CopyText
+        ldy     #.loword(TimePosText)+2
+        ldx     #bg_pos 22,23
+        jsr     CopyText
+        jsr     DrawTime
+        ldy     #bg_pos 22,26
+        lda     $16a2                   ; current gil
+        ldx     $16a0
+        jsr     DrawNum7
+        jsl     MainLoc9                ; (menu/main9.asm)
+        rts
+.else
 @87c2:  jsr     SelectBG3
         ldy     #.loword(TimePosText)+2
         ldx     #bg_pos 23,20
@@ -1657,6 +1674,7 @@ DrawTimeGil:
         lda     $16a2                   ; current gil
         ldx     $16a0
         jmp     DrawNum7
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1691,7 +1709,11 @@ MainMenuMain:
         asl4
         adc     #$10
         sta     $46
+.if ULTIMATE
+        lda     #$a8                    ; (the commands one column left)
+.else
         lda     #$b0
+.endif
         sta     $45
         jsr     DrawCursor1
         jsr     DrawTimeGil
@@ -1867,10 +1889,10 @@ DrawMainMenu:
         lda     #$24        ; gray palette
 .if ULTIMATE
         ldx     #0          ; 4 cells, tile bits 8-9 kept
-@gray:  lda     $ca31,x
+@gray:  lda     $ca2f,x                 ; (24 -> 23,16)
         and     #$03
         ora     #$24
-        sta     $ca31,x
+        sta     $ca2f,x
         inx2
         cpx     #8
         bne     @gray
@@ -2270,6 +2292,12 @@ StatusIconPalTbl:
 
 ; [ draw game time ]
 
+.if ULTIMATE
+DT9 = $00c2                             ; Advance: row 24, one column right
+.else
+DT9 = 0
+.endif
+
 DrawTime:
 @8b93:  lda     $16a4       ; game time
         sta     $73
@@ -2283,7 +2311,7 @@ DrawTime:
         ldy     #$d602      ; bg3 screen buffer
         jsr     @8bb8
         lda     $5b
-        sta     $056c,y
+        sta     $056c+DT9,y
         rts
 @8bb6:  ldy     $29
 @8bb8:  lda     $1d
@@ -2291,21 +2319,21 @@ DrawTime:
         cmp     #$ff
         bne     @8bc3
         lda     #$80
-@8bc3:  sta     $0576,y     ; minutes
+@8bc3:  sta     $0576+DT9,y     ; minutes
         xba
-        sta     $0578,y
+        sta     $0578+DT9,y
         longa
         lda     $73
         shorta
         jsr     HexToDec4
         lda     $5b
-        sta     $056e,y     ; hours
+        sta     $056e+DT9,y     ; hours
         lda     $5d
-        sta     $0570,y
+        sta     $0570+DT9,y
         lda     $5e
-        sta     $0572,y
+        sta     $0572+DT9,y
         lda     #$c8        ; colon
-        sta     $0574,y
+        sta     $0574+DT9,y
         rts
 
 ; ------------------------------------------------------------------------------
@@ -3911,6 +3939,7 @@ GetCharStatus:
 .include "roster9.asm"                  ; the Hall of Prayers party change
 .include "config9.asm"                  ; Advance's Config screen
 .include "bestiary9.asm"                ; Advance's bestiary
+.include "main9.asm"                    ; W3 L1: Advance's main menu (location)
 .endif
 .include "equip.asm"
 .include "shop.asm"
