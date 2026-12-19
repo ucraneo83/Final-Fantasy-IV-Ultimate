@@ -58,6 +58,27 @@ Entry screen:
   batch of new text tiles sent out of vblank was lost); test
   test/v3/bestiary_list.py. "Monsters slain": entries with a kill * 100 /
   253, rounded down (10 types -> 3 %, as Advance).
+- B4 entry: menu/bestiary9.asm B9Entry (A on a slain monster in the
+  list): left, the name (centred) with L / R and "A Switch  B Cancel";
+  right, page 1 (Slain, HP, Strength, Defense, Magic, Magic Def., Gil,
+  EXP, Treasure: the four slots' items each once, the last slot's marked
+  with the menu font's white disc $40, Type) and page 2 (Weakness,
+  Resistance: elements then statuses in two columns, Absorb), "None" for
+  an empty list; A switches page, L / R go to the previous / next slain
+  monster, B back to the list. Numbers: HexToDec7 (bank $01 wrapper
+  B9W_Dec7), right-aligned to cell 30. Checked against Advance on Goblin
+  (6 / 19 / 0 / 0 / 0, 5 Gil, 28 EXP, Potion, Tent, Hourglass, *Goblin)
+  and Helldiver (weak: Throw; resists Pig, Mini, Toad); in
+  test/v3/bestiary_list.py.
+- Borders: L, R, A, B are Advance's buttons (B9Button: the letter's VWF
+  tile shifted 1 pixel right, filled, corners rounded, in BG1 palette 4 =
+  white / grey / black, set by B9BtnPal), drawn as one-row text: the
+  list's two-row def_ptxt L / R had blanked the window's top edge above
+  them (the SNES mark row), and the entry's "Cancel" (5 cells) wrote over
+  its window's right side. Numbers in the entry: menu palette 2 (yellow,
+  as Advance). test/v3/menu_frames.py checks every window frame; used by
+  bestiary_list, config_menu and menu_borders (main, Item, Magic, Equip,
+  Status, Config, Save).
 - Element bits (Fire, Ice, Lightning, Darkness, Holy, Throw = bits 0-5),
   status order (Poison, Blind, Silence, Pig, Mini, Toad, Petrify, Death,
   then Berserk ...: GBA text 4694-4707) and Advance's labels (4679-4728)

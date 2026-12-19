@@ -13,6 +13,8 @@ import ctypes as C
 import sys
 sys.path.insert(0, 'test')
 from retro import Retro, CORES  # noqa: E402
+sys.path.insert(0, 'test/v3')
+import menu_frames  # noqa: E402
 
 OUT = 'build/test/v3/pool'
 ROM = sys.argv[1] if len(sys.argv) > 1 else 'rom/ff4u.sfc'
@@ -46,6 +48,7 @@ press('x', wait=90)
 press('down', 6)
 press('a', wait=90)
 e.frame_png(OUT + '/config9.png')
+frames = menu_frames.broken(e.vram())
 W = e.wram()
 dash0, speed0, col0 = sram(CFG) & 1, W[0x16ac], W[0x16aa] | W[0x16ab] << 8
 press('down', 3)                                  # row 3: B Button Dsh.
@@ -58,6 +61,7 @@ press('down', 4)                                  # row 5: Window Color
 press('a', wait=40)
 press('right', 2)                                 # R + 2
 e.frame_png(OUT + '/config9_color.png')
+frames += menu_frames.broken(e.vram())
 press('a', wait=40)                               # A: keep it
 W = e.wram()
 col1 = W[0x16aa] | W[0x16ab] << 8
@@ -75,6 +79,7 @@ ok_col = ((col1 & 31) > (col0 & 31) and (col1 >> 5 & 31) == (col0 >> 5 & 31)
 print('dash bit %d -> %d %s; battle speed %d -> %d %s; window colour $%04x -> $%04x, cancelled $%04x %s' % (
     dash0, dash1, 'ok' if ok_dash else 'FAIL', speed0, speed1, 'ok' if ok_speed else 'FAIL',
     col0, col1, col2, 'ok' if ok_col else 'FAIL'))
-good = ok_dash and ok_speed and ok_col
+print('broken window frames (Config, Window Color):', frames or 'none')
+good = ok_dash and ok_speed and ok_col and not frames
 print('->', 'ok' if good else 'FAIL')
 sys.exit(0 if good else 1)

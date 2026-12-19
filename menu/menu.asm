@@ -29,7 +29,8 @@
 .import Portrait9: far, PortraitPal9: far
 .import SaveExt9, RosterIn9, RosterSeed9, RosterToggle9
 .import DASH9_CFG: far
-.import Best9Kills, Best9Percent, Best9Name
+.import Best9Kills, Best9Percent, Best9Name, LongItemName
+.import Best9Hp: far, Best9Stat: far, Best9GilExp: far, Best9Item: far, Best9Kind: far
 .importzp BEST9_COUNT
 .export RosterMenu_ext
 .endif

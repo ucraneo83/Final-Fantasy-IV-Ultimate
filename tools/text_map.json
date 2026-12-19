@@ -2820,6 +2820,178 @@
 "BEST9_R_STR": {
 "cells": 1,
 "en": "R"
+},
+"B9_SLAIN_STR": {
+"cells": 6,
+"gba": 4681
+},
+"B9_HP_STR": {
+"cells": 2,
+"gba": 4683
+},
+"B9_STR_STR": {
+"cells": 8,
+"gba": 4684
+},
+"B9_DEF_STR": {
+"cells": 7,
+"gba": 4685
+},
+"B9_MAG_STR": {
+"cells": 5,
+"gba": 4686
+},
+"B9_MDEF_STR": {
+"cells": 10,
+"gba": 4687
+},
+"B9_GIL_STR": {
+"cells": 3,
+"gba": 4688
+},
+"B9_EXP_STR": {
+"cells": 3,
+"gba": 4689
+},
+"B9_TREAS_STR": {
+"cells": 8,
+"gba": 4690
+},
+"B9_WEAK_STR": {
+"cells": 8,
+"gba": 4691
+},
+"B9_RESIST_STR": {
+"cells": 10,
+"gba": 4692
+},
+"B9_ABSORB_STR": {
+"cells": 6,
+"gba": 4693
+},
+"B9_SWITCH_STR": {
+"cells": 6,
+"gba": 4714
+},
+"B9_NONE_STR": {
+"cells": 4,
+"gba": 4717
+},
+"B9_TYPE_STR": {
+"cells": 4,
+"gba": 4720
+},
+"B9_T0_STR": {
+"cells": 7,
+"gba": 4721
+},
+"B9_T1_STR": {
+"cells": 7,
+"gba": 4722
+},
+"B9_T2_STR": {
+"cells": 7,
+"gba": 4723
+},
+"B9_T3_STR": {
+"cells": 7,
+"gba": 4724
+},
+"B9_T4_STR": {
+"cells": 7,
+"gba": 4725
+},
+"B9_T5_STR": {
+"cells": 7,
+"gba": 4726
+},
+"B9_T6_STR": {
+"cells": 7,
+"gba": 4727
+},
+"B9_T7_STR": {
+"cells": 7,
+"gba": 4728
+},
+"B9_E0_STR": {
+"cells": 9,
+"gba": 4708
+},
+"B9_E1_STR": {
+"cells": 9,
+"gba": 4709
+},
+"B9_E2_STR": {
+"cells": 9,
+"gba": 4710
+},
+"B9_E3_STR": {
+"cells": 9,
+"gba": 4711
+},
+"B9_E4_STR": {
+"cells": 9,
+"gba": 4712
+},
+"B9_E5_STR": {
+"cells": 9,
+"gba": 4713
+},
+"B9_S0_STR": {
+"cells": 15,
+"gba": 4694
+},
+"B9_S1_STR": {
+"cells": 15,
+"gba": 4695
+},
+"B9_S2_STR": {
+"cells": 15,
+"gba": 4696
+},
+"B9_S3_STR": {
+"cells": 15,
+"gba": 4697
+},
+"B9_S4_STR": {
+"cells": 15,
+"gba": 4698
+},
+"B9_S5_STR": {
+"cells": 15,
+"gba": 4699
+},
+"B9_S6_STR": {
+"cells": 15,
+"gba": 4700
+},
+"B9_S7_STR": {
+"cells": 15,
+"gba": 4701
+},
+"B9_S8_STR": {
+"cells": 15,
+"gba": 4702
+},
+"B9_S9_STR": {
+"cells": 15,
+"gba": 4703
+},
+"B9_S10_STR": {
+"cells": 15,
+"gba": 4704
+},
+"B9_S11_STR": {
+"cells": 15,
+"gba": 4705
+},
+"B9_S12_STR": {
+"cells": 15,
+"gba": 4706
+},
+"B9_S13_STR": {
+"cells": 15,
+"gba": 4707
 }
 }
 }

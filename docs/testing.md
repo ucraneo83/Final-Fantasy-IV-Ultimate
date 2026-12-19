@@ -7,22 +7,43 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w19.sfc`: the ROM (CRC32 `C26420FC`: the fixes below). It is
+- `ff4u_w21.sfc`: the ROM (CRC32 `8A63042A`: the fixes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w19.msu` and `ff4u_w19-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w21.msu` and `ff4u_w21-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. Any emulator with MSU-1 works
   (snes9x 1.60+, bsnes, Mesen). Without them the game plays normally, just
   without movies.
 
-## Changed since the last ROM (`ff4u_w18`)
+## Fixed since the last ROM (`ff4u_w20`)
+
+- The bestiary's window borders: the entry's key window lost a piece of its
+  right side under "Cancel", and the list window's top edge had two gaps
+  above L and R. L, R, A and B are now drawn as Advance's white buttons
+  (L and R on the list window's top corners, A and B next to their
+  words), and the entry's numbers are yellow, as on Advance. The other
+  menu screens (main, Item, Magic, Equip, Status, Config, Save) were
+  checked the same way and have no broken borders.
+
+## Changed in `ff4u_w20`
+
+- The bestiary: A on a monster you have slain opens its entry, as
+  Advance: its name on the left; on the right, page 1 shows how many you
+  have slain, HP, Strength, Defense, Magic, Magic Def., Gil, EXP, its
+  treasure (each item once; the rare one, from the last slot, marked with
+  a white dot) and its type; A turns to page 2: weakness, resistance
+  (elements and statuses, two columns) and absorb ("None" when empty).
+  L / R go to the previous / next monster you have slain, B back to the
+  list. Not yet: the monster's picture over a battle background on the
+  left.
+
+## Changed in `ff4u_w19`
 
 - The bestiary (Config -> Bestiary): Advance's list of 253 monsters in its
   order, nine a page, each with its number, name (or ???????? until you
   have slain one) and how many you have slain, "Monsters slain N %" on
   top; up / down move, L / R turn the page, B goes back. Every battle won
   now counts the monsters slain (saved with the game; games saved with
-  older ROMs start from 0). Not yet: A on a monster (Advance shows its
-  picture, stats, treasure and weaknesses).
+  older ROMs start from 0).
 
 ## Changed in `ff4u_w18`
 
@@ -39,7 +60,7 @@ Advance port changed or added.
   held), Cursor Pos. (Default / Keep), Window Color (R, G, B levels 0-7),
   Bestiary, with the setting in use in white and a help line at the
   bottom. The SNES's Sound and Controller rows are gone (as on Advance).
-  Bestiary: see `ff4u_w19`.
+  Bestiary: see `ff4u_w19` and `ff4u_w20`.
 
 ## Fixed in `ff4u_w16`
 
@@ -175,7 +196,7 @@ Movies, in story order:
 
 ## Not done yet (no need to report)
 
-- The Advance menu layout, the bestiary's monster pages,
+- The Advance menu layout, the bestiary's monster pictures,
   the Music Room, the toad / pig / mini sprites, the four Advance bug fixes
   (W3).
 - Cave of Trials (Mt. Ordeals) and the Lunar Ruins: the character trials of
