@@ -52,6 +52,18 @@ SPRITES = 0x0D6CB8
 MIN_FIT = 0.8
 
 
+def walk_frames(gr, fr, snes):
+    """The frames a GBA-art graphic's variant holds: fr (the SNES order:
+    front, back, side, side), then for an NPC graphic ($0E up) of 4 SNES
+    frames whose GBA sprite has its own second front and back frames (GBA
+    1 and 3, after 0 and 2), those two: tiles $10-$17 of the slot, drawn
+    for the walk's second step facing down and up (ex/sprite9.asm NpcPose9;
+    the SNES mirrors the first frame's legs there instead, 2026-12-18)."""
+    if gr >= 0x0E and len(snes[gr]) // 96 == 4 and list(fr[:2]) == [0, 2]:
+        return list(fr) + [1, 3]
+    return list(fr)
+
+
 def sprite_match(g, root):
     """{SNES graphic: (fit, GBA palette resource, [GBA frame per SNES frame])}"""
     import re
@@ -127,7 +139,7 @@ def sprites(g, root):
         fit, pr, fr = match[i][:3]
         if fit >= MIN_FIT:
             tiles = bytearray()
-            for f in fr:
+            for f in walk_frames(i, fr, snes):
                 p = rom.res(pr + 1 + f)
                 for t in range(4):
                     tb = g[p + 32 * t:p + 32 * t + 32]
@@ -235,7 +247,7 @@ def sprite_variants(g, root):
         if fit >= MIN_FIT:
             pp = rom.res(pr)
             pal = [rgb(rom.u16(pp + 2 * i)) for i in range(16)]
-            for f in fr:
+            for f in walk_frames(gr, fr, snes):
                 p = rom.res(pr + 1 + f)
                 for t in range(4):
                     tb = g[p + 32 * t:p + 32 * t + 32]
@@ -330,8 +342,9 @@ def npc_sets(g, root):
         return (gr, pr, None)
 
     def frames(gr, pr):
-        return [f for c in match[gr][3] if c[1] == pr for f in [c[2]]][0] if pr != match[gr][1] \
+        fr = [f for c in match[gr][3] if c[1] == pr for f in [c[2]]][0] if pr != match[gr][1] \
             else match[gr][2]
+        return walk_frames(gr, fr, snes)
 
     def pixels(gr, pr, e):
         """per tile: 64 (colour index in its own palette, colour) or None"""

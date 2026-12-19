@@ -86,4 +86,23 @@ Done:   plp
 Done:   rts
 .endproc
 
-.export Dash9, DashOff9
+; [ the party's step frame ] (DrawPlayerSub, in place of lda $7b / and #8;
+; field d = $0600) -> a = 8 or 0: a new step every 8 frames walking (half
+; a tile), every 4 dashing (half a tile at the dash's 8 frames a tile;
+; Advance: every 3-4 frames, its dash being 7 frames a tile). Not for an
+; event's speed (command $D7: as the SNES).
+
+.a8
+.proc DashStep9
+        lda     f:DASH9_ACT
+        beq     Walk
+        lda     $7b
+        asl
+        and     #$08
+        rtl
+Walk:   lda     $7b
+        and     #$08
+        rtl
+.endproc
+
+.export Dash9, DashOff9, DashStep9, DASH9_CFG

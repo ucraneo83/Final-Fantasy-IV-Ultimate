@@ -327,6 +327,18 @@ NPCSpriteTbl:
         .byte   $00,$01,$0c,$2c,$00,$09,$0e,$2c,$08,$01,$0d,$2c,$08,$09,$0f,$2c
         .byte   $00,$01,$01,$6c,$00,$09,$03,$6c,$08,$01,$00,$6c,$08,$09,$02,$6c
 
+.if ULTIMATE
+; the GBA's second walking frames (tiles $10-$17 of an NPC's slot, ex/
+; sprite9.asm NpcPose9): facing up, then down, step 2, unflipped (poses 0
+; and 4's places); in bank $15's gap: NPCSpriteTbl,x reaches it (x < $10000)
+.pushseg
+.segment "npc_pose9"
+NpcPoseTbl9:
+        .byte   $00,$01,$14,$2c,$00,$09,$16,$2c,$08,$01,$15,$2c,$08,$09,$17,$2c
+        .byte   $00,$01,$10,$2c,$00,$09,$12,$2c,$08,$01,$11,$2c,$08,$09,$13,$2c
+.popseg
+.endif
+
 ; prophecy color palette
 ProphecyPal:
 @f996:  .word   $4000,$4000,$4000,$4000,$4000,$4000,$4000,$4000

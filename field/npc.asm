@@ -328,8 +328,13 @@ DrawNPCs:
         tax
         lda     f:NPCJumpYTbl,x   ; y-offset for jumping npcs
         sta     $08
-@bc6a:  ldx     $3d
+@bc6a:
+.if ULTIMATE
+        jsl     NpcPose9    ; x = pose ($3d; the GBA's 2nd steps), a = 4
+.else
+        ldx     $3d
         lda     #$04
+.endif
         sta     $06
 @bc70:  ldy     $af
         lda     $0903,y     ; x-offset

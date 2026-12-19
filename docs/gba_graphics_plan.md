@@ -310,6 +310,15 @@ after G1, or in parallel with G2.
 
 - G5 so far (2026-12-09): battle character palettes from the GBA (the art
   is the SNES one). G6: menu portraits from the GBA (4bpp, 16 colours).
+- G5 walking frames (2026-12-18, play-test): a GBA sprite has 6 frames
+  (front, front step, back, back step, side, side step); an SNES NPC
+  graphic 4 (front, back, side, side), the walk's second step facing up or
+  down being the first frame with its legs (bottom tiles) mirrored
+  (NPCSpriteTbl poses 1 and 5). The NPC graphics ($0E up) with GBA art keep
+  GBA frames 1 and 3 in tiles $10-$17 of their slot (gba_sprites.py
+  walk_frames); LoadNPC9 marks those slots (NPC6_MASK) and NpcPose9 draws
+  poses 1 and 5 from NpcPoseTbl9 (bank $15). Baigan's walk in the opening
+  now shows GBA frames 2 and 3 as Advance does (test/v3/npc_walk.py).
 - G5 field sprites, survey: GBA sprite table 0x0D6CB8 (271 entries: palette
   resource, tiles per frame); the palette resource (16 colours) is followed
   by the frames (one resource each, 10 frames of 4 tiles for people), 243

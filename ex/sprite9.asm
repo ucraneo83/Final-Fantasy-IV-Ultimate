@@ -11,6 +11,10 @@
 ; +----------------------------------------------------------------------------+
 
 .import NPCProp: far, PlayerPalTbl: far, GetTopCharPtr
+.import NPCSpriteTbl: far, NpcPoseTbl9: far
+
+NPC6_MASK       = $7f9fe2               ; 4 bytes: npc slots holding the
+                                        ; GBA's 2nd walking frames
 
 .a8
 .i16
@@ -110,6 +114,10 @@ None:   clc
         pei     ($18)
         pei     ($1a)
         pei     ($1c)
+        jsr     SlotBit                 ; none yet for this slot
+        eor     #$ff
+        and     f:NPC6_MASK,x
+        sta     f:NPC6_MASK,x
         lda     #0
         xba
         lda     $06
@@ -162,7 +170,19 @@ Ent:    sta     $1c
         lda     #0
         tax
         jsr     TfrVar9
-        sec
+        lda     $06                     ; an npc graphic with the 2nd
+        cmp     #$0e                    ; walking frames (over 16 tiles)
+        bcc     :+
+        lda     $1c                     ; (size $1b-$1c: > $0200)
+        cmp     #$02
+        bcc     :+
+        bne     Six
+        lda     $1b
+        beq     :+
+Six:    jsr     SlotBit
+        ora     f:NPC6_MASK,x
+        sta     f:NPC6_MASK,x
+:       sec
 Out:    longa
         pla
         sta     $1c
@@ -180,6 +200,52 @@ Out:    longa
         sec
         rtl
 .endproc
+
+; [ slot $ae's bit ] -> a bit, x its byte in NPC6_MASK (a8 i16)
+
+.proc SlotBit
+        lda     #0
+        xba
+        lda     $ae
+        and     #7
+        tax
+        lda     f:Bits,x
+        pha
+        lda     $ae
+        lsr3
+        and     #3
+        tax
+        pla
+        rts
+Bits:   .byte   $01,$02,$04,$08,$10,$20,$40,$80
+.endproc
+
+; [ an npc's pose ] (DrawNPCs: in place of ldx $3d / lda #4): x = $3d, or
+; for an npc whose slot holds the GBA's 2nd walking frames, the walk's 2nd
+; step facing up ($10) or down ($50) -> NpcPoseTbl9 (the SNES mirrors the
+; 1st frame's legs there); a = 4 (a8 i16)
+
+.proc NpcPose9
+        ldx     $3d
+        cpx     #$0010
+        beq     :+
+        cpx     #$0050
+        bne     Out
+:       jsr     SlotBit
+        and     f:NPC6_MASK,x
+        beq     Keep
+        ldx     #.loword(NpcPoseTbl9 - NPCSpriteTbl)
+        lda     $3d
+        cmp     #$50
+        bne     Out
+        ldx     #.loword(NpcPoseTbl9 - NPCSpriteTbl + 16)
+        bra     Out
+Keep:   ldx     $3d
+Out:    lda     #$04
+        rtl
+.endproc
+
+.export NpcPose9
 
 ; [ load player graphics ] (LoadPlayerGfx, nmi): $06 graphic
 

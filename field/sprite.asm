@@ -57,16 +57,25 @@ DrawPlayerSub:
         bcs     @b237
         lda     $ab
         beq     @b24f
-@b237:  lda     $7b
+@b237:
+.if ULTIMATE
+        jsl     DashStep9   ; $7b & 8 (dashing: every 4 frames, as Advance)
+.else
+        lda     $7b
         and     #$08
+.endif
         clc
         adc     $07
         sta     $07
         lda     $ab
         and     #$01
         bne     @b24f
+.if ULTIMATE
+        jsl     DashStep9
+.else
         lda     $7b
         and     #$08
+.endif
         lsr3
         sta     $06
 @b24f:  lda     $07

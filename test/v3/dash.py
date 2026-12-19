@@ -6,6 +6,10 @@ each mode: tiles moved in 16 frames and the speed ($06ac).
   ON + B             dash: 2 tiles (B changes nothing, as Advance)
   OFF                walk: 1 tile, speed 0
   OFF + B            dash: 2 tiles
+and the party's step frames (the leader's top-left tile, OAM $0472): a new
+step every 8 frames walking, every 4 dashing (half a tile each, as
+Advance: its dash changes step every 3-4 frames; ex/dash9.asm DashStep9;
+play-test 2026-12-18: the dash kept the walk's steps).
 python3 -I test/v3/dash.py [--reuse] [direction]"""
 import ctypes as C
 import os
@@ -59,24 +63,29 @@ def walk(d, cfg, b, n=16):
     W = e.wram()
     x0, y0 = W[0x1706], W[0x1707]
     e.held = {BUTTONS[d]} | ({BUTTONS['b']} if b else set())
-    sp = set()
+    sp, tiles = set(), []
     for _ in range(n):
         e.run(1)
-        sp.add(e.wram()[0x6ac])
+        W = e.wram()
+        sp.add(W[0x6ac])
+        tiles.append(W[0x472])
     e.held = set()
     e.run(20)
     W = e.wram()
-    return abs(W[0x1706] - x0) + abs(W[0x1707] - y0), sorted(sp)
+    changes = sum(1 for a, b2 in zip(tiles[4:], tiles[5:]) if a != b2)   # (after the start)
+    return abs(W[0x1706] - x0) + abs(W[0x1707] - y0), sorted(sp), changes
 
 
 d = sys.argv[1] if len(sys.argv) > 1 else 'left'
 want = {('ON', False): 2, ('ON', True): 2, ('OFF', False): 1, ('OFF', True): 2}
 ok = True
 for (mode, b), tiles in want.items():
-    got, sp = walk(d, 0 if mode == 'ON' else 1, b)
-    good = got == tiles
+    got, sp, changes = walk(d, 0 if mode == 'ON' else 1, b, 36)
+    steps = (7, 8) if tiles == 2 else (3, 4)     # step changes in 32 frames
+    good = changes in steps
     ok &= good
-    print(f"{mode:3s} {'+ B' if b else '   '}: {got} tiles, speed {sp} (want {tiles}) {'ok' if good else 'FAIL'}")
+    print(f"{mode:3s} {'+ B' if b else '   '}: {got} tiles in 36 frames, speed {sp}, "
+          f"{changes} step changes in 32 frames (want {steps}) {'ok' if good else 'FAIL'}")
 # OFF, B pressed and released mid-walk, both ways: the party still stops on
 # a tile (scroll $065a / $065c a multiple of 16) and can walk again
 for d2 in ('left', 'right'):

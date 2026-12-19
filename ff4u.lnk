@@ -375,6 +375,7 @@ segments {
     field_data: load = bank_14, type = ro, align = $0100;
     menu_code3: load = bank_14, type = ro, align = $0100;
     triggers: load = bank_15, type = ro, align = $80;
+    npc_pose9: load = bank_15, type = ro, start = $159840;
     map_title: load = bank_15, type = ro, start = $159880;
     map_prop: load = bank_15, type = ro, align = $80;
     field_code2: load = bank_15, type = ro, start = $15b000;
