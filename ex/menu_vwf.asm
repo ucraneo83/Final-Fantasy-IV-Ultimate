@@ -67,6 +67,8 @@ mv_used         = $e1a6                 ; 2: cells used by this string so far
 mv_active       = $e1a8                 ; 2: MV_MAGIC between enter and exit
 mv_ret          = $e1aa                 ; 2: source after a label ($03 n)
 mv_nest         = $e1ac                 ; 2: in a label
+mv_ind          = $e1ae                 ; 2: pen x at the start of a piece (0; the
+                                        ; main menu's HP / MP labels: 4)
 mv_tmp          = $e1b0                 ; 8: scratch
 mv_attr         = $e1b8                 ; 2: name attributes
 mv_nt           = $e1ba                 ; 2: name table, cells
@@ -118,6 +120,8 @@ mv_cache        = $e200                 ; 4 x MV_CACHE x 8: dst, tile, n, hash
         longa
         lda     #MV_MAGIC
         sta     f:$7f0000+mv_active
+        lda     #0
+        sta     f:$7f0000+mv_ind
         shorta
         plb
         plp
@@ -782,7 +786,8 @@ Blank:  lda     #$ff
         asl
         asl
         sta     mv_tmp                  ; pixels allowed
-        stz     mv_px
+        lda     mv_ind
+        sta     mv_px
         stz     mv_hash
         ldy     #0
 :       cpy     mv_len
@@ -1002,7 +1007,8 @@ Queue:  lda     mv_qn
         tax
         dey
         bne     :-
-        stz     mv_x
+        lda     mv_ind
+        sta     mv_x
         ldy     #0
 Glyph:  cpy     mv_len
         bcs     Done

@@ -73,3 +73,18 @@ capturing each.
   fit code "$02 n"; .a8 at every routine head after code ending in a16.
 - Music Room: Advance's real one is the Music Player (title Extras),
   E1-E4 above; the Dwarf Castle's "Music Room" map is only a name.
+- L2 (2026-12-21): the party blocks as Advance (captured with a full
+  party: Advance's party slots are 5 bytes at state offset 0x279E6 of
+  gb_15500.state, $FF empty, the character records 0x48 bytes each from
+  0x279E8; build/test/v3/pool/gba_menu5.png): three lines (name and class;
+  "Lv nn HP cur/ max"; "MP cur/ max") from column 6, portraits 8 pixels
+  left (x 8 / 16; Advance 6 / 14 of 240). The spell-target window shares
+  the block (its portraits 8 left too); the Equipment and Magic screens
+  start their portrait slide from x 16 for both rows (a front row's would
+  sit on their window's border). "HP" / "MP" are drawn 4 pixels in
+  (ex/menu_vwf.asm mv_ind: the pen's start, set around those labels), so
+  the level's digits do not touch them. The windows keep their widths (the
+  digits are 8-pixel cells: 15 cells from column 6 end at the border), so
+  the time stays on its own line. Test test/v3/main_blocks.py.
+  Space: bank $01 has 1 byte left (menu_data ends $01E2FE); bank $B6 was
+  full with the menu labels: the Config bars' data moved to bank $88.

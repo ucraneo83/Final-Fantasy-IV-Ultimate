@@ -91,9 +91,16 @@ ShowMagicMenu:
         longa
         tya
         shorta
+.if ULTIMATE
+        xba                             ; L2: x 16 for both rows (the main
+        sta     $bc                     ; menu's portraits are 8 pixels left
+        lda     #$10                    ; now: a front row's would sit on
+        sta     $ba                     ; this window's border)
+.else
         sta     $ba
         xba
         sta     $bc
+.endif
         stz     $b9
         stz     $bb
         lda     #$28
@@ -847,19 +854,39 @@ _01b461:
         ldy     #$01c8
 .endif
         jsr     DrawNum2
+.if ULTIMATE
+        ldx     #$02de
+.else
         ldx     #$02e0
+.endif
         ldy     #$1000
         jsr     DrawCharBlock
+.if ULTIMATE
+        ldx     #$005e
+.else
         ldx     #$0060
+.endif
         ldy     #$1040
         jsr     DrawCharBlock
+.if ULTIMATE
+        ldx     #$055e
+.else
         ldx     #$0560
+.endif
         ldy     #$1080
         jsr     DrawCharBlock
+.if ULTIMATE
+        ldx     #$019e
+.else
         ldx     #$01a0
+.endif
         ldy     #$10c0
         jsr     DrawCharBlock
+.if ULTIMATE
+        ldx     #$041e
+.else
         ldx     #$0420
+.endif
         ldy     #$1100
         jsr     DrawCharBlock
         lda     $16a8

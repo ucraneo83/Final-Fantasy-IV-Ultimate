@@ -41,9 +41,16 @@ EquipMenu:
         longa
         tya
         shorta
+.if ULTIMATE
+        xba                             ; L2: x 16 for both rows (the main
+        sta     $bc                     ; menu's portraits are 8 pixels left
+        lda     #$10                    ; now: a front row's would sit on
+        sta     $ba                     ; this window's border)
+.else
         sta     $ba
         xba
         sta     $bc
+.endif
         stz     $b9
         stz     $bb
         lda     #$79

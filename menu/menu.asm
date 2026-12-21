@@ -1832,31 +1832,51 @@ _0188c8:
 
 ; character slot 1
 DrawCharBlock1:
-@88d0:  ldx     #$02ce
+.if ULTIMATE
+        ldx     #$02cc                  ; (L2: one column left)
+.else
+        ldx     #$02ce
+.endif
         ldy     #$1000
         jmp     DrawCharBlock
 
 ; character slot 2
 DrawCharBlock2:
-@88d9:  ldx     #$004e
+.if ULTIMATE
+        ldx     #$004c                  ; (L2: one column left)
+.else
+        ldx     #$004e
+.endif
         ldy     #$1040
         jmp     DrawCharBlock
 
 ; character slot 3
 DrawCharBlock3:
-@88e2:  ldx     #$054e
+.if ULTIMATE
+        ldx     #$054c                  ; (L2: one column left)
+.else
+        ldx     #$054e
+.endif
         ldy     #$1080
         jmp     DrawCharBlock
 
 ; character slot 4
 DrawCharBlock4:
-@88eb:  ldx     #$018e
+.if ULTIMATE
+        ldx     #$018c                  ; (L2: one column left)
+.else
+        ldx     #$018e
+.endif
         ldy     #$10c0
         jmp     DrawCharBlock
 
 ; character slot 5
 DrawCharBlock5:
-@88f4:  ldx     #$040e
+.if ULTIMATE
+        ldx     #$040c                  ; (L2: one column left)
+.else
+        ldx     #$040e
+.endif
         ldy     #$1100
         jmp     DrawCharBlock
 
@@ -1981,6 +2001,7 @@ DrawPosPortrait:
 
 _899a:  rts
 ; subroutine starts here
+MV_IND = $7fe1ae                        ; ex/menu_vwf.asm mv_ind
 DrawCharBlock:
 @899b:  lda     a:$0000,y
         and     #$3f
@@ -1993,6 +2014,71 @@ DrawCharBlock:
         ldy     $4b
         ldx     $48
         jsr     DrawStatusIcons
+.if ULTIMATE
+; Advance's block (W3 L2): name and class; "Lv nn HP cur/ max"; "MP cur/
+; max" (three lines; the SNES had Lv, HP and MP on a line each). x: the
+; second line at the name's column
+        longa
+        lda     $4b
+        clc
+        adc     #$0080
+        sta     $4b
+        adc     $29
+        tax
+        shorta
+        ldy     #.loword(CharLevelText)
+        jsr     DrawRowText
+        longa
+        txa
+        clc
+        adc     #$0008
+        tax
+        shorta
+        lda     #4                      ; "HP" / "MP" 4 pixels in (clear of
+        sta     f:MV_IND                ; the level)
+        ldy     #.loword(CharHPText)
+        jsr     DrawRowText
+        longa
+        txa
+        clc
+        adc     #$0040
+        tax
+        shorta
+        ldy     #.loword(CharMPText)
+        jsr     DrawRowText
+        lda     #0
+        sta     f:MV_IND
+        longa
+        txa
+        sec
+        sbc     #$0048
+        tax
+        shorta
+        lda     #$c7        ; "/"
+        sta     a:$0014,x
+        sta     a:$0054,x
+        ldy     #$0002
+        lda     ($48),y
+        jsr     HexToDec2
+        sta     a:$0004,x
+        xba
+        sta     a:$0006,x
+        longa
+        lda     #$000c
+        ldy     #$0007      ; current hp
+        jsr     DrawHPMP
+        lda     #$0016
+        ldy     #$0009      ; max hp
+        jsr     DrawHPMP
+        lda     #$004c
+        ldy     #$000b      ; current mp
+        jsr     DrawHPMP
+        lda     #$0056
+        ldy     #$000d      ; max mp
+        jsr     DrawHPMP
+        shorta
+        rts
+.else
         longa
         lda     $4b
         clc
@@ -2001,31 +2087,9 @@ DrawCharBlock:
         adc     $29
         tax
         shorta
-.if ULTIMATE
-        phx
-        ldy     #.loword(CharLevelText)  ; "Lv", "HP", "MP" (one row each)
-        jsr     DrawRowText
-        longa
-        txa
-        adc     #$0040
-        tax
-        shorta
-        ldy     #.loword(CharHPText)
-        jsr     DrawRowText
-        longa
-        txa
-        adc     #$0040
-        tax
-        shorta
-        ldy     #.loword(CharMPText)
-        jsr     DrawRowText
-        plx
-.else
         lda     #$4d        ; "L"
         sta     a:$0000,x
-.endif
-.if ULTIMATE
-.elseif LANG_EN
+.if LANG_EN
         lda     #$67        ; "l"
         sta     a:$0008,x
         lda     #$60        ; "e"
@@ -2039,7 +2103,6 @@ DrawCharBlock:
         sta     a:$0006,x
         lda     #$57        ; "V"
 .endif
-.if !ULTIMATE
         sta     a:$0004,x
         lda     #$49        ; "H"
         sta     a:$0040,x
@@ -2048,7 +2111,6 @@ DrawCharBlock:
         sta     a:$0082,x
         lda     #$4e        ; "M"
         sta     a:$0080,x
-.endif
         lda     #$c7        ; "/"
         sta     a:$004e,x
         sta     a:$008e,x
@@ -2074,6 +2136,8 @@ DrawCharBlock:
         shorta
         rts
 
+.endif
+
 ; ------------------------------------------------------------------------------
 
 ; [ draw one-row text (bank 01) ]
@@ -2091,7 +2155,7 @@ DrawRowText:
         rts
 
 CharLevelText:
-        .byte   STATUS_LEVEL_STR,0
+        .byte   MAIN_LV_STR,0
 CharHPText:
         .byte   HP_STR,0
 CharMPText:
@@ -4283,6 +4347,20 @@ _1efdd0:
 
 ; portrait positions (10 * 2 bytes)
 PortraitPosTbl:
+.if ULTIMATE
+; L2: 8 pixels left (Advance: 6 and 14 of 240)
+        .byte   $08,$60
+        .byte   $08,$10
+        .byte   $08,$b0
+        .byte   $10,$38
+        .byte   $10,$88
+
+        .byte   $10,$60
+        .byte   $10,$10
+        .byte   $10,$b0
+        .byte   $08,$38
+        .byte   $08,$88
+.else
 @fe0a:  .byte   $10,$60
         .byte   $10,$10
         .byte   $10,$b0
@@ -4294,6 +4372,7 @@ PortraitPosTbl:
         .byte   $18,$b0
         .byte   $10,$38
         .byte   $10,$88
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -4328,8 +4407,14 @@ WindowColorCursorGfx:
 
 ; portrait positions for spell target select
 MagicPortraitPosTbl:
+.if ULTIMATE
+; L2: 8 pixels left, as the blocks' text
+        .byte   $50,$68,$50,$18,$50,$b8,$58,$40,$58,$90  ; 3 front/2 back
+        .byte   $58,$68,$58,$18,$58,$b8,$50,$40,$50,$90  ; 2 front/3 back
+.else
 @fea9:  .byte   $58,$68,$58,$18,$58,$b8,$60,$40,$60,$90  ; 3 front/2 back
 @feb3:  .byte   $60,$68,$60,$18,$60,$b8,$58,$40,$58,$90  ; 2 front/3 back
+.endif
 
 _1efebd:
 @febd:  .byte   $6c,$02,$5a,$02,$48,$02

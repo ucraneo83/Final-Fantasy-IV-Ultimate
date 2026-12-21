@@ -694,9 +694,10 @@ CS4:    def_ptxt 24,9,{CFG9_LESS_STR,0}
 CS5:    def_ptxt 22,12,{CFG9_GT_STR,0}
 CS6:    def_ptxt 24,12,{CFG9_MORE_STR,0}
 
-; (long-addressed data: in bank $B6, bank $01 being full)
+; (long-addressed data: in bank $88, bank $01 being full; bank $B6, where
+;  it was, is full with the menu labels)
 .pushseg
-.segment "ex_menu"
+.segment "ex_menu2"
 ; level (0-7) of each 5-bit component: the nearest of round(L * 31 / 7)
 Cfg9LevelOf:
         .byte   0,0,0,1,1,1,1,2,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,5,6,6,6,6,7,7,7

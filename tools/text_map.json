@@ -2343,6 +2343,10 @@
 "en": "MP Use",
 "from_gba": 2705
 },
+"MAIN_LV_STR": {
+"cells": 2,
+"en": "Lv"
+},
 "MP_STR": {
 "cells": 2,
 "gba": 2697

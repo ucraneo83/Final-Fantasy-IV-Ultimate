@@ -7,20 +7,29 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w28.sfc`: the ROM (CRC32 `68CA0FA7`: the fixes below). It is
+- `ff4u_w29.sfc`: the ROM (CRC32 `D40F1F53`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w28.msu` and `ff4u_w28-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w29.msu` and `ff4u_w29-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Fixed since the last ROM (`ff4u_w27`)
+## Changed since the last ROM (`ff4u_w28`)
+
+- Main menu: each party member's block is laid out as on Advance: name and
+  class, then "Lv" with HP on one line, then MP; the portraits sit 8
+  pixels further left. The same block is used when choosing a spell's
+  target. Please check: Order and Row (portraits moving), Equipment and
+  Magic (the portrait sliding to its window), 4-digit HP, status names in
+  place of the class.
+
+## Fixed in `ff4u_w28`
 
 - Rosa walked away facing you (moonwalking) in the castle before meeting
   Cid: her "walking up" frames were front views. The same mix-up is fixed
   for a few other characters and NPCs.
 
-## Changed since the last ROM (`ff4u_w27`)
+## Changed in `ff4u_w28`
 
 - Config: "B Button Dsh." is now **Auto-Dash** (OFF / ON), working as in
   FF5 Ultimate and FF6: OFF (a new game's setting): hold B to dash; ON:
