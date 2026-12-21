@@ -62,17 +62,23 @@ def find(img):
 
 
 e = Retro(CORES['.sfc'], ROM, 'build/test/v3')
-seen = {}
-for f in range(10741):
-    if f in (900, 1100, 1300) or (f > 1400 and f % 40 == 0):
+seen, last = {}, []
+for f in range(13000):                      # the walk: the last 41 frames before
+    if f in (900, 1100, 1300) or (f > 1400 and f % 40 == 0):     # the hall ($02A)
         e.press('start' if f < 1300 else 'a')
     e.run()
-    if f >= 10700:
-        w, h, px = e.rgb()
-        nd, name = find(np.frombuffer(bytes(px), np.uint8).reshape(h, w, 3).astype(int))
-        if nd <= 4:
-            seen[name] = seen.get(name, 0) + 1
+    if f < 9000:
+        continue
+    w, h, px = e.rgb()
+    last = (last + [bytes(px)])[-41:]
+    W = e.wram()
+    if W[0x1700] == 3 and not W[0x1701] & 1 and W[0x1702] == 0x2A:
+        break
+for px in last:
+    nd, name = find(np.frombuffer(px, np.uint8).reshape(h, w, 3).astype(int))
+    if nd <= 4:
+        seen[name] = seen.get(name, 0) + 1
 good = seen.get('3', 0) > 0 and seen.get('2', 0) > 0 and not seen.get('2 legs mirrored')
-print('Baigan walking up, frames 10700-10740: %s %s' % (seen, 'ok' if good else 'FAIL'))
+print('Baigan walking up, 41 frames to %d: %s %s' % (f, seen, 'ok' if good else 'FAIL'))
 print('->', 'ok' if good else 'FAIL')
 sys.exit(0 if good else 1)

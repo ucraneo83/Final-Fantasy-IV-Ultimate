@@ -88,3 +88,20 @@ capturing each.
   the time stays on its own line. Test test/v3/main_blocks.py.
   Space: bank $01 has 1 byte left (menu_data ends $01E2FE); bank $B6 was
   full with the menu labels: the Config bars' data moved to bank $88.
+- L3 (2026-12-21): the Items screen as Advance (menu/items9.asm, bank $88;
+  jsr01 = a call into bank $01 that needs no stub there): the bar (Use /
+  Sort / Trash), nine rows, the description window (two lines at most), the
+  target screen on the party's blocks (stays while any is left). Measured on
+  the GBA: B goes up to the bar and out; the bar wraps; its cursor blinks 2
+  frames on / 2 off while in the list; the arrows 16 of 24 frames; picking
+  two items swaps them in Trash too; a potion at full HP is used up; unusable
+  items only sound; Trash refuses ids $19, $C8, $EE-$FB, $106-$115,
+  $13A-$140, $143, $144 (GBA ids; not the pass $EC); 48 slots, no Sort /
+  Trash entries in the bag (dropped on opening; new games have none); Sort's
+  order (tools/gba_names.py ITEM_ORDER: every item sorted on the GBA).
+  Bank $01 has about 1,500 bytes free again. Tests items_screen, menu_ram.
+- FIXED with it, older (G2 maps on): the menu's text tiles ($7F:C000-DFFF)
+  lay over the sub-map's flags, record and trigger list ($7F:CBA0, $D400),
+  set again only by a map reload: after a long item list the field came back
+  at (0, 0) with broken exits, and the main menu's location window was empty
+  after Items. MenuVwfExit now calls F9Menu (ex/field9.asm).

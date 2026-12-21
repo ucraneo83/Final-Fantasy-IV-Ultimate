@@ -65,6 +65,14 @@ CHAR = [244, 245, 247, 249, 250, 246, 251, 252, 253, 248, 254, 255, "Golbez", "A
 SHORT = {"Mind Flayer": "MindFlyr", "Magnetic Radiation": "Magnet Ray"}
 
 
+ITEM_ORDER = """ce-dd 142 de-e1 e4-e6 ed e2-e3 e7-ea b0-c7 c9-cd 40-41 139 c8
+10d-115 ee-fb 13a-140 143 46 60 eb-ec 141 1-6 fc 127-128 7-e 121 f-15 ff 120
+16-18 1c-22 3d 4c 102-103 12d 19-1b 3f 101 23-2a 104 42-43 12a 31-32 3b-3c 3e
+fe 12b 2b-30 122-123 38-3a 47-48 12c 49-4b 100 105 44-45 fd 129 144 4d-53 125
+54-5f 126 33-37 124 61-6c 12e 6d-80 11b-11f 81-9b 116-11a 12f-138 9c-af
+106-10c"""
+
+
 def ascii_name(g, ptrs, dec, i):
     s = gba_text.decode(g, ptrs[i], dec)
     s = s.replace("{156}", " ")                 # a line break joins words
@@ -530,7 +538,7 @@ def main():
             text = re.sub(r" {2,}", " ", text).strip()
         if text == "Test":
             text = ""
-        out = bytearray((0x02, 17))
+        out = bytearray((0x02, 26))              # (the Items screen's window)
         for ch in text:
             if ch in SNES_CODE:
                 out.append(SNES_CODE[ch])
@@ -542,8 +550,22 @@ def main():
     # SNES ids $00-$FB are the GBA ids, $10C+ are GBA $FC+ (+$10, P3)
     desc_label, all_lines = {}, []
 
+    wid = open(os.path.join(os.path.dirname(outdir), "gba", "font_thin.wid"), "rb").read()
+
+    def wrap(text, px):
+        """lines of at most px pixels (the menu's thin font)"""
+        rows, row = [], ""
+        for word in text.split():
+            new = (row + " " + word).strip()
+            if row and sum(wid[enc[ord(ch)]] for ch in new) > px:
+                rows.append(row)
+                row = word
+            else:
+                row = new
+        return rows + [row]
+
     def desc_bytes(text):
-        out = bytearray((0x02, 17))
+        out = bytearray((0x02, 26))              # (the Items screen's window)
         for ch in text:
             if ch in SNES_CODE:
                 out.append(SNES_CODE[ch])
@@ -563,13 +585,38 @@ def main():
             text = re.sub(r" {2,}", " ", text).strip()
             if text.lower() in ("none", "test", "dummy"):
                 text = ""
-        b = desc_bytes(text)
+        b = b"".join(desc_bytes(x) for x in wrap(text, 208)) + b"\xff"
         if b not in desc_label:
             desc_label[b] = "ItemDescAll_%d" % len(desc_label)
             all_lines.append("%s:\n        .byte   %s" % (desc_label[b], ",".join("$%02X" % x for x in b)))
         lines.append("        .faraddr %s" % desc_label[b])
     lines += all_lines
     lines.append(".export ItemDescAll")
+    # the Items screen's target window (menu/items9.asm): the descriptions of
+    # the items used on a character ($CE-$E1), wrapped to its 8 cells
+    lines += ["", ".pushseg", '.segment "ex_menu2"', "ItemDescT9:"]
+    body = []
+    for sid in range(0xCE, 0xE2):
+        text = gba_text.decode(g, ptrs[1949 + sid], dec).replace("{183}", "")
+        text = re.sub(r"\{[0-9A-F]{3}\}", " ", text)
+        lines.append("        .addr   ItemDescT9_%02X" % sid)
+        body.append("ItemDescT9_%02X:" % sid)
+        for row in wrap(text, 64):            # each line; $FF ends the list
+            body.append("        .byte   " + ",".join("$%02X" % x for x in b"\x02\x08" + desc_bytes(row)[2:]))
+        body.append("        .byte   $FF")
+    lines += body
+    # Advance's order for Sort: measured (every item sorted on the GBA,
+    # 2026-12-21), as ranges of GBA ids: usable, battle, key items, then the
+    # weapons and armor by kind
+    order = []
+    for r in ITEM_ORDER.split():
+        a, b = (r.split("-") + [r])[:2]
+        order += range(int(a, 16), int(b, 16) + 1)
+    lines += ["ItemOrder9:"]
+    sids = [gi if gi < 0xFC else gi + 0x10 for gi in order]
+    for i in range(0, len(sids), 12):
+        lines.append("        .word   " + ",".join("$%03X" % x for x in sids[i:i + 12]))
+    lines += ["        .word   $FFFF", ".popseg", ".export ItemDescT9, ItemOrder9"]
     open(os.path.join(outdir, "item_desc9.asm"), "w").write("\n".join(lines) + "\n")
     # SNES code -> GBA glyph code for the menu VWF
     enc = {ch: code for code, ch in gba_text.load_table(g).items()}

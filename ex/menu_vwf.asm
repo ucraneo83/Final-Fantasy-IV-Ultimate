@@ -116,6 +116,10 @@ mv_cache        = $e200                 ; 4 x MV_CACHE x 8: dst, tile, n, hash
         stx     hDMADL0
         lda     #1
         sta     f:hMDMAEN
+        lda     f:$7fcba0               ; F9_ON and the new map's title (F9_EXT
+        sta     f:$7fad8a               ; + 23) for the main menu's location
+        lda     f:$7fcbb0+23            ; window (main9.asm): the pool's tiles
+        sta     f:$7fad8b               ; go over them
         jsr     ResetAll
         longa
         lda     #MV_MAGIC
@@ -169,7 +173,11 @@ mv_cache        = $e200                 ; 4 x MV_CACHE x 8: dst, tile, n, hash
         lda     #0
         sta     f:$7f0000+mv_active
         shorta
-        plb
+        lda     a:$1700                 ; the stage ($7fc000-$7fdfff) lies over
+        cmp     #3                      ; the sub-map's F9_ON-F9_ROW and its
+        bne     :+                      ; triggers (field9.asm): set again (a
+        jsl     F9Menu                  ; long item list broke the exits and
+:       plb                             ; the return to the field, 2026-12-21)
         plp
         rtl
 Zero:   .word   0

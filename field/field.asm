@@ -520,6 +520,7 @@ InitNewGame:
         inx
         cpx     #$0020
         bne     @82e6
+.if !ULTIMATE                           ; Sort, Trash: Advance's Items bar
         lda     #$fe
         sta     $149c
         lda     #$ff
@@ -527,6 +528,7 @@ InitNewGame:
         lda     #1
         sta     $149d
         sta     $149f
+.endif
         rts
 
 ; ------------------------------------------------------------------------------

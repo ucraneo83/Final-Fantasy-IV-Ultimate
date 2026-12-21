@@ -7,14 +7,34 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w29.sfc`: the ROM (CRC32 `D40F1F53`: the changes below). It is
+- `ff4u_w30.sfc`: the ROM (CRC32 `66713130`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w29.msu` and `ff4u_w29-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w30.msu` and `ff4u_w30-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (`ff4u_w28`)
+## Fixed since the last ROM (`ff4u_w29`)
+
+- With many items in the bag, opening Items and leaving the menu could
+  break the map: exits not working, or the party in the sea at the map's
+  corner. In every ROM since the Advance maps. **Do not go on from a save
+  made after such a break.**
+- The main menu's location window was empty after leaving Items.
+
+## Changed since the last ROM (`ff4u_w29`)
+
+- The Items screen as on Advance: Use / Sort / Trash on top, nine rows, the
+  description at the bottom (no longer cut), the target chosen on the
+  party's screen, which stays open while you have more. B goes up to the
+  bar, B again leaves. Sort now really sorts (Advance's order). Trash: A
+  twice throws the item away, without asking, as on Advance; key items are
+  refused. The Sort and Trash entries are gone from the bag (two more
+  places).
+- Please check: tents and cottages, the whistle, summon items, items in the
+  Lunar Ruins, selling and equipping with a full bag.
+
+## Changed in `ff4u_w29`
 
 - Main menu: each party member's block is laid out as on Advance: name and
   class, then "Lv" with HP on one line, then MP; the portraits sit 8

@@ -38,7 +38,7 @@ B2PTR           = $7fcbd0               ; (F9_EXT + 32) the map's layer A
                                         ; RepExt9 +13 or NewBg2_9[F9_IDX]
 F9_ROW          = $7fcbe0               ; 64 words: y * SUB_W (npc map rows)
 ; $7fc000-$7fdfff is the menu's tile stage: all of the above is set again
-; by F9Refresh when the map is reloaded.
+; by F9Refresh when the map is reloaded, and by F9Menu when a menu closes.
 TRIG_RAM        = $7fd400               ; the map's trigger list ($400 bytes, in
 TRIG_MAX        = $0400                 ; the menu's tile stage: F9Refresh
                                         ; copies it again; was $7f9e80, $180)
@@ -930,6 +930,22 @@ Col:    lda     [$18],y
         dec     $1b
         bne     Row
         rts
+.endproc
+
+; [ after a menu (MenuVwfExit; db = 0): its tiles were over all of this ]
+
+.a8
+.i16
+.proc F9Menu
+        jsl     F9Refresh
+        lda     f:F9_GFX
+        beq     :+
+        ldx     $1e
+        phx
+        jsr     DecodeSub9::B2Ptr       ; layer A's layout: BG2 streams from it
+        plx
+        stx     $1e
+:       rtl
 .endproc
 
 ; ------------------------------------------------------------------------------

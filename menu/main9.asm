@@ -19,6 +19,7 @@ ML_T            = $7fad80               ; 2: scratch (own: the bestiary's $1b8c-
 ML_N            = $7fad82               ; 2: line 2's offset   $1b9e are the
 ML_C            = $7fad84               ; 1: bytes copied      field's while the
 ML_PTR          = $7fad85               ; 3 (+1): the title    menu is open)
+; ($7fad8a, $7fad8b: F9_ON and the title, kept by MenuVwfEnter)
 ML_K            = $7fad89               ; 1: name codes left
 
 ; [ the location window's text: from DrawTimeGil (every frame: drawn only
@@ -54,7 +55,7 @@ MainLoc9:
         beq     :+
         jmp     @done                   ; drawn already
 :
-        lda     f:$7fcba0               ; a new map: its own title (field9.asm
+        lda     f:$7fad8a               ; a new map: its own title (field9.asm
         bne     @new                    ; F9_ON; MapExt9 +23 in F9_EXT, 0: none)
         lda     f:$001701               ; Advance's name of the map (LocMap9,
         and     #1                      ; tools/gba_names.py location_names)
@@ -81,7 +82,7 @@ MainLoc9:
         sta     f:ML_PTR+2
         bra     @draw
 .a8                                     ; (a8 again: after the a16 path above)
-@new:   lda     f:$7fcbb0+23
+@new:   lda     f:$7fad8b
         bne     @title
         jmp     @done
 @old:   lda     f:$000fe6               ; the map's SNES title (none if the

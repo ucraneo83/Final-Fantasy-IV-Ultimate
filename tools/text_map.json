@@ -2343,6 +2343,26 @@
 "en": "MP Use",
 "from_gba": 2705
 },
+"I9_LEFT_STR": {
+"cells": 4,
+"gba": 2807
+},
+"I9_SORT_STR": {
+"cells": 4,
+"gba": 2805
+},
+"I9_TARGET_STR": {
+"cells": 8,
+"gba": 2701
+},
+"I9_TRASH_STR": {
+"cells": 5,
+"gba": 2806
+},
+"I9_USE_STR": {
+"cells": 4,
+"gba": 2808
+},
 "MAIN_LV_STR": {
 "cells": 2,
 "en": "Lv"

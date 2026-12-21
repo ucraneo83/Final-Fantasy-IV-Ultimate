@@ -28,6 +28,12 @@
 
 ; [ item menu ]
 
+.if ULTIMATE
+; Advance's Items screen (menu/items9.asm)
+ItemMenu:
+        jsl     ItemMenu9
+        rts
+.else
 ItemMenu:
 @9f27:  stz     $1b1f
         jsr     SavePal1
@@ -280,6 +286,7 @@ DrawItemCursors:
 @a157:  jsr     HideCursor2
 @a15a:  ply
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -306,6 +313,9 @@ DrawInventoryList:
         stx     $5a
         lda     #$30                    ; 48 items
         sta     $e1
+.if ULTIMATE
+DrawItemList:                           ; the items at ($5a), $e1 of them
+.endif
 _a181:  stz     $5d
         stz     $5e
 @a185:  lda     ($5a)
@@ -388,7 +398,16 @@ DrawItemSlot:
         lda     ($5a)
         cmp     #$fe
         beq     @a222
+.if ULTIMATE
+        lda     $1bc9                   ; Advance's Items screen: no colon
+        cmp     #1
         lda     #$c8
+        bcc     :+
+        lda     #$ff
+:
+.else
+        lda     #$c8
+.endif
         sta     ($29),y
         iny
         lda     $db
@@ -424,7 +443,16 @@ DrawItemSlot:
         lda     ($5a)
         cmp     #$fe
         beq     @a25c
+.if ULTIMATE
+        lda     $1bc9                   ; Advance's Items screen: no colon
+        cmp     #1
         lda     #$c8
+        bcc     :+
+        lda     #$ff
+:
+.else
+        lda     #$c8
+.endif
         sta     ($29),y
         iny
         lda     $db
@@ -509,6 +537,7 @@ CheckCanUseItem:
 
 ; [ select 1st item ]
 
+.if !ULTIMATE
 SelectItem1:
 @a2c3:  lda     $1b1a
         clc
@@ -519,6 +548,7 @@ SelectItem1:
         lda     #1
         sta     $1b19
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -550,6 +580,7 @@ HideCursor1:
 
 ; [ select 2nd item (use or swap items) ]
 
+.if !ULTIMATE
 ; subroutine starts at c1/a309
 
 _a2f7:  jsr     SelectBG2
@@ -933,6 +964,7 @@ SelectItemTarget:
         ldy     #$0300
         jsr     DrawCursor
         jmp     @a562
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -952,6 +984,7 @@ CalcPotionEffect:
 
 ShowItemMessage:
 @a5d9:  inc     $1a82
+.if !ULTIMATE                           ; (Advance: only the error sound)
         phy
         jsr     SelectBG2
         ldy     #.loword(ItemMsgWindow)
@@ -959,11 +992,15 @@ ShowItemMessage:
         ply
         jsr     DrawPosText
         jsr     TfrBG2TilesVblank
+.endif
 _a5ed:  ldx     $1b3c
         lda     $1b3b
         sta     $1440,x
         inc     $1441,x
         plx
+.if ULTIMATE
+        jmp     ErrorSfx
+.else
         lda     $e8
         cmp     #$03
         bne     @a60b
@@ -973,6 +1010,7 @@ _a5ed:  ldx     $1b3c
         jsr     TfrSpritesVblank
 @a60b:  jsr     ErrorSfx
         jmp     WaitKeypress
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1146,9 +1184,13 @@ UseItem:
         beq     @a71a
         cmp     #$e2
         bcs     @a71a
+.if ULTIMATE
+        lda     $e8                     ; (chosen: items9.asm I9Target)
+.else
         jsr     GetItemTarget
         lda     $e8
         bmi     @a74a
+.endif
         jsr     GetCharPtr
         stx     $60
 @a71a:  ldx     $1b3c
@@ -1160,6 +1202,9 @@ UseItem:
         sbc     #$ce
         ldx     #.loword(ItemEffect_tbl)
         jsr     ExecJumpTbl
+.if ULTIMATE
+        rts
+.else
         lda     $1b3b
         cmp     #$de
         beq     @a74a
@@ -1175,6 +1220,7 @@ UseItem:
         ldy     #.loword(ItemLabelWindowLeft)
         jsr     DrawWindowText
         jmp     TfrBG2TilesVblank
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1259,6 +1305,7 @@ ItemEffect_dc:
 
 ; [ draw item description ]
 
+.if !ULTIMATE
 DrawItemDesc:
 @a7c5:  jsr     SelectBG2
         lda     $1b23
@@ -1349,6 +1396,7 @@ DrawItemDesc:
 @a811:  jsr     ClearBG2Tiles
         ldy     #.loword(ItemLabelWindowLeft)
         jmp     DrawWindowText
+.endif
 
 ; ------------------------------------------------------------------------------
 
