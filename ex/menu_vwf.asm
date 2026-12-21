@@ -827,9 +827,14 @@ Blank:  lda     #$ff
         lsr
         lsr
         sta     mv_tiles
-; BG part of the destination
+; BG part of the destination (one-row text: mv_dst is the row above, which
+; for a BG's first row is in the BG before: its tiles went with that one)
         lda     mv_dst
-        sec
+        ldx     mv_one
+        beq     BgOf
+        clc
+        adc     #$0040
+BgOf:   sec
         sbc     #$a600
         xba
         lsr

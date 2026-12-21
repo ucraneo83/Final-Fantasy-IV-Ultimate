@@ -2343,6 +2343,50 @@
 "en": "MP Use",
 "from_gba": 2705
 },
+"E9_ARMS_STR": {
+"cells": 4,
+"gba": 2716
+},
+"E9_BEST_STR": {
+"cells": 7,
+"gba": 2793
+},
+"E9_BODY_STR": {
+"cells": 4,
+"gba": 2715
+},
+"E9_BOTH_STR": {
+"cells": 8,
+"gba": 2737
+},
+"E9_EQUIP_STR": {
+"cells": 7,
+"gba": 2756
+},
+"E9_HEAD_STR": {
+"cells": 4,
+"gba": 2714
+},
+"E9_LEFT_STR": {
+"cells": 8,
+"gba": 2736
+},
+"E9_LHAND_STR": {
+"cells": 6,
+"gba": 2713
+},
+"E9_REMOVE_STR": {
+"cells": 6,
+"gba": 2794
+},
+"E9_RHAND_STR": {
+"cells": 6,
+"gba": 2712
+},
+"E9_RIGHT_STR": {
+"cells": 8,
+"gba": 2735
+},
 "I9_LEFT_STR": {
 "cells": 4,
 "gba": 2807

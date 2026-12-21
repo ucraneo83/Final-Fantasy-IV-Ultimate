@@ -26,6 +26,11 @@ EquipMenu:
         bpl     @bc06       ; branch if not cancelled
         stz     $1b1f
         rts
+.if ULTIMATE
+@bc06:  jsl     EquipMenu9              ; Advance's screen (menu/equip9.asm)
+        stz     $1b1f
+        rts
+.else
 @bc06:  stz     $1bad
         jsr     ResetSprites
         jsr     ResetBGScroll
@@ -481,6 +486,7 @@ SelectEquipItem:
         beq     @bfa3
         rts
 @bfa3:  jmp     @beb6
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -580,8 +586,24 @@ CheckItemSlot:
 @c044:  lda     #$35        ; left hand
 @c046:  sta     $43
         ldy     $43
+.if ULTIMATE
+        iny                             ; its kind (9-bit ids)
+        lda     ($e5),y
+        rol
+        lda     #0
+        rol
+        xba
+        dey
+        lda     ($e5),y
+        jsl     ItemProxy
+        sta     $1b38
+        lda     #0
+        xba
+        lda     $1b38
+.else
         lda     ($e5),y
         sta     $1b38
+.endif
         bne     @c053
         sec
         rts

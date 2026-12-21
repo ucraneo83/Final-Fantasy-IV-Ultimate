@@ -246,7 +246,11 @@ BtnAction:
 ; default button mapping
 BtnDefault:
 @fe86:  .word   $8000,$4000,$8000,$0000,$0800,$0400,$0200,$0100
+.if ULTIMATE
+        .word   $0080,$0040,$0020,$0010         ; (L: the SNES's menus had no use
+.else                                           ;  for it; Advance's do)
         .word   $0080,$0040,$0000,$0010
+.endif
 
 ; ------------------------------------------------------------------------------
 

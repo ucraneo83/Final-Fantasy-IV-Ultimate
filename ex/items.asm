@@ -412,6 +412,7 @@ Index:  longa
 
         .include "../build/u/equip_prop9.asm"
 
+.export EquipProp9
 .export BtlEquipGather, BtlEquipProp
 
 ; ------------------------------------------------------------------------------
@@ -459,12 +460,13 @@ Set:    sta     f:$7f0000+mv_idhi
 ; (y - $30) of $3A, the inventory's is quantity bit 7. Carry set: the old
 ; item found no room in the inventory.
 
-EQ_SID          = $7fcaa0               ; slot item (9 bits)
-EQ_IID          = $7fcaa2               ; inventory item (9 bits)
-EQ_BIT          = $7fcaa4               ; the slot's bit in $3A
-EQ_X            = $7fcaa6               ; inventory slot offset
-EQ_Y            = $7fcaa8               ; record offset of the slot
-EQ_T            = $7fcaaa               ; scratch (6 bytes)
+; ($7fcaa0 before: inside the menu's text tiles)
+EQ_SID          = $7fa8c0               ; slot item (9 bits)
+EQ_IID          = $7fa8c2               ; inventory item (9 bits)
+EQ_BIT          = $7fa8c4               ; the slot's bit in $3A
+EQ_X            = $7fa8c6               ; inventory slot offset
+EQ_Y            = $7fa8c8               ; record offset of the slot
+EQ_T            = $7fa8ca               ; scratch (6 bytes)
 
 .proc EquipArmor9
         php
@@ -621,7 +623,8 @@ DecInv: lda     f:EQ_X
         stz     $1441,x
         longa
         rts
-:       sta     f:EQ_T
+.a8                                     ; (it was assembled a16: a BRK, with
+:       sta     f:EQ_T                  ; two or more of the item, 2026-12-21)
         lda     $1441,x
         and     #$80
         ora     f:EQ_T
@@ -649,7 +652,7 @@ Stash:  jsr     Pair
         rts
 :       inx
         inx
-        cpx     #$005c                  ; 46 slots (not sort, trash)
+        cpx     #$0060                  ; 48 slots (no Sort, Trash: L3)
         bcc     :--
         ldx     #0
 :       lda     $1440,x
@@ -657,7 +660,7 @@ Stash:  jsr     Pair
         beq     :+
         inx
         inx
-        cpx     #$005c
+        cpx     #$0060
         bcc     :-
         sec
         rts
@@ -867,7 +870,7 @@ StashN: lda     f:EQ_T+4
         rts
 :       inx
         inx
-        cpx     #$005c
+        cpx     #$0060
         bcc     :--
         ldx     #0
 :       lda     $1440,x
@@ -875,7 +878,7 @@ StashN: lda     f:EQ_T+4
         beq     :+
         inx
         inx
-        cpx     #$005c
+        cpx     #$0060
         bcc     :-
         sec
         rts

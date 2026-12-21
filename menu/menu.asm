@@ -33,7 +33,7 @@
 .import Best9Hp: far, Best9Stat: far, Best9GilExp: far, Best9Item: far, Best9Kind: far
 .import B9PicEntry: far, B9PicBg: far, B9PicZero: far, B9PicEmptyMap: far
 .import FldMapTitleTbl: far, FldMapTitleBrk: far, LocMap9: far, LocBrk9: far, LocName9: far
-.import ItemDescT9: far, ItemOrder9: far
+.import ItemDescT9: far, ItemOrder9: far, EquipProp9: far
 .importzp BEST9_COUNT
 .export RosterMenu_ext
 .endif
@@ -4014,6 +4014,7 @@ GetCharStatus:
 .include "bestiary9.asm"                ; Advance's bestiary
 .include "main9.asm"                    ; W3 L1: Advance's main menu (location)
 .include "items9.asm"                  ; W3 L3: Advance's Items screen
+.include "equip9.asm"                  ; W3 L4: Advance's Equipment screen
 .endif
 .include "equip.asm"
 .include "shop.asm"

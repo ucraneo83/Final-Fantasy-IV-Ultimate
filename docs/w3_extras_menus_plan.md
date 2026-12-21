@@ -105,3 +105,23 @@ capturing each.
   set again only by a map reload: after a long item list the field came back
   at (0, 0) with broken exits, and the main menu's location window was empty
   after Items. MenuVwfExit now calls F9Menu (ex/field9.asm).
+- L4 (2026-12-21): the Equipment screen as Advance (menu/equip9.asm): the bar,
+  the character with slots and the three values, the items that fit the slot
+  only, the values each would give (green / red / white arrow: sprites, OBJ
+  palette 7), the description, L / R. Measured on the GBA: the list is
+  sorted weapons first, then attack or defense, then hit rate or magic
+  defense (all equipment, 14 classes); Best Equip. takes everything off (no
+  room: nothing changes), then the best weapon, or the best arrows (good
+  hand) and bow (other) when arrows + bow / 2 beats its attack, then the
+  other hand, head, body, arms: 126 of 126 random bags give the GBA's picks.
+- FIXED with it, older: ex/items.asm DecInv was assembled a16 after a
+  branch: armor from a pile of two or more, put on over other armor, was a
+  BRK (every ROM since the 9-bit ids); its scratch bytes lay in the menu's
+  text tiles; the bag's last two places were not used for taken off items;
+  the Gigant Axe counted as one-handed (kinds now also by the GBA's
+  two-handed flag, record +8 bit 5); the L button was not mapped in menus
+  (the bestiary's L did nothing); one-row text on a BG's first line took its
+  tiles from the BG before (ex/menu_vwf.asm BgOf).
+- tools/dev/width_lint.py (test width_lint): labels reached with another
+  accumulator width than assembled, the cause of most menu crashes here.
+  Tests equip_screen, width_lint.

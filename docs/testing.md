@@ -7,14 +7,31 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w30.sfc`: the ROM (CRC32 `66713130`: the changes below). It is
+- `ff4u_w31.sfc`: the ROM (CRC32 `228E2290`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w30.msu` and `ff4u_w30-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w31.msu` and `ff4u_w31-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Fixed since the last ROM (`ff4u_w29`)
+## Fixed since the last ROM (`ff4u_w30`)
+
+- The game froze when armor from a pile of two or more was put on over
+  other armor.
+- The Gigant Axe is two-handed, as on Advance.
+- The L button works in the menus (the bestiary's page back).
+
+## Changed since the last ROM (`ff4u_w30`)
+
+- The Equipment screen as on Advance: only the items that fit the slot,
+  best first, "Remove" last; each value shows what it would become (green
+  better, red worse); L / R change the character; B goes list, slots, bar,
+  main menu. **Best Equip.** picks the same as Advance (130 random bags
+  compared); with no room in the bag to take everything off it only sounds.
+- Please check: Edge and Yang (both hands), Rosa's bows and arrows, the
+  Lunar Ruins' gear, the numbers in battle after a change.
+
+## Fixed in `ff4u_w30`
 
 - With many items in the bag, opening Items and leaving the menu could
   break the map: exits not working, or the party in the sea at the map's
@@ -22,7 +39,7 @@ Advance port changed or added.
   made after such a break.**
 - The main menu's location window was empty after leaving Items.
 
-## Changed since the last ROM (`ff4u_w29`)
+## Changed in `ff4u_w30`
 
 - The Items screen as on Advance: Use / Sort / Trash on top, nine rows, the
   description at the bottom (no longer cut), the target chosen on the

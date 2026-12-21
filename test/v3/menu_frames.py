@@ -12,6 +12,8 @@ a border cell above it (the bestiary list's L and R).
 def broken(V):
     def t(x, y):
         a = (0x6000 + y * 32 + x) * 2
+        if V[a + 1] & 0x1C == 0x10 and y == 0 or V[a + 1] & 0x1C == 0x10 and V[a + 1] & 1:
+            return 0xf8                 # a button (palette 4: L, R) on a top edge
         return (V[a] | V[a + 1] << 8) & 0x3ff
     out = []
     for y0 in range(28):

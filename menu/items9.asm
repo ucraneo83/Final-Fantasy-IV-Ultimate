@@ -74,7 +74,8 @@ I9Run:
         bra     @loop
 @bar:   jsr     I9Bar
         bcc     @loop
-; leave: the main menu again
+; leave: the main menu again (also equip9.asm)
+I9Leave:
         stz     $1bc9
         stz     $86
         jsr01   DrawMainMenu
@@ -119,9 +120,11 @@ I9Party:
 ; [ draw the list screen and show it ]
 
 I9ShowList:
+        jsr     I9Free
         jsr     I9DrawList
         jsr     I9DrawTop
         jsr     I9Off
+        jsr     I9SendFree
         jsr01   TfrBG1Tiles
         jsr01   TfrBG2Tiles
         stz     I9_DIRTY
@@ -131,6 +134,20 @@ I9ShowList:
         jsr     I9Scroll
         lda     #$13                    ; BG1, BG2, sprites
         jmp     I9On
+
+; [ free the main menu's text tiles (drawn again on leaving): a full list
+;   would take tiles in use, there being 16 blocks for all ]
+
+I9Free:
+        jsr01   ClearBG3Tiles
+        jsr01   ClearBG4Tiles
+        rts
+
+; ... and their maps, not shown now (screen off)
+I9SendFree:
+        jsr01   TfrBG3Tiles
+        jsr01   TfrBG4Tiles
+        rts
 
 ; [ BG1's scroll: the first row shown on the screen's line 4 ]
 
