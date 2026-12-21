@@ -243,6 +243,7 @@ NameAlphaTblPtrs:
 InventoryWindow:
 @dcce:  def_window 1,0,27,48
 
+.if !ULTIMATE                           ; (the old screens: menu/items9.asm)
 ItemLabelWindowRight:
 @dcd2:  def_window 22,0,7,3
 
@@ -251,7 +252,7 @@ ItemDescWindow:
 
 ItemMsgWindow:
 @dcda:  def_window 8,10,13,2
-
+.endif
 
 ItemUnnecessaryPosText:
 .if LANG_EN
@@ -263,13 +264,16 @@ ItemUnnecessaryPosText:
 ItemDoesntWorkPosText:
 @dcee:  def_ptxt 9,11,{DOESNT_WORK_STR,0}
 
+.if !ULTIMATE                           ; (the old screens: menu/items9.asm)
 ItemLabelWindowLeft:
 @dcfc:  def_window 1,0,7,3
 
 ItemLabelPosText:
 @dd00:  def_ptxt 3,1,{ITEM_STR,0}
+.endif
 
 ; *** this is unused ***
+.if !ULTIMATE                           ; (the old screens: menu/items9.asm)
 RecoverHPPosText:
 @dd07:  def_ptxt 10,1,{RECOVER_HP_STR,0}
 
@@ -281,13 +285,16 @@ CantUseHerePosText:
 
 NothingHerePosText:
 @dd2d:  def_ptxt 10,1,{NOTHING_HERE_STR,0}
+.endif
 
 ; character select windows for item use
+.if !ULTIMATE                           ; (the old screens: menu/items9.asm)
 ItemCharSelectWindowLeft:
 @dd38:  def_window 1,5,14,21
 
 ItemCharSelectWindowRight:
 @dd3c:  def_window 14,5,14,21
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -345,6 +352,7 @@ MagicWhomPosText:
 
 ; [ equip menu windows and text ]
 
+.if !ULTIMATE                           ; (the old screens: menu/equip9.asm)
 CharEquipWindowTbl:
 @dd8b:  .addr   Char1EquipWindow
         .addr   Char2EquipWindow
@@ -384,11 +392,13 @@ EquipTwoHandWindow:
 @dddd:  def_ptxt 10,15,{EQUIP_2HAND_STR1,BUG_TERMINATOR}
 @ddea:  def_ptxt 12,17,{EQUIP_2HAND_STR2,BUG_TERMINATOR}
 @ddf3:  def_ptxt 10,19,{EQUIP_2HAND_STR3,0}
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; [ status menu windows and text ]
 
+.if !ULTIMATE                           ; (the old screens: menu/status9.asm)
 StatusWindow:
 @de01:  def_window 0,1,29,24
 
@@ -421,6 +431,7 @@ StatusPosText:
 
 NextLevelPosText:
 @de98:  def_ptxt 17,9,{NEXT_LEVEL_STR,0}
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -646,6 +657,7 @@ FatChocoMsg6PosText:
 
 ; [ config menu windows and text ]
 
+.if !ULTIMATE                           ; (the old screens: menu/config9.asm)
 .if LANG_EN
 ConfigLabelWindow:
 @dd47:  def_window 9,1,10,2
@@ -721,6 +733,7 @@ MultiCtrlWindow:
 .if !SIMPLE_CONFIG
 @e267:  def_ptxt 11,2,{CTRL_SELECT_STR,0}
 .endif
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -788,10 +801,12 @@ BattleNumText:
 @e2cd:  .byte   BATTLE_NUM_STR,0
 
 ; character handedness (8 bytes each)
+.if !ULTIMATE                           ; (the old screens: menu/equip9.asm)
 HandednessText:
 @e2d9:  .byte   HANDEDNESS1_STR
 @e2e1:  .byte   HANDEDNESS2_STR
 @e2e9:  .byte   HANDEDNESS3_STR
 @e2f1:  .byte   HANDEDNESS4_STR
+.endif
 
 ; ------------------------------------------------------------------------------

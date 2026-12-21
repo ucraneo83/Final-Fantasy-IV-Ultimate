@@ -21,7 +21,9 @@ def broken(V):
             if t(x0, y0) != 0xf7:
                 continue
             x1 = x0 + 1
-            while x1 < 32 and t(x1, y0) == 0xf8:
+            over = False                # a window over this one's top right (Status)
+            while x1 < 32 and (t(x1, y0) == 0xf8 or t(x1, y0) == 0xf7):
+                over |= t(x1, y0) == 0xf7
                 x1 += 1
             y1 = y0 + 1
             while y1 < 28 and t(x0, y1) == 0xfa:
@@ -29,7 +31,8 @@ def broken(V):
             if y1 >= 28:
                 continue                # (past the screen: not judged)
             ok = (x1 < 32 and y1 < 28 and t(x1, y0) == 0xf9 and t(x0, y1) == 0xfc
-                  and all(t(x1, y) == 0xfb for y in range(y0 + 1, y1))
+                  and sum(t(x1, y) != 0xfb for y in range(y0 + 1, y1)) == over
+                  and all(t(x1, y) in (0xfb, 0xfe) for y in range(y0 + 1, y1))
                   and all(t(x, y1) == 0xfd for x in range(x0 + 1, x1)) and t(x1, y1) == 0xfe)
             if not ok:
                 out.append((x0, y0))

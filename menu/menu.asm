@@ -26,7 +26,7 @@
 
 .import Battle_ext
 .if ULTIMATE
-.import Portrait9: far, PortraitPal9: far
+.import PortraitForms9: far, PortFormPal9: far
 .import SaveExt9, RosterIn9, RosterSeed9, RosterToggle9
 .import DASH9_CFG: far
 .import Best9Kills, Best9Percent, Best9Name, LongItemName
@@ -3452,6 +3452,79 @@ TfrPortraitGfx:
         bne     @927f
         pla
         rts
+.if ULTIMATE
+; the GBA's portraits, 4bpp, with toad, mini, pig, KO and stone
+@927f:  jsr     PortForm9
+        phb
+        lda     f:PortraitForms9+2,x
+        pha
+        longa
+        lda     f:PortraitForms9,x
+        tay
+        lda     $45
+        asl
+        tax
+        lda     f:PortraitVRAMTbl,x     ; portrait graphics locations (vram)
+        sta     f:hVMADDL
+        shorta
+        lda     #$80
+        sta     f:hVMAINC
+        plb
+        phd
+        ldx     #$2100
+        phx
+        pld
+        ldx     #$0100                  ; 256 words
+:       lda     a:$0000,y
+        sta     $18
+        lda     a:$0001,y
+        sta     $19
+        iny2
+        dex
+        bne     :-
+        pld
+        plb
+        pla
+        rts
+
+; [ the portrait of the record at x: x = 4 * (class * 8 + form), as
+;   PortraitForms9; the GBA's order: toad, mini, pig, KO, stone ]
+
+PortForm9:
+        lda     a:$0001,x
+        and     #$0f
+        asl3
+        sta     $43
+        stz     $44
+        lda     a:$0003,x
+        bit     #$20
+        beq     :+
+        lda     #3
+        bra     @f
+:       bit     #$10
+        beq     :+
+        lda     #5
+        bra     @f
+:       bit     #$08
+        beq     :+
+        lda     #4
+        bra     @f
+:       asl                             ; carry: KO, bit 7: stone
+        bcc     :+
+        lda     #2
+        bra     @f
+:       and     #$80
+        beq     @f
+        lda     #1
+@f:     ora     $43
+        sta     $43
+        longa
+        lda     $43
+        asl2
+        tax
+        shorta
+        rts
+.else
 @927f:  pha
         lda     a:$0001,x
         and     #$0f
@@ -3493,17 +3566,11 @@ TfrPortraitGfx:
         lda     #$80
         sta     $15
         longa
-.if ULTIMATE
-        lda     $1bbf                   ; G6: the GBA's, 4bpp (class * 512)
-        asl
-        adc     #.loword(Portrait9)
-.else
         lda     $1bbf
         lsr
         clc
         adc     $1bbf
         adc     #.loword(PortraitGfx)
-.endif
         tay
         lda     $0145
         asl
@@ -3511,24 +3578,6 @@ TfrPortraitGfx:
         lda     f:PortraitVRAMTbl,x   ; portrait graphics locations (vram)
         sta     $16
         shorta
-.if ULTIMATE
-        phb
-        lda     #^Portrait9
-        pha
-        plb
-        ldx     #$0100                  ; 256 words
-:       lda     a:$0000,y
-        sta     $18
-        lda     a:$0001,y
-        sta     $19
-        iny2
-        dex
-        bne     :-
-        plb
-        pld
-        pla
-        rts
-.endif
 @92ed:  phb
         lda     #^PortraitGfx
         pha
@@ -3539,6 +3588,7 @@ TfrPortraitGfx:
         pld
         pla
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -3583,22 +3633,24 @@ LoadPortraitPal:
         bne     @933a
         pla
         rts
-@933a:  lda     a:$0001,x
-        and     #$0f
-        sta     $43
-        longa
 .if ULTIMATE
-        lda     $43                     ; G6: 16 colours
-        asl5
-        adc     #.loword(PortraitPal9)
+@933a:  jsr     PortForm9               ; 16 colours, by class and ailment
+        longa
+        txa
+        asl3
+        adc     #.loword(PortFormPal9)
         tax
         lda     $45
         asl5
         adc     #$a160
         tay
         lda     #31
-        mvn     #^PortraitPal9,#$7e
+        mvn     #^PortFormPal9,#$7e
 .else
+@933a:  lda     a:$0001,x
+        and     #$0f
+        sta     $43
+        longa
         lda     $43
         asl4
         adc     #.loword(PortraitPal)
@@ -4015,6 +4067,7 @@ GetCharStatus:
 .include "main9.asm"                    ; W3 L1: Advance's main menu (location)
 .include "items9.asm"                  ; W3 L3: Advance's Items screen
 .include "equip9.asm"                  ; W3 L4: Advance's Equipment screen
+.include "status9.asm"                 ; W3 L5: Advance's Status screen
 .endif
 .include "equip.asm"
 .include "shop.asm"

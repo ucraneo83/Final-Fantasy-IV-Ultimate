@@ -7,21 +7,33 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w31.sfc`: the ROM (CRC32 `228E2290`: the changes below). It is
+- `ff4u_w32.sfc`: the ROM (CRC32 `ED46BC9D`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w31.msu` and `ff4u_w31-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w32.msu` and `ff4u_w32-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Fixed since the last ROM (`ff4u_w30`)
+## Changed since the last ROM (`ff4u_w31`)
+
+- The Status screen as on Advance, on two pages: A switches between the
+  abilities with the battle values and the equipment; L / R change the
+  character and keep the page; B goes back to the main menu.
+- The portraits of characters with toad, mini, pig, stone or KO are
+  Advance's, in all menus. Before, toads, pigs and minis had wrong colours
+  (a purple pig) and stone and KO did not show in the portrait.
+- The L, R and A buttons in the menus and the bestiary are easier to read.
+- Please check: the numbers after a level up and after changing gear, and
+  the portraits when an ailment is healed from the menu.
+
+## Fixed in `ff4u_w31`
 
 - The game froze when armor from a pile of two or more was put on over
   other armor.
 - The Gigant Axe is two-handed, as on Advance.
 - The L button works in the menus (the bestiary's page back).
 
-## Changed since the last ROM (`ff4u_w30`)
+## Changed in `ff4u_w31`
 
 - The Equipment screen as on Advance: only the items that fit the slot,
   best first, "Remove" last; each value shows what it would become (green

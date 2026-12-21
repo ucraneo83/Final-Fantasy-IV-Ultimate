@@ -36,6 +36,82 @@ StatusMenuMain:
         and     #$3f
         bne     @a952
         rts
+.if ULTIMATE
+@a952:  jsl     StatusMenu9             ; Advance's screen (menu/status9.asm)
+        rts
+
+; [ EXP to the next level of the record at ($60) -> $45-$47 (level 99: 0) ]
+
+StatusNext:
+        ldy     #$0002
+        lda     ($60),y
+        cmp     #99
+        bcc     :+
+        stz     $45
+        stz     $46
+        stz     $47
+        rts
+:
+        ldy     #$003d
+        lda     ($60),y
+        sta     $45
+        iny
+        lda     ($60),y
+        sta     $46
+        iny
+        lda     ($60),y
+        sta     $47
+        lda     ($60)
+        and     #$3f
+        dec
+        asl
+        jsr     Tax16
+        longa
+        lda     $0fb500,x
+        sta     $48
+        shorta
+        ldy     #$0002
+        lda     ($60),y
+        cmp     #$45
+        bcc     :+
+        lda     #$45
+:       dec
+        sta     $43
+        longa
+        lda     $43
+        asl2
+        adc     $43
+        adc     $48
+        adc     #$0002
+        tax
+        shorta
+        lda     $0f0000,x
+        lsr5
+        sta     $4b
+        inx
+        longa
+        lda     $0f0000,x
+        clc
+        adc     $45
+        sta     $45
+        shorta
+        lda     $47
+        adc     $4b
+        sta     $47
+        ldy     #$0037
+        longa
+        lda     $45
+        sec
+        sbc     ($60),y
+        sta     $45
+        shorta
+        iny2
+        lda     $47
+        sbc     ($60),y
+        sta     $47
+        rts
+
+.else
 @a952:  jsr     ResetBGScroll
         jsr     SavePal1
         jsr     ResetSprites
@@ -324,3 +400,4 @@ DrawStatusWindowSymbols:
         rts
 
 ; ------------------------------------------------------------------------------
+.endif

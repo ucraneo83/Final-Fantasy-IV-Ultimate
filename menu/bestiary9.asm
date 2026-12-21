@@ -1307,7 +1307,7 @@ B9BtnPal:
         longa
         lda     #$7fff
         sta     $a022
-        lda     #$39ce
+        lda     $a002                   ; the window's colour
         sta     $a024
         stz     $a026
         shorta
@@ -1332,29 +1332,30 @@ B9Button:
         asl_n   4
         tax
         shorta
-        ldy     #8
-@r:     lda     f:$7fc000,x             ; plane 0: colour 1 (fill) at left
-        lsr
+        ldy     #8                      ; a box 7 pixels wide: colour 1 (white),
+@r:     lda     f:$7fc000,x             ; the letter 3 (black), around it 2
+        lsr                             ; (the window's); no shadow
         ora     #$80
         sta     f:$7fc000,x
         lda     f:$7fc001,x
         lsr
+        and     f:$7fc000,x             ; both planes: the letter
+        ora     #$01
         sta     f:$7fc001,x
+        lda     #$fe
+        sta     f:$7fc000,x
         inx
         inx
         dey
         bne     @r
-        lda     f:$7fc000-16,x          ; corners: clear
-        and     #$7e
+        lda     #$7c                    ; the corners
         sta     f:$7fc000-16,x
-        lda     f:$7fc001-16,x
-        and     #$7e
-        sta     f:$7fc001-16,x
-        lda     f:$7fc000-2,x
-        and     #$7e
         sta     f:$7fc000-2,x
+        lda     f:$7fc001-16,x
+        ora     #$83
+        sta     f:$7fc001-16,x
         lda     f:$7fc001-2,x
-        and     #$7e
+        ora     #$83
         sta     f:$7fc001-2,x
         plx
         lda     #1

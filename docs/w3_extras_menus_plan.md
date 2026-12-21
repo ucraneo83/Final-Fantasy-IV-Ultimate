@@ -125,3 +125,18 @@ capturing each.
 - tools/dev/width_lint.py (test width_lint): labels reached with another
   accumulator width than assembled, the cause of most menu crashes here.
   Tests equip_screen, width_lint.
+- L5 (2026-12-21): the Status screen as Advance (menu/status9.asm): the
+  character on top (0 to the next level at 99), below two pages that A
+  switches: abilities and battle values, equipment (with the number of
+  arrows). L / R keep the page. No ailment icons there, as on Advance: only
+  the portrait changes. status.asm's old screen, and the data of the old
+  Item, Equipment, Status and Config screens, are out of the Ultimate build;
+  the 70 menu labels only they used are out of tools/text_map.json (202 of
+  256 left). Test status_screen: all 14 starting records of the game, name,
+  class and every number.
+- With L5: the portraits with ailments are the GBA's (tools/gba_sprites.py
+  portrait_forms, bank $49, PortForm9 in menu/menu.asm): since G6 the SNES's
+  toad, pig and mini were drawn with the GBA character's palette, and stone
+  and KO had none. Order as on the GBA: toad, mini, pig, KO, stone. The
+  button boxes (B9Button) lose the font's shadow; L and R on a top border
+  reach one line further down, as the screen hides the first.

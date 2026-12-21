@@ -43,7 +43,7 @@ def shared(V):
 
 
 bad = 0
-for name, row, keys in (('Status', 3, 'a,b,b'), ('Items', 0, 'b')):
+for name, row, keys in (('Status', 3, 'a,b'), ('Items', 0, 'b')):
     e.load_state(OUT + '/menu_trans.state')
     e.run(2)
     for _ in range(row):

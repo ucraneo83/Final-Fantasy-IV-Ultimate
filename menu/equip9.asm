@@ -40,7 +40,7 @@ E9_NEW          = $7faee0               ; 3: the values with the list's item
 E9_BESTW        = $7faee4               ; 2: Best Equip.: weapon,
 E9_BESTA        = $7faee6               ; 2: arrows,
 E9_BESTB        = $7faee8               ; 2: bow (bag offsets; $ffff none)
-E9_LR           = $7faeea               ; 4: the L and R cells
+E9_LR           = $7fae60               ; 8: the L and R cells, two each
 E9_SLOT         = $7faeee               ; 1: $1b37 kept
 E9_W            = $7faef0               ; 2: an item, as in the bag
 
@@ -184,22 +184,17 @@ E9DrawAll:
         jsr01   DrawWindow
         ldy     #.loword(E9DescWindow)
         jsr01   DrawWindow
-        jsr     B9BtnPal                ; the L and R buttons, first: their
-        ; tiles must be among the first 256 (B9Button)
-        lda     #B9_PAL_BUTTON
-        sta     f:B9P_BTN
-        stz     B9_LINE
-        lda     #2
-        ldy     #.loword(B9L_L)
-        jsr     B9Button
-        lda     #29
-        ldy     #.loword(B9L_R)
-        jsr     B9Button
+        jsr     E9DrawLR                ; first: B9Button's tiles must be
+                                        ; among the first 256
         longa
         lda     $b600 + bg_pos 2,0
         sta     f:E9_LR
         lda     $b600 + bg_pos 29,0
         sta     f:E9_LR+2
+        lda     $b600 + bg_pos 2,1
+        sta     f:E9_LR+4
+        lda     $b600 + bg_pos 29,1
+        sta     f:E9_LR+6
         shorta
         ldx     #0                      ; the fixed texts
 @t:     lda     f:E9Texts+3,x
@@ -236,15 +231,7 @@ E9DrawAll:
 :       lda     ($60)                   ; the name, the good hand
         ldy     #bg_pos 3,8
         jsr01   DrawCharName
-        lda     ($60)
-        and     #$c0
-        lsr5                            ; (word index)
-        longa
-        and     #$00ff
-        tax
-        lda     f:E9Hands,x
-        tay
-        shorta
+        jsr     E9Handed
         ldx     #bg_pos 3,11
         lda     #8
         jsr     E9Blank
@@ -259,6 +246,95 @@ E9Redraw:
         jsr     E9Fill
         ; fall through
 
+; [ y = the text of the character's good hand (also status9.asm) ]
+
+E9Handed:
+        lda     ($60)
+        and     #$c0
+        lsr5                            ; (word index)
+        longa
+        and     #$00ff
+        tax
+        lda     f:E9Hands,x
+        tay
+        shorta
+        rts
+
+; [ draw the L and R buttons (also status9.asm) ]
+
+E9DrawLR:
+        jsr     B9BtnPal
+        lda     #B9_PAL_BUTTON
+        sta     f:B9P_BTN
+        lda     #2
+        ldy     #.loword(B9L_L)
+        jsr     E9Tag
+        lda     #29
+        ldy     #.loword(B9L_R)
+        ; fall through
+
+; [ a button on the top border, column a, letter y: one pixel down (the
+;   screen hides the first), its last row in the cell below ]
+
+E9Tag:
+        pha
+        phy
+        stz     B9_LINE
+        jsr     B9Button
+        inc     B9_LINE
+        ply
+        lda     1,s
+        jsr     B9Button
+        lda     1,s
+        jsr     E9Tile
+        phx
+        stz     B9_LINE
+        lda     3,s
+        jsr     E9Tile
+        longa
+        lda     f:$7fc00e,x             ; the last row
+        pha
+        txa
+        clc
+        adc     #12
+        tax
+        ldy     #7
+:       lda     f:$7fc000,x
+        sta     f:$7fc002,x
+        dex2
+        dey
+        bne     :-
+        lda     #$00ff                  ; white, on the border
+        sta     f:$7fc002,x
+        pla
+        plx
+        sta     f:$7fc000,x
+        ldy     #7
+        lda     #$ff00                  ; the window's colour
+:       sta     f:$7fc002,x
+        inx2
+        dey
+        bne     :-
+        shorta
+        pla
+        rts
+
+; [ x = the text tile of column a, line B9_LINE, in the VWF stage ($7fc000) ]
+
+E9Tile:
+        jsr     B9At
+        longa
+        txa
+        clc
+        adc     $29
+        tax
+        lda     a:$0000,x
+        and     #$00ff
+        asl4
+        tax
+        shorta
+        rts
+
 ; [ the L and R buttons: not in the list ]
 
 E9Buttons:
@@ -267,10 +343,17 @@ E9Buttons:
         tax
         lda     f:E9_LR+2
         tay
+        lda     f:E9_LR+4
+        sta     $b600 + bg_pos 2,1
+        lda     f:E9_LR+6
+        sta     $b600 + bg_pos 29,1
         lda     E9_MODE
         and     #$00ff
         cmp     #2
         bne     :+
+        lda     $b600 + bg_pos 3,1      ; the window's blank
+        sta     $b600 + bg_pos 2,1
+        sta     $b600 + bg_pos 29,1
         lda     $b600 + bg_pos 3,0      ; the window's top border
         tax
         tay
@@ -1068,9 +1151,17 @@ E9Bar:
 ; [ L / R: the character before / after, as shown in the main menu ]
 
 E9Other:
+        jsr     E9Step
+        bcc     :+
+        jmp     E9Show
+:       rts
+
+; the same, only $e7 and $e8; carry set: another character (also status9.asm)
+E9Step:
         lda     $00
         and     #JOY_L|JOY_R
         bne     :+
+        clc
         rts
 :       and     #JOY_R
         sta     E9_KIND
@@ -1097,7 +1188,8 @@ E9Other:
         lda     a:$0000,x
         and     #$3f
         beq     @n
-        jmp     E9Show
+        sec
+        rts
 
 ; [ the slots ]
 

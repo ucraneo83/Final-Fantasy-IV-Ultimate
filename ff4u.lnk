@@ -452,6 +452,7 @@ segments {
     ex_dlg14: load = bank_b3, type = ro;
     ex_dlg15: load = bank_b4, type = ro;
     ex_menu: load = bank_b6, type = ro;
+    ex_portail: load = bank_49, type = ro;        # the portraits with ailments (portrait9.asm)
     ex_items: load = bank_b7, type = ro;
     ex_mgfx0: load = bank_b8, type = ro;
     ex_mgfx1: load = bank_b9, type = ro;

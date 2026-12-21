@@ -9,10 +9,14 @@ Usage: python3 -I tools/gba_sprites.py <GBA ROM> <outdir>
   nearest to it.
 - portrait9.asm: the menu portraits (Portrait9: 16 classes x 16 4bpp tiles,
   PortraitPal9: 16 x 16 colours). GBA 0x0F2D48: 15 blocks of 12 images
-  (LZ77, an 8-byte header, 16 4bpp tiles: normal, stone, ..., toad, pig,
-  mini) and 12 palettes (an 8-byte header, 16 colours); the normal image
-  for each SNES class, colour 0 kept from the SNES palette (the window).
-  Classes 14-15 (no character) keep the SNES picture.
+  (LZ77, an 8-byte header, 16 4bpp tiles: normal, toad, pig, mini, each
+  normal, stone, KO) and 12 palettes (an 8-byte header, 16 colours); the
+  normal image for each SNES class, colour 0 kept from the SNES palette (the
+  window). Classes 14-15 (no character) keep the SNES picture.
+  PortraitForms9: 16 classes x 8 forms (normal, stone, KO, toad, pig, mini,
+  2 spare), each the far address of its image and a spare byte;
+  PortFormPal9: their palettes. The GBA shows toad before mini, pig, KO and
+  stone, and toads, pigs and minis without the stone or KO tint.
 - sprite9.asm: the field sprites (G5). Each SNES graphic (MapSpriteGfx,
   107) takes the GBA sprite whose frames fit its silhouettes best (GBA
   0x0D6CB8: per entry a palette resource of 16 colours followed by the
@@ -558,6 +562,31 @@ def portraits(g, root):
     return bytes(gfx), bytes(pal)
 
 
+# form -> image of the block (PortraitForms9)
+FORMS = [0, 1, 2, 3, 6, 9]
+
+
+def portrait_forms(g, root, pal):
+    """-> (the images but the normal ones, 16 x 8 names, 16 x 8 palettes)"""
+    u32 = lambda a: struct.unpack_from("<I", g, a)[0]  # noqa: E731
+    images, names, pals = {}, [], bytearray()
+    for cl, blk in enumerate(CLASS_PORTRAIT):
+        normal, npal = "Portrait9+%d" % (cl * 512), pal[cl * 32:cl * 32 + 32]
+        for f in range(8):
+            if f == 0 or f >= len(FORMS) or blk is None:
+                names.append(normal)
+                pals += npal
+                continue
+            a = PORTRAITS + 0x60 * blk + 4 * FORMS[f]
+            d = lz77(g, u32(a) - 0x08000000)[8:]
+            tiles = b"".join(planar([[d[32 * t + y * 4 + x // 2] >> (4 * (x & 1)) & 15 for x in range(8)]
+                                     for y in range(8)]) for t in range(16))
+            names.append("PortForm9_%d" % images.setdefault(tiles, len(images)))
+            pp = u32(a + 48) - 0x08000000
+            pals += npal[:2] + g[pp + 10:pp + 40]
+    return images, names, bytes(pals)
+
+
 def main():
     g = open(sys.argv[1], "rb").read()
     out = sys.argv[2]
@@ -641,6 +670,18 @@ def main():
     for j in range(0, len(pal), 16):
         lines.append("        .byte   " + ",".join("$%02x" % v for v in pal[j:j + 16]))
     lines.append(".export Portrait9, PortraitPal9")
+    images, names, pals = portrait_forms(g, root, pal)
+    lines += ["", '.segment "ex_portail"', "PortraitForms9:"]
+    lines += ["        .faraddr %s\n        .byte   0" % n for n in names]
+    lines.append("PortFormPal9:")
+    for j in range(0, len(pals), 16):
+        lines.append("        .byte   " + ",".join("$%02x" % v for v in pals[j:j + 16]))
+    for tiles, i in images.items():
+        lines.append("PortForm9_%d:" % i)
+        for j in range(0, len(tiles), 16):
+            lines.append("        .byte   " + ",".join("$%02x" % v for v in tiles[j:j + 16]))
+    lines.append(".export PortraitForms9, PortFormPal9")
+    print("portraits with ailments: %d images" % len(images))
     open(out + "/portrait9.asm", "w").write("\n".join(lines) + "\n")
 
 

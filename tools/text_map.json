@@ -1958,22 +1958,10 @@
 "cells": 3,
 "en": "ABC"
 },
-"ABILITY_STR": {
-"cells": 6,
-"gba": 2719
-},
-"AGILITY_STR": {
-"cells": 5,
-"gba": 2721
-},
 "ARMOR_SHOP_STR": {
 "cells": 5,
 "en": "Armor  \\pad",
 "from_gba": 3304
-},
-"ATTACK_STR": {
-"cells": 4,
-"gba": 2725
 },
 "BATTLE_MODE_STR": {
 "cells": 6,
@@ -1991,30 +1979,14 @@
 "cells": 7,
 "gba": 2740
 },
-"BTN_LIST1_STR": {
-"cells": 19,
-"en": "None OK   Back Menu"
-},
-"BTN_LIST2_STR": {
-"cells": 18,
-"en": "A  B  X  Y  SELECT"
-},
 "BUY_SELL_STR": {
 "cells": 12,
 "en": "Buy\\t5Sell\\t10Exit",
 "from_gba": 3301
 },
-"CANCEL_STR": {
-"cells": 4,
-"gba": 2774
-},
 "CANT_FIGHT_STR": {
 "cells": 7,
 "gba": 2699
-},
-"CANT_USE_HERE_STR": {
-"cells": 10,
-"gba": 2702
 },
 "CANT_USE_MAGIC_STR": {
 "cells": 10,
@@ -2024,25 +1996,9 @@
 "cells": 5,
 "gba": 2759
 },
-"CONFIRM_STR": {
-"cells": 4,
-"gba": 2773
-},
-"CTRL_SELECT_STR": {
-"cells": 7,
-"en": "Pad Select"
-},
 "CURSOR_POS_STR": {
 "cells": 6,
 "gba": 2744
-},
-"CUSTOMIZER_STR": {
-"cells": 6,
-"en": "Customize"
-},
-"DEFENSE_STR": {
-"cells": 4,
-"gba": 2727
 },
 "DOESNT_WORK_STR": {
 "cells": 11,
@@ -2056,60 +2012,13 @@
 "cells": 3,
 "gba": 3220
 },
-"EQUIP_2HAND_STR1": {
-"cells": 10,
-"en": " Two-handed.",
-"from_gba": 2711
-},
-"EQUIP_2HAND_STR2": {
-"cells": 6,
-"en": "Cannot equip",
-"from_gba": 2711
-},
-"EQUIP_2HAND_STR3": {
-"cells": 11,
-"en": "anything else.",
-"from_gba": 2711
-},
-"EQUIP_SLOT1_STR": {
-"cells": 4,
-"gba": 2712
-},
-"EQUIP_SLOT2_STR": {
-"cells": 4,
-"gba": 2713
-},
-"EQUIP_SLOT3_STR": {
-"cells": 4,
-"gba": 2714
-},
-"EQUIP_SLOT4_STR": {
-"cells": 4,
-"gba": 2715
-},
-"EQUIP_SLOT5_STR": {
-"cells": 4,
-"gba": 2716
-},
 "EQUIP_STR": {
 "cells": 7,
 "gba": 2756
 },
-"EVADE_STR": {
-"cells": 5,
-"gba": 2728
-},
 "EXPEND_STR": {
 "cells": 6,
 "en": "EXPEND"
-},
-"EXP_STR": {
-"cells": 5,
-"gba": 2717
-},
-"FAST_STR": {
-"cells": 3,
-"gba": 2741
 },
 "FAT_CHOCO_CHOICE_STR": {
 "cells": 11,
@@ -2149,77 +2058,9 @@
 "cells": 2,
 "gba": 2695
 },
-"HANDEDNESS1_STR": {
-"cells": 8,
-"en": "Clumsy\\pad\\pad"
-},
-"HANDEDNESS2_STR": {
-"cells": 8,
-"en": "L-handed",
-"from_gba": 2736
-},
-"HANDEDNESS3_STR": {
-"cells": 8,
-"en": "R-handed",
-"from_gba": 2735
-},
-"HANDEDNESS4_STR": {
-"cells": 8,
-"en": "Both\\pad\\pad\\pad\\pad",
-"from_gba": 2737
-},
-"HIRAGANA_ALPHA_STR1": {
-"cells": 10,
-"en": "ABCDEFGHIJ"
-},
-"HIRAGANA_ALPHA_STR2": {
-"cells": 10,
-"en": "KLMNOPQRST"
-},
-"HIRAGANA_ALPHA_STR3": {
-"cells": 10,
-"en": "UVWXYZ!?%/"
-},
-"HIRAGANA_ALPHA_STR4": {
-"cells": 10,
-"en": "0123456789"
-},
-"HIRAGANA_ALPHA_STR5": {
-"cells": 10,
-"en": ":'.-…\\pad\\pad\\pad\\pad\\pad"
-},
-"HIRAGANA_ALPHA_STR6": {
-"cells": 10,
-"en": "\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad"
-},
-"HIRAGANA_ALPHA_STR7": {
-"cells": 10,
-"en": "\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad"
-},
-"HIRAGANA_ALPHA_STR8": {
-"cells": 10,
-"en": "\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad"
-},
-"HIRAGANA_STR": {
-"cells": 4,
-"en": "Hiragana",
-"from_gba": 2988
-},
-"HIT_RATE_STR": {
-"cells": 7,
-"gba": 2726
-},
 "HP_STR": {
 "cells": 2,
 "gba": 2696
-},
-"INTELLECT_STR": {
-"cells": 5,
-"gba": 2723
-},
-"INVENTORY_FULL_STR": {
-"cells": 11,
-"gba": 2809
 },
 "ITEM_SHOP_STR": {
 "cells": 5,
@@ -2229,47 +2070,6 @@
 "ITEM_STR": {
 "cells": 4,
 "gba": 2754
-},
-"ITEM_WHOM_STR": {
-"cells": 9,
-"gba": 2701
-},
-"KATAKANA_ALPHA_STR1": {
-"cells": 10,
-"en": "abcdefghij"
-},
-"KATAKANA_ALPHA_STR2": {
-"cells": 10,
-"en": "klmnopqrst"
-},
-"KATAKANA_ALPHA_STR3": {
-"cells": 10,
-"en": "uvwxyz!?%/"
-},
-"KATAKANA_ALPHA_STR4": {
-"cells": 10,
-"en": "0123456789"
-},
-"KATAKANA_ALPHA_STR5": {
-"cells": 10,
-"en": ":'.-…\\pad\\pad\\pad\\pad\\pad"
-},
-"KATAKANA_ALPHA_STR6": {
-"cells": 10,
-"en": "\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad"
-},
-"KATAKANA_ALPHA_STR7": {
-"cells": 10,
-"en": "\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad"
-},
-"KATAKANA_ALPHA_STR8": {
-"cells": 10,
-"en": "\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad\\pad"
-},
-"KATAKANA_STR": {
-"cells": 4,
-"en": "Katakana",
-"from_gba": 2988
 },
 "LATIN_ALPHA_STR1": {
 "cells": 10,
@@ -2313,10 +2113,6 @@
 "en": "game?",
 "from_gba": 3268
 },
-"L_BUTTON_STR": {
-"cells": 5,
-"en": "L Button"
-},
 "MAGIC_STR": {
 "cells": 4,
 "gba": 2755
@@ -2325,18 +2121,6 @@
 "cells": 6,
 "en": "On who?",
 "from_gba": 2705
-},
-"MAG_DEF_STR": {
-"cells": 7,
-"gba": 2729
-},
-"MAG_EVADE_STR": {
-"cells": 8,
-"gba": 2730
-},
-"MENU_STR": {
-"cells": 4,
-"gba": 2753
 },
 "MP_NEEDED_STR": {
 "cells": 6,
@@ -2407,6 +2191,71 @@
 "cells": 4,
 "gba": 2808
 },
+"S9_ABILITY_STR": {
+"cells": 6,
+"gba": 2719
+},
+"S9_AGI_STR": {
+"cells": 7,
+"gba": 2721
+},
+"S9_ATK_STR": {
+"cells": 8,
+"gba": 2725
+},
+"S9_DEF_STR": {
+"cells": 8,
+"gba": 2727
+},
+"S9_EVA_STR": {
+"cells": 8,
+"gba": 2728
+},
+"S9_EXP_STR": {
+"cells": 4,
+"gba": 2717
+},
+"S9_INT_STR": {
+"cells": 7,
+"gba": 2723
+},
+"S9_MDE_STR": {
+"cells": 8,
+"gba": 2729
+},
+"S9_MEV_STR": {
+"cells": 8,
+"gba": 2730
+},
+"S9_PRE_STR": {
+"cells": 8,
+"gba": 2726
+},
+"S9_SPI_STR": {
+"cells": 7,
+"gba": 2724
+},
+"S9_STA_STR": {
+"cells": 7,
+"gba": 2722
+},
+"S9_STATUS_STR": {
+"cells": 6,
+"gba": 2734
+},
+"S9_STR_STR": {
+"cells": 7,
+"gba": 2720
+},
+"S9_SWITCH_STR": {
+"cells": 6,
+"gba": 2733
+},
+"S9_NEXT_STR": {
+"cells": 9,
+"gba": 2718,
+"line": 0
+},
 "MAIN_LV_STR": {
 "cells": 2,
 "en": "Lv"
@@ -2414,14 +2263,6 @@
 "MP_STR": {
 "cells": 2,
 "gba": 2697
-},
-"MULTI_CTRL_STR": {
-"cells": 7,
-"en": "Controller"
-},
-"MULT_STR": {
-"cells": 2,
-"en": "x"
 },
 "NAMINGWAY_CHOICE_STR": {
 "cells": 10,
@@ -2453,19 +2294,6 @@
 "cells": 6,
 "gba": 2689
 },
-"NEXT_LEVEL_STR": {
-"cells": 11,
-"en": "For next level:",
-"from_gba": 2718
-},
-"NORMAL_CUSTOM_STR": {
-"cells": 11,
-"en": "Normal\\t7Custom"
-},
-"NOTHING_HERE_STR": {
-"cells": 10,
-"gba": 2703
-},
 "NOT_ENOUGH_GIL_STR1": {
 "cells": 16,
 "en": "You don't have enough gil!",
@@ -2484,14 +2312,6 @@
 "ORDER_STR": {
 "cells": 5,
 "gba": 2758
-},
-"RECOVER_HP_STR": {
-"cells": 10,
-"en": "Restores HP."
-},
-"RESET_MEMORY_STR": {
-"cells": 10,
-"en": "Reset  Memory"
 },
 "ROW_STR": {
 "cells": 4,
@@ -2574,45 +2394,9 @@
 "cells": 11,
 "gba": 3307
 },
-"SINGLE_MULTI_STR": {
-"cells": 10,
-"en": "Single\\t7Multi"
-},
-"SLOW_STR": {
-"cells": 3,
-"gba": 2742
-},
-"SOUND_STR": {
-"cells": 4,
-"en": "Sound"
-},
-"SPIRIT_STR": {
-"cells": 5,
-"gba": 2724
-},
-"STAMINA_STR": {
-"cells": 5,
-"gba": 2722
-},
-"START_STR": {
-"cells": 5,
-"en": "START"
-},
-"STATUS_LEVEL_STR": {
-"cells": 3,
-"gba": 2811
-},
 "STATUS_STR": {
 "cells": 5,
 "gba": 2757
-},
-"STEREO_MONO_STR": {
-"cells": 11,
-"en": "Stereo\\t7Mono"
-},
-"STRENGTH_STR": {
-"cells": 5,
-"gba": 2720
 },
 "SUMMON_MSG_STR1": {
 "cells": 1,
@@ -2662,19 +2446,10 @@
 "cells": 13,
 "gba": 2284
 },
-"WAIT_ACTIVE_STR": {
-"cells": 12,
-"en": "Wait   Active",
-"from_gba": 2763
-},
 "WEAPON_SHOP_STR": {
 "cells": 5,
 "en": "Weapons\\pad",
 "from_gba": 3303
-},
-"WINDOW_COLOR_STR": {
-"cells": 8,
-"gba": 2747
 },
 "YES_STR": {
 "cells": 2,
