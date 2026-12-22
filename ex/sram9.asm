@@ -61,6 +61,24 @@ New:    plp
         jmp     ClearExt9
 .endproc
 
+; [ the title's bestiary: slot a's extension (1-4) to the live one ]
+
+.proc TitleExt9
+        php
+        longa
+        longi
+        and     #$00ff
+        dec
+        xba
+        asl
+        asl
+        asl
+        sta     f:EXT9+$7f8
+        plp
+        jmp     LoadExt9
+.endproc
+.export TitleExt9
+
 ; [ load: slot -> live extension ] (EXT9+$7f8 = (slot - 1) * $800)
 
 .proc LoadExt9

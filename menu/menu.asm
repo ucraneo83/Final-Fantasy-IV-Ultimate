@@ -30,7 +30,7 @@
 .import MagDesc9: far, MagDescT9: far
 .import Faces9: far, FatSame, FatPut
 .import ShopKind9, ShopTbl9: far, ItemPriceU24: far, ShopCase9: far
-.import SaveExt9, SlotTitle9, RosterIn9, RosterSeed9, RosterToggle9
+.import TitleExt9, SaveExt9, SlotTitle9, RosterIn9, RosterSeed9, RosterToggle9
 .import DASH9_CFG: far
 .import Best9Kills, Best9Percent, Best9Name, LongItemName
 .import Best9Hp: far, Best9Stat: far, Best9GilExp: far, Best9Item: far, Best9Kind: far

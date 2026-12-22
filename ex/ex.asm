@@ -181,3 +181,5 @@ VwfBlankGfx:
 .include "../build/gba/dlg.asm"
 
 ; ------------------------------------------------------------------------------
+
+.include "title9.asm"                  ; W3 E2: the title menu

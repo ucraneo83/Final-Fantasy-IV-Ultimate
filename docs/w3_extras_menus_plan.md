@@ -4,9 +4,11 @@
 
 Advance's title menu (GBA text 4345-4351): "PRESS ANY BUTTON", New Game,
 Load Game, Continue, Extras; Extras: Bestiary, Music Player. With no save
-data only New Game shows (captured); Extras needs cleared-game data (GBA
-4333 "Save cleared game data?", 4334 "Cleared game data has not been
-saved. Return to the title screen..."): the ending offers to save it.
+data only New Game shows (captured); with any save also Load Game and
+"Extra", with Bestiary alone in it (captured 2026-12-21). So it is the Music
+Player that needs cleared-game data (GBA 4333 "Save cleared game data?",
+4334 "Cleared game data has not been saved. Return to the title screen..."):
+the ending offers to save it.
 
 - Music Player: 46 titles in game order, GBA text 6166-6211 ("Prologue",
   "The Kingdom of Baron", "Theme of Love", ... "The Final Battle",
@@ -21,10 +23,10 @@ saved. Return to the title screen..."): the ending offers to save it.
 Plan (E1-E4):
 - E1 cleared-game data: at the ending, Advance's "Save cleared game
   data?" and a save slot holding it (SRAM extension, docs/notes/sram9.md).
-- E2 the title / load screen: Extras when cleared data exists.
+- E2 the title menu: done 2026-12-21, see below (E2).
 - E3 Music Player: the 46 titles (labels by GBA index), up / down, A plays
   the song (SNES song id table, checked by ear against Advance), B back.
-- E4 Bestiary from Extras (the Config one exists: menu/bestiary9.asm).
+- E4 Bestiary from Extras: done with E2.
 - Capture Advance's Extras and Music Player screens first (a GBA save
   with cleared data: find its flag in the GBA save format).
 
@@ -156,8 +158,7 @@ capturing each.
     written (LAST9, $70:4800), loads at once, refuses empty ones. The place
     of each save: SlotTitle9 (ex/field9.asm), pool floors through the save's
     own RUIN_SEL. Kept from the SNES: four saves, each save's window colour.
-    Not as Advance: New Game is a page of the Load screen (B, or up / down)
-    until the title menu (E2) has it. One black frame a page: portraits are
+    B on the Load screen: the title (E2). One black frame a page: portraits are
     loaded only for another party, with the screen on.
   - The SNES's slot list, confirmation pages and their texts are out of the
     Ultimate build (212 of 256 menu labels).
@@ -201,3 +202,18 @@ capturing each.
   Character without magic, or KO, stone, silenced: "Cannot use magic.".
   Test magic_screen. The main menu's screens are all compared now; left:
   E1-E4 (title menu, Extras, Music Player).
+- E2 and E4 (2026-12-21): the title menu (ex/title9.asm), as captured on
+  Advance: any button on the title, then New Game / Load Game / Extra (hand
+  first at Load Game; New Game alone without a save), up / down wrapping, B
+  nothing. Extra: Bestiary, B back. Bestiary: the Load screen, A that save's
+  kills, B the title. B on the Load screen: the title. The entries are
+  sprites (Title9Gfx, Advance's thin font, made by tools/gba_names.py) in
+  place of the copyright line; the picture is the SNES's.
+  - A game over goes to the title (it went to the Load screen).
+  - The song goes on when a menu returns to the title.
+  - _019982 fills empty saves from $1000-$17FF; a save looked at before is
+    still there now, so its mark ($17fe) is cleared first (an empty save got
+    a marked copy of it).
+  - Not as Advance: no blinking "PUSH ANY BUTTON", no Continue (it belongs to
+    Advance's quicksave).
+  - Test title_menu. Left: E1 (cleared-game data) and E3 (Music Player).

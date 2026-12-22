@@ -7,14 +7,25 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w35.sfc`: the ROM (CRC32 `27A93764`: the changes below). It is
+- `ff4u_w36.sfc`: the ROM (CRC32 `E1818709`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w35.msu` and `ff4u_w35-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w36.msu` and `ff4u_w36-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (`ff4u_w34`)
+## Changed since the last ROM (`ff4u_w35`)
+
+- The title has Advance's menu: press any button for New Game, Load Game and
+  Extra (New Game alone while nothing is saved). New Game is no longer on
+  the Load screen; B there goes back to the title.
+- Extra: the Bestiary. Choose a save first, as on Advance. The Music Player
+  comes in a later ROM.
+- After a game over you are back at the title, no longer at the Load screen.
+- Please check: your older saves through Load Game, New Game, the bestiary of
+  two different saves, a game over.
+
+## Changed in `ff4u_w35`
 
 - The Magic screen as on Advance: what each spell does and its MP, L / R
   for the other characters, grey spells that cannot be used here. The page
@@ -44,8 +55,8 @@ Advance port changed or added.
 - Save and Load as on Advance: one save fills the screen like the main menu
   (party, place, play time, gil), up / down change the save ("Data 1/4").
   An empty save is written at once, a used one asks first, on NO. Load
-  opens at your last save and loads without asking. **New Game** is on the
-  Load screen: B, or up from save 1. Saves from older ROMs work.
+  opens at your last save and loads without asking. (New Game was on
+  the Load screen; since w36 it is on the title.) Saves from older ROMs work.
 - Order as on Advance: the hands that wait blink, B takes back only the
   character you picked, left / right no longer change the row (use Row).
 - The Cave of Trials' floor names fit the main menu's window; the bestiary's

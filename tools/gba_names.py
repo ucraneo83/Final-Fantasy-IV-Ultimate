@@ -623,7 +623,24 @@ def main():
     for i in range(0x48):
         b = b"".join(desc_bytes(x) for x in wrap(spell(i), 208)) + b"\xff"
         lines.append("MagDesc9_%02X:\n        .byte   %s" % (i, ",".join("$%02X" % x for x in b)))
-    lines += [".popseg", "", ".export MagDesc9, MagDescT9", ".pushseg", '.segment "ex_menu2"']
+    lines += [".popseg", "", ".export MagDesc9, MagDescT9, Title9Gfx", ".pushseg", '.segment "ex_menu2"']
+    # the title menu's texts (ex/title9.asm): the thin font, 8 tiles each, OBJ
+    # tiles with colour 1 the ink, 2 the shadow
+    gly = open(os.path.join(os.path.dirname(outdir), "gba", "font_thin.gly"), "rb").read()
+    lines.append("Title9Gfx:")
+    for text in ("New Game", "Load Game", "Extra", "Bestiary", "Music Player"):
+        px, x = [[0] * 80 for _ in range(8)], 0
+        for ch in text:
+            c = enc[ord(ch)]
+            for y in range(8):
+                ink, sh = (int.from_bytes(gly[32 * c + 4 * y + o:32 * c + 4 * y + o + 2], "little") for o in (0, 2))
+                for b in range(16):
+                    if x + b < 80:
+                        px[y][x + b] = 1 if ink >> (15 - b) & 1 else 2 if sh >> (15 - b) & 1 else px[y][x + b]
+            x += wid[c]
+        for t in range(8):
+            q = b"".join(bytes(sum((px[y][8 * t + b] >> p & 1) << (7 - b) for b in range(8)) for p in (0, 1)) for y in range(8))
+            lines.append("        .byte   " + ",".join("$%02X" % v for v in q + bytes(16)))
     # Advance's order for Sort: measured (every item sorted on the GBA,
     # 2026-12-21), as ranges of GBA ids: usable, battle, key items, then the
     # weapons and armor by kind

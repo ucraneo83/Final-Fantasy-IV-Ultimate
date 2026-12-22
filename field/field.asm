@@ -61,6 +61,7 @@ FLD_B10 = $7fca8c                       ; 1: the next event battle is 512 + n
 .import InitSound_ext, ExecSound_ext
 
 ; function exports
+.export _15c23d
 .export InitCharProp_ext
 
 .export stack, JmpNMI, JmpIRQ
@@ -200,10 +201,20 @@ Reset:
         lda     #0                      ; FF4 Ultimate: PSP opening movie
         jsl     PlayMovie_ext           ; (MSU-1; returns at once without it)
 .endif
+.if ULTIMATE
+SoftReset:
+        lda     #0
+        sta     f:$7faeb9               ; TT9_BACK (ex/title9.asm)
+@title: jsr     ShowTitle               ; and its menu
+        jsl     GameLoadMenu_ext        ; what was chosen
+        lda     f:$7faeb9               ; back from it: the title again
+        bne     @title
+.else
         jsr     ShowTitle
 
 SoftReset:
 @8040:  jsl     GameLoadMenu_ext
+.endif
 .if ULTIMATE
         jsl     StartExt9               ; the save ram extension (ex/sram9.asm)
 .endif

@@ -4,7 +4,7 @@ damaged ones "Empty"; A saves to an empty one at once and asks over a used
 one (NO by default, B: no); only A leaves "Data saved."; what is written is
 the game to the byte with its extension and nothing else; the game itself is
 as before afterwards; Load: opens at the last save written (or the first
-used), empty ones refuse, B is New Game, A loads; the place names of old maps,
+used), empty ones refuse, B is the title, A loads; the place names of old maps,
 new areas and pool floors; one black frame a page at most. Shots save9_*.png.
 Run from the repo root: python3 -I test/v3/save_screen.py
 """
@@ -219,6 +219,8 @@ def boot(S):
     e.poke(SLOT, bytes(1))
     e.run(1100)
     e.press('a', 2)                                          # the title
+    e.run(30)
+    e.press('a', 2)                                          # Load Game
     e.run(150)
 
 
@@ -231,15 +233,14 @@ seen = []
 for k in 'up up down down down down down'.split():
     press(k, 1, 90)
     seen.append(e.wram()[SLOT])
-ok(seen == [0, 4, 0, 1, 2, 3, 4], 'Load: up / down %s (0: New Game)' % seen)
+ok(seen == [4, 3, 4, 1, 2, 3, 4], 'Load: up / down %s' % seen)
 press('a')
 ok(number() == 4 and party() == 0, 'A on an empty one: refused')
-press('b')
-png('new')
-ok(e.wram()[SLOT] == 0 and number() is None, 'B: New Game')
-press('b')
-ok(e.wram()[SLOT] == 0, 'B there: nothing')
-press('down', 3, 90)
+press('b', 1, 120)
+ok(e.wram()[0x301] == 0xCC and e.wram()[0x302] == 0x3C, 'B: the title')
+press('a', 2, 120)
+ok(e.wram()[SLOT] == 4, 'Load Game again: where it was')
+press('up', 1, 90)
 ok(e.wram()[SLOT] == 3 and party() > two, 'save 3')
 e.press('a', 2)
 e.run(300)
@@ -252,7 +253,9 @@ ok(e.wram()[SLOT] == 1, 'no last save known: the first used one')
 S[0x7FE] = 0
 boot(S)
 ok(e.wram()[SLOT] == 3, 'only save 3 used')
-press('b')
+press('b', 1, 120)
+press('a')
+press('up')
 e.press('a', 2)
 e.run(400)
 ok(e.wram()[0x17FB] == 0 and sram()[0x4400:0x4408] == bytes(8), 'New Game: a clear extension')

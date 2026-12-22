@@ -32,11 +32,37 @@ GameLoadMenu:
         stz     $1a3c
         jsr     _019924
         jsr     InitCtrl_far
-@95b2:  jsr     _019982
+@95b2:
+.if ULTIMATE
+        stz     $17fe                   ; a save looked at before the title was
+        stz     $17ff                   ; back is still here: _019982 copies
+.endif                                  ; this to the empty saves (no longer a
+        jsr     _019982                 ; valid one)
+.if ULTIMATE
+        tdc                             ; what the title's menu chose
+        xba
+        lda     #0
+        sta     f:$7faeb9               ; (ex/title9.asm TT9_BACK, TT9_ACT)
+        lda     f:$7faeb8
+        dec
+        bne     @load
+        jsr     InitSRAM                ; New Game
+        jsr     SetStereoMono
+        jsr     InitSRAMSlotNoFade
+        jsr     SelectTopChar
+        bra     @95c0
+@load:  jsr     GameLoadMenu_main
+        lda     #1
+        bcc     @back
+        jsr     SelectTopChar
+        bra     @95c0
+@back:  sta     f:$7faeb9
+.else
         jsr     ValidateSRAM
         bcs     @95c0
         jsr     GameLoadMenu_main
         jsr     SelectTopChar
+.endif
 @95c0:  jsr     RestoreDlgGfx_far
         tdc
         xba
@@ -75,11 +101,13 @@ SelectTopChar:
 ; [ game load menu main ]
 
 GameLoadMenu_main:
+.if !ULTIMATE                           ; (the title's goes on)
 @95f8:  lda     #$15        ; song $15 (the prelude)
         sta     $1e01
         lda     #$01        ; play song
         sta     $1e00
         jsl     ExecSound_ext
+.endif
         jsr     InitMenu
         lda     #$30        ; sprite layer priority: 3
         sta     $c1
@@ -87,10 +115,21 @@ GameLoadMenu_main:
 .if ULTIMATE
         jsl     LoadMenu9               ; Advance's screen (menu/save9.asm)
         bcs     :+
-        jmp     InitSaveSlot            ; New Game
+@title: jsr     FadeOut                 ; B: the title again
+        clc
+        rts
+:       lda     f:$7faeb8
+        beq     :+
+        jsr     FadeOut                 ; Extra: this save's bestiary
+        jsr     InitMenu
+        jsr     SelectBG1               ; (it draws where Config left $29)
+        jsl     TitleBest9
+        bra     @title
 :       jsr     LoadBtnMap
         jsr     SetStereoMono
-        jmp     FadeOut
+        jsr     FadeOut
+        sec
+        rts
 .else
         stz     $1b47
 @9613:  jsr     ClearAllBGTiles

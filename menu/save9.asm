@@ -7,12 +7,12 @@
 ; | "Load game"), "Data n/4" with (A) Confirm and (B) Cancel, the place, the  |
 ; | play time and gil; an unused one only says "Empty". Up / down: the other  |
 ; | saves. Saving over a save asks first (NO by default); an empty one is     |
-; | saved to at once. The SNES's four saves are kept (Advance has three), and |
-; | the Load screen has a page more, New Game (Advance's is in its title      |
-; | menu): (B) goes there. docs/w3_extras_menus_plan.md L6.                   |
+; | saved to at once. The SNES's four saves are kept (Advance has three). B   |
+; | on the Load screen goes back to the title (ex/title9.asm).                |
+; | docs/w3_extras_menus_plan.md L6.                                          |
 ; +----------------------------------------------------------------------------+
 
-; $1a3c: the save (1-4; 0: New Game), $1b47: 0 load, 1 save
+; $1a3c: the save (1-4; 0: none yet), $1b47: 0 load, 1 save
 SV_MODE         = $7fae6d               ; 1: SV_PAGE, SV_ASK, SV_DONE
 SV_NO           = $7fae6e               ; 1: the question's cursor: 0 YES, 1 NO
 SV_KTITLE       = $7fae6f               ; 1: $0fe6 (the map's title), kept
@@ -134,7 +134,7 @@ SvPortraits:
 @same:  pla
 @x:     rts
 
-; [ the Load screen; carry clear: New Game, set: save $1a3c is in $1000 ]
+; [ the Load screen; carry clear: B, set: save $1a3c is in $1000 ]
 
 LoadMenu9:
         jsr     SvLoad
@@ -165,11 +165,12 @@ SvLoad:
 :       inc     $1a3c
         lda     $1a3c
         cmp     #5
-        beq     @new
+        beq     @none
         jsr     SvInUse
         bcc     :-
         bra     @page
-@new:   stz     $1a3c
+@none:  lda     #1
+        sta     $1a3c
 @page:  lda     #SV_PAGE
         jsr     SvShow
 @loop:  jsr01   TfrSpritesVblank
@@ -182,14 +183,9 @@ SvLoad:
         lda     $01
         and     #JOY_B
         beq     @loop
-        lda     $1a3c
-        beq     @loop
-        bra     @new
-@a:     lda     $1a3c
-        bne     :+
-        clc
+        clc                             ; the title
         rts
-:       lda     f:SV_USED
+@a:     lda     f:SV_USED
         bne     :+
         jsr01   ErrorSfx
         bra     @loop
@@ -204,13 +200,8 @@ SvStep:
         beq     @down
         lda     $1a3c
         dec
-        bmi     :+                      ; (load: 0 is New Game)
         bne     @set
-        lda     $1b47
-        beq     @zero
-:       lda     #4
-        bra     @set
-@zero:  lda     #0
+        lda     #4
         bra     @set
 @down:  lda     $01
         and     #JOY_DOWN
@@ -219,7 +210,7 @@ SvStep:
         inc
         cmp     #5
         bcc     @set
-        lda     $1b47                   ; (save: 1)
+        lda     #1
 @set:   sta     $1a3c
         sec
         rts
@@ -421,8 +412,6 @@ SvWindows:
         lda     #22
         ldy     #.loword(B9L_A)
         jsr     B9Button
-        lda     $1a3c
-        beq     @new
         lda     #13
         sta     B9_LINE
         lda     #22
@@ -435,8 +424,6 @@ SvWindows:
         lda     f:SV_USED
         bne     @title
         ldx     #SvTEmpty - S9Texts
-        bra     @t
-@new:   ldx     #SvTNew - S9Texts
 @t:     jsr     S9Labels
 @title: ldx     #SvTSave - S9Texts
         lda     $1b47
@@ -481,10 +468,6 @@ SvTPage:
 SvTEmpty:
         .word   bg_pos 8,13, .loword(SvSEmpty)
         .word   $ffff
-SvTNew:
-        .word   bg_pos 23,10, .loword(SvSConfirm)
-        .word   bg_pos 7,13, .loword(SvSNew)
-        .word   $ffff
 SvTSave:
         .word   bg_pos 23,2, .loword(SvSSave)
         .word   $ffff
@@ -505,7 +488,6 @@ SvTDone:
 SvSConfirm:     .byte   SV9_CONFIRM_STR,0
 SvSCancel:      .byte   SV9_CANCEL_STR,0
 SvSEmpty:       .byte   EMPTY_STR,0
-SvSNew:         .byte   NEW_GAME_STR,0
 SvSSave:        .byte   SV9_SAVE_STR,0
 SvSLoad:        .byte   SV9_LOAD_STR,0
 SvSData:        .byte   SV9_DATA_STR,0

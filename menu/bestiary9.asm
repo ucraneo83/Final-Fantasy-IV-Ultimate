@@ -37,6 +37,16 @@ Bestiary9:
         plb
         rtl
 
+; [ from the title's Extra (menu/load.asm): save $1a3c's kills ]
+
+TitleBest9:
+        lda     $1a3c
+        jsl     TitleExt9               ; (ex/sram9.asm)
+        lda     #$13                    ; BG1, BG2, sprites, as in Config
+        sta     f:hTM
+        jsl     Bestiary9
+        rtl
+
 Bestiary9Run:
         jsl     B9W_FadeOut             ; drawn with the screen off: its text
         jsr     B9DrawFrame             ; tiles all go at once (with the

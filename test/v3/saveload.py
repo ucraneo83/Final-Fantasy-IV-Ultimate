@@ -27,7 +27,8 @@ e=Retro(CORES['.sfc'],'build/test/v3/world/t.sfc','build/test/v3')
 sp=e.lib.retro_get_memory_data(0)
 S=bytearray(S); S[0x4000:0x4800]=bytes(0x800); C.memmove(sp, bytes(S), len(S))
 e.run(1300)
-e.press('a',4); e.run(150)                        # title -> load menu
+e.press('a',4); e.run(30)                         # title -> its menu
+e.press('a',4); e.run(150)                        # Load Game -> load menu
 print('cursor slot', e.wram()[0x1a3c])             # (save 1: the last written)
 e.frame_png('build/test/v3/load1.png')
 e.press('a',4); e.run(390)                        # loaded at once

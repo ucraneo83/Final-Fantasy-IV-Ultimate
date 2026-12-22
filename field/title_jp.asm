@@ -30,11 +30,18 @@ ShowTitle:
 @85fa:  jsr     ScreenOff
         stz     hMDMAEN
         stz     hHDMAEN
+.if ULTIMATE
+        lda     f:$7faeb9               ; TT9_BACK (ex/title9.asm): the song goes
+        bne     @song                   ; on
+.endif
         lda     #1
         sta     $1e00
         lda     #$15
         sta     $1e01
         jsl     ExecSound_ext
+.if ULTIMATE
+@song:
+.endif
         jsl     InitHWRegs
         lda     #3
         sta     $1700
@@ -148,15 +155,28 @@ ShowTitle:
         lda     #1
         sta     $7e
 .endif
+.if ULTIMATE
+        jsl     Title9Init              ; the menu's tiles; c: back here
+        php
+.endif
         lda     #$0f
         sta     hINIDISP
         lda     #$81
         sta     hNMITIMEN
+.if ULTIMATE
+        plp
+        bcc     @8700
+        jmp     @87e1
+.endif
 ; start of frame loop (fade in)
 @8700:  jsr     WaitVblankShort
         inc     $7e
+.if ULTIMATE
+        jsl     TitleKey9
+.else
         lda     $02
         and     #JOY_A
+.endif
         bne     @8710                   ; branch if A button is pressed
         stz     $54
         jmp     @8717
@@ -261,8 +281,12 @@ ShowTitle:
 ; start of frame loop (sparkle)
 @87f2:  jsr     WaitVblankShort
         inc     $7e
+.if ULTIMATE
+        jsl     TitleKey9
+.else
         lda     $02
         and     #JOY_A
+.endif
         bne     @8802                   ; branch if a button is pressed
         stz     $54
         jmp     @8809
@@ -289,10 +313,19 @@ ShowTitle:
         xba
         shorta
         jmp     @87f2
-@8834:  lda     #0
+@8834:
+.if ULTIMATE
+        jsl     TitleMenu9              ; New Game, Load Game, Extra
+.endif
+        lda     #0
         jsr     FadeOut
         jsr     ScreenOff
         rts
+
+.if ULTIMATE
+.export TitlePal, TitleSpritePal
+.import Title9Init, TitleMenu9, TitleKey9
+.endif
 
 ; ------------------------------------------------------------------------------
 
