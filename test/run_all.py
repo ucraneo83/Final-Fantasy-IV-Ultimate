@@ -83,6 +83,7 @@ add('magic_screen', PY + ['test/v3/magic_screen.py'], lambda o: '-> ok' in o)
 add('title_menu', PY + ['test/v3/title_menu.py'], lambda o: '-> ok' in o)
 for t in ('walk_steps', 'kaipo_play', 'face_npcs', 'battle_start'):    # (what the player saw, 2026-12-21)
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
+add('levels', PY + ['test/levels.py'], lambda o: '-> ok' in o)      # (every map can be walked through)
 for t in ('inn_layers', 'mist_fx'):                          # (the way to Kaipo, 2026-12-22)
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
 add('saveload', PY + ['test/v3/saveload.py'], lambda o: "live ext marker b'ULTIMATE'" in o)
@@ -128,6 +129,10 @@ def main():
         results = json.load(open('build/test/results.json'))
     except (OSError, ValueError):
         results = {}
+    # the longest first (last run's times), so that none is left running alone
+    took = {'kaipo_play': 1000}
+    took.update({n: v['secs'] for n, v in results.items() if 'secs' in v})
+    names.sort(key=lambda n: -took.get(n, 60))
     first = [n for n in names if not T[n][2] or T[n][2] not in names]
     later = [n for n in names if n not in first]
     for batch in (first, later):
@@ -135,7 +140,8 @@ def main():
             for name, good, last, secs in ex.map(run, batch):
                 print('%-18s %-4s %4ds  %s' % (name, 'ok' if good else 'FAIL', secs, last),
                       flush=True)
-                results[name] = {'ok': good, 'last': last, 'at': time.strftime('%Y-%m-%d %H:%M')}
+                results[name] = {'ok': good, 'last': last, 'secs': round(secs),
+                                 'at': time.strftime('%Y-%m-%d %H:%M')}
                 if not good:
                     fails.append(name)
     os.makedirs('build/test', exist_ok=True)

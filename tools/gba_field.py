@@ -312,7 +312,11 @@ def bbox(m):
 #     level, $12 doorway/gate, $20+i chest i, $40+i exit i
 #   plane 2 (upper): 0 nothing (no upper floor), 1 upper wall, 3 stair top,
 #     4 opening under a walkway, $10/$11/$12 upper floor, chests/exits
-LOWER_OK = {0, 2, 4, 5, 0x12}
+# plane 1: only 1 is a wall. 4/5 bridges, 6 a floor that hurts, $10-$12 ones
+# with a part over the party, $13 a passage hidden by the wall over it (all
+# walkable on the SNES too: 1077 cells of 1080; until 2026-12-22 6, $10, $11
+# and $13 were shut: the lava of $145-$147, the lunar maps' hidden ways)
+LOWER_OK = set(range(0x20)) - {1}
 UPPER_OK = {3, 4, 0x10, 0x11, 0x12}
 
 
@@ -332,6 +336,69 @@ def cell_props(p1, p2, enc=False):
     # would hide the player under the tile on the lower level, so it is
     # left for real crossings (TODO: detect them).
     return (bits, 0x40 if enc and bits else 0)
+
+
+def walk_levels(m, seeds):
+    """A map of two levels (flags bit 3): Advance keeps the party's level;
+    plane 1 is what stops it on level 1, plane 2 on level 2 (1: a wall; 0 and
+    the rest: free); a 2 in plane 1 leads to level 2, a 3 in plane 2 back to
+    level 1. {(x, y): levels it is walked on, 1 | 2}, from the seeds (map
+    cells) and the map's exits. (Read as "0 in plane 2 is a wall" until
+    2026-12-22: upper paths were shut, Tellah's in the Underground Waterway,
+    and the walls beside them open.)"""
+    from collections import deque
+    P1, P2 = m["planes"]
+    w, h = m["w"], m["h"]
+    seen, q = set(), deque()
+
+    def enter(x, y, lv):
+        if not (0 <= x < w and 0 <= y < h):
+            return
+        a, b = P1[y][x], P2[y][x]
+        if (a == 1 if lv == 1 else b == 1) or 0x20 <= a < 0x40 or 0x20 <= b < 0x40:
+            return
+        if lv == 1 and a == 2:
+            lv = 2
+        elif lv == 2 and b == 3:
+            lv = 1
+        if (x, y, lv) not in seen:
+            seen.add((x, y, lv))
+            q.append((x, y, lv))
+    for x, y in seeds:
+        if 0 <= x < w and 0 <= y < h:
+            enter(x, y, 2 if P1[y][x] == 1 else 1)
+    for y in range(h):
+        for x in range(w):
+            if 0x40 <= P1[y][x] < 0x80:
+                enter(x, y, 1)
+            if 0x40 <= P2[y][x] < 0x80:
+                enter(x, y, 2)
+    while q:
+        x, y, lv = q.popleft()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            enter(x + dx, y + dy, lv)
+    out = {}
+    for x, y, lv in seen:
+        out[(x, y)] = out.get((x, y), 0) | (3 if P1[y][x] == 2 or P2[y][x] == 3 else lv)
+    return out
+
+
+def snes_entrances(root):
+    """{SNES map: its trigger cells and the cells other maps' exits lead to}"""
+    d, ent = root + "/field/data/", {}
+    for n in (1, 2):
+        for k, b in asm_blocks(d + "map_triggers%d_jp.asm" % n, "MapTriggers%d" % n).items():
+            half = 256 if n == 2 or k >= 256 else 0
+            for i in range(0, len(b) - 4, 5):
+                ent.setdefault(half | k & 255, set()).add((b[i], b[i + 1]))
+                if b[i + 2] < 0xFB:
+                    ent.setdefault(half | b[i + 2], set()).add((b[i + 3] & 63, b[i + 4] & 63))
+    for n in (1, 2, 3):
+        b = bytes(int(x, 16) for x in re.findall(r"\$([0-9a-fA-F]{2})\b", open(d + "world_triggers%d.asm" % n).read()))
+        for i in range(0, len(b) - 4, 5):
+            for half in (0, 256):
+                ent.setdefault(half | b[i + 2], set()).add((b[i + 3] & 63, b[i + 4] & 63))
+    return ent
 
 
 class Converter:
@@ -592,7 +659,7 @@ class Converter:
                           if op == 0x6E and len(a) >= 7 and a[3] <= 2 and a[4] <= 2]
         return [e[1:] for e in SECRET_PATCH.get(mid, ()) if e[0] == k] + own[k]
 
-    def compose(self, mid, parts, snes, extra=(), bg=None, split=False):
+    def compose(self, mid, parts, snes, extra=(), bg=None, split=False, walk_only=False):
         """G2: the picture of vanilla map mid from GBA maps. parts: (k, dx,
         dy), GBA cell (gx, gy) at SNES (gx - dx, gy - dy), the first part's
         tile set for all (parts with another are dropped); snes: the SNES
@@ -627,10 +694,17 @@ class Converter:
         secret_open = {}                    # secret block cells: GBA patches
         drawn, open_pic = {}, {}            # cell: (part, A, B); its open door
         split_of = {}                       # cell: (A's quads, B's quads)
+        hidden = {}                         # cells with no picture free on both: a way
+                                            # through the black (after the rooms below)
         for si, (k, dx, dy, m, quads) in enumerate(srcs):
             A, B = m["layers"]
             P1, P2 = m["planes"]
             void = self.border_void(m, quads, gfx0)
+            two = None
+            if m["flags"] & 8:
+                if not hasattr(self, "entrances"):
+                    self.entrances = snes_entrances(snes.root)
+                two = walk_levels(m, [(x + dx, y + dy) for x, y in self.entrances.get(mid, ())])
             for gy in range(m["h"]):
                 for gx in range(m["w"]):
                     x, y = gx - dx, gy - dy
@@ -638,7 +712,12 @@ class Converter:
                         continue
                     p1, p2 = P1[gy][gx], P2[gy][gx]
                     if (A[gy][gx], B[gy][gx]) == void:
-                        continue                # outside the room: empty
+                        # outside the room: empty; a hidden way through it
+                        # (free on both) stays one
+                        v0, v1, vk = info.get((x, y), (0, 0, None))
+                        if v0 & 3 and (p1 != 1 or p2 != 1 and two is not None):
+                            hidden[(x, y)] = (v0 & 7, v1 & 0x51 | (0x80 if vk else 0))
+                        continue
                     q = quads(A[gy][gx], B[gy][gx])
                     for px, py, pl, pw, ph, src in self.secret_patches(mid, k):
                         if 0 <= gx - px < pw and 0 <= gy - py < ph:
@@ -667,11 +746,16 @@ class Converter:
                                 open_key = (quads(la, lb), (0, 0x80))
                     sb0, sb1, kind = info.get((x, y), (0, 0, None))
                     b0 |= sb0 & 0x08            # save point
+                    if two is not None:         # two levels: free on one is
+                        b0 = b0 & ~7 | (3 if (p1 != 1 or p2 != 1) and sb0 & 3   # free if
+                                        else two.get((gx, gy), 0))      # the SNES's is
                     if b0 & 3 and sb0 & 3:      # walkable in both: the SNES
                         b0 = b0 & ~7 | sb0 & 7  # levels and bridge (events and
                                                 # the level switch rely on them:
                                                 # Baron's raised central path)
                     if not any(q) and kind is None and not sb1 & 0x10:
+                        if b0 & 3 and sb0 & 3:
+                            hidden[(x, y)] = (b0, sb1 & 0x51)
                         b0 &= ~7                # no picture: outside the room
                                                 # (GBA floor value 0; its exits,
                                                 # which led out, are SNES ones now)
@@ -743,6 +827,9 @@ class Converter:
                 if src in open_pic:
                     opens[(x, y)] = open_pic[src]
                 self.synth += 1
+        for (x, y), pr in hidden.items():
+            if isinstance(keys[y][x], tuple) and not any(keys[y][x][0]):
+                keys[y][x] = ((0, 0, 0, 0), pr)
         for (x, y), (_, _, kind) in info.items():
             if kind == "chest" and x < W and y < H and keys[y][x] == empty:
                 keys[y][x] = "chest"
@@ -799,6 +886,9 @@ class Converter:
         self.door_pairs = min(len(pairs), len(DOOR_IDS))
         if chest_key is None and any(key == "chest" for row in keys for key in row):
             chest_key = ((0, 0, 0, 0), (0, 0x80))   # no GBA chest: invisible
+        if walk_only:                           # (test/levels.py)
+            return {(x, y): k[1][0] if isinstance(k, tuple) else fixed[k][1][0] if k in fixed else 0
+                    for y, row in enumerate(keys) for x, k in enumerate(row)}
         # layers apart: every cell drawn from the GBA (not a door, chest or
         # secret block: the engine redraws those on BG1, they stay merged)
         # puts layer B on BG1 with its properties, layer A on BG2. A sprite
@@ -849,6 +939,7 @@ class Converter:
         P1, P2 = m["planes"]
         enc = rom.u32(MAPT + 28 * k + 24) != 0     # random battles here
         quads = make_quads(m, meta, gfx, self.legacy)
+        two = walk_levels(m, ()) if m["flags"] & 8 else {}
 
         # cells -> metatile keys
         keys = [[None] * w for _ in range(h)]
@@ -862,6 +953,8 @@ class Converter:
                 p1, p2 = P1[gy][gx], P2[gy][gx]
                 q = quads(a, b)
                 pr = cell_props(p1, p2, enc)
+                if (gx, gy) in two and pr[1] & 0x80 == 0:
+                    pr = (two[(gx, gy)], 0x40 if enc else 0)
                 if overrides and (gx, gy) in overrides:
                     pr = overrides[(gx, gy)]
                 ci = p1 - 0x20 if 0x20 <= p1 < 0x40 else (p2 - 0x20 if 0x20 <= p2 < 0x40 else -1)
@@ -1048,6 +1141,9 @@ EXTRA_REP = {
 # $10: the engine draws a sky behind it). Each flying SNES map takes 28.
 REP_OVERRIDE = {m: [(28, -7, -3)] for m in (0x0a3, 0x0a4, 0x0a5, 0x0c6, 0x0d0, 0x0d6,
                                            0x0d7, 0x0d8, 0x0d9)}
+# The Land of Summons' town: 286 (its upper floor, $13A) scored higher on
+# tiles, but 288 has the town's five doors and its walkable cells
+REP_OVERRIDE[0x13C] = [(288, -2, 0)]
 
 # G2: the background behind a ship's deck (vanilla: BG2), as the GBA draws
 # it on BG3 for its flags-$10 maps: a tilemap resource in tile set 0, layer

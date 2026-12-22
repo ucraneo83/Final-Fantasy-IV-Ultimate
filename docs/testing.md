@@ -7,14 +7,26 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w39.sfc`: the ROM (CRC32 `A605025A`: the changes below). It is
+- `ff4u_w40.sfc`: the ROM (CRC32 `CCF35EBF`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w39.msu` and `ff4u_w39-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w40.msu` and `ff4u_w40-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (`ff4u_w38`)
+## Changed since the last ROM (`ff4u_w39`)
+
+- The way on after Tellah in the Underground Waterway was shut, so the game
+  could not be finished (since `w7` or before). Upper paths on Advance's
+  two-level maps are open now, and wall tops beside them shut.
+- Floors that hurt (three maps underground) and hidden passages (the Moon's
+  caves, a few rooms) can be walked again.
+- The Land of Summons' town showed another floor; it has its houses now.
+- Every map drawn from Advance is checked: each exit and event the original
+  reaches is reached.
+- Please check: caves with bridges and ledges; the places above.
+
+## Changed in `ff4u_w39`
 
 Found by playing from power-on to Kaipo's inn and looking at every picture:
 
