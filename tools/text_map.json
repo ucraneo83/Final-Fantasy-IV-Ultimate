@@ -1958,11 +1958,6 @@
 "cells": 3,
 "en": "ABC"
 },
-"ARMOR_SHOP_STR": {
-"cells": 5,
-"en": "Armor  \\pad",
-"from_gba": 3304
-},
 "BATTLE_MODE_STR": {
 "cells": 6,
 "gba": 2739
@@ -1974,11 +1969,6 @@
 "BATTLE_NUM_STR": {
 "cells": 11,
 "en": "1 2 3 4 5 6"
-},
-"BUY_SELL_STR": {
-"cells": 12,
-"en": "Buy\\t5Sell\\t10Exit",
-"from_gba": 3301
 },
 "CANT_FIGHT_STR": {
 "cells": 7,
@@ -2011,10 +2001,6 @@
 "EQUIP_STR": {
 "cells": 7,
 "gba": 2756
-},
-"EXPEND_STR": {
-"cells": 6,
-"en": "EXPEND"
 },
 "FAT_CHOCO_CHOICE_STR": {
 "cells": 11,
@@ -2057,11 +2043,6 @@
 "HP_STR": {
 "cells": 2,
 "gba": 2696
-},
-"ITEM_SHOP_STR": {
-"cells": 5,
-"en": "Items  \\pad",
-"from_gba": 3305
 },
 "ITEM_STR": {
 "cells": 4,
@@ -2229,6 +2210,143 @@
 "cells": 7,
 "gba": 2740
 },
+"SH9_WELCOME_STR": {
+"cells": 17,
+"gba": 3300
+},
+"SH9_WEAPONS_STR": {
+"cells": 5,
+"gba": 3303
+},
+"SH9_ARMOR_STR": {
+"cells": 5,
+"gba": 3304
+},
+"SH9_ITEMS_STR": {
+"cells": 5,
+"gba": 3305
+},
+"SH9_GIL_STR": {
+"cells": 3,
+"gba": 3313
+},
+"SH9_QUANTITY_STR": {
+"cells": 7,
+"gba": 3315
+},
+"SH9_EQUIPPED_STR": {
+"cells": 7,
+"gba": 3316
+},
+"SH9_UP_STR": {
+"cells": 3,
+"en": "Up: +",
+"from_gba": 3317
+},
+"SH9_DOWN_STR": {
+"cells": 4,
+"en": "Down: -",
+"from_gba": 3317
+},
+"SH9_RIGHT_STR": {
+"cells": 4,
+"en": "Right: +",
+"from_gba": 3317
+},
+"SH9_LEFT_STR": {
+"cells": 4,
+"en": "Left: -",
+"from_gba": 3317
+},
+"SH9_FULL1_STR": {
+"cells": 14,
+"gba": 3310,
+"line": 0
+},
+"SH9_FULL2_STR": {
+"cells": 14,
+"gba": 3310,
+"line": 1
+},
+"SH9_FULL3_STR": {
+"cells": 10,
+"gba": 3310,
+"line": 2
+},
+"SH9_POOR_STR": {
+"cells": 16,
+"gba": 3309,
+"line": 0
+},
+"SH9_BUY_STR": {
+"cells": 4,
+"en": "Buy",
+"from_gba": 3301
+},
+"SH9_SELL_STR": {
+"cells": 4,
+"en": "Sell",
+"from_gba": 3301
+},
+"SH9_EXIT_STR": {
+"cells": 4,
+"en": "Exit",
+"from_gba": 3301
+},
+"FT9_NAME_STR": {
+"cells": 9,
+"gba": 1208
+},
+"FT9_DEPOSIT_STR": {
+"cells": 7,
+"gba": 1210
+},
+"FT9_WITHDRAW_STR": {
+"cells": 7,
+"gba": 1211
+},
+"NM9_WHO1_STR": {
+"cells": 20,
+"gba": 2986,
+"line": 0
+},
+"NM9_WHO2_STR": {
+"cells": 8,
+"gba": 2986,
+"line": 1
+},
+"NM9_BYE_STR": {
+"cells": 14,
+"gba": 2987
+},
+"NM9_DELETE_STR": {
+"cells": 5,
+"gba": 3218
+},
+"NM9_DEFAULT_STR": {
+"cells": 6,
+"gba": 3219
+},
+"NM9_END_STR": {
+"cells": 4,
+"gba": 3220
+},
+"NM9_SHIFT_STR": {
+"cells": 15,
+"gba": 3222
+},
+"NM9_CONFIRM_STR": {
+"cells": 5,
+"gba": 3217
+},
+"NM9_SELECT_STR": {
+"cells": 6,
+"en": "SELECT"
+},
+"NM9_START_STR": {
+"cells": 6,
+"en": "START"
+},
 "SV9_SAVE_STR": {
 "cells": 6,
 "gba": 3253
@@ -2331,16 +2449,6 @@
 "cells": 6,
 "gba": 2689
 },
-"NOT_ENOUGH_GIL_STR1": {
-"cells": 16,
-"en": "You don't have enough gil!",
-"from_gba": 3309
-},
-"NOT_ENOUGH_GIL_STR2": {
-"cells": 15,
-"en": "Come back when you have enough.",
-"from_gba": 3309
-},
 "NO_STR": {
 "cells": 3,
 "en": "No",
@@ -2359,56 +2467,6 @@
 "cells": 3,
 "gba": 2761
 },
-"SELL_MSG_STR": {
-"cells": 18,
-"en": "I'll buy most anything."
-},
-"SELL_STR1": {
-"cells": 4,
-"en": "is worth",
-"from_gba": 3311
-},
-"SELL_STR2": {
-"cells": 3,
-"en": "gil.",
-"from_gba": 3311
-},
-"SELL_STR3": {
-"cells": 11,
-"en": "I'll buy it."
-},
-"SELL_STR4": {
-"cells": 8,
-"en": "Sell?",
-"from_gba": 3312
-},
-"SELL_STR5": {
-"cells": 7,
-"en": "Yes No",
-"from_gba": 3312
-},
-"SHOP_INVENTORY_FULL_STR1": {
-"cells": 20,
-"en": "Your inventory is full.",
-"from_gba": 3310
-},
-"SHOP_INVENTORY_FULL_STR2": {
-"cells": 18,
-"en": "Come back when you've sorted it out.",
-"from_gba": 3310
-},
-"SHOP_QTY_STR": {
-"cells": 8,
-"gba": 3306
-},
-"SHOP_WELCOME_STR": {
-"cells": 18,
-"gba": 3300
-},
-"SHOP_WHICH_ITEM_STR": {
-"cells": 11,
-"gba": 3307
-},
 "STATUS_STR": {
 "cells": 5,
 "gba": 2757
@@ -2421,10 +2479,6 @@
 "cells": 5,
 "en": "learned",
 "from_gba": 2286
-},
-"THANK_YOU_STR": {
-"cells": 11,
-"gba": 3308
 },
 "TIME_STR": {
 "cells": 6,
@@ -2460,11 +2514,6 @@
 "UNNECESSARY_STR": {
 "cells": 13,
 "gba": 2284
-},
-"WEAPON_SHOP_STR": {
-"cells": 5,
-"en": "Weapons\\pad",
-"from_gba": 3303
 },
 "YES_STR": {
 "cells": 2,

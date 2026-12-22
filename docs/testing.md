@@ -7,14 +7,29 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w33.sfc`: the ROM (CRC32 `574B1C2A`: the changes below). It is
+- `ff4u_w34.sfc`: the ROM (CRC32 `2CBB3005`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w33.msu` and `ff4u_w33-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w34.msu` and `ff4u_w34-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (`ff4u_w32`)
+## Changed since the last ROM (`ff4u_w33`)
+
+- Shops as on Advance: how many you own and wear, and under the list the
+  party: = the same, green up better, red down worse for each who can wear
+  the item. Choose the number with up / down (10) and right / left (1). Sell
+  shows the bag with descriptions, grey what no shop buys.
+- Fat Chocobo as on Advance: his face, the party with the same marks, the
+  bag or his store in two columns with descriptions.
+- Namingway as on Advance: his face, a new keyboard; L capitals, R small
+  letters, SELECT the default name, START to finish.
+- Please check: buying and selling in several towns and in the Lunar Ruins,
+  the marks for bows, arrows, shields and Edge's two weapons; changing a name
+  and seeing it in dialogue, menus and battle; the whistle at a place that
+  smells of chocobos.
+
+## Changed in `ff4u_w33`
 
 - Save and Load as on Advance: one save fills the screen like the main menu
   (party, place, play time, gil), up / down change the save ("Data 1/4").

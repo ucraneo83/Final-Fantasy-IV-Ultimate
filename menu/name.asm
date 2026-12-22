@@ -11,6 +11,7 @@
 ; | created: 4/7/2022                                                          |
 ; +----------------------------------------------------------------------------+
 
+.if !ULTIMATE                           ; (Advance's: menu/fat9.asm)
 ; number of alphabets
 .if LANG_EN .or ULTIMATE
         NUM_ALPHA = 1
@@ -547,3 +548,4 @@ ResetNameInput:
         rts
 
 ; ------------------------------------------------------------------------------
+.endif

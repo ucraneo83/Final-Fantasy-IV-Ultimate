@@ -110,7 +110,7 @@ press('up', 1, 20)
 press('a', 1, 90)                                            # in and out: "Save" not grey
 press('b', 1, 90)
 menu, g0 = e.rgb()[2], game()
-keep = bytes(e.wram()[0xFE6:0xFE7]) + bytes(e.wram()[0x1FAD8A:0x1FAD8C])
+keep = bytes(e.wram()[0xFE6:0xFE7]) + bytes(e.wram()[0x1AD8A:0x1AD8C])
 
 # the pages
 ok(black('a') <= 1, 'Save: no black screen')
@@ -180,7 +180,7 @@ ok(number() == 3 and cell(0xB600, 26, 7) != 0x83, 'YES: "Data 3/4", "Data saved.
 press('a', 1, 90)
 ok(int.from_bytes(e.wram()[0x16A0:0x16A3], 'little') == 54321, 'the game goes on')
 check_write(3, old, 'over')
-ok(bytes(e.wram()[0xFE6:0xFE7]) + bytes(e.wram()[0x1FAD8A:0x1FAD8C]) == keep, "the place's title kept")
+ok(bytes(e.wram()[0xFE6:0xFE7]) + bytes(e.wram()[0x1AD8A:0x1AD8C]) == keep, "the place's title kept")
 
 # save 1: another party, on a pool floor of the ruins
 e.poke(0x1000 + 64, bytes([0]))                              # one less

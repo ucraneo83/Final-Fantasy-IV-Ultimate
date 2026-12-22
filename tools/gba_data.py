@@ -216,6 +216,19 @@ def equip_prop9(g, outdir, proxies, eq, es_index):
     lines = ["; equipment records of ids $100-$1FF (tools/gba_data.py)", "", "EquipProp9:"]
     lines += ["        .byte   " + ",".join("$%02x" % x for x in r) for r in out]
     lines.append(".export EquipProp9")
+    # ShopCase9: how the shop (menu/shop9.asm ShMark) puts an item on, by its
+    # GBA kind and flags (code 0x806A584): 1 helmet, 2 armor, 3 arms, 4 a
+    # weapon for any hand, 5 for both hands, 6 for the good hand, 7 shield,
+    # 8 bow, 9 arrows, 0 not worn
+    lines += ["", ".pushseg", '.segment "ex_menu2"', "ShopCase9:"]
+    case = []
+    for i in range(0x155):
+        gi = i if i < 0xFC else i - 0x10
+        k, f = (rec(gi, 0), rec(gi, 8)) if i and not 0xFC <= i < 0x10C else (0, 0)
+        case.append({0x0F: 8, 0x10: 9, 0x13: 7, 0x14: 1, 0x15: 2, 0x16: 3}.get(
+            k, (6 if f & 0x10 else 5 if f & 0x20 else 4) if 1 <= k <= 0x12 else 0))
+    lines += ["        .byte   " + ",".join("%d" % v for v in case[j:j + 32]) for j in range(0, len(case), 32)]
+    lines += [".export ShopCase9", ".popseg"]
     open(os.path.join(outdir, "equip_prop9.asm"), "w").write("\n".join(lines) + "\n")
 
 

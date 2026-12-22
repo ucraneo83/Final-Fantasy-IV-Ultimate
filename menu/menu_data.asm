@@ -437,6 +437,7 @@ NextLevelPosText:
 
 ; [ shop menu windows and text ]
 
+.if !ULTIMATE                           ; (Advance's shop: menu/shop9.asm)
 ShopGilWindow:
 @dea6:  def_window 17,4,11,3
 
@@ -469,10 +470,12 @@ ShopWhichPosText:
 
 ShopQtyPosText:
 @deff:  def_ptxt 3,5,{SHOP_QTY_STR,0}
+.endif
 
 GilPosText:
 @df0a:  def_ptxt 27,5,{GIL_STR,0}
 
+.if !ULTIMATE                           ; (Advance's shop: menu/shop9.asm)
 ShopInventoryFullPosText:
 @df0f:  def_window 1,10,20,4
 @df13:  def_ptxt 2,11,{SHOP_INVENTORY_FULL_STR1,1}
@@ -513,6 +516,7 @@ SellMsgPosText:
 
 ExpendText:
 @dfba:  .byte   EXPEND_STR,0
+.endif
 
 ; ------------------------------------------------------------------------------
 

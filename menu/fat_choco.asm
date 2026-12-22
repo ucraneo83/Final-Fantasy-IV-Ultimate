@@ -83,6 +83,11 @@ PlaySong2:
 ; [ fat chocobo menu ]
 
 FatChocoMain:
+.if ULTIMATE
+@ccfe:  jsr     InitMenu
+        jsl     FatMenu9                ; Advance's screen (menu/fat9.asm)
+        jmp     FadeOut
+.else
 @ccfe:  jsr     InitMenu
         jsr     LoadCharGfx
         lda     #$01
@@ -124,9 +129,11 @@ FatChocoMain:
         sta     f:$000204
         shorta
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ init fat chocobo menu ]
 
 InitFatChocoboMenu:
@@ -140,9 +147,11 @@ InitFatChocoboMenu:
         jsr     DrawWindow
         ldy     #.loword(FatChocoChoiceWindow)
         jmp     DrawWindowText
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ choose a fat chocobo command (give or take) ]
 
 ChooseFatChocoCommand:
@@ -210,16 +219,20 @@ ChooseFatChocoCommand:
         jsr     TfrSprites
         jmp     @cd89
 @ce25:  jmp     @cdae
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; fat chocobo jump table
 FatChocoJumpTbl:
 @ce28:  .addr   FatChocoGive
         .addr   FatChocoTake
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ fat chocobo irq ]
 
 FatChocoIRQ:
@@ -265,9 +278,11 @@ FatChocoIRQ:
         plp
         rti
 .a8
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ choose item to give to fat chocobo ]
 
 FatChocoGive:
@@ -388,9 +403,11 @@ FatChocoSelectItem:
         jmp     @cec0
 @cf79:  inc     $1bb0
 @cf7c:  jmp     @ceab
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ draw fat chocobo list cursor ]
 
 FatChocoDrawCursor:
@@ -411,9 +428,11 @@ FatChocoDrawCursor:
         jsr     DrawCursor
         jsl     ScrollFatChocoList
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ calculate item offset from cursor position ]
 
 FatChocoCalcOffset:
@@ -426,9 +445,11 @@ FatChocoCalcOffset:
         sta     $43
         ldx     $43
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ give an item to fat chocobo ]
 
 FatChocoGiveItem:
@@ -482,9 +503,11 @@ _cffb:  lda     $1440,x
         jsr     SelectClearBG4
         jsr     DrawInventoryList
         jmp     TfrBG4TilesVblank
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [  ]
 
 FatChocoTakeItem:
@@ -510,9 +533,11 @@ FatChocoTakeItem:
         shorta
         jsr     _01d052
         jmp     TfrBG4TilesVblank
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ draw inventory list (fat chocobo) ]
 
 DrawFatChocoInventory:
@@ -522,9 +547,11 @@ _01d052:
         jsr     DrawFatChocoList
         jsl     CopyFatChocoList
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ choose item to take from fat chocobo ]
 
 FatChocoTake:
@@ -541,9 +568,11 @@ FatChocoTake:
         jsr     FatChocoSelectItem
         stz     $1bcc
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ load fat chocobo graphics ]
 
 LoadFatChocoGfx:
@@ -592,9 +621,11 @@ _01d095:
         pld
         plb
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ draw fat chocobo sprite ]
 
 DrawFatChocoSprite:
@@ -605,9 +636,11 @@ DrawFatChocoSprite:
         mvn     #^FatChocoSpriteTbl,#$7e
         shorta
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [  ]
 
 _01d0ea:
@@ -638,9 +671,11 @@ _01d0ea:
         cmp     #$05
         bne     @d108
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [  ]
 
 _01d111:
@@ -659,9 +694,11 @@ _01d111:
         sta     $1b4b,x
 @d12c:  pla
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [  ]
 
 _01d12e:
@@ -673,5 +710,6 @@ _01d12e:
         stz     $1b53
         shorta
         rts
+.endif
 
 ; ------------------------------------------------------------------------------

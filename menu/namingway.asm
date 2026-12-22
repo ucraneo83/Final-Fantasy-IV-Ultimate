@@ -33,6 +33,14 @@ NamingwayMenu:
 ; お名前のご変更で？
 
 NamingwayYesNo:
+.if ULTIMATE                            ; Advance's screen (menu/fat9.asm); the
+@ba2e:  jsr     InitMenu                ; event asked "yes or no" already
+        lda     #$7e
+        pha
+        plb
+        jsl     NameMenu9
+        jmp     FadeOut
+.else
 @ba2e:  jsr     InitMenu
         lda     #$7e
         pha
@@ -261,3 +269,4 @@ LoadNamingwayGfx:
         jmp     _01d095
 
 ; ------------------------------------------------------------------------------
+.endif

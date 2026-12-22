@@ -165,4 +165,28 @@ capturing each.
     bestiary entry's numbers); the Cave of Trials' names have their second
     line (FldMapTitleBrk for the new areas).
   - Tests order_screen, save_screen; saveload with the new buttons.
-  - Left of L6: shops, Namingway, Fat Chocobo.
+- L6, second part (2026-12-21): shops, Fat Chocobo, Namingway. L6 done.
+  - Shop (menu/shop9.asm), from the GBA's code (0x8060000-0x8063000) and
+    scratch GBA ROMs whose exits lead into shops: four rows of the stock, how
+    many the bag holds and the party wears, the party with a mark for each who
+    can wear the item (= / up / down), the description; a panel for the number
+    (1-99, what the gil allows); Sell in two columns, grey what is refused
+    (the same ids as Trash). An empty place is needed even for a pile with
+    room, as on both games. No wrapping.
+  - The marks (ShMark, GBA 0x806A50C): the item put on a copy of the
+    character by its kind and flags (ShopCase9, tools/gba_data.py): two-handed,
+    good hand only, any hand (the better), shield in the other hand, bow and
+    arrows; then attack (weapons) or defense against now. Compared with the
+    GBA: 1120 of 1120 cases with legal gear. One character a frame, as
+    UpdateEquip takes about two frames.
+  - Fat Chocobo (menu/fat9.asm): face, party in its own order with the shop's
+    marks, bag or store (126 places) in two columns, whole piles. His store is
+    put in order on entering, as on the SNES. Namingway (same file): the letters
+    (L upper, R lower), SELECT the default name, START ends; the SNES's second
+    question is gone. Faces: GBA 0x263B08 and 0x263DA4 (Faces9).
+    Not as Advance: "+", ".." and the small square are not offered (no such
+    letters in the SNES names); "'" is.
+  - The scrolled list moves its text runs with their lines (ShRuns): a run of
+    ex/menu_vwf.asm belongs to a buffer address.
+  - Tests shop_screen, fat_name. save_screen: one address was wrong (it
+    compared nothing), corrected.

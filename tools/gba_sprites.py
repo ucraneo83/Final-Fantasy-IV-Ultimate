@@ -680,7 +680,21 @@ def main():
         lines.append("PortForm9_%d:" % i)
         for j in range(0, len(tiles), 16):
             lines.append("        .byte   " + ",".join("$%02x" % v for v in tiles[j:j + 16]))
-    lines.append(".export PortraitForms9, PortFormPal9")
+    # the faces of Fat Chocobo and Namingway (menu/fat9.asm): palette, 32 x 32
+    lines.append("Faces9:")
+    for img, col in ((0x263B08, 0x263D40), (0x263DA4, 0x263FB4)):
+        d = lz77(g, img)[8:8 + 512]
+        px = [[[d[32 * n + 4 * y + x // 2] >> (4 * (x & 1)) & 15 for x in range(8)] for y in range(8)] for n in range(16)]
+        data = bytes([0, 0]) + g[col + 2:col + 32]
+        for t in px:
+            for q in (0, 2):
+                for row in t:
+                    for b in (q, q + 1):
+                        data += bytes([sum((v >> b & 1) << (7 - x) for x, v in enumerate(row))])
+        assert len(data) == 544
+        for j in range(0, len(data), 16):
+            lines.append("        .byte   " + ",".join("$%02x" % v for v in data[j:j + 16]))
+    lines.append(".export PortraitForms9, PortFormPal9, Faces9")
     print("portraits with ailments: %d images" % len(images))
     open(out + "/portrait9.asm", "w").write("\n".join(lines) + "\n")
 

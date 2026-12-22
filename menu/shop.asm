@@ -49,10 +49,14 @@ ShopMenu:
         jsr     ResetSprites
         jsr     TfrAllBGTiles
         jsr     TfrSprites
+.if ULTIMATE
+        jsl     ShopMenu9               ; Advance's shop (menu/shop9.asm)
+.else
         jsr     _01cb03
         lda     #$0a
         sta     $1b7c
         jsr     _01c35f
+.endif
         jsr     FadeOut
         jsr     RestoreDlgGfx_far
         tdc
@@ -63,6 +67,7 @@ ShopMenu:
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [  ]
 
 _01c30c:
@@ -104,18 +109,22 @@ _01c30c:
         jsr     DrawMenuText
         ldy     #.loword(ShopWelcomePosText)
         jmp     DrawPosText
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [  ]
 
 _01c356:
 @c356:  jsr     _01c30c
         ldy     #.loword(ShopCharWindow)
         jmp     DrawWindow
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [  ]
 
 _01c35f:
@@ -187,9 +196,11 @@ _01c35f:
         beq     @c3e9
         rts
 @c3e9:  jmp     @c37c
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [  ]
 
 _01c3ec:
@@ -202,16 +213,20 @@ _01c3f2:
         lda     $16a2
         ldx     $16a0
         jmp     DrawNum7
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; buy/sell jump table
 ShopJumpTbl:
 @c401:  .addr   BuyMenu
         .addr   SellMenu
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ buy menu ]
 
 BuyMenu:
@@ -276,17 +291,21 @@ _c42a:  jsr     ResetSprites
         beq     @c497
         rts
 @c497:  jmp     @c45b
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ update shop list ]
 
 UpdateShopList:
 @c49a:  jsr     LoadShopList
         jmp     TfrBG4TilesVblank
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ load shop list ]
 
 LoadShopList:
@@ -426,17 +445,21 @@ LoadShopList:
         beq     @c58d
         jmp     @c4ce
 @c58d:  rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 _01c58e:
 @c58e:  .word   $0246,$02c6,$0346,$03c6,$0446,$04c6,$0546,$05c6
 
 _01c59e:
 @c59e:  .word   $0296,$0316,$0396,$0416,$0496,$0516,$0596,$0616
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ increment shop list pointer ]
 
 IncShopPtr:
@@ -444,9 +467,11 @@ IncShopPtr:
         inc     $51
         shorta
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ select item to buy ]
 
 ; start of frame loop
@@ -530,9 +555,11 @@ SelectItemBuy:
         jsr     DrawNum2
         jsr     UpdateShopList
 @c662:  jmp     SelectItemBuy
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ buy item ]
 
 BuyItem:
@@ -651,9 +678,11 @@ BuyItem:
         ora     $03
         bne     @c765       ; wait for keypress
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [  ]
 
 _01c772:
@@ -681,9 +710,11 @@ _01c772:
         cmp     #$05
         bne     @c798
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [  ]
 
 _01c7a1:
@@ -702,9 +733,11 @@ _01c7a1:
         sta     $fe15,x
 @c7bc:  pla
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ sell menu ]
 
 SellMenu:
@@ -762,9 +795,11 @@ SellMenu:
         beq     @c846
         rts
 @c846:  jmp     @c802
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ select item to sell ]
 
 SelectItemSell:
@@ -878,9 +913,11 @@ SelectItemSell:
         bcs     @c933
         jmp     @c86e
 @c933:  jmp     SelectItemSell
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ confirm sell item ]
 
 ConfirmSell:
@@ -1088,9 +1125,11 @@ ConfirmSell:
         and     #$01
         sta     $48
 @ca99:  jmp     @ca19
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ copy cursor sprite data ]
 
 CopyCursorSprite:
@@ -1100,9 +1139,11 @@ CopyCursorSprite:
         mvn     #$7e,#$7e
         shorta
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [  ]
 
 _01caaa:
@@ -1149,9 +1190,11 @@ _01caaa:
         lda     #1
         sta     $1a78,x
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [  ]
 
 _01cb03:
@@ -1159,9 +1202,11 @@ _01cb03:
         stz     $1b94
         stz     $1b96
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ draw item quantity cursor ]
 
 DrawQtyCursor:
@@ -1172,9 +1217,11 @@ DrawQtyCursor:
 @cb17:  ldx     #$3040
 @cb1a:  stx     $45
         jmp     DrawCursor2
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE
 ; [ update shop item quantity ]
 
 ; X button
@@ -1228,5 +1275,6 @@ UpdateShopQty:
         sta     $1b7a
         inc     $1bcb
 @cb85:  rts
+.endif
 
 ; ------------------------------------------------------------------------------

@@ -1797,6 +1797,24 @@ SELL_UNIT       = $7fcaba               ; 3: unit sell price
         rtl
 .endproc
 
+; [ the 9-bit id a (a16) -> its kind (a, 8 bits), and mv_id9 for
+;   CheckClassEquip (menu/shop9.asm) ]
+.pushseg
+.segment "ex_menu2"
+.proc ShopKind9
+        php
+        longa
+        phx
+        sta     f:$7f0000+mv_id9
+        jsl     ItemProxy
+        and     #$00ff
+        plx
+        plp
+        rtl
+.endproc
+.popseg
+.export ShopKind9
+
 ; [ buy: inventory pair x gets bit 8 of the row bought ($1b7b) ]
 .proc ShopBuyHi
         php

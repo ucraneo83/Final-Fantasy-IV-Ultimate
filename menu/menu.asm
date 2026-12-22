@@ -27,6 +27,8 @@
 .import Battle_ext
 .if ULTIMATE
 .import PortraitForms9: far, PortFormPal9: far
+.import Faces9: far, FatSame, FatPut
+.import ShopKind9, ShopTbl9: far, ItemPriceU24: far, ShopCase9: far
 .import SaveExt9, SlotTitle9, RosterIn9, RosterSeed9, RosterToggle9
 .import DASH9_CFG: far
 .import Best9Kills, Best9Percent, Best9Name, LongItemName
@@ -4085,6 +4087,8 @@ GetCharStatus:
 .include "items9.asm"                  ; W3 L3: Advance's Items screen
 .include "equip9.asm"                  ; W3 L4: Advance's Equipment screen
 .include "status9.asm"                 ; W3 L5: Advance's Status screen
+.include "fat9.asm"                    ; W3 L6: Fat Chocobo, Namingway
+.include "shop9.asm"                   ; W3 L6: Advance's shop
 .include "save9.asm"                   ; W3 L6: Advance's Save and Load screens
 .endif
 .include "equip.asm"
