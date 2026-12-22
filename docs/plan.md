@@ -4,25 +4,23 @@ Goal (user, 2026-12-07): the same scope as FF3 Ultimate and FF5 Ultimate, for
 FF4. The SNES game, rebuilt from the disassembly, with Final Fantasy IV
 Advance as the source of the visual identity, the main content and the
 mechanics (script, data, new dungeons, bestiary, menus in the GBA look,
-fixes). One difference from the other two projects: the movies and the extra
-content come from the PSP version (*Final Fantasy IV: The Complete
-Collection*), not from the PSX:
+fixes). One difference from the other two projects: the movies come from the
+PSP version (*Final Fantasy IV: The Complete Collection*), not from the PSX.
 
-1. **Movies:** once the user uploads the PSP image, its movies are ported to
-   the SNES through MSU-1 (FF3 Ultimate's player and tools, with a PSP
-   input step).
-2. **GBA first:** everything else follows the GBA, as in FF3 and FF5
-   Ultimate.
-3. **PSP extras last:** the PSP content that is not in the GBA version is
-   extracted and ported as the final step of the base game.
-4. **Then the sequels:** *Interlude* and *The After Years* are added only
-   after the base FF4 (GBA content plus the PSP movies and extras) is
-   finished (user, 2026-12-08).
+**Scope since 2026-12-22 (user): the GBA's content only.** The PSP's own
+content is not ported: no PSP extras, no *Interlude*, no *The After Years*.
+
+1. **Movies:** the PSP's, on the SNES through MSU-1 (done; they stay).
+2. **Everything else follows the GBA**, as in FF3 and FF5 Ultimate, with
+   every menu and extra of that game (Bestiary, Music Player, cleared-game
+   save).
+3. **Achievements** (P8): a list and a screen very similar to FF6
+   Ultimate's (FF4 has no jobs, so not FF5's).
 
 As in the other projects, no copyrighted data is committed: the SNES data is
 ripped from the user's Japanese ROM (`make rip`), the Advance data, text and
 fonts are read from the user's GBA ROM at build time (`vanilla_gba/ff4a.gba`),
-and the movies and PSP content are made from the user's PSP image
+and the movies are made from the user's PSP image
 (`vanilla_psp/`).
 
 ## Sources
@@ -72,9 +70,7 @@ docs/audit_2026-12-15.md (work packages W0-W9).
 | P5 Extras and menus | Bestiary, the Music Room (if the GBA has one: its title is in the script), dash, Advance's Config options, the GBA menu look, cleared-game flag. Quick save not ported (as in FF3 Ultimate). | Opus · high (Music Room: Sonnet · medium) |
 | P6 PSP movies | The PSP movies through MSU-1, when the PSP image is uploaded (can start any time after that; it does not depend on P1-P5). | Sonnet · high |
 | P7 Regression and play-tests | Vanilla build kept byte-exact (`make check`); data tables against both ROMs; event sweeps; full play-through. | Sonnet · medium |
-| P8 PSP extras for FF4 | The PSP content of the base FF4 game that is not in the GBA version (beyond the movies of P6): survey the PSP image, decide the scope with the user, port it, test it. This finishes the base game. | Opus · high (survey and scope) |
-| P9 Interlude | Only after the base game (P0-P8) is finished (user, 2026-12-08): *Interlude*, the short chapter between FF4 and *The After Years*, from the PSP data (`PAC1.BIN`). | Opus · high |
-| P10 The After Years | After *Interlude*: the full sequel in several tales, from the PSP data; its opening movie is already converted (movie 15). | Opus · high; split per tale when planned |
+| P8 Achievements | Like FF6 Ultimate's: Master first, checked quietly from the saved data (no pop-up), kept per save, the list in the main menu where Advance has Quicksave: pages of five, icons from the game's art in colour or grey, a description. (Until 2026-12-22 P8-P10 were the PSP extras and the sequels: dropped by the user.) | Opus · high |
 
 Model and effort follow FF3 Ultimate: reverse engineering, engine code and
 events on Opus · high; table imports and porting existing tools on Sonnet ·

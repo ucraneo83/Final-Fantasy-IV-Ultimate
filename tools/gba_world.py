@@ -19,12 +19,14 @@ the pixels of fixed tiles: those tiles keep their index with the GBA
 picture of the cells that use them. Over 256 tiles, the two most alike
 tiles are merged until it fits.
 """
+import re
 import struct
 import sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from gba_field import asm_blocks  # noqa: E402
+from gba_lz import lz77  # noqa: E402
 
 WREC = 0x0F2560
 # SNES world: (GBA record, offset GBA = SNES + (dx, dy) mod 256, animated tiles)
@@ -33,26 +35,53 @@ WORLDS = [(0, 5, -13, list(range(0x7A, 0x7E)) + list(range(0x80, 0x84))),
           (2, -6, 12, [])]
 
 
-def lz77(g, off):
-    hdr = struct.unpack_from("<I", g, off)[0]
-    assert hdr & 0xFF == 0x10, hex(hdr)
-    n, out, p = hdr >> 8, bytearray(), off + 4
-    while len(out) < n:
-        f = g[p]
-        p += 1
-        for b in range(8):
-            if len(out) >= n:
-                break
-            if f & (0x80 >> b):
-                x = g[p] << 8 | g[p + 1]
-                p += 2
-                d = (x & 0xFFF) + 1
-                for _ in range((x >> 12) + 3):
-                    out.append(out[-d])
-            else:
-                out.append(g[p])
-                p += 1
-    return bytes(out)
+# Castles and towers: sprites on Advance (its maps have only their walls, or
+# nothing), so they are drawn into the cells here (until 2026-12-22 they were
+# missing). World: (tiles: LZ77 after an 8-byte header, 4bpp; palette), then
+# per sprite, the front ones first: its middle in GBA cells, tile, w, h
+CASTLE, RUIN = 0x70, 0x80
+OBJECTS = [
+    (0x360E08, 0x3614A4, [(107, 144, CASTLE, 32, 32), (124, 45, CASTLE, 32, 32), (220, 45, CASTLE, 32, 32),
+                          (40, 69, CASTLE, 32, 32), (51, 223, RUIN, 32, 32),
+                          # the Tower of Babil
+                          (39, 207, 0x20, 32, 32), (39, 205, 0x10, 32, 32), (39, 203, 0x10, 32, 32),
+                          (39, 201, 0x10, 32, 32), (39, 199, 0x00, 32, 32), (38, 205.5, 0x28, 32, 16),
+                          (38, 204, 0x30, 32, 32), (40, 205, 0x20, 32, 32), (40, 203, 0x30, 32, 32)]),
+    (0x368C9C, 0x3690E0, [(110, 88, 0x40, 32, 32)] +         # the Dwarf Castle, the tower
+     [(x, y - 4 * k, 0x20 if k else 0, 32, 64) for x, y in ((59, 20), (58, 18), (60, 17)) for k in range(5)]),
+    (0x36BC64, 0x36BE68, [(22.5, 34, 0, 64, 64), (22.5, 31.6875, 0x40, 16, 16)]),      # the Lunar Palace
+]
+
+
+def objects(g, w, pal, used, only=None):
+    """{SNES cell: 256 colour numbers, 0 = see through} of world w's sprites
+    (only: that list instead, for the event changes). pal and used (the
+    entries in use) gain the sprites' colours."""
+    off, poff, spr = OBJECTS[w]
+    d = lz77(g, off)[8:]
+    _, dx, dy, _ = WORLDS[w]
+    cols = struct.unpack_from("<16H", g, poff)
+    # its colours: the map's own where it has them, else its unused entries
+    # (from 127 down; 64 up are the world's alone), written into pal
+    near = [0]
+    for t in cols[1:]:
+        same = [i for i in used if i and pal[i] == t]            # (0 = see through)
+        if not same:
+            same = [max(i for i in range(64, 128) if i not in used)]
+            pal[same[0]] = t
+            used.append(same[0])
+        near.append(same[0])
+    out = {}
+    for cx, cy, t, sw, sh in reversed(only or spr):
+        x0, y0 = int((cx - dx) * 16) - sw // 2, int((cy - dy) * 16) - sh // 2
+        for y in range(sh):
+            for x in range(sw):
+                n = t + y // 8 * (sw // 8) + x // 8
+                c = d[32 * n + y % 8 * 4 + x % 8 // 2] >> 4 * (x & 1) & 15
+                px, py = x0 + x, y0 + y
+                if c and px >= 0 and py >= 0:
+                    out.setdefault((px // 16, py // 16), bytearray(256))[py % 16 * 16 + px % 16] = near[c]
+    return {k: bytes(v) for k, v in out.items()}
 
 
 def gba_world(g, i):
@@ -131,6 +160,8 @@ def convert(g, root, w):
     T = asm_blocks(root + "/field/data/world_tileset.asm", "WorldTileset")[w]
     van = {sid: [T[sid], T[128 + sid], T[256 + sid], T[384 + sid]] for sid in range(128)}
     n = W["n"]
+    used = sorted(set(W["gA"]) | set(W["gB"]))
+    over = objects(g, w, W["pal"], used)
     # each cell: its GBA (a, b) pair and its SNES metatile's properties
     cell = [[None] * 256 for _ in range(256)]
     by_sid = defaultdict(Counter)
@@ -142,9 +173,9 @@ def convert(g, root, w):
             elif not (0 <= gx < n and 0 <= gy < n):
                 continue
             i = gy * n + gx
-            pair = (W["tA"][i] if W["tA"] else 0, W["tB"][i])
-            cell[y][x] = pair
+            pair = (W["tA"][i] if W["tA"] else 0, W["tB"][i], b"")
             by_sid[S[y][x]][pair] += 1
+            cell[y][x] = pair[:2] + (over.get((x % 64, y % 64) if w == 2 else (x, y), b""),)
     consistency = sum(c.most_common(1)[0][1] for c in by_sid.values()) / sum(
         sum(c.values()) for c in by_sid.values())
     best = {sid: c.most_common(1)[0][0] for sid, c in by_sid.items()}
@@ -164,9 +195,10 @@ def convert(g, root, w):
     modkey = {}
     if w == 0:
         V = gba_world(g, 3)
+        ruin = objects(g, 0, W["pal"], used, [(124, 45, RUIN, 32, 32)])     # Damcyan bombed
         for (x, y), sid in MODS.items():
             i = (y + dy) % 256 * 256 + (x + dx) % 256
-            k = ((V["tA"][i], V["tB"][i]), P[2 * sid], P[2 * sid + 1])
+            k = ((V["tA"][i], V["tB"][i], ruin.get((x, y), b"")), P[2 * sid], P[2 * sid + 1])
             modkey[(x, y)] = k
             keys[k] += 1
             sid_of[k][sid] += 1
@@ -177,9 +209,16 @@ def convert(g, root, w):
 
     def tile(gfx, t):
         return gfx[t * 64:t * 64 + 64]
+    # the cells that lead somewhere (cave mouths, towns)
+    trig = bytes(int(v, 16) for v in re.findall(
+        r"\$([0-9A-Fa-f]{2})\b", open(root + "/field/data/world_triggers%d.asm" % (w + 1)).read()))
+    doors = set()
+    for i in range(0, len(trig) - 4, 5):
+        if trig[i + 1] < len(cell) and trig[i] < len(cell[0]) and cell[trig[i + 1]][trig[i]]:
+            doors.add(cell[trig[i + 1]][trig[i]])
     pic, use = {}, Counter()
     for k in order:
-        (a, b), _, _ = k
+        (a, b, ov), _, _ = k
         q = []
         for j in range(4):
             tb = tile(W["gB"], W["mB"][b][j])
@@ -187,8 +226,11 @@ def convert(g, root, w):
             if ta != 0xFF:
                 ta = tile(W["gA"], ta)
                 tb = bytes(pa if pa else pb for pa, pb in zip(ta, tb))
+            if ov:
+                ob = b"".join(ov[(j >> 1) * 128 + 16 * y + (j & 1) * 8:][:8] for y in range(8))
+                tb = bytes(po if po else pb for po, pb in zip(ob, tb))
             q.append(tb)
-            use[tb] += keys[k]
+            use[tb] += keys[k] * (20 if ov or k in doors else 1)       # (looked at: merged last)
         pic[k] = q
     # the animated tiles keep their vanilla index: the GBA tile most used
     # where the vanilla metatile had it
@@ -204,20 +246,28 @@ def convert(g, root, w):
             if t not in slot:
                 slot[t] = p
                 break
-    rgb = lambda t: [W["pal"][v] for v in t]  # noqa: E731
-
-    def dist(a, b):
-        s = 0
-        for ca, cb in zip(rgb(a), rgb(b)):
-            for sh in (0, 5, 10):
-                d = (ca >> sh & 31) - (cb >> sh & 31)
-                s += d * d
-        return s
+    # over 256 tiles: again and again the tile that costs least to replace by
+    # another goes: its cells x the cube of the difference (a big change in a
+    # few cells shows more than a slight one in many)
+    import numpy as np
+    tiles = sorted(use, key=lambda t: (-use[t], t))
+    pal5 = np.array([[c & 31, c >> 5 & 31, c >> 10 & 31] for c in W["pal"]], np.int32)
+    px = pal5[np.frombuffer(b"".join(tiles), np.uint8).reshape(len(tiles), 64)].reshape(len(tiles), -1)
+    far = np.stack([((px - q) ** 2).sum(1) for q in px]).astype(np.int64)
+    np.fill_diagonal(far, 1 << 40)
+    weight = np.array([use[t] for t in tiles], np.int64)
+    alive = np.ones(len(tiles), bool)
     merged = {}
-    free = [t for t in sorted(use, key=lambda t: -use[t]) if t not in slot]
-    while len(free) + len(slot) > 256:
-        t = free.pop()                      # the least used tile goes, for
-        merged[t] = min(free + list(slot), key=lambda u: dist(t, u))  # the most alike
+    while alive.sum() > 256:
+        cost = np.where(alive[None, :], far, 1 << 40).min(1).astype(float) ** 3 * weight
+        cost[~alive] = 1 << 60
+        cost[[i for i, t in enumerate(tiles) if t in slot]] = 1 << 60
+        t = int(cost.argmin())
+        u = int(np.where(alive, far[t], 1 << 40).argmin())
+        merged[tiles[t]] = tiles[u]
+        alive[t] = False
+        weight[u] += weight[t]
+    free = [t for i, t in enumerate(tiles) if alive[i] and t not in slot]
     idx = iter(i for i in range(256) if i not in slot.values())
     for t in free:
         slot[t] = next(idx)

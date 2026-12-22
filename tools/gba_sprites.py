@@ -37,7 +37,7 @@ CLASS_PORTRAIT = [0, 1, 3, 5, 6, 2, 7, 8, 9, 12, 4, 13, 10, 11, None, None]
 
 def lz77(g, off):
     sys.path.insert(0, __file__.rsplit("/", 1)[0])
-    from gba_world import lz77 as f
+    from gba_lz import lz77 as f
     return f(g, off)
 
 

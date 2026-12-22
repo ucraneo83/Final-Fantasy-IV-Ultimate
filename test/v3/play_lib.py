@@ -48,6 +48,8 @@ class Player:
         self.boxed = self.faced = self.unlike = 0
         self.faces = {}
         self.edge = None
+        self.maps = {}
+        self.names = {}                      # (line, party): the names, one battle after another
 
     # -- the emulator, watched ------------------------------------------------
     def run(self, n=1):
@@ -308,6 +310,9 @@ class Player:
                 else:
                     ref['last'], ref['run'] = look, 0
                 if ref['run'] == 6 and look not in ref['looks']:
+                    first = self.names.setdefault((k, party), look)
+                    if look != first and any(look) and any(first):
+                        self.note('names', (k, party), 'the name in line %d is not the last battles\'' % k)
                     ref['looks'].append(look)
                     if len(ref['looks']) > 1 and any(look) and len(set(look)) > 3:
                         self.note('name', (k, look), 'the name in line %d changed' % k)
@@ -410,6 +415,76 @@ class Player:
         self.e.run(60)
         print('world ->', self.where(), flush=True)
         return self.w.pos()
+
+    def props(self, w):
+        """the movement bits of every cell of world w (tools/gba_world.py's)"""
+        import re
+        if w not in self.maps:
+            t = open('build/u/world9.asm').read()
+
+            def data(name):
+                m = re.search(r'^%s:\n((?:\s+\.byte[^\n]*\n)+)' % name, t, re.M)
+                return bytes(int(v, 16) for v in re.findall(r'\$([0-9a-fA-F]{2})', m[1]))
+            pr, out = data('WorldProp9_%d' % w), []
+            for y in range(256):
+                r, i, row = data('WorldRow9_%d_%d' % (w, y)), 0, []
+                while i < len(r):
+                    n, v = (r[i + 1] + 1, r[i + 2]) if r[i] == 0xFF else (1, r[i])
+                    row += [pr[2 * v]] * n
+                    i += 3 if r[i] == 0xFF else 1
+                out.append(row)
+            self.maps[w] = out
+        return self.maps[w]
+
+    def hover(self, gx, gy, tries=40):
+        """aboard the hovercraft to the landing nearest (gx, gy) on foot, and
+        off it (field/move.asm VehiclePassBit: $10; LandHover: 1)"""
+        W = self.e.wram()
+        P = self.props(W[0x1700])
+
+        def spread(starts, ok):
+            prev, q = {c: None for c in starts}, deque(starts)
+            while q:
+                c = q.popleft()
+                for dx, dy in walk.DIRS:
+                    n = ((c[0] + dx) & 255, (c[1] + dy) & 255)
+                    if n not in prev and ok(c, n):
+                        prev[n] = c
+                        q.append(n)
+            return prev
+        foot = list(spread([(gx, gy)], lambda c, n: P[n[1]][n[0]] & P[c[1]][c[0]] & 0x41))
+        for _ in range(tries):
+            self.idle(900)
+            W = self.e.wram()
+            here = (W[0x1706], W[0x1707])
+            way = spread([here], lambda c, n: P[n[1]][n[0]] & 0x10)
+            goal = next((c for c in foot if c in way and P[c[1]][c[0]] & 1 and c != (gx, gy)), None)
+            if goal is None:
+                print('no landing for %d,%d from %s' % (gx, gy, self.where()))
+                return False
+            if goal == here:
+                break
+            path = [goal]
+            while way[path[-1]] is not None:
+                path.append(way[path[-1]])
+            for nx, ny in path[::-1][1:25]:
+                W = self.e.wram()
+                d = walk.DIRS.get((nx - W[0x1706], ny - W[0x1707]))
+                if d is None or W[0x1704] != 3 or self.fighting(W) or not self.w.step(d):
+                    break
+        self.e.press('a', 4)
+        self.e.run(60)
+        print('landed', self.where(), 'vehicle', self.e.wram()[0x1704], flush=True)
+        return self.e.wram()[0x1704] == 0
+
+    def board(self):
+        """on foot to the hovercraft and aboard"""
+        W = self.e.wram()
+        self.world(W[0x1719], W[0x171A])
+        self.e.press('a', 4)
+        self.e.run(90)
+        print('aboard' if self.e.wram()[0x1704] == 3 else 'not aboard', self.where(), flush=True)
+        return self.e.wram()[0x1704] == 3
 
     def talk(self, d, limit=900):
         self.e.press(d, 2)

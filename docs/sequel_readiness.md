@@ -1,5 +1,9 @@
 # Ready for the PSP content: rules for tools, checks and the ROM (2026-12-15)
 
+**Dropped by the user on 2026-12-22: no PSP content is ported (P8 extras, P9,
+P10); only its movies stay. The rules for tools, checks and ROM room below
+still hold for the GBA port.**
+
 The base game is finished from the GBA first (user, 2026-12-15); then, in
 this order, the base game's PSP-only extras (P8), *Interlude* (P9) and *The
 After Years* (P10), all from the PSP image (docs/notes/psp_survey.md).

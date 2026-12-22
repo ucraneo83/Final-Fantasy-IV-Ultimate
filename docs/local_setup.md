@@ -19,7 +19,7 @@ Never committed (CLAUDE.md), so you must provide them locally:
 | `vanilla/` | Final Fantasy IV 1.1 (J) ROM, CRC32 `CAA15E97`, any file name |
 | `vanilla_gba/ff4a.gba` | FF4 Advance (USA), CRC32 `FEEEBDE4` |
 | `vanilla_gba/gba_bios.bin` | GBA BIOS (optional: GBA reference runs only) |
-| `vanilla_psp/` | FF4 Complete Collection image (movies; P8 extras) |
+| `vanilla_psp/` | FF4 Complete Collection image (movies) |
 
 Everything else (`rom/`, `build/`, the ripped `*/data`, `*/gfx`, `*/text`) is
 made from those by `make`.
@@ -82,4 +82,4 @@ and moon entrance, the nine hubs with doors, save points and warp pads).
 | R5 trials: 16-bit trigger-script index (323 scripts, 1 byte now), then each trial to its reward (Rosa's path budget, Edge's traps, party changes, Cid's world) | Opus · high | ~60 min |
 | R6 floor events, shops 36-42, Zeromus EG | Opus · high | ~60 min |
 | G6 menu windows, then the full screenshot regression (G7) | Sonnet · high | ~45 min |
-| P8 PSP extras, then P9/P10 Interlude and After Years | Opus · high | later |
+| P8 Achievements (as FF6 Ultimate's) | Opus · high | after the play-test fixes |

@@ -22,6 +22,7 @@
 .if ULTIMATE
 .import LoadBattleBG9, LoadBattleBGPal9, ResetBBG9, NoteTiles9
 .import MonGfx4Pre9, MonGfx3Pre9, MonTile9, ShadowNote9, ShadowDraw9
+.import BtlVwfStart
 .import BtlVwfPost, BtlVwfNmi, BtlSpanMonster, BtlSpanItem, BtlSpanAttack
 .import BtlSpanMagic, BtlSpanCmd
 .import BtlListInv, BtlListDown, BtlListUp, BtlListMagic
@@ -315,7 +316,11 @@ ToggleCharRows:
 ; [ battle graphics $03: init battle graphics ]
 
 InitBtlGfx:
-@8181:  jsr     InitHWRegs
+@8181:
+.if ULTIMATE
+        jsl     BtlVwfStart             ; the last battle's text tiles are gone
+.endif
+        jsr     InitHWRegs
         jsr     InitRAM
         jsr     InitMenuWindows
         jsl     InitScrollHDMA

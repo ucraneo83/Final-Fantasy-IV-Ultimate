@@ -745,6 +745,7 @@ class Converter:
         opens = {}                          # door cells: the open picture
         secret_open = {}                    # secret block cells: GBA patches
         drawn, open_pic = {}, {}            # cell: (part, A, B); its open door
+        voids = []                          # cells outside the rooms, one flat colour
         split_of = {}                       # cell: (A's quads, B's quads)
         hidden = {}                         # cells with no picture free on both: a way
                                             # through the black (after the rooms below)
@@ -753,10 +754,10 @@ class Converter:
             P1, P2 = m["planes"]
             void = None if m["flags"] & 0x20 else self.border_void(m, quads, gfx0)
             void = void and quads(*void)        # (whatever layer A has under it)
-            if void and si == 0:                # a sky, not a black: metatile 0, which
+            if void and si == 0:                # not black (a sky, dark rock): metatile 0, which
                 e = void[0]                     # is also all that is outside the map
                 c = pal0[e >> 12 & 7][tile_px(gfx0, (e & 0x3FF) - 0x200)[0][0]]
-                if max(c & 31, c >> 5 & 31, c >> 10 & 31) >= 12:
+                if c & 0x7FFF:
                     self.sky = tuple(q & ~PRIO for q in void)
             two = None
             if m["flags"] & 8:
@@ -775,6 +776,7 @@ class Converter:
                         v0, v1, vk = info.get((x, y), (0, 0, None))
                         if v0 & 3 and (p1 != 1 or p2 != 1 and two is not None):
                             hidden[(x, y)] = (v0 & 7, v1 & 0x51 | (0x80 if vk else 0))
+                        voids.append((x, y))
                         continue
                     q = quads(A[gy][gx], B[gy][gx])
                     for px, py, pl, pw, ph, src in self.secret_patches(mid, k):
@@ -838,6 +840,9 @@ class Converter:
             for (x, y), src in drawn.items():
                 if x < 32 and y < 32 and isinstance(keys[y][x], tuple):
                     corr[slay[y * 32 + x]][src] += 1
+            for x, y in voids:                  # (solid rock stays that: the Antlion's
+                if x < 32 and y < 32:           # den had a corner's piece all over it)
+                    corr[slay[y * 32 + x]][None] += 1
             walk = {p for p, (b0, b1, kind) in info.items() if b0 & 3 or kind}
             stack = [p for p in walk if info[p][2] == "trigger" or info[p][1] & 0x80]
             reach = set(stack)
@@ -874,6 +879,8 @@ class Converter:
                 if keys[y][x] != empty or t == 0 or not corr[t] or kind == "chest":
                     continue                # (SNES metatile 0: nothing there)
                 src = corr[t].most_common(1)[0][0]
+                if src is None:
+                    continue
                 si, a, b = src
                 b0, b1 = sb0, sb1
                 if kind == "trigger":
@@ -968,6 +975,10 @@ class Converter:
         behind = (self.sky, (0, 0)) if split and self.sky else None
         if behind:                              # (BG1's metatile 0 stays see-through)
             self.sky = None
+        if self.sky:                            # one layer: a hidden way's cells too
+            for (x, y), pr in hidden.items():
+                if keys[y][x] == ((0, 0, 0, 0), pr):
+                    keys[y][x] = (self.sky, pr)
         par = None
         if split and srcs[0][3]["flags"] & 0x20:    # layer A apart, in the GBA's cells
             _, dx, dy, m, quads = srcs[0]

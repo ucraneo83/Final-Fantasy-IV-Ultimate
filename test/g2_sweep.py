@@ -49,7 +49,9 @@ for a in sys.argv[1:]:
              if not (96 <= x <= 128 and 96 <= y <= 128)]
     cells = [c for c in cells if max(max(q[1]) for q in c) > 12]
     flat = sum(len(c) == 1 for c in cells)
-    if W[0x1CBA4] and W[0x1700] == 3 and mid != 0xDB and cells and flat > 0.7 * len(cells):   # ($0DB: a sky)
+    if W[0x1CBA4] and W[0x1700] == 3 and mid != 0xDB and cells and \
+            flat > 0.7 * len(cells) and len(cells) - flat < 30:      # ($0DB: a sky; a small room in Advance's
+                                                             # dark green, $03D, is a picture: 48 cells)
         print('%03x MARGIN flat picture: %d of %d cells' % (mid, flat, len(cells)))
     # the cells outside the map (what scrolls in beyond its edges): the fill
     # tile and nothing else (2026-12-21: timers kept there showed as a tile)

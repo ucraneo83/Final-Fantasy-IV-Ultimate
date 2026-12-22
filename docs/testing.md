@@ -7,14 +7,33 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w43.sfc`: the ROM (CRC32 `29AC612A`: the changes below). It is
+- `ff4u_w44.sfc`: the ROM (CRC32 `7520BCD4`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w43.msu` and `ff4u_w43-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w44.msu` and `ff4u_w44-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (`ff4u_w42`)
+## Changed since the last ROM (`ff4u_w43`)
+
+- World maps: every castle is whole again (only the top of its wall was
+  drawn, since `w10`), the Tower of Babil stands in both worlds and the
+  Lunar Palace on the Moon. All as on Advance, to the pixel. Cave mouths and
+  mountain paths are sharper too.
+- Battles were up to 12% slower than the original: a turn now comes as fast
+  as it should. (The turn fault of Advance's American release was never in
+  this ROM: its battles run on the original's timers.)
+- Magic in battle: the white and black lists show their own spells, all in
+  Advance's font (Rydia's began with "Chocobo", in every ROM so far).
+- The Antlion's den and other places (36 maps) have Advance's dark
+  rock, green or blue round them; it was black. The Antlion's den had brown
+  specks all over its rock.
+- Played through and looked at: the hovercraft, the Antlion's den, Rosa's
+  cure and the night after.
+- Please check: battles with many enemies, magic and long fights; castles
+  from the ground and from the air.
+
+## Changed in `ff4u_w43`
 
 - 15 places that still had the original's look have Advance's: the forest
   where Cecil wakes beside Rydia, the camp in the Underground Waterway, the

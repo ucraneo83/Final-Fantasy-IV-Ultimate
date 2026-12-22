@@ -218,6 +218,7 @@ for f in range(9000):
         break
 png('over')
 ok(fight and back, 'a game over: the title')
+e.run(140)                                                   # (it fades in)
 press('start')
 ok((title() or [0])[0] == ALL, 'and its menu')
 print('-> ok' if not bad else '-> %d BAD' % bad)

@@ -51,6 +51,13 @@ bv_id           = $de36
 bv_tmp          = $de38                 ; 4
 bv_spans        = $de40                 ; BV_SPANS x 8: start, cells, table, id
 bv_magic        = $de80
+bv_sig          = $e820                 ; BV_SLOTS x 2: the text a slot's tile
+                                        ; shows (hash, bit 15 set; 0: unknown)
+bv_hash         = $eaf6                 ; the text being drawn (as bv_sig)
+bv_same         = $eaf8                 ; not 0: its tiles are there already
+bv_turn         = $eafa                 ; redraws: one in 256 is drawn anyway
+bv_slot         = $eafc                 ; BtlAlloc: the slot (* 2)
+bv_stop         = $eafe                 ; the end of the text's letters
 bv_cell         = $f600                 ; $400 x 2: (cell / 2) & $3ff -> its slot
                                         ; * 2 + 2 (if bv_owner agrees)
 bv_ntmp         = $de3c                 ; nmi scratch (never the main thread's)                 ; BV_MAGIC while a battle runs
@@ -200,10 +207,28 @@ Done:   plb
 .endproc
 
 ; free every id, empty the queue (db = $7f, a16 i16)
+; a battle begins: its font is loaded over the last one's tiles, so nothing
+; of them holds (the first text drawn resets the tables). a, x, y kept
+.proc BtlVwfStart
+        php
+        shorta
+        pha
+        lda     #0
+        sta     f:$7f0000+bv_magic
+        sta     f:$7f0000+bv_magic+1
+        pla
+        plp
+        rtl
+.endproc
+.export BtlVwfStart
+
+.a16
+.i16
 .proc BtlVwfReset
         phx
         ldx     #BV_SLOTS * 2 - 2
 :       stz     bv_owner,x
+        stz     bv_sig,x
         dex
         dex
         bpl     :-
@@ -266,10 +291,37 @@ Done:   plb
         cmp     #$be66
         bcc     Done
 :       stz     bv_i
+        lda     bv_main
+        clc
+        adc     bv_end
+        sta     bv_stop
 Loop:   lda     bv_i
         cmp     bv_end
         bcs     Done
-        jsr     FindSpan                ; x = span or carry clear
+        ldy     bv_nspan
+        bne     Spans
+; no names: on to the next letter (blanks and digits, the most of a window,
+; stay as they are: this runs a dozen times a round of the battle's loop)
+        adc     bv_main                 ; (carry clear)
+        tax
+        bra     :++
+:       inx
+        inx
+:       cpx     bv_stop
+        bcs     Done
+        lda     $7e0000,x
+        and     #$00ff
+        cmp     #$00ff
+        beq     :--
+        cmp     #$0080
+        bcc     :+
+        cmp     #$008a
+        bcc     :--
+:       txa
+        sec
+        sbc     bv_main
+        sta     bv_i
+Spans:  jsr     FindSpan                ; x = span or carry clear
         bcc     :+
         jsr     DoSpan
         bra     Loop
@@ -710,6 +762,12 @@ Done:   ply
 
 ; [ draw mv_str into bv_cells cells at bv_i ] (db = $7f, a16 i16)
 
+; The battle draws its names and numbers again all the time. Text whose
+; tiles are still there (each its cell's own, with this text's signature) is
+; not drawn nor sent again: a monster's name took a whole frame each time,
+; and the battle's clock ran 10% slow (until 2026-12-22;
+; test/v3/turn_time.py). One text in 256 is drawn anyway.
+
 .proc Typeset
 ; width, clipped to the cells
         lda     bv_cells
@@ -718,12 +776,20 @@ Done:   ply
         asl
         sta     bv_tmp                  ; pixels allowed
         stz     mv_px
+        lda     mv_len
+        sta     bv_hash
         ldy     #0
 :       cpy     mv_len
         bcs     :+
         tya
         asl
         tax
+        lda     bv_hash                 ; * 5 + the code
+        asl
+        asl
+        adc     bv_hash
+        adc     mv_str,x
+        sta     bv_hash
         lda     mv_str,x
         tax
         lda     f:FontThinWidth,x
@@ -743,6 +809,11 @@ Done:   ply
         lsr
         lsr
         sta     mv_tiles
+        jsr     Same                    ; its tiles are there: bv_ids
+        beq     :+
+        ldy     #bv_ids
+        jmp     PutCells
+:
         lda     #MV_POOL0               ; render into the first stage tiles
         sta     mv_tile
         jsr     Render
@@ -774,7 +845,7 @@ BrFix479:
         lda     bv_k
         cmp     mv_tiles
         bcs     Blank
-        jsr     BtlAlloc                   ; a = id (x = cell kept)
+        jsr     BtlAlloc                ; a = id (x = cell kept)
         sta     bv_id
         phx
         pha
@@ -791,6 +862,9 @@ BrFix479:
         ora     bv_id+1
         sta     $7e0001,x
         longa
+        ldx     bv_slot                 ; what the tile shows from now on
+        jsr     Sig
+        sta     bv_sig,x
         lda     bv_k                    ; stage tile k -> queue
         asl
         asl
@@ -809,6 +883,102 @@ Blank:  shorta
         longa
 Next:   inc     bv_k
         brl     Cell
+Done:   rts
+
+; a = the signature of tile bv_k of the text
+Sig:    lda     bv_hash
+        clc
+        adc     bv_k
+        ora     #$8000
+        rts
+
+; bv_same (and z clear) if each of the mv_tiles cells still has its own tile
+; with this text
+Same:   stz     bv_same
+        inc     bv_turn
+        lda     bv_turn
+        and     #$00ff
+        beq     No
+        stz     bv_k
+Each:   lda     bv_k
+        cmp     mv_tiles
+        bcs     Yes
+        asl
+        adc     bv_i                    ; (carry clear)
+        adc     bv_main
+        sta     bv_slot                 ; its cell
+        and     #$07fe
+        tay
+        lda     bv_cell,y
+        beq     No
+        dec
+        dec
+        tax
+        lda     bv_owner,x
+        cmp     bv_slot
+        bne     No
+        jsr     Sig
+        cmp     bv_sig,x
+        bne     No
+        jsr     BtlSlotId
+        pha
+        lda     bv_k
+        asl
+        tax
+        pla
+        sta     bv_ids,x
+        inc     bv_k
+        bra     Each
+Yes:    inc     bv_same
+No:     lda     bv_same
+        rts
+.endproc
+
+; [ the cells of a text: mv_tiles ids from y (bank $7f), then blanks; row 0
+;   blank ] (bv_mark, bv_main, bv_i, bv_cells; db = $7f, a16 i16)
+
+.proc PutCells
+        lda     bv_mark
+        clc
+        adc     bv_i
+        tax
+        lda     bv_cells
+        beq     Done
+        sta     bv_k
+:       lda     $7e0000,x               ; the flags kept, tile $ff
+        and     #$fc00
+        ora     #$00ff
+        sta     $7e0000,x
+        inx
+        inx
+        dec     bv_k
+        bne     :-
+        lda     bv_main
+        clc
+        adc     bv_i
+        tax
+        lda     mv_tiles
+        sta     bv_tmp
+        lda     bv_cells
+        sta     bv_k
+:       lda     bv_tmp
+        beq     Blank
+        dec     bv_tmp
+        lda     $7e0000,x
+        and     #$fc00
+        ora     a:$0000,y
+        sta     $7e0000,x
+        iny
+        iny
+        bra     Next
+Blank:  lda     $7e0000,x
+        and     #$fc00
+        ora     #$00ff
+        sta     $7e0000,x
+Next:   inx
+        inx
+        dec     bv_k
+        bne     :-
 Done:   rts
 .endproc
 
@@ -837,7 +1007,8 @@ Done:   rts
         lda     bv_owner,x
         cmp     bv_tmp+2
         bne     New
-        jsr     SlotId                  ; still its own
+        stx     bv_slot
+        jsr     BtlSlotId                  ; still its own
         plx
         rts
 New:
@@ -864,7 +1035,7 @@ Try:    lda     bv_owner,x
         and     #$03ff
         plx
         sta     bv_tmp
-        jsr     SlotId
+        jsr     BtlSlotId
         cmp     bv_tmp
         bne     Take
         dey
@@ -875,15 +1046,19 @@ Take:   stx     bv_rot                  ; (all alive: the rotor's next one)
         and     #$07fe
         tay
         txa
+        stx     bv_slot
         inc
         inc
         sta     bv_cell,y
-        jsr     SlotId
+        jsr     BtlSlotId
         plx
         rts
 
+.endproc
+
 ; a = tile id of slot x / 2
-SlotId: txa
+.proc BtlSlotId
+        txa
         lsr
         cmp     #256
         bcs     :+
@@ -1133,55 +1308,11 @@ BrFix803:
 BrFix1053:
         lda     bv_cache+2,x            ; cached: write its ids
         sta     mv_tiles
-        stx     bv_tmp+2
-        stz     bv_k
-Cell:   lda     bv_k
-        cmp     bv_cells
-        bcs     Done
-        asl
+        txa
         clc
-        adc     bv_i
-        sta     bv_j
-        clc
-        adc     bv_mark
-        tax
-        shorta
-        lda     #$ff
-        sta     $7e0000,x
-        lda     $7e0001,x
-        and     #$fc
-        sta     $7e0001,x
-        longa
-        lda     bv_j
-        clc
-        adc     bv_main
-        tax
-        lda     bv_k
-        cmp     mv_tiles
-        bcs     Blank
-        asl
-        clc
-        adc     bv_tmp+2
+        adc     #bv_cache+4
         tay
-        lda     bv_cache+4,y            ; the id
-        sta     bv_id
-        shorta
-        sta     $7e0000,x
-        lda     $7e0001,x
-        and     #$fc
-        ora     bv_id+1
-        sta     $7e0001,x
-        longa
-        bra     Next
-Blank:  shorta
-        lda     #$ff
-        sta     $7e0000,x
-        lda     $7e0001,x
-        and     #$fc
-        sta     $7e0001,x
-        longa
-Next:   inc     bv_k
-        bra     Cell
+        jsr     PutCells
 Done:   sec
         rts
 New:    lda     bv_pass
@@ -1597,7 +1728,9 @@ QueueTileRow:
         txa
         sec
         sbc     #576                    ; 8 rows x 72 bytes
-        sta     bv_tmp+2                ; start: char buffer + list
+        sta     f:$7f0000+bv_tmp+2      ; start: char buffer + list (the bank is
+                                        ; still $7e: until 2026-12-22 it went there,
+                                        ; and every list was taken for the summons)
         jsr     BtlListEnter
         lda     #2
         sta     bv_kind

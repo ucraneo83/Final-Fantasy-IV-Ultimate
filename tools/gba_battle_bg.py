@@ -22,7 +22,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
-from gba_world import lz77  # noqa: E402
+from gba_lz import lz77  # noqa: E402
 
 TILES, PALS, MAPS = 0x0F6EB8, 0x0F6F14, 0x0F6F70
 # SNES palette id (0-16 the backgrounds, 17-22 the alternate palettes) ->

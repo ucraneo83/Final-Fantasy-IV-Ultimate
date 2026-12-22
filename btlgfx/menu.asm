@@ -796,6 +796,49 @@ TfrEquipWindow:
         tax
         shorta0
         clr_ay
+.if ULTIMATE
+; (two bytes at a time: this window is copied all the time, open or not, and
+; the battle's clock depends on it, test/v3/turn_time.py)
+        longa
+:       lda     a:$0000,x
+        sta     ($00),y
+        lda     a:$0014,x
+        sta     ($02),y
+        inx2
+        iny2
+        cpy     #$000a
+        bne     :-
+        ldy     #$0040
+:       lda     a:$0000,x
+        sta     ($00),y
+        lda     a:$0014,x
+        sta     ($02),y
+        inx2
+        iny2
+        cpy     #$004a
+        bne     :-
+        plx
+        ldy     #$0080
+:       lda     a:$0000,x
+        sta     ($00),y
+        lda     a:$0030,x
+        sta     ($02),y
+        inx2
+        iny2
+        cpy     #$0098
+        bne     :-
+        ldy     #$00c0
+:       lda     a:$0000,x
+        sta     ($00),y
+        lda     a:$0030,x
+        sta     ($02),y
+        inx2
+        iny2
+        cpy     #$00d8
+        bne     :-
+        shorta0
+        jsl     BtlListEquip            ; GBA names (ex/btl_vwf.asm)
+.else
 @97c6:  lda     a:$0000,x
         sta     ($00),y
         lda     a:$0014,x
@@ -832,8 +875,6 @@ TfrEquipWindow:
         iny
         cpy     #$00d8
         bne     @9803
-.if ULTIMATE
-        jsl     BtlListEquip            ; GBA names (ex/btl_vwf.asm)
 .endif
         lda     #$07                    ; equipped items window
         ldy     #$0002
@@ -2638,6 +2679,26 @@ DrawText:
         beq     @a490       ; branch if terminator
         cmp     #$0f
         bcc     @a488
+.if ULTIMATE
+; a letter, as DrawLetter and IncTextPtr do (33 cycles less: the battle's
+; clock depends on the windows being drawn within the frame,
+; test/v3/turn_time.py)
+        cmp     #$42
+        bcc     :+
+        sta     ($34),y
+        lda     #$ff
+        sta     ($32),y
+        iny
+        lda     $36
+        sta     ($32),y
+        sta     ($34),y
+        iny
+        ldx     $30
+        inx
+        stx     $30
+        bra     @a478
+:
+.endif
         jsr     DrawLetter
         jsr     IncTextPtr
         bra     @a478

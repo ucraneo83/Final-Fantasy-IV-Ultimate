@@ -1,8 +1,7 @@
 # Final Fantasy IV Ultimate
 
 The SNES Final Fantasy IV, rebuilt from the disassembly below, with the
-content and look of Final Fantasy IV Advance, the PSP movies through MSU-1,
-and the PSP content that is not in the GBA version. Plan: `docs/plan.md`;
+content and look of Final Fantasy IV Advance, and the PSP movies through MSU-1. Plan: `docs/plan.md`;
 progress: `docs/status.md`.
 
 No copyrighted data is in this repository. You need your own copies:

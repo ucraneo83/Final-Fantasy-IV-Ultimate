@@ -175,7 +175,13 @@ Reset:
         xce
         longi
         shorta
+.if ULTIMATE
+        lda     #1                      ; fast rom: the Ultimate's own code ($80-$FF)
+        sta     hMEMSEL
+        lda     #0
+.else
         stz     hMEMSEL
+.endif
         stz     hMDMAEN
         stz     hHDMAEN
         lda     #$8f

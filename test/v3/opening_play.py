@@ -33,17 +33,22 @@ print('after the king', w.pos(), flush=True)
 
 
 def leave(m, exits):
-    """by the first of the exits that leads out of map m"""
-    for x in exits:
+    """by the first of the exits that leads out of map m (again: the map may
+    still be opening)"""
+    for _ in range(3):
+        for x in exits:
+            if w.pos()[0] != m:
+                break
+            w.go(*x)
         if w.pos()[0] != m:
             break
-        w.go(*x)
+        e.run(60)
     print('from %03x ->' % m, w.pos(), flush=True)
 
 
 leave(0x2B, [(14, 9)])
-leave(0x2A, [(16, 10), (1, 5), (8, 15)])
-leave(0x24, [(8, 17), (8, 13)])
+leave(0x2A, [(1, 5)])
+leave(0x24, [(8, 13)])
 w.idle()
 e.run(90)
 way = w.path(2, 6)

@@ -86,7 +86,7 @@ build/u/field9.asm: $(GBA_ROM) tools/gba_field.py tools/gba_events.py tools/gba_
 	$(PYTHON) -I tools/gba_field.py $(GBA_ROM) build/u
 # the characters' sprites (tools/gba_sprites.py, P4G G5)
 U_DATA += build/u/battle_char_pal9.asm build/u/portrait9.asm build/u/sprite9.asm build/u/misc_battle_gfx9.asm
-build/u/battle_char_pal9.asm build/u/portrait9.asm build/u/sprite9.asm build/u/misc_battle_gfx9.asm &: $(GBA_ROM) tools/gba_sprites.py tools/gba_world.py tools/gba_field.py menu/gfx/portrait_gfx.asm menu/gfx/portrait_pal.asm field/gfx/map_sprite_gfx_jp.asm field/gfx/map_sprite_pal.asm btlgfx/gfx/misc_sprite_gfx_jp.asm
+build/u/battle_char_pal9.asm build/u/portrait9.asm build/u/sprite9.asm build/u/misc_battle_gfx9.asm &: $(GBA_ROM) tools/gba_sprites.py tools/gba_lz.py tools/gba_field.py menu/gfx/portrait_gfx.asm menu/gfx/portrait_pal.asm field/gfx/map_sprite_gfx_jp.asm field/gfx/map_sprite_pal.asm btlgfx/gfx/misc_sprite_gfx_jp.asm
 	$(PYTHON) -I tools/gba_sprites.py $(GBA_ROM) build/u
 # Advance's bestiary (tools/gba_bestiary.py, W3)
 U_DATA += build/u/bestiary9.asm
@@ -98,11 +98,11 @@ build/u/bestiary_pic9.asm: $(GBA_ROM) tools/gba_bestiary_pic.py tools/gba_monste
 
 # the battle backgrounds (tools/gba_battle_bg.py, P4G G4)
 U_DATA += build/u/battle_bg9.asm
-build/u/battle_bg9.asm: $(GBA_ROM) tools/gba_battle_bg.py tools/gba_battle_bg2.py tools/gba_world.py
+build/u/battle_bg9.asm: $(GBA_ROM) tools/gba_battle_bg.py tools/gba_battle_bg2.py tools/gba_lz.py
 	$(PYTHON) -I tools/gba_battle_bg.py $(GBA_ROM) build/u
 # the world maps (tools/gba_world.py, P4G G3)
 U_DATA += build/u/world9.asm
-build/u/world9.asm: $(GBA_ROM) tools/gba_world.py tools/gba_field.py field/data/world_tileset.asm field/data/overworld_tilemap.asm field/data/underground_tilemap.asm field/data/moon_tilemap.asm
+build/u/world9.asm: $(GBA_ROM) tools/gba_world.py tools/gba_lz.py tools/gba_field.py field/data/world_tileset.asm field/data/overworld_tilemap.asm field/data/underground_tilemap.asm field/data/moon_tilemap.asm $(wildcard field/data/world_triggers*.asm)
 	$(PYTHON) -I tools/gba_world.py $(GBA_ROM) build/u
 gba-names: $(U_DATA)
 
