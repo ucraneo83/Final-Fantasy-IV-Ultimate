@@ -1975,10 +1975,6 @@
 "cells": 11,
 "en": "1 2 3 4 5 6"
 },
-"BATTLE_SPEED_STR": {
-"cells": 7,
-"gba": 2740
-},
 "BUY_SELL_STR": {
 "cells": 12,
 "en": "Buy\\t5Sell\\t10Exit",
@@ -2102,16 +2098,6 @@
 "LATIN_ALPHA_STR8": {
 "cells": 10,
 "en": "9'.-…\\pad\\pad\\pad\\pad\\pad"
-},
-"LOAD_CONFIRM_STR1": {
-"cells": 6,
-"en": "Load",
-"from_gba": 3268
-},
-"LOAD_CONFIRM_STR2": {
-"cells": 6,
-"en": "game?",
-"from_gba": 3268
 },
 "MAGIC_STR": {
 "cells": 4,
@@ -2239,6 +2225,57 @@
 "cells": 7,
 "gba": 2722
 },
+"BATTLE_SPEED_STR": {
+"cells": 7,
+"gba": 2740
+},
+"SV9_SAVE_STR": {
+"cells": 6,
+"gba": 3253
+},
+"SV9_LOAD_STR": {
+"cells": 6,
+"gba": 3264
+},
+"SV9_DATA_STR": {
+"cells": 3,
+"gba": 3285
+},
+"SV9_DONE_STR": {
+"cells": 8,
+"gba": 3262
+},
+"SV9_CONFIRM_STR": {
+"cells": 6,
+"gba": 2773
+},
+"SV9_CANCEL_STR": {
+"cells": 6,
+"gba": 2774
+},
+"SV9_OVER1_STR": {
+"cells": 8,
+"gba": 3261,
+"line": 0
+},
+"SV9_OVER2_STR": {
+"cells": 8,
+"gba": 3261,
+"line": 1
+},
+"SV9_OVER3_STR": {
+"cells": 8,
+"gba": 3261,
+"line": 2
+},
+"SV9_YES_STR": {
+"cells": 3,
+"gba": 236
+},
+"SV9_NO_STR": {
+"cells": 3,
+"gba": 237
+},
 "S9_STATUS_STR": {
 "cells": 6,
 "gba": 2734
@@ -2317,28 +2354,6 @@
 "cells": 4,
 "en": "Row",
 "from_gba": 2692
-},
-"SAVE_CANCELLED_STR": {
-"cells": 14,
-"en": "Save canceled."
-},
-"SAVE_CANCEL_MSG_STR": {
-"cells": 5,
-"gba": 2774
-},
-"SAVE_COMPLETE_STR": {
-"cells": 7,
-"gba": 3262
-},
-"SAVE_CONFIRM_STR1": {
-"cells": 7,
-"en": "Overwrite",
-"from_gba": 3261
-},
-"SAVE_CONFIRM_STR2": {
-"cells": 6,
-"en": "data?",
-"from_gba": 3261
 },
 "SAVE_STR": {
 "cells": 3,

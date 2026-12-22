@@ -518,6 +518,7 @@ ExpendText:
 
 ; [ game load menu windows and text ]
 
+.if !ULTIMATE                           ; (Advance's screens: menu/save9.asm)
 SaveSlotWindow:
 @dfc1:  def_window 0,0,29,5
 
@@ -547,17 +548,21 @@ LoadConfirmPosText:
 LoadYesNoPosText:
 @dffa:  def_ptxt 25,5,{YES_STR,1}
 @dfff:  def_ptxt 25,7,{NO_STR,0}
+.endif
 
 TimePosText:
 @e005:  def_ptxt 23,17,{TIME_STR,0}
 
+.if !ULTIMATE                           ; (Advance's screens: menu/save9.asm)
 LoadEmptyPosText:
 @e00c:  def_ptxt 8,2,{EMPTY_STR,0}
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; [ game save menu windows and text ]
 
+.if !ULTIMATE
 SaveLabelPosText:
 @e014:  def_ptxt 3,1,{SAVE_STR,0}
 
@@ -582,6 +587,7 @@ SaveCancelMsgPosText:
 
 SaveMsgWindow:
 @e050:  def_window 22,10,7,2
+.endif
 
 ; ------------------------------------------------------------------------------
 

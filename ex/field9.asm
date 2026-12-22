@@ -499,6 +499,93 @@ New:    lda     #.bankbyte(MapProp9)
         plp
         rtl
 
+; [ the Save and Load screens (menu/save9.asm): the title of the place where
+;   save $1a3c, copied to $1000, was made: $0fe6 and the main menu's pair
+;   $7fad8a-8b (menu/main9.asm), as the field and MenuVwfEnter set them ]
+
+.pushseg
+.segment "ex_menu2"                     ; (bank $c0 is full)
+.a8
+.proc SlotTitle9
+        php
+        shorta
+        longi
+        phx
+        phy
+        lda     #0
+        sta     f:$7fad8a
+        lda     #$ff                    ; no title
+        sta     f:$000fe6
+        lda     f:$001700
+        cmp     #3
+        beq     :+
+        jmp     Done                    ; a world map
+:
+        lda     f:$001701
+        beq     Vanilla
+        lda     f:$001702
+        sec
+        sbc     #F9_FIRST
+        bcc     Vanilla
+        cmp     #F9_IDS
+        bcs     Vanilla
+        cmp     #F9_VIRT
+        bne     :+
+        lda     f:$001a3c               ; a pool floor: the save's RUIN_SEL
+        dec
+        asl3
+        xba
+        lda     #0
+        tax
+        lda     f:$702000 + $600,x
+        clc
+        adc     #F9_VIRT
+:       longa
+        and     #$00ff
+        asl5
+        tax
+        shorta
+        lda     f:MapExt9,x
+        beq     Vanilla                 ; a map the converter skipped
+        lda     f:MapExt9+23,x
+        sta     f:$7fad8b
+        lda     #1
+        sta     f:$7fad8a
+        bra     Done
+Vanilla:
+        longa
+        lda     f:$001701
+        xba
+        and     #$01ff
+        pha                             ; * 13
+        asl2
+        clc
+        adc     1,s
+        sta     1,s
+        asl
+        adc     1,s
+        pha
+        lda     f:$001701
+        xba
+        and     #$01ff
+        asl
+        sta     f:$7fad80               ; (ML_T)
+        pla
+        sec
+        sbc     f:$7fad80
+        plx
+        tax
+        shorta
+        lda     f:MapProp+11,x
+        sta     f:$000fe6
+Done:   ply
+        plx
+        plp
+        rtl
+.endproc
+.export SlotTitle9
+.popseg
+
 ; a16 = a16 * 13
 .a16
 Mul13:  pha

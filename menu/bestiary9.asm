@@ -357,7 +357,9 @@ B9_NUM          = $1ba0                 ; 8: a number's text (bank $7e)
 B9_TPAL         = $1ba8                 ; B9Tint: the palette bits
 B9_TCNT         = $1ba9                 ; B9Tint: cells
 B9_PAL_YELLOW   = $08                   ; menu palette 2: Advance's yellow numbers
+B9_YELLOW       = $2fbf                 ; its colour (255, 235, 90)
 B9_PAL_BUTTON   = $10                   ; menu palette 4 (set here): buttons
+B9_PAL_YELLOW5  = $14                   ; menu palette 5: yellow (save9.asm)
 B9_PAL_BTN_E    = $2c                   ; the entry's: palette 3, in front (mode 1)
 B9_PIC_ROW      = 6                     ; the picture: screen rows 6-21, cells 0-15
 
@@ -1163,7 +1165,11 @@ B9PicLoad:
         bra     @dma
 @one:   ldx     #$5810
 @dma:   jsr     B9DmaV
-        longa                           ; palette 3: the buttons
+        longa                           ; palette 2: Advance's yellow (the
+        lda     #B9_YELLOW              ; SNES one's shadow is green)
+        sta     $a016
+        lda     $a004
+        sta     $a014                   ; palette 3: the buttons
         lda     #$7fff
         sta     $a01a
         lda     #$39ce

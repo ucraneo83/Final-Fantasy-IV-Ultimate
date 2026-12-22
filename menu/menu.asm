@@ -27,7 +27,7 @@
 .import Battle_ext
 .if ULTIMATE
 .import PortraitForms9: far, PortFormPal9: far
-.import SaveExt9, RosterIn9, RosterSeed9, RosterToggle9
+.import SaveExt9, SlotTitle9, RosterIn9, RosterSeed9, RosterToggle9
 .import DASH9_CFG: far
 .import Best9Kills, Best9Percent, Best9Name, LongItemName
 .import Best9Hp: far, Best9Stat: far, Best9GilExp: far, Best9Item: far, Best9Kind: far
@@ -1760,8 +1760,15 @@ MainMenuMain:
         beq     @886e
         jsr     ClearCursorMem
 @886e:  sta     $1a77
+.if ULTIMATE
+        jsl     W9Start                 ; the command's hand waits, blinking
+        lda     $1a76                   ; (menu/order9.asm)
+.endif
         ldx     #.loword(MainMenuTbl)
         jsr     ExecJumpTbl
+.if ULTIMATE
+        jsl     W9End
+.endif
         jsr     ClearCursorMem
         jmp     @8813
 ; B button
@@ -2217,6 +2224,9 @@ SelectChar:
         lda     #$02        ; x position = 2
         sta     $45
         jsr     DrawCursor1
+.if ULTIMATE
+        jsl     W9Blink                 ; the hands that wait
+.endif
         jsr     TfrSpritesVblank
         jsr     UpdateCtrlMenu
 ; up button
@@ -2271,6 +2281,9 @@ SelectChar:
         jsr     Tax16
         lda     f:CharOrderTbl,x      ; character battle order
         sta     $e8
+.if ULTIMATE
+        jsl     W9Hide
+.endif
         rts
 ; B button
 @8af2:  lda     $01
@@ -2278,6 +2291,9 @@ SelectChar:
         beq     @8afd
         lda     #$ff
         sta     $e8
+.if ULTIMATE
+        jsl     W9Hide
+.endif
         rts
 @8afd:  jmp     @8a69
 
@@ -4064,10 +4080,12 @@ GetCharStatus:
 .include "roster9.asm"                  ; the Hall of Prayers party change
 .include "config9.asm"                  ; Advance's Config screen
 .include "bestiary9.asm"                ; Advance's bestiary
+.include "order9.asm"                   ; W3 L6: the waiting hands (Order)
 .include "main9.asm"                    ; W3 L1: Advance's main menu (location)
 .include "items9.asm"                  ; W3 L3: Advance's Items screen
 .include "equip9.asm"                  ; W3 L4: Advance's Equipment screen
 .include "status9.asm"                 ; W3 L5: Advance's Status screen
+.include "save9.asm"                   ; W3 L6: Advance's Save and Load screens
 .endif
 .include "equip.asm"
 .include "shop.asm"

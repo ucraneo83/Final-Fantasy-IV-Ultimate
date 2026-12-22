@@ -23,6 +23,34 @@ ChangeOrder:
 ; [ order (main menu) ]
 
 ChangeOrderMain:
+.if ULTIMATE                            ; Advance: the first pick's hand waits,
+@ac00:  inc     $1bb8                   ; blinking; B takes back the pick only;
+        inc     $84                     ; left and right do nothing
+@ac08:  jsr     SelectChar
+        lda     $e8
+        bpl     @ac2e       ; branch if didn't cancel
+        stz     $e8
+        rts
+@ac2e:  lda     $e7         ; selected character
+        sta     f:W9_SLOT
+        asl3
+        sta     $45
+        asl2
+        adc     $45
+        adc     #$14
+        sta     f:W9_PICK               ; (W9Blink draws the hand)
+        lda     $e8
+        sta     $d9         ; 1st selected character
+        jsr     SelectChar
+        lda     $e8
+        bpl     @ac5a
+        lda     #0
+        sta     f:W9_PICK
+        jsr     HideCursor2
+        lda     f:W9_SLOT               ; back at the first pick
+        sta     $e7
+        bra     @ac08
+.else
 @ac00:  inc     $1b27
         inc     $1bb8
         inc     $84
@@ -61,6 +89,7 @@ ChangeOrderMain:
         stz     $e8
         jsr     HideCursor2
         jmp     HideCursor1
+.endif
 @ac5a:  sta     $da         ; 2nd selected character
         cmp     $d9
         bne     @ac62
@@ -153,7 +182,11 @@ _01ad02:
 ; [  ]
 
 _01ad0c:
+.if ULTIMATE
+@ad0c:  jsl     W9Behind                ; the hands stay, behind the characters
+.else
 @ad0c:  jsr     HideCursor2
+.endif
         jsr     SavePal1
         lda     #$30        ; sprite layer priority: 3
         sta     $c1
@@ -236,6 +269,9 @@ OrderChangeAnim:
         inc     $d7
         inc     $d7
         jsr     DrawOrderSprites
+.if ULTIMATE
+        jsl     W9Blink
+.endif
         jsr     TfrSpritesVblank
         dex
         bne     @ad9a
@@ -251,6 +287,9 @@ OrderChangeAnim:
         sta     $d7
         shorta
         jsr     DrawOrderSprites
+.if ULTIMATE
+        jsl     W9Blink
+.endif
         jsr     TfrSpritesVblank
         dec     $1b9c
         bne     @adb2
@@ -261,6 +300,9 @@ OrderChangeAnim:
         lda     $da
         sta     $1d
         jsr     DrawCharSpriteOrder
+.if ULTIMATE
+        jsl     W9Front
+.endif
         jsr     TfrSpritesVblank
         jmp     RestorePal1
 

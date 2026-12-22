@@ -7,14 +7,29 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w32.sfc`: the ROM (CRC32 `ED46BC9D`: the changes below). It is
+- `ff4u_w33.sfc`: the ROM (CRC32 `574B1C2A`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w32.msu` and `ff4u_w32-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w33.msu` and `ff4u_w33-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (`ff4u_w31`)
+## Changed since the last ROM (`ff4u_w32`)
+
+- Save and Load as on Advance: one save fills the screen like the main menu
+  (party, place, play time, gil), up / down change the save ("Data 1/4").
+  An empty save is written at once, a used one asks first, on NO. Load
+  opens at your last save and loads without asking. **New Game** is on the
+  Load screen: B, or up from save 1. Saves from older ROMs work.
+- Order as on Advance: the hands that wait blink, B takes back only the
+  character you picked, left / right no longer change the row (use Row).
+- The Cave of Trials' floor names fit the main menu's window; the bestiary's
+  yellow numbers lost their green shadow.
+- Please check: saving on the world map, in a save point and in the Lunar
+  Ruins; your older saves on the Load screen; Order with fewer than five
+  characters.
+
+## Changed in `ff4u_w32`
 
 - The Status screen as on Advance, on two pages: A switches between the
   abilities with the battle values and the equipment; L / R change the

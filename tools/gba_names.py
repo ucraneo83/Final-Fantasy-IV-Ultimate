@@ -501,8 +501,9 @@ def main():
         # where the GBA breaks the title in two lines ({156}): the menu's
         # location window (menu/main9.asm) draws the rest on a second line
         cut = None
-        if "gba" in v:
-            first = gba_text.decode(g, ptrs[v["gba"][0]], dec).split("{156}")
+        src = v["gba"][0] if "gba" in v else 2677 + i - 128 if i >= 128 else None
+        if src is not None:
+            first = gba_text.decode(g, ptrs[src], dec).split("{156}")
             if len(first) > 1:
                 cut = len(re.sub(r" {2,}", " ", re.sub(r"\{[0-9A-F]{3}\}", "", first[0])).strip()) + 1
         out = bytearray()

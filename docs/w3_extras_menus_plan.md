@@ -140,3 +140,29 @@ capturing each.
   and KO had none. Order as on the GBA: toad, mini, pig, KO, stone. The
   button boxes (B9Button) lose the font's shadow; L and R on a top border
   reach one line further down, as the screen hides the first.
+- L6, first part (2026-12-21): Order, Row and Save, compared with Advance
+  by frames (scratch GBA ROM whose exits lead to a save point).
+  - Row: the same already.
+  - Order (menu/order9.asm): the waiting hands (the command's, also for
+    Magic, Equipment and Status; the first pick's) blink 2 frames on, 2 off;
+    B takes back the pick only; left / right no longer flip the rows (a
+    SNES leftover); during the swap the hands stay, behind the walking
+    characters (moved to sprites 100-101), and stand still while they step
+    back in.
+  - Save and Load (menu/save9.asm): one save per page, drawn as the main
+    menu; "Data n/4", (A) Confirm, (B) Cancel; an empty save is written at
+    once, a used one asks ("Game data will overwrite existing file.", NO by
+    default); only A leaves "Data saved."; Load opens at the last save
+    written (LAST9, $70:4800), loads at once, refuses empty ones. The place
+    of each save: SlotTitle9 (ex/field9.asm), pool floors through the save's
+    own RUIN_SEL. Kept from the SNES: four saves, each save's window colour.
+    Not as Advance: New Game is a page of the Load screen (B, or up / down)
+    until the title menu (E2) has it. One black frame a page: portraits are
+    loaded only for another party, with the screen on.
+  - The SNES's slot list, confirmation pages and their texts are out of the
+    Ultimate build (212 of 256 menu labels).
+  - With it: Advance's yellow without the green shadow (messages, the
+    bestiary entry's numbers); the Cave of Trials' names have their second
+    line (FldMapTitleBrk for the new areas).
+  - Tests order_screen, save_screen; saveload with the new buttons.
+  - Left of L6: shops, Namingway, Fat Chocobo.

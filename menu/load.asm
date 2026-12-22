@@ -84,6 +84,14 @@ GameLoadMenu_main:
         lda     #$30        ; sprite layer priority: 3
         sta     $c1
         jsr     _019982
+.if ULTIMATE
+        jsl     LoadMenu9               ; Advance's screen (menu/save9.asm)
+        bcs     :+
+        jmp     InitSaveSlot            ; New Game
+:       jsr     LoadBtnMap
+        jsr     SetStereoMono
+        jmp     FadeOut
+.else
         stz     $1b47
 @9613:  jsr     ClearAllBGTiles
         jsr     ResetSprites
@@ -112,9 +120,11 @@ GameLoadMenu_main:
 ; no
 @9653:  jsr     FadeOut
         jmp     @9613
+.endif
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE                           ; (Advance's screens: menu/save9.asm)
 ; [ get player input (select save slot) ]
 
 SelectSaveSlot:
@@ -259,6 +269,8 @@ _019736:
         ply
         rts
 
+.endif
+
 ; ------------------------------------------------------------------------------
 
 ; [  ]
@@ -311,6 +323,7 @@ _01979b:
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE                           ; (Advance's screens: menu/save9.asm)
 ; [ confirm selected save slot ]
 
 ConfirmSaveSlot:
@@ -403,6 +416,8 @@ ConfirmSaveSlot:
         clc
         rts
 @98b0:  jmp     @9871
+
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -565,6 +580,7 @@ _019982:
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE                           ; (Advance's screens: menu/save9.asm)
 ; [  ]
 
 _0199b8:
@@ -743,6 +759,8 @@ SelectBGTbl:
         .addr   SelectBG1
         .addr   SelectBG4
         .addr   SelectBG3
+
+.endif
 
 ; ------------------------------------------------------------------------------
 

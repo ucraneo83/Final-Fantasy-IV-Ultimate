@@ -8,6 +8,7 @@ the GBA's party change and later extras can keep their data.
 | $70:0000-$1FFF | the four save slots: $1000-$17FF each, as vanilla |
 | $70:2000-$3FFF | each slot's 2 KB extension |
 | $70:4000-$47FF | the live extension (EXT9), read and written in place |
+| $70:4800-$4801 | LAST9: the last save written (1-4) and its complement (menu/save9.asm: the Load screen opens there) |
 
 Save (menu/save.asm) copies the live extension to the slot's. At game
 start (StartExt9, after the load menu; not in the slot preview, which the
