@@ -47,6 +47,10 @@ ShowMagicMenu:
         jsr     GetCharID
         bne     @aef8
         rts
+.if ULTIMATE
+@aef8:  jsl     MagicMenu9              ; Advance's screen (menu/mag9.asm)
+        rts
+.else
 @aef8:  phx
         jsl     LoadMagicCursorPos
         plx
@@ -238,6 +242,7 @@ ShowMagicMenu:
         jsr     OpenWindow
         jsl     SaveMagicCursorPos
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 

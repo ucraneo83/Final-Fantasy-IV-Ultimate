@@ -7,14 +7,24 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w34.sfc`: the ROM (CRC32 `2CBB3005`: the changes below). It is
+- `ff4u_w35.sfc`: the ROM (CRC32 `27A93764`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w34.msu` and `ff4u_w34-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w35.msu` and `ff4u_w35-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (`ff4u_w33`)
+## Changed since the last ROM (`ff4u_w34`)
+
+- The Magic screen as on Advance: what each spell does and its MP, L / R
+  for the other characters, grey spells that cannot be used here. The page
+  for the target stays open: cast again and again; left chooses everyone,
+  right one. A spell that would do nothing costs no MP.
+- Please check: healing after a battle, Life and Esuna, Toad / Mini / Pig on
+  and off, Teleport and Warp in dungeons, Sight on the world map, Rydia's
+  and Edge's lists, changing the order of spells and using them in battle.
+
+## Changed in `ff4u_w34`
 
 - Shops as on Advance: how many you own and wear, and under the list the
   party: = the same, green up better, red down worse for each who can wear

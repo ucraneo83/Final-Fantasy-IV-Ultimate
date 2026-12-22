@@ -190,3 +190,14 @@ capturing each.
     ex/menu_vwf.asm belongs to a buffer address.
   - Tests shop_screen, fat_name. save_screen: one address was wrong (it
     compared nothing), corrected.
+- L7 (2026-12-21): Magic (menu/mag9.asm), not in the first plan's list: the
+  kinds, the character (L / R), the spells in three columns (six of the
+  eight rows shown), description (GBA text 4781 + spell id, MagDesc9) and
+  MP; grey also Teleport, Sight and Warp where the field does not allow
+  them. Pick, pick again: use; pick another: change places, as before. On
+  whom: the party's page, left everyone, right one, cast again and again;
+  a spell that changes nothing (status and HP of the party) or cannot be
+  paid costs nothing, as on Advance. The effects are magic.asm's.
+  Character without magic, or KO, stone, silenced: "Cannot use magic.".
+  Test magic_screen. The main menu's screens are all compared now; left:
+  E1-E4 (title menu, Extras, Music Player).

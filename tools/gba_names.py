@@ -606,6 +606,24 @@ def main():
             body.append("        .byte   " + ",".join("$%02X" % x for x in b"\x02\x08" + desc_bytes(row)[2:]))
         body.append("        .byte   $FF")
     lines += body
+    # the spells' (menu/mag9.asm): GBA string 4781 + spell id; the ones used in
+    # the menu ($0E-$1B) also for the target window
+    def spell(i):
+        text = gba_text.decode(g, ptrs[4781 + i], dec).replace("{183}", "") if 0 < i < 72 else ""
+        text = re.sub(r" {2,}", " ", re.sub(r"\{[0-9A-F]{3}\}", " ", text)).strip()
+        return "" if text.endswith("Dummy") else text
+    lines += ["MagDescT9:"] + ["        .addr   MagDescT9_%02X" % i for i in range(0x0E, 0x1C)]
+    for i in range(0x0E, 0x1C):
+        lines.append("MagDescT9_%02X:" % i)
+        for row in wrap(spell(i), 64):
+            lines.append("        .byte   " + ",".join("$%02X" % x for x in b"\x02\x08" + desc_bytes(row)[2:]))
+        lines.append("        .byte   $FF")
+    lines += [".popseg", "", ".pushseg", '.segment "ex_portail"', "MagDesc9:"]
+    lines += ["        .faraddr MagDesc9_%02X" % i for i in range(0x48)]
+    for i in range(0x48):
+        b = b"".join(desc_bytes(x) for x in wrap(spell(i), 208)) + b"\xff"
+        lines.append("MagDesc9_%02X:\n        .byte   %s" % (i, ",".join("$%02X" % x for x in b)))
+    lines += [".popseg", "", ".export MagDesc9, MagDescT9", ".pushseg", '.segment "ex_menu2"']
     # Advance's order for Sort: measured (every item sorted on the GBA,
     # 2026-12-21), as ranges of GBA ids: usable, battle, key items, then the
     # weapons and armor by kind

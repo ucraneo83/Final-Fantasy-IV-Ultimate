@@ -2347,6 +2347,31 @@
 "cells": 6,
 "en": "START"
 },
+"MG9_USE_STR": {
+"cells": 6,
+"gba": 2705,
+"line": 0
+},
+"MG9_NONE_STR": {
+"cells": 12,
+"gba": 2704
+},
+"MG9_WHITE_STR": {
+"cells": 7,
+"gba": 2707
+},
+"MG9_BLACK_STR": {
+"cells": 7,
+"gba": 2708
+},
+"MG9_SUMMON_STR": {
+"cells": 7,
+"gba": 2709
+},
+"MG9_NINJA_STR": {
+"cells": 7,
+"gba": 2710
+},
 "SV9_SAVE_STR": {
 "cells": 6,
 "gba": 3253
