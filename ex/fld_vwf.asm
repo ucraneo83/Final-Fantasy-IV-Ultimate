@@ -190,6 +190,9 @@ Space:  lda     #$20ff
         ldx     #$201d
         stx     $2118
 Done:   plb
+        shorta
+        lda     #0                      ; b = 0 for the caller
+        xba
         plp
         rtl
 ; a row of spaces between the borders (x = vram)

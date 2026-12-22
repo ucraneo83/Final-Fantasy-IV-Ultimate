@@ -82,10 +82,12 @@ Hide:   lda     #0
 Set:    cmp     f:FACE_SHOWN
         beq     Same
         jsr     Change
-        rtl
+        bra     Keep
 Same:   lda     #0                      ; (a step to another one is off)
         sta     f:FACE_STAGE
-Keep:   rtl                             ; (sprites: FaceTail9)
+Keep:   lda     #0                      ; b = 0 for the caller
+        xba
+        rtl                             ; (sprites: FaceTail9)
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -207,11 +209,13 @@ Done:   lda     #0
         dec
         bne     Out
         jsr     UnderFace9
-Out:    rtl
+Out:    lda     #0                      ; b = 0 for the caller
+        xba
+        rtl
 Put:    jsr     PutFace
-        rtl
+        bra     Out
 Pull:   jsr     PullFace
-        rtl
+        bra     Out
 None:   lda     f:FACE_GN
         beq     :+
         jsr     PullFace
@@ -223,13 +227,18 @@ None:   lda     f:FACE_GN
         cmp     #8
         bcs     Out
         jsr     ScanPal
-        rtl
+        bra     Out
 .endproc
 
 ; [ the main loop, after an nmi (WaitVblankShort, WaitVblankLong): the sprites
 ;   may have been drawn again ] (all registers kept)
 
+; (once a frame in the field: it also comes back with b = 0, which the SNES
+; code counts on after 8-bit work: tax)
 .proc FaceMain9
+        xba
+        lda     #0
+        xba
         pha
         lda     f:FACE_SHOWN
         beq     No
@@ -237,18 +246,14 @@ None:   lda     f:FACE_GN
         bne     :+
 No:     pla
         jml     _15c23d
-:       xba
-        pha
-        phx
+:       phx
         phy
-        lda     #0
-        xba
         jsr     PullFace
         jsr     UnderFace9
         jsr     PutFace
         ply
         plx
-        pla
+        lda     #0
         xba
         pla
         jml     _15c23d

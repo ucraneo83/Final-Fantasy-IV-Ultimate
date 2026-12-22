@@ -142,6 +142,8 @@ Table:  lda     $b2                     ; string * 3
         sta     f:VWF_RAM+(vwf_left & $ff)
         lda     $cb                     ; auto-scrolling text: no window, so
         sta     f:VWF_MAP_PENDING       ; the nmi sends the plain tilemap
+        lda     #0                      ; b = 0 for the caller
+        xba
         plp
         rtl
 .endproc
@@ -398,8 +400,10 @@ Done:   lda     vwf_line
         sta     vwf_ptr+2
         lda     vwf_face                ; the page's portrait (shown with it:
         sta     f:FACE_WANT             ; ex/face9.asm)
-        lda     #1                      ; upload needed
-        sta     $ed
+        lda     #0                      ; b = 0 for the caller (it was the text's
+        xba                             ; address: a direction held as the box
+        lda     #1                      ; closed threw the party off the map)
+        sta     $ed                     ; upload needed
         plb
         plp
         rtl
@@ -896,6 +900,7 @@ DmaVram:
         jsr     Dma
         lda     #VWF_LINES | (VWF_LINES << 8)   ; vram content known again
         sta     f:VWF_RAM+(vwf_vram_lines & $ff)
+        lda     #0                      ; b = 0 for the caller
         plp
         rtl
 

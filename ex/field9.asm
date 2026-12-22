@@ -691,6 +691,7 @@ New:    php
         lda     #0                      ; backdrop (colour 0): black, as
         sta     f:$7e0cdb               ; the GBA's map borders
         sta     f:$7e0cdc
+        xba                             ; b = 0 for the caller
         plp
         rtl
 .endproc
@@ -1096,6 +1097,7 @@ Van:    clc
         sta     $5e
         lda     $5c
         sta     $60
+        lda     #0                      ; b = 0 for the caller
         shorta
         sec
         rtl
@@ -1392,6 +1394,8 @@ Vert:   lda     $ab                     ; down: y + 8, up: y - 8
         sta     B2MX
         jsr     B2Row
 Out:    plb
+        lda     #0                      ; b = 0 for the caller
+        xba
 Done:   plp
         rtl
 .endproc

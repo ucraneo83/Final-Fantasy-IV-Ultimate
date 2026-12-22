@@ -7,14 +7,21 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w40.sfc`: the ROM (CRC32 `CCF35EBF`: the changes below). It is
+- `ff4u_w41.sfc`: the ROM (CRC32 `D6ED0577`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w40.msu` and `ff4u_w40-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w41.msu` and `ff4u_w41-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (`ff4u_w39`)
+## Changed since the last ROM (`ff4u_w40`)
+
+- A direction held as a message closed could throw the party off the map, to
+  a corner of the world map (always at the Underground Waterway's first save
+  point; possible after any message, in many earlier ROMs too).
+- Please check: walk on at once after talks, signs and chests.
+
+## Changed in `ff4u_w40`
 
 - The way on after Tellah in the Underground Waterway was shut, so the game
   could not be finished (since `w7` or before). Upper paths on Advance's

@@ -60,7 +60,8 @@ mv_id9          = $e1ec                 ; bank $7f: the 9-bit id of the last men
         lda     f:ItemName,x
         bra     :++
 :       lda     f:ItemName9,x
-:       plx
+:       and     #$00ff                  ; b = 0 for the caller
+        plx
         plp
         rtl
 .endproc
@@ -396,6 +397,8 @@ Hi:     lda     f:$7f0000+bq_lo,x       ; id $1xx: EquipProp9
 Done:   plb
         ply
         plx
+        lda     #0                      ; b = 0 for the caller
+        xba
         plp
         rtl
 ; x = a * 8, y = 0
