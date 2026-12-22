@@ -60,10 +60,12 @@ def walk_frames(gr, fr, snes):
     """The frames a GBA-art graphic's variant holds: fr (the SNES order:
     front, back, side, side), then for an NPC graphic ($0E up) of 4 SNES
     frames whose GBA sprite has its own second front and back frames (GBA
-    1 and 3, after 0 and 2), those two: tiles $10-$17 of the slot, drawn
+    1 and 3, after 0 and 2), those two (with 8 SNES frames, the party's
+    characters and graphic $10, they come after the slot's 32 tiles and go to
+    vram step by step: StepNmi9): tiles $10-$17 of the slot, drawn
     for the walk's second step facing down and up (ex/sprite9.asm NpcPose9;
     the SNES mirrors the first frame's legs there instead, 2026-12-18)."""
-    if gr >= 0x0E and len(snes[gr]) // 96 == 4 and list(fr[:2]) == [0, 2]:
+    if len(snes[gr]) // 96 in (4, 8) and list(fr[:2]) == [0, 2]:
         return list(fr) + [1, 3]
     return list(fr)
 
@@ -178,7 +180,7 @@ PLAYER_PAL = [0, 0, 1, 2, 2, 2, 0, 1, 1, 3, 0, 1, 0, 0, 0, 0, 0, 0]   # PlayerPa
 # mini, $0F toad): virtual graphics MINI9 + class and TOAD9 + class instead
 # (ex/sprite9.asm LoadPlayer9), frames in the normal sprites' order.
 MINI9, TOAD9, N_CLASS = 0x6B, 0x79, 14
-STATUS_FRAMES = [0, 2, 4, 5, 6, 7, 8, 9]
+STATUS_FRAMES = [0, 2, 4, 5, 6, 7, 8, 9, 1, 3]
 
 
 def status_sprites(g, match):

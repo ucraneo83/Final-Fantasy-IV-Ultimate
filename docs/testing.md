@@ -7,17 +7,38 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w36.sfc`: the ROM (CRC32 `E1818709`: the changes below). It is
+- `ff4u_w37.sfc`: the ROM (CRC32 `EDAB4779`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w36.msu` and `ff4u_w36-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w37.msu` and `ff4u_w37-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (`ff4u_w35`)
+## Changed since the last ROM (`ff4u_w36`)
+
+Fixed, from the play-test of `ff4u_w36`:
+
+- Battles: the "/" between a character's HP turned into another letter, and
+  after some turns the party's names could turn into bits of other text; the
+  picture was garbage for a moment while a battle faded in. The name of the
+  character whose turn it is had a green shadow: now it is plain yellow.
+- A speaker's portrait made the 9th to 12th character of a map vanish (Baigan
+  at the castle door) and could change others' colours.
+- The party's characters walk up and down with Advance's own second step.
+  Before, their lower half was mirrored (Rosa's hair jumped from side to
+  side). Also as toads and minis.
+- A stray tile above and left of some rooms (the tower below Cecil's).
+- The title's menu always shows its three entries; Load Game and Extra are
+  grey while nothing is saved.
+- Saves go by the ROM's file name: to keep yours, copy the save file and
+  give the copy the new ROM's name.
+- Please check: long battles with five characters, magic and items; Rosa's
+  scenes; talking in full rooms.
+
+## Changed in `ff4u_w36`
 
 - The title has Advance's menu: press any button for New Game, Load Game and
-  Extra (New Game alone while nothing is saved). New Game is no longer on
+  Extra. New Game is no longer on
   the Load screen; B there goes back to the title.
 - Extra: the Bestiary. Choose a save first, as on Advance. The Music Player
   comes in a later ROM.

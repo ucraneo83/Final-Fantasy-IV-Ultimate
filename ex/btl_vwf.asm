@@ -14,8 +14,12 @@
 ; own. Names recorded by the escapes (BtlSpan*) are drawn in full from the
 ; GBA name tables instead of the 8-cell short forms.
 ;
-; Tile ids: BG3 ids $300-$3FF (vram $6800-$6FFF: cleared at battle start,
-; not used by the battle) and the kana ids English does not use. An id
+; Tile ids: BG3 ids $300-$3FF (vram $6800-$6FFF: cleared at battle start)
+; and the kana ids English does not use. $6800-$6FFF is also the lower half
+; of BG1's map (64 x 64 at $6000), on screen while the monsters slide in at
+; the start: the kana ids are taken first, $300-$37F last, or the text's
+; tiles showed as a map (garbage in the fade-in, 2026-12-21;
+; test/v3/battle_start.py). An id
 ; belongs to the buffer cell it was written to; it is free again when that
 ; cell no longer holds it. Tiles go to vram in the battle nmi (BtlVwfNmi),
 ; ahead of the window tilemaps.
@@ -47,6 +51,8 @@ bv_id           = $de36
 bv_tmp          = $de38                 ; 4
 bv_spans        = $de40                 ; BV_SPANS x 8: start, cells, table, id
 bv_magic        = $de80
+bv_cell         = $f600                 ; $400 x 2: (cell / 2) & $3ff -> its slot
+                                        ; * 2 + 2 (if bv_owner agrees)
 bv_ntmp         = $de3c                 ; nmi scratch (never the main thread's)                 ; BV_MAGIC while a battle runs
 BV_MAGIC        = $5642
 
@@ -201,12 +207,18 @@ Done:   plb
         dex
         dex
         bpl     :-
+        ldx     #$07fe
+:       stz     bv_cell,x
+        dex
+        dex
+        bpl     :-
         stz     bv_qhead
         stz     bv_qtail
         stz     bv_rqhead
         stz     bv_rqtail
         stz     bv_kind
-        stz     bv_rot
+        lda     #127 * 2                ; the first ids: the kana's (BtlAlloc)
+        sta     bv_rot
         stz     bv_nspan
         lda     #BV_MAGIC
         sta     bv_magic
@@ -375,8 +387,10 @@ DoPiece:
         sbc     bv_i
         lsr
         sta     bv_cells
-        jsr     Typeset
-        lda     bv_j
+        lda     bv_j                    ; (Typeset uses bv_j: without this
+        pha                             ; the last cell was read again, its
+        jsr     Typeset                 ; new tile id taken for a letter)
+        pla
         sta     bv_i
         rts
 
@@ -804,17 +818,45 @@ Done:   rts
 
 ; a free slot, or one whose owner cell no longer holds its id. x kept.
 
+; A cell that owns a tile keeps it: the battle redraws its names and numbers
+; in the text buffer all the time and copies the buffer to the window's map
+; later or not at all, so with new ids each time the window went on showing
+; freed ones, and other text came up in the party's names (2026-12-22).
+
 .proc BtlAlloc
         phx
         stx     bv_tmp+2                ; new owner
+        txa
+        and     #$07fe
+        tay
+        lda     bv_cell,y               ; the last slot given to such a cell
+        beq     New
+        dec
+        dec
+        tax
+        lda     bv_owner,x
+        cmp     bv_tmp+2
+        bne     New
+        jsr     SlotId                  ; still its own
+        plx
+        rts
+New:
         ldy     #BV_SLOTS
         ldx     bv_rot
-Slot:   inx
-        inx
+Slot:   inx                             ; the next slot: 256-361 (kana ids),
+        inx                             ; 128-255 ($380-), 0-127 ($300-)
         cpx     #BV_SLOTS * 2
         bcc     :+
+        ldx     #128 * 2
+        bra     Try
+:       cpx     #256 * 2
+        bne     :+
         ldx     #0
-:       lda     bv_owner,x
+        bra     Try
+:       cpx     #128 * 2
+        bne     Try
+        ldx     #256 * 2
+Try:    lda     bv_owner,x
         beq     Take
         phx
         tax                             ; does the owner cell hold this id?
@@ -830,6 +872,12 @@ Slot:   inx
 Take:   stx     bv_rot                  ; (all alive: the rotor's next one)
         lda     bv_tmp+2
         sta     bv_owner,x
+        and     #$07fe
+        tay
+        txa
+        inc
+        inc
+        sta     bv_cell,y
         jsr     SlotId
         plx
         rts

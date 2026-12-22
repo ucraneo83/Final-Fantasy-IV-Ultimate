@@ -12,10 +12,12 @@
 ; | FACE_W px further right and leaves the page's portrait in FACE_WANT.      |
 ; | Here, in the field's nmi (every frame, TfrDlgText) and its dialogue irqs: |
 ; | - the portrait (the G6 menu portrait of the character's class, 32x32,     |
-; |   4bpp: Portrait9 / PortraitPal9) is 16 8x8 sprites (OAM 80-87, 116-123,  |
-; |   priority 3, palette 7, tiles $1F0-$1FF at vram $5F00: the last NPC      |
-; |   graphic slot, never used, as no map has more than 12 NPCs);             |
-; | - the vram tiles and palette 7 under it are saved and put back when it    |
+; |   4bpp: Portrait9 / PortraitPal9) is 16 8x8 sprites (priority 3, tiles    |
+; |   $1F0-$1FF at vram $5F00: the last NPC graphic slot, never used, as no   |
+; |   map has more than 12 NPCs), each frame in the first four groups of four |
+; |   entries that are free (PutFace), in a palette no sprite on the screen   |
+; |   uses when it opens (FreePal);                                           |
+; | - the vram tiles and the palette under it are saved and put back when it  |
 ; |   goes, so no sprite there is spoiled;                                    |
 ; | - the window tiles under it lose their priority (bg3 low priority is     |
 ; |   below the sprites) and window 2 hides bg1/bg2 in its columns between    |
@@ -29,13 +31,17 @@ FACE_X = 8                              ; screen position of the portrait
                                         ; (the box moved 8 left: DlgIrqTop9)
 FACE_Y = 20
 FACE_TILE = $1f0                        ; its sprite tiles (vram $5F00)
-; its OAM entries: 80-87 and 116-123, which the field leaves empty (NPCs
-; 64-79 and 96-111, the party 92-93 and 124-125, others 91, 95, 112-113,
-; events 0-63). Until 2026-12-18 it took 112-127 and the party's lower
-; half (124-125) vanished while a portrait was shown.
+; (Until 2026-12-21 it had OAM entries 80-87 and 116-123 and palette 7: the
+; 9th to 12th NPC of a map draw there, so Baigan vanished at the castle door
+; while a portrait was shown, and NPCs of palette 7 changed colour.)
 FACE_VRAM = $4000 + FACE_TILE * 16
 FACE_COL = 2                            ; bg3 columns 2-5 under it
-OBJ_PAL7 = $0ebb                        ; sprite palette 7 (field cgram copy)
+OBJ_PALS = $0ddb                        ; sprite palettes (field cgram copy)
+FACE_PAL = $7fb220                      ; word: its palette * 32
+FACE_G = $7fb222                        ; 4 words: its groups' offsets in $0300
+FACE_GN = $7fb22a                       ; word: groups * 2
+FACE_GH = $7fb22c                       ; 8: their high table bytes (by word)
+FACE_ATTR = $7fb234                     ; its sprites' last byte
 
 ; portrait class of each GBA character (0-11: Cecil, Kain, Rosa, Rydia, Cid,
 ; Tellah, Edward, Yang, Palom, Porom, Edge, FuSoYa): the first, or the
@@ -88,11 +94,16 @@ Keep:   rtl                             ; (sprites: TfrSprites9)
 BG3_SHIFT       = $7f9ff0
 
 .proc TfrSprites9
-        jsl     TfrSprites
+        jsl     StepNmi9                ; (walking steps' tiles: sprite9.asm)
+        jsl     UnderFace9
         lda     f:FACE_SHOWN
-        beq     :+
-        jsr     WriteOam
-:       lda     $df                     ; a dialogue window (opening too)
+        bne     Face
+        jsl     TfrSprites
+        bra     Box
+Face:   jsr     PutFace
+        jsl     TfrSprites
+        jsr     PullFace
+Box:    lda     $df                     ; a dialogue window (opening too)
         beq     Off
         lda     #8
         sta     f:hBG3HOFS
@@ -161,68 +172,286 @@ Done:   lda     #0
 
 ; ------------------------------------------------------------------------------
 
-; [ the 16 sprites ]
+; [ the 16 sprites: into the sprite buffer for its upload, one row of the
+;   portrait in each group of 4 entries that has none on the screen (the
+;   first ones: in front of the others) ]
 
 .a8
 .i16
-.proc WriteOam
-        lda     #80 * 2                 ; entries 80-87: sprites 0-7
-        sta     hOAMADDL
-        stz     hOAMADDH
-        ldx     #0
-        jsr     Eight
-        lda     #116 * 2                ; entries 116-123: sprites 8-15
-        sta     hOAMADDL
-        stz     hOAMADDH
-        jsr     Eight
-        lda     #$0a                    ; high table (word $100 + n / 8):
-        sta     hOAMADDL                ; entries 80-87 (bytes 20, 21)
-        lda     #1                      ; 8x8, x < 256
-        sta     hOAMADDH
-        stz     hOAMDATA
-        stz     hOAMDATA
-        lda     #$0e                    ; bytes 28-31: entries 112-127, ours
-        sta     hOAMADDL                ; 116-123; 112-115 and 124-127 as
-        lda     #1                      ; the field's buffer has them
-        sta     hOAMADDH
-        lda     $051c
-        sta     hOAMDATA
-        stz     hOAMDATA
-        stz     hOAMDATA
-        lda     $051f
-        sta     hOAMDATA
-        stz     hOAMADDL                ; back to the table's start: the
-        stz     hOAMADDH                ; field's upload only sets the low
-        rts                             ; byte (the high one stayed 1, and
-                                        ; every later upload was shifted)
-; 8 sprites from x (i = 0-15)
-Eight:  txa                             ; x = FACE_X + (i & 3) * 8
-        and     #3
-        asl3
+.proc PutFace
+        lda     $08
+        pha
+        lda     $09
+        pha
+        stz     $08                     ; sprite 0-15
+        ldx     #0                      ; group * 16
+        ldy     #0                      ; groups taken * 2
+Group:  lda     $0301,x
+        cmp     #$e0
+        bcc     Next
+        lda     $0305,x
+        cmp     #$e0
+        bcc     Next
+        lda     $0309,x
+        cmp     #$e0
+        bcc     Next
+        lda     $030d,x
+        cmp     #$e0
+        bcc     Next
+        jsr     Row
+        cpy     #8
+        beq     Done
+Next:   longa
+        txa
         clc
-        adc     #FACE_X
-        sta     hOAMDATA
-        txa                             ; y = FACE_Y + (i >> 2) * 8
+        adc     #16
+        tax
+        shorta
+        cpx     #$0200
+        bne     Group
+Done:   longa
+        tya
+        sta     f:FACE_GN
+        lda     #0
+        shorta
+        pla
+        sta     $09
+        pla
+        sta     $08
+        rts
+; row $08 / 4 in group x; y + 2
+Row:    phx
+        longa
+        txa
+        tyx
+        sta     f:FACE_G,x
+        lsr4
+        tay                             ; its high table byte: 8x8, x < 256
+        shorta
+        lda     $0500,y
+        sta     f:FACE_GH,x
+        lda     #0
+        sta     $0500,y
+        txy
+        plx
+        phx
+        lda     #FACE_X
+        sta     $09
+:       lda     $09
+        sta     $0300,x
+        clc
+        adc     #8
+        sta     $09
+        lda     $08
         and     #$0c
         asl
-        clc
         adc     #FACE_Y
-        sta     hOAMDATA
-        txa                             ; tile $1F0 + i
+        sta     $0301,x
+        lda     $08
         ora     #<FACE_TILE
-        sta     hOAMDATA
-        lda     #$3f                    ; priority 3, palette 7, tile bit 8
-        sta     hOAMDATA
-        inx
-        txa
-        and     #7
-        bne     Eight
+        sta     $0302,x
+        lda     f:FACE_ATTR
+        sta     $0303,x
+        inx4
+        inc     $08
+        lda     $08
+        and     #3
+        bne     :-
+        plx
+        iny2
         rts
+.endproc
+
+.pushseg
+.segment "ex_portail"
+.a8
+.i16
+
+; [ the characters under the portrait: off the screen from when a page with one
+;   is up, back when it goes ] (every nmi, 16 entries of 64-127 at a time)
+
+; (the window's tiles there have no priority, so a character behind it showed
+; through the portrait's transparent corners: map $056, 2026-12-22)
+
+UF_N            = $7f9fec               ; word: sprites taken * 2 (not at $7fb...
+                                        ; as the rest: the menus save vram there)
+UF_X            = $7fb2a2               ; 16 words: their offsets in $0400
+UF_Y            = $7fb2c2               ; 16 words: their y
+UF_AT           = $7fb2e2               ; word: where the search goes on
+
+.proc UnderFace9
+        lda     $df
+        cmp     #8
+        bne     Back
+        lda     f:FACE_WANT
+        ora     f:FACE_SHOWN
+        beq     Back
+        longa
+        lda     f:UF_AT
+        and     #$00c0
+        tax
+        clc
+        adc     #$0040
+        sta     f:UF_AT
+        shorta
+        ldy     #16
+Obj:    lda     $0400,x
+        cmp     #FACE_X + 32
+        bcs     Next
+        lda     $0401,x
+        cmp     #FACE_Y - 8
+        bcc     Next
+        cmp     #FACE_Y + 32
+        bcs     Next
+        jsr     Take
+Next:   inx4
+        dey
+        bne     Obj
+        rtl
+Back:   longa
+        lda     f:UF_N
+        beq     None
+        tax
+        lda     #0
+        sta     f:UF_N
+        shorta
+:       dex2
+        phx
+        lda     f:UF_Y,x
+        pha
+        longa
+        lda     f:UF_X,x
+        tax
+        shorta
+        lda     $0401,x                 ; (not drawn again since)
+        cmp     #$f0
+        bne     :+
+        lda     1,s
+        sta     $0401,x
+:       pla
+        plx
+        bne     :--
+None:   shorta
+        rtl
+; entry x: noted and off the screen
+Take:   phy
+        lda     $0401,x
+        pha
+        txy
+        longa
+        lda     f:UF_N
+        tax
+        beq     New
+Same:   dex2                            ; noted before: its new y
+        tya
+        cmp     f:UF_X,x
+        beq     Put
+        cpx     #0
+        bne     Same
+        lda     f:UF_N
+        cmp     #32
+        bcs     Full
+        tax
+New:    tya
+        sta     f:UF_X,x
+        lda     f:UF_N
+        inc2
+        sta     f:UF_N
+Put:    shorta
+        lda     1,s
+        sta     f:UF_Y,x
+        lda     #$f0
+        sta     $0401,y
+Full:   shorta
+        tyx
+        pla
+        ply
+        rts
+.endproc
+
+.popseg
+
+; [ and out of the buffer again ]
+
+.proc PullFace
+        longa
+        lda     f:FACE_GN
+        tax
+        shorta
+        beq     Done
+Row:    dex2
+        phx
+        longa
+        lda     f:FACE_G,x
+        tay
+        lsr4
+        pha
+        shorta
+        lda     #$f0
+        sta     $0301,y
+        sta     $0305,y
+        sta     $0309,y
+        sta     $030d,y
+        lda     f:FACE_GH,x
+        plx
+        sta     $0500,x
+        plx
+        bne     Row
+Done:   rts
+.endproc
+
+; [ a palette that no sprite on the screen has: the last such one, 7-0 (7 if
+;   all are used) -> FACE_PAL, FACE_ATTR ]
+
+.proc FreePal
+        lda     $08
+        pha
+        stz     $08                     ; bit n: palette n is used
+        ldx     #$01fc
+Obj:    lda     $0301,x
+        cmp     #$e0
+        bcs     Next
+        lda     $0303,x
+        lsr
+        and     #7
+        phx
+        longa
+        and     #$00ff
+        tax
+        shorta
+        lda     f:Bits,x
+        plx
+        ora     $08
+        sta     $08
+Next:   dex4
+        bpl     Obj
+        ldx     #7
+        lda     $08
+:       asl
+        bcc     Got
+        dex
+        bpl     :-
+        ldx     #7
+Got:    pla
+        sta     $08
+        longa
+        txa
+        asl
+        shorta
+        ora     #$31                    ; priority 3, tile bit 8
+        sta     f:FACE_ATTR
+        longa
+        txa
+        asl5
+        sta     f:FACE_PAL
+        shorta
+        rts
+Bits:   .byte   $01,$02,$04,$08,$10,$20,$40,$80
 .endproc
 
 ; ------------------------------------------------------------------------------
 
-; [ load portrait a (character + 1): tiles to vram, colours to palette 7 ]
+; [ load portrait a (character + 1): tiles to vram, colours to its palette ]
 
 .a8
 .i16
@@ -280,21 +509,29 @@ Found:  longa
         longa
         pla                             ; class * 32: its colours (1-15;
         asl5                            ; 0 is transparent)
+        clc
+        adc     #32
+        pha                             ; (the end)
+        sec
+        sbc     #32
         tax
-        ldy     #0
+        lda     f:FACE_PAL
+        tay
 Pal:    lda     f:PortraitPal9,x
-        sta     OBJ_PAL7,y
-        inx2
+        sta     OBJ_PALS,y
         iny2
-        cpy     #32
+        inx2
+        txa
+        cmp     1,s
         bne     Pal
+        pla
         shorta
         rts
 .endproc
 
 ; ------------------------------------------------------------------------------
 
-; [ save / restore the sprite tiles and palette 7 under the portrait ]
+; [ save / restore the sprite tiles and the palette under the portrait ]
 
 .a8
 .i16
@@ -316,12 +553,18 @@ Pal:    lda     f:PortraitPal9,x
         stx     hDMADL0
         lda     #1
         sta     hMDMAEN
+        jsr     FreePal
+        longa
+        lda     f:FACE_PAL
+        tay
         ldx     #0
-:       lda     OBJ_PAL7,x
+:       lda     OBJ_PALS,y
         sta     f:FACE_PALSAVE,x
-        inx
+        iny2
+        inx2
         cpx     #32
         bne     :-
+        shorta
         rts
 .endproc
 
@@ -344,12 +587,17 @@ Pal:    lda     f:PortraitPal9,x
         stx     hDMADL0
         lda     #1
         sta     hMDMAEN
+        longa
+        lda     f:FACE_PAL
+        tay
         ldx     #0
 :       lda     f:FACE_PALSAVE,x
-        sta     OBJ_PAL7,x
-        inx
+        sta     OBJ_PALS,y
+        iny2
+        inx2
         cpx     #32
         bne     :-
+        shorta
         rts
 .endproc
 

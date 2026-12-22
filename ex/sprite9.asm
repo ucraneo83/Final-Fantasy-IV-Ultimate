@@ -64,6 +64,7 @@ Got:    longa
         pha
         iny2
         lda     [$18],y                 ; size
+        sta     f:VAR_SIZE
         cmp     #$0400                  ; at most a slot (32 tiles)
         bcc     :+
         lda     #$0400
@@ -116,8 +117,12 @@ None:   clc
         pei     ($1c)
         jsr     SlotBit                 ; none yet for this slot
         eor     #$ff
+        pha
         and     f:NPC6_MASK,x
         sta     f:NPC6_MASK,x
+        pla
+        and     f:STEP_MASK,x
+        sta     f:STEP_MASK,x
         lda     #0
         xba
         lda     $06
@@ -170,6 +175,8 @@ Ent:    sta     $1c
         lda     #0
         tax
         jsr     TfrVar9
+        lda     $ae
+        jsl     StepSet
         lda     $06                     ; an npc graphic with the 2nd
         cmp     #$0e                    ; walking frames (over 16 tiles)
         bcc     :+
@@ -226,7 +233,15 @@ Bits:   .byte   $01,$02,$04,$08,$10,$20,$40,$80
 ; 1st frame's legs there); a = 4 (a8 i16)
 
 .proc NpcPose9
+        jsr     SlotBit
+        and     f:STEP_MASK,x
+        beq     Six
+        lda     $ae
         ldx     $3d
+        jsl     StepPoseF
+        lda     #$04
+        rtl
+Six:    ldx     $3d
         cpx     #$0010
         beq     :+
         cpx     #$0050
@@ -245,7 +260,266 @@ Out:    lda     #$04
         rtl
 .endproc
 
-.export NpcPose9
+; ------------------------------------------------------------------------------
+
+; The party's characters (as npcs and as the leader; also graphic $10, the
+; toads and minis) fill a slot's 32 tiles with their 8 SNES frames. Their GBA
+; second steps down and up (frames 1 and 3; the SNES mirrors the legs of the
+; first ones: Rosa's hair, that hangs that low, jumped from side to side)
+; come after them in the variant (+$400, +$480) and take the place of frame 0
+; (tiles 0-3) or 2 (tiles 4-7) in vram while they are shown: StepWant notes a
+; change, StepNmi9 sends it before the sprites that need it.
+
+STEP_PLAYER     = 15                    ; the leader's slot here
+STEP_MASK       = $7f9fe6               ; 4 bytes: slots with such frames
+STEP_QH         = $7f9fea               ; the queue: first entry, next free
+STEP_QT         = $7f9feb
+STEP_PTR        = $7fb240               ; 16 x 4: the tiles; bit 0 / 1: the
+                                        ;   2nd step is in front's / back's
+STEP_Q          = $7fb280               ; 16: slot | $10 back | $20 2nd step
+VAR_SIZE        = $7fb290               ; word: FindVar9's, not clipped
+
+.pushseg
+.segment "ex_portail"
+.a8
+.i16
+
+; [ slot a was just loaded from [$18] ]
+
+.proc StepSet
+        pha
+        lda     f:VAR_SIZE+1
+        cmp     #$05
+        pla
+        bcs     :+
+        cmp     #STEP_PLAYER            ; (npc: its bit is clear already)
+        bne     Out
+        lda     f:STEP_MASK+1
+        and     #$7f
+        sta     f:STEP_MASK+1
+Out:    rtl
+:       pha                             ; what waits for this slot is void
+        ldx     #15
+Void:   lda     f:STEP_Q,x
+        and     #$0f
+        cmp     1,s
+        bne     :+
+        lda     #$ff
+        sta     f:STEP_Q,x
+:       dex
+        bpl     Void
+        lda     #0
+        xba
+        lda     1,s
+        asl
+        asl
+        tax
+        lda     $18
+        sta     f:STEP_PTR,x
+        lda     $19
+        sta     f:STEP_PTR+1,x
+        lda     $1a
+        sta     f:STEP_PTR+2,x
+        lda     #0
+        sta     f:STEP_PTR+3,x
+        pla
+        pha
+        lsr3
+        tax
+        pla
+        phx
+        and     #7
+        tax
+        lda     f:SlotBit::Bits,x
+        plx
+        ora     f:STEP_MASK,x
+        sta     f:STEP_MASK,x
+        rtl
+.endproc
+
+; [ slot a in pose x (NPCSpriteTbl's rows of 16) ] -> x: the row to draw
+
+.proc StepPose
+        cpx     #21 * 16
+        bcs     Out
+        phx
+        pha
+        longa
+        txa
+        lsr4
+        tax
+        shorta
+        lda     f:Rows,x
+        bmi     Pop
+        ora     1,s
+        jsr     StepWant
+        and     #$20
+        beq     Pop
+        pla
+        longa                           ; the 2nd step: drawn as the first
+        pla
+        sec
+        sbc     #16
+        tax
+        lda     #0
+        shorta
+        rts
+Pop:    pla
+        plx
+Out:    rts
+; per row: the frame it shows ($80: neither front nor back)
+Rows:   .byte   $10,$30,$80,$80,$00,$20,$80,$80,$80,$80,$80,$80,$80,$80,$80,$80
+        .byte   $00,$10,$80,$80,$00
+.endproc
+
+StepPoseF:
+        jsr     StepPose
+        rtl
+
+; [ a = slot | $10 back | $20 2nd step: have it in vram ] (a kept, b = 0)
+
+.proc StepWant
+        pha
+        and     #$0f
+        asl
+        asl
+        longa
+        and     #$00ff
+        tax
+        shorta
+        lda     1,s
+        and     #$10
+        beq     :+
+        lda     #1
+:       inc                             ; bit 0 front, 1 back
+        pha
+        and     f:STEP_PTR+3,x
+        beq     :+
+        lda     #$20
+:       eor     2,s
+        and     #$20
+        beq     Same
+        lda     1,s
+        eor     f:STEP_PTR+3,x
+        sta     f:STEP_PTR+3,x
+        lda     #0
+        xba
+        lda     f:STEP_QT
+        tax
+        lda     2,s
+        sta     f:STEP_Q,x
+        txa
+        inc
+        and     #$0f
+        sta     f:STEP_QT
+Same:   pla
+        lda     #0
+        xba
+        pla
+        rts
+.endproc
+
+; [ the leader's pose $07 (PlayerSpriteTiles' rows of 8) ] -> x: the row
+
+.proc PlayerPose9
+        lda     f:STEP_MASK+1
+        bpl     Old
+        lda     $07
+        longa
+        and     #$00ff
+        asl
+        tax
+        shorta
+        lda     #STEP_PLAYER
+        jsr     StepPose
+        longa
+        txa
+        lsr
+        tax
+        lda     #0
+        shorta
+        lda     $07
+        rtl
+Old:    lda     $07
+        tax
+        rtl
+.endproc
+
+; [ field nmi, before the sprites: up to 3 steps' tiles ] (db = 0)
+
+.proc StepNmi9
+        lda     f:STEP_QH
+        cmp     f:STEP_QT
+        bne     :+
+        rtl
+:       phx
+        phy
+        lda     #$80
+        sta     hVMAINC
+        lda     #$01
+        sta     hDMAP0
+        lda     #<hVMDATAL
+        sta     hDMAB0
+        ldy     #3
+Next:   lda     #0
+        xba
+        lda     f:STEP_QH
+        cmp     f:STEP_QT
+        beq     Done
+        tax
+        inc
+        and     #$0f
+        sta     f:STEP_QH
+        lda     f:STEP_Q,x
+        cmp     #$ff
+        beq     Next
+        phy
+        pha
+        and     #$0f
+        pha
+        asl
+        asl
+        tax                             ; its tiles: + $80 back, + $400 2nd
+        lda     f:STEP_PTR+2,x
+        sta     hDMAAB0
+        lda     2,s
+        longa
+        and     #$0030
+        asl3                            ; $10 -> $80; $20 -> $100
+        cmp     #$0100
+        bcc     :+
+        adc     #$02ff                  ; (carry: + $300)
+:       clc
+        adc     f:STEP_PTR,x
+        sta     hDMAAL0
+        lda     #$0080
+        sta     hDMADL0
+        shorta
+        pla                             ; vram $4200 + slot * $200, the
+        inc                             ; leader's $4000; + $40 back
+        and     #$0f
+        asl
+        ora     #$40
+        xba
+        pla
+        and     #$10
+        asl
+        asl
+        tax
+        stx     hVMADDL
+        lda     #1
+        sta     hMDMAEN
+        ply
+        dey
+        bne     Next
+Done:   ply
+        plx
+        rtl
+.endproc
+
+.popseg
+
+.export NpcPose9, PlayerPose9, StepNmi9
 
 ; [ load player graphics ] (LoadPlayerGfx, nmi): $06 graphic ($0e mini and
 ;   $0f toad: the leader's class's own, virtual graphics $6b+ / $79+)
@@ -281,6 +555,8 @@ Out:    lda     #$04
         bcc     Out
         ldx     #$4000
         jsr     TfrVar9
+        lda     #STEP_PLAYER
+        jsl     StepSet
         sec
 Out:    longa
         pla

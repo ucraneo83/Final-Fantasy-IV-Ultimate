@@ -4,7 +4,8 @@
 ; | description: FF4 Ultimate W3 E2: Advance's title menu                      |
 ; |                                                                            |
 ; | Any button on the title: New Game, Load Game and Extra in place of the    |
-; | copyright line; New Game alone while nothing is saved. Extra: Bestiary,   |
+; | copyright line; while nothing is saved the last two are grey and the hand |
+; | stays off them (as FF6 Ultimate; Advance hides them). Extra: Bestiary,    |
 ; | of the save chosen on the Load screen. B there and leaving the bestiary   |
 ; | come back to the title. The picture stays the SNES's.                     |
 ; | field/title_jp.asm calls this; menu/load.asm GameLoadMenu does what was   |
@@ -57,7 +58,11 @@ Title9Init:
         jsr     @two                    ; $1a, $1b
         ldx     #$1a * 24
         jsr     @two
-        longa                           ; OBJ palettes 1 (texts) and 2 (hand)
+        longa                           ; OBJ palettes 1 (texts), 3 (grey
+        lda     #$4a52                  ; ones) and 2 (hand)
+        sta     a:TT9_PAL + 2 * (128 + 49)
+        lda     #$1084
+        sta     a:TT9_PAL + 2 * (128 + 50)
         lda     #$7fff
         sta     a:TT9_PAL + 2 * (128 + 17)
         lda     #$39ce
@@ -186,6 +191,9 @@ TitleMenu9:
         beq     @loop
         bit     #JOY_A
         bne     @a
+        lda     f:TT9_SUB               ; nothing saved: New Game only
+        ora     f:TT9_HAS
+        beq     @loop
         xba
         bit     #JOY_UP
         bne     @up
@@ -242,8 +250,6 @@ T9Sfx:  lda     #$11                    ; (the menu's cursor sound)
 T9Count:
         lda     f:TT9_SUB
         bne     @one
-        lda     f:TT9_HAS
-        beq     @one
         lda     #3
         sta     $07
         rts
@@ -281,6 +287,14 @@ T9Draw:
         clc
         adc     #<TT9_TILES
         sta     $09
+        lda     $06                     ; grey: Load Game, Extra with nothing
+        beq     :+                      ; saved
+        lda     f:TT9_HAS
+        bne     :+
+        lda     #$37
+        bra     :++
+:       lda     #$33
+:       sta     $0a
         ldy     #8
         lda     #TT9_X
 @c:     sta     sprite_ram,x
@@ -290,7 +304,7 @@ T9Draw:
         lda     $09
         sta     sprite_ram+2,x
         inc     $09
-        lda     #$33                    ; tiles $1xx, palette 1, in front
+        lda     $0a                     ; tiles $1xx, palette 1 or 3, in front
         sta     sprite_ram+3,x
         inx4
         pla

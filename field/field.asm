@@ -36,7 +36,7 @@
 .import WorldProp9_0: far, WorldProp9_1: far, WorldProp9_2: far
 .import DecodeWorldRow9, ModOverworld9
 .export ModOverworldTilemap, TfrSprites
-.import LoadNPC9, LoadPlayer9, LoadPlayerPal9, LoadNPCPal9, TrialStore9, PartyAdd9, NpcPose9
+.import LoadNPC9, LoadPlayer9, LoadPlayerPal9, LoadNPCPal9, TrialStore9, PartyAdd9, NpcPose9, PlayerPose9
 .export NPCSpriteTbl, NpcPoseTbl9
 .export NPCProp, PlayerPalTbl, GetTopCharPtr, CharProp, CharInitEquip
 .import RosterMenu_ext, StartExt9

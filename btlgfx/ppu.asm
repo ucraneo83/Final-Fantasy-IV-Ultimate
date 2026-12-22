@@ -1040,6 +1040,13 @@ InitPal:
         inx
         cpx     #$0020
         bne     @90c4
+.if ULTIMATE
+        ldx     #$39ce                  ; yellow (whose turn it is) and orange
+        stx     $ed64                   ; text: white's shadow, theirs are
+        stx     $ed6c                   ; green and pink (the SNES's letters
+        ldx     #$2fbf                  ; have none); Advance's yellow
+        stx     $ed66
+.endif
         ldx     $16aa
         stx     $ed52
         stx     $ed5a

@@ -705,11 +705,13 @@ New:    php
 ; timer and a frame here; LoadBGAnimGfx9 starts them, TfrBGAnimGfx9 (nmi)
 ; counts down and sends the next frame's tiles.
 
-ANIM9_T         = $7f9c64               ; timers (8 animations)
-ANIM9_F         = $7f9c6c               ; frames
-ANIM9_N         = $7f9c74               ; animations left
-ANIM9_NF        = $7f9c75               ; frames of this animation
-ANIM9_B         = $7f9c76               ; its frame 0 (Anim9Data offset)
+; (until 2026-12-21 at $7f9c64: the last cells of the map buffer $7f5c71 +
+; $4000, on screen above a map's left edge: a stray tile, map $033)
+ANIM9_T         = $7faf60               ; timers (8 animations)
+ANIM9_F         = $7faf68               ; frames
+ANIM9_N         = $7faf70               ; animations left
+ANIM9_NF        = $7faf71               ; frames of this animation
+ANIM9_B         = $7faf72               ; its frame 0 (Anim9Data offset)
 
 .a8
 .proc LoadBGAnimGfx9

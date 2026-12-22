@@ -41,4 +41,13 @@ for a in sys.argv[1:]:
     W = e.wram()
     print('%03x start %d,%d at %s after %d,%d map %s gfx %d' % (
         mid, x, y, p0, W[0x1706], W[0x1707], W[0x1700:0x1703].hex(), W[0x1cba4]))
+    # the cells outside the map (what scrolls in beyond its edges): the fill
+    # tile and nothing else (2026-12-21: timers kept there showed as a tile)
+    B, fill = W[0x15C71:0x19C71], W[0xFDF] & 0x7F
+    w_, h_ = W[0x1CBA2], W[0x1CBA3]                          # (SUB_W, SUB_H: 32 x 32 or Advance's size)
+    out_ = sorted({(x, y) for y in range(64) for x in list(range(240, 256)) + (list(range(w_)) if y >= h_ else [])
+                   if B[y * 256 + x] != fill})
+    if out_ and W[0x1700] == 3 and W[0x1CBA4]:               # (without F9_GFX: the SNES's own loading,
+                                                             # unused maps with its leftovers)
+        print('%03x MARGIN %dx%d fill %02x: %s' % (mid, w_, h_, fill, out_[:6]))
     del e

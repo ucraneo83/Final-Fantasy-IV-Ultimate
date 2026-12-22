@@ -1,13 +1,15 @@
 """Advance's title menu (ex/title9.asm, W3 E2), driven by the buttons: any
-button on the title opens it in place of the copyright line; New Game alone
-while nothing is saved, else New Game, Load Game (the hand's first place) and
-Extra, up / down wrapping; Extra: Bestiary, B back; Bestiary: the Load screen,
+button on the title opens it in place of the copyright line: New Game, Load
+Game and Extra; while nothing is saved the last two are grey and the hand
+stays at New Game (as FF6 Ultimate), else it begins at Load Game, up / down
+wrapping; Extra: Bestiary, B back; Bestiary: the Load screen,
 A that save's bestiary (its kills), B the title; Load Game: B the title, A the
 save with its own extension; no menu writes to the saves; New Game: a clear
 game; a game over: the title. Shots title9_*.png.
 Run from the repo root: python3 -I test/v3/title_menu.py
 """
 import ctypes as C
+import subprocess
 import sys
 sys.path.insert(0, 'test')
 from retro import Retro, CORES  # noqa: E402
@@ -45,9 +47,10 @@ def title():
     spr = [o[k:k + 4] for k in range(0, 128, 4) if o[k + 1] < 0xE0]
     if len(spr) == 9 and spr[0] == bytes([0x58, 0xCC, 0x3C, 0x21]):
         return None
-    if any(s[3] not in (0x33, 0x35) for s in spr) or not spr:
+    if any(s[3] not in (0x33, 0x35, 0x37) for s in spr) or not spr:
         return ()
-    rows = {s[1]: TEXTS[(s[2] - 0x40) // 8] for s in spr if s[3] == 0x33 and s[0] == 104}
+    rows = {s[1]: TEXTS[(s[2] - 0x40) // 8] + (' (grey)' if s[3] == 0x37 else '')
+            for s in spr if s[3] in (0x33, 0x37) and s[0] == 104}
     hand = [s[1] + 2 for s in spr if s[2] == 0x68]
     return [rows[y] for y in sorted(rows)], rows.get(hand[0]) if hand else None
 
@@ -83,11 +86,13 @@ boot()
 ok(title() is None, 'the title: the copyright line')
 press('down')
 png('new')
-ok(title() == (['New Game'], 'New Game'), 'no save, any button: New Game alone')
+NONE = (['New Game', 'Load Game (grey)', 'Extra (grey)'], 'New Game')
+ok(title() == NONE, 'no save, any button: Load Game and Extra grey')
 press('down')
 press('up')
+press('up')
 press('b')
-ok(title() == (['New Game'], 'New Game'), 'up, down, B: nothing')
+ok(title() == NONE, 'up, down, B: nothing')
 e.press('a', 3)
 e.run(500)
 W = e.wram()
@@ -176,33 +181,6 @@ press('a', 1, 400)
 W = e.wram()
 ok(W[0x17FB] == 1 and W[0x1700] == 0 and sram()[0x4400:0x4478] == bytes([7, 0]) * 60, 'Load Game, A: save 3 with its kills')
 
-# a game over: walk into a fight, one hit point
-e.poke(0x1007, bytes([1, 0]))
-fight = False
-for k in range(400):
-    e.press('down' if k // 6 % 2 else 'up', 16)
-    e.run(2)
-    if max(e.rgb()[2]) < 9:
-        e.run(200)
-        fight = e.wram()[0x2007] == 1 and e.wram()[0x2008] == 0
-        if fight:
-            break
-ok(fight, 'a fight')
-back = False
-for k in range(400):
-    e.press('a', 2)
-    e.run(28)
-    t = title()
-    if t is None or t and t[0] == ALL:
-        back = True
-        break
-png('over')
-ok(back, 'a game over: the title')
-e.run(200)
-if title() is None:
-    press('start')
-ok((title() or [0])[0] == ALL, 'and its menu')
-
 # New Game with saves read before
 boot(S)
 press('start')
@@ -217,4 +195,29 @@ g = bytearray(W[0x1000:0x1800])
 g[0x6A3:0x6A7] = bytes(4)
 g[0x7EE:0x7F0] = bytes(2)
 ok(bytes(g) == NEW, 'New Game after a save was looked at: the same clear game')
+
+# a game over: a fight with one hit point, nobody acts
+rom = 'build/test/v3/pool/title_over.sfc'
+subprocess.run(['python3', '-I', 'test/patch_event.py', 'rom/ff4u.sfc', rom, 'fe00101c00ec09ff'], check=True)
+del e                                                        # (one at a time)
+e = Retro(CORES['.sfc'], rom, 'build/test/v3')
+C.memmove(e.lib.retro_get_memory_data(0), bytes(S), len(S))
+fight = back = False
+for f in range(9000):
+    if f in (900, 1100):
+        e.press('start')
+    elif f in (1200, 1300):                                  # (up from Load Game: New Game)
+        e.press('up' if f == 1200 else 'a')
+    if 1330 < f < 1420:
+        e.poke(0x1007, bytes([1, 0]))
+    e.run()
+    if f > 1500 and e.wram()[0x2007] == 1 and max(e.rgb()[2]) > 200:
+        fight = True
+    if fight and f % 10 == 0 and title() is None:
+        back = True
+        break
+png('over')
+ok(fight and back, 'a game over: the title')
+press('start')
+ok((title() or [0])[0] == ALL, 'and its menu')
 print('-> ok' if not bad else '-> %d BAD' % bad)

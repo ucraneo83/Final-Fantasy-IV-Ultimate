@@ -82,8 +82,13 @@ DrawPlayerSub:
 .endif
         lsr3
         sta     $06
-@b24f:  lda     $07
+@b24f:
+.if ULTIMATE
+        jsl     PlayerPose9             ; x = $07 (Advance's 2nd steps)
+.else
+        lda     $07
         tax
+.endif
         ldy     #0
 @b255:  lda     PlayerSpritePosTbl,y
         sta     $0470,y
@@ -222,8 +227,13 @@ DrawPlayerWorld:
         and     #$08
         lsr3
         sta     $06
-@b365:  lda     $07
+@b365:
+.if ULTIMATE
+        jsl     PlayerPose9             ; x = $07 (Advance's 2nd steps)
+.else
+        lda     $07
         tax
+.endif
         ldy     #$0000
 @b36b:  lda     PlayerSpritePosTbl,y
         sta     $0444,y

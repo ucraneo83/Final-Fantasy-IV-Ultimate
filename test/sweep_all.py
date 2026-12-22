@@ -32,5 +32,8 @@ open(OUT + '/all.txt', 'w').writelines(sorted(lines))
 r = subprocess.run(['python3', 'test/sweep_read.py', OUT + '/all.txt'], capture_output=True, text=True)
 print(r.stdout.split('\n')[0])
 n = int(r.stdout.split('ok (loaded at the start cell):')[1].split(';')[0])
-print('->', 'ok' if n >= 350 else 'FAIL')
-sys.exit(0 if n >= 350 else 1)
+margin = [l.strip() for l in lines if 'MARGIN' in l]
+print('\n'.join(margin[:20]))
+good = n >= 350 and not margin
+print('->', 'ok' if good else 'FAIL')
+sys.exit(0 if good else 1)

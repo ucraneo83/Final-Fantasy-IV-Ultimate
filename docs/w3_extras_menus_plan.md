@@ -204,7 +204,8 @@ capturing each.
   E1-E4 (title menu, Extras, Music Player).
 - E2 and E4 (2026-12-21): the title menu (ex/title9.asm), as captured on
   Advance: any button on the title, then New Game / Load Game / Extra (hand
-  first at Load Game; New Game alone without a save), up / down wrapping, B
+  first at Load Game; without a save Load Game and Extra are grey, as in FF6
+  Ultimate, where Advance hides them), up / down wrapping, B
   nothing. Extra: Bestiary, B back. Bestiary: the Load screen, A that save's
   kills, B the title. B on the Load screen: the title. The entries are
   sprites (Title9Gfx, Advance's thin font, made by tools/gba_names.py) in
@@ -217,3 +218,14 @@ capturing each.
   - Not as Advance: no blinking "PUSH ANY BUTTON", no Continue (it belongs to
     Advance's quicksave).
   - Test title_menu. Left: E1 (cleared-game data) and E3 (Music Player).
+- E1, captured on Advance (2026-12-21), to build: after "The End", the first
+  time, the moon changes colours, dust rises where the ruins appear, "A new
+  dungeon, the Lunar Ruins, has emerged on the moon's surface." Then one
+  message for each member whose door opens (GBA text 4324-4332), "Save cleared
+  game data?" YES / NO (B: no); no, or B on the save page: "Cleared game data
+  has not been saved. Return to the title screen anyway?" (at NO; no: the
+  question again). YES: the save page, "Data saved.", the title. A cleared
+  save has a star before its number ("Data *1/3") and starts on foot at the
+  Crystal Palace's entrance. Extra then also has the Music Player: the save
+  header's +$26, set by the first cleared save and never cleared (+$27: the
+  star, a bit per slot; +$20: size + sum of the bytes from +$24).
