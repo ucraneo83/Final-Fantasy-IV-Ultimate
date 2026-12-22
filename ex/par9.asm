@@ -13,7 +13,8 @@
 ; | higher on the screen: half of that).                                       |
 ; +----------------------------------------------------------------------------+
 
-PAR9X           = $7f9ff1               ; ox (signed)
+PAR9X           = $7f9ff1               ; ox (signed); with PAR9 0: the metatile BG2
+                                        ; is outside the map (Bg2Big: a room's sky)
 PAR9            = $7f9ff2               ; $40 + oy; 0: BG2 scrolls with BG1
 
 .pushseg
@@ -72,6 +73,42 @@ Far:    longa
         sta     $60
         bra     Out
 .endproc
+
+; ------------------------------------------------------------------------------
+
+; [ the sky's speed ] (UpdateBG2Scroll, continuous scroll) -> carry set on a
+; map with a G2 background (RepExt9 +26): Z set when it moves this frame,
+; 3 frames of 8 (0.375 px a frame, as Advance's sky; vanilla: 0.5 px, every
+; other frame); carry clear elsewhere (vanilla's rate)
+
+.a8
+.proc SkyStep9
+        lda     f:F9_ON
+        bne     Van
+        lda     f:F9_GFX
+        beq     Van
+        lda     f:F9_EXT+26
+        ora     f:F9_EXT+27
+        ora     f:F9_EXT+28
+        beq     Van
+        lda     $7a                     ; frames 0, 3 and 5 of 8
+        and     #7
+        beq     Move
+        cmp     #3
+        beq     Move
+        cmp     #5
+        beq     Move
+        lda     #1
+        sec
+        rtl
+Move:   lda     #0
+        sec
+        rtl
+Van:    clc
+        rtl
+.endproc
+
+.export SkyStep9
 
 .popseg
 

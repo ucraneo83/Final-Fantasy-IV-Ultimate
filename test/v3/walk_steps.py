@@ -38,12 +38,17 @@ def seen(e, ents, table, prev):
 def walk(e, table, press):
     out, oam = [], None
     for b in press:
-        e.press(b, 14)
-        for _ in range(18):
-            e.run()
-            f, oam = seen(e, LEAD, table, oam)
-            if f and (not out or out[-1] != f):
-                out.append(f)
+        for _ in range(3):                                   # (a press between two steps is lost)
+            W = e.wram()
+            at = bytes(W[0x1706:0x1708])
+            e.press(b, 14)
+            for _ in range(18):
+                e.run()
+                f, oam = seen(e, LEAD, table, oam)
+                if f and (not out or out[-1] != f):
+                    out.append(f)
+            if bytes(e.wram()[0x1706:0x1708]) != at:
+                break
     return out
 
 

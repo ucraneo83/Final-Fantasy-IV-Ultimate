@@ -72,7 +72,7 @@ if w.pos()[0] == 0x33:                                       # beside the pots: 
     w.go(2, 5)
     e.run(30)
     a = ws.picture(e)
-    if a[16:48, 0:64].max() > 40:
+    if (a[16:48, 1:64] != a[16, 1]).any():                   # (the sky there, one colour; x 0 is masked)
         note('tile', 0, 'a tile outside the map')
     for _ in range(6):                                       # the maid in the way, from
         if w.pos()[0] != 0x33:                               # her left, then the stairs

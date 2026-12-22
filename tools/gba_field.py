@@ -153,7 +153,37 @@ def load_anims(rom, ts):
     return out
 
 
+# Scene maps the SNES has larger than Advance: (GBA map, its cell at 0, 0, the
+# cells outside it: "edge" the nearest of its own, "tile" the map again,
+# "most" its commonest, or one (A, B) for the whole map), 32 x 32, no exits
+WIDE = {
+    1052: (52, -8, -8, "edge"),             # the forest after Titan
+    1069: (69, 0, 1, "most"),               # the camp in the Waterway, night
+    1100: (100, 0, 0, "tile"),              # the beach of Mysidia
+    1066: (66, None, None, (0, 159)),       # the way down the waterfall
+}
+
+
 def load_map(rom, k):
+    if k in WIDE:
+        k0, dx, dy, how = WIDE[k]
+        m = dict(load_map(rom, k0))
+        w, h = m["w"], m["h"]
+        most = [Counter(v for row in L for v in row).most_common(1)[0][0] for L in m["layers"]]
+
+        def cell(n, x, y):
+            if isinstance(how, tuple):
+                return how[n]
+            x, y = x + dx, y + dy
+            if not (0 <= x < w and 0 <= y < h):
+                if how == "most":
+                    return most[n]
+                x, y = (x % w, y % h) if how == "tile" else (min(max(x, 0), w - 1), min(max(y, 0), h - 1))
+            return m["layers"][n][y][x]
+        layers = [[[cell(n, x, y) for x in range(32)] for y in range(32)] for n in (0, 1)]
+        zero = [[0] * 32 for _ in range(32)]
+        m.update(w=32, h=32, layers=layers, planes=[zero, [q[:] for q in zero]], chests=[], exits=[])
+        return m
     a = MAPT + 28 * k
     ts, tm, at = rom.g[a], rom.u16(a + 2), rom.u16(a + 4)
     tset, flags = rom.u16(a + 12), rom.u16(a + 20)
@@ -167,7 +197,7 @@ def load_map(rom, k):
             p += w * h
         else:
             layers.append([[0] * w for _ in range(h)])
-    attr = rom.dec(at) if at != 0xFFFF and rom.res(at) else b""
+    attr = rom.dec(at) if at not in (0, 0xFFFF) and rom.res(at) else b""      # (0: a scene's, 52)
     attr = attr[:2 * w * h].ljust(2 * w * h, b"\0")   # some maps have one plane
     planes = [[list(attr[pl * w * h + y * w:pl * w * h + y * w + w]) for y in range(h)]
               for pl in (0, 1)]
@@ -351,9 +381,10 @@ def far_keys(m, quads, w, h):
             for y in range(h) for x in range(w)]
 
 
-def par_bytes(par):
-    """(ox, oy) -> ox, $40 + oy; 0, 0: BG2 scrolls with BG1"""
-    return (par[0] & 0xFF, 0x40 + par[1]) if par else (0, 0)
+def par_bytes(par, fill=0):
+    """(ox, oy) -> ox, $40 + oy; fill, 0: BG2 scrolls with BG1, and is this
+    metatile outside the map (a room's sky)"""
+    return (par[0] & 0xFF, 0x40 + par[1]) if par else (fill, 0)
 
 
 def walk_levels(m, seeds):
@@ -458,6 +489,8 @@ class Converter:
         mt = [((0, 0, 0, 0), (0, 0))] * NMETA
         for key, i in ids.items():
             mt[i] = key
+        if getattr(self, "sky", None):
+            mt[0] = (self.sky, (0, 0))
         for i, key in (fixed or {}).items():
             mt[i] = key
         if chest_key:
@@ -667,7 +700,7 @@ class Converter:
             import contextlib
             import io
             import gba_script as gs
-            sid = gs.map_script_id(self.rom.g, k)
+            sid = None if k in WIDE else gs.map_script_id(self.rom.g, k)      # (a scene: none)
             own[k] = []                     # (no script: none)
             if sid is not None:
                 with contextlib.redirect_stdout(io.StringIO()):
@@ -691,6 +724,7 @@ class Converter:
             b0, b1, _ = info.get((x, y), (0, 0, None))
             info[(x, y)] = (b0, b1, "trigger")
         srcs, ts0, dropped = [], None, []
+        self.sky = None
         for k, dx, dy in parts:
             m, pal, gfx, quads = self.part(k)
             if ts0 is None:
@@ -719,6 +753,11 @@ class Converter:
             P1, P2 = m["planes"]
             void = None if m["flags"] & 0x20 else self.border_void(m, quads, gfx0)
             void = void and quads(*void)        # (whatever layer A has under it)
+            if void and si == 0:                # a sky, not a black: metatile 0, which
+                e = void[0]                     # is also all that is outside the map
+                c = pal0[e >> 12 & 7][tile_px(gfx0, (e & 0x3FF) - 0x200)[0][0]]
+                if max(c & 31, c >> 5 & 31, c >> 10 & 31) >= 12:
+                    self.sky = tuple(q & ~PRIO for q in void)
             two = None
             if m["flags"] & 8:
                 if not hasattr(self, "entrances"):
@@ -924,8 +963,11 @@ class Converter:
                     if isinstance(k, tuple) and qs:
                         keys[y][x] = (qs[1], k[1])
                         bg2_keys.append((qs[0], (0, 0)))
-                    else:
-                        bg2_keys.append(empty)
+                    else:                       # (no cell of the GBA's: its sky)
+                        bg2_keys.append((self.sky, (0, 0)) if self.sky else empty)
+        behind = (self.sky, (0, 0)) if split and self.sky else None
+        if behind:                              # (BG1's metatile 0 stays see-through)
+            self.sky = None
         par = None
         if split and srcs[0][3]["flags"] & 0x20:    # layer A apart, in the GBA's cells
             _, dx, dy, m, quads = srcs[0]
@@ -941,18 +983,19 @@ class Converter:
             bg_dim = (bw, bh)
         layout, gfx, tset, nmeta, ntiles, warn = self.assemble(
             mid, keys, chest_key, open_key, gfx0, pal0, fixed, range(SECRET, SECRET + 8),
-            self.anims(ts0), extra=bg_keys + bg2_keys)
+            self.anims(ts0), extra=bg_keys + bg2_keys + ([behind] if behind else []))
         bg2 = bytes(bg_dim) + bytes(self.ids[key] for key in bg_keys) if bg_dim else None
         bg2lay = bytes(self.ids[key] for key in bg2_keys) if split else None
         return dict(W=W, H=H, layout=layout, gfx=gfx, tset=tset, nmeta=nmeta,
                     ntiles=ntiles, warn=warn, dropped=dropped, anim=self.anim_out, bg2=bg2,
                     doors=self.door_pairs, door_skip=self.door_skip, synth=self.synth,
-                    bg2lay=bg2lay, par=par)
+                    bg2lay=bg2lay, par=par, fill=self.ids[behind] if behind else 0)
 
     def convert(self, k, overrides=None, patches=(), split=False):
         """A new map (Cave of Trials, Lunar Ruins). split: layer A apart on
         BG2 (bg2lay; doors, chests and the cells GBA op 6E patches stay
         merged on BG1), as Converter.compose."""
+        self.sky = None
         rom = self.rom
         m = load_map(rom, k)
         pal, gfx, meta = self.tileset(m["ts"])
@@ -1155,6 +1198,13 @@ EXTRA_REP = {
                                 # Trials door: gba_events.SNES_TILES)
     0x07e: [(81, 3, -1)],       # Mt. Ordeals
     0x080: [(84, 0, -1)],       # Mt. Hobs, the far side
+    0x081: [(82, 4, 0)],
+    0x085: [(112, 3, 0)],       # Mt. Ordeals
+    # rooms and scenes, by eye and by their cells (one alignment each)
+    0x014: [(104, 1, 1)], 0x015: [(115, 0, 0)], 0x02F: [(13, 1, 1)], 0x038: [(23, 1, 1)],
+    0x04B: [(90, 1, 1)], 0x04D: [(94, 1, 1)], 0x04E: [(95, 1, 1)], 0x04F: [(96, 1, 1)],
+    0x133: [(326, 1, 1)],
+    0x053: [(1052, 0, 0)], 0x068: [(1100, 0, 0)], 0x06A: [(1066, 0, 0)], 0x096: [(1069, 0, 0)],
     0x136: [(283, 0, -1)],
     0x13a: [(286, -1, 4)],
     # low-confidence G0 matches (small rooms), checked against vanilla
@@ -1719,7 +1769,7 @@ def main():
                       "        .word   $%04x" % animtab.add(c["anim"]),
                       "        .faraddr %s" % (packer.add("Bg2", c["bg2"]) if c["bg2"] else "0"),
                       "        .byte   %d" % c["doors"],    # +26: BG2 background (Bg2Sky9),
-                      "        .byte   %d,%d" % par_bytes(c["par"])]     # +29: door pairs (IsDoor9), +30 far floor
+                      "        .byte   %d,%d" % par_bytes(c["par"], c["fill"])]     # +29: door pairs (IsDoor9), +30 far floor
         report.append("SNES %03x <- GBA %s: %dx%d, %d metatiles, %d tiles%s%s%s" % (
             mid, " ".join("%d(%+d,%+d)" % p for p in parts), c["W"], c["H"], c["nmeta"],
             c["ntiles"], ", dropped %s (other tile set)" % c["dropped"] if c["dropped"] else "",

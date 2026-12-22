@@ -7,14 +7,24 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w42.sfc`: the ROM (CRC32 `5876AF63`: the changes below). It is
+- `ff4u_w43.sfc`: the ROM (CRC32 `29AC612A`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w42.msu` and `ff4u_w42-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w43.msu` and `ff4u_w43-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (`ff4u_w41`)
+## Changed since the last ROM (`ff4u_w42`)
+
+- 15 places that still had the original's look have Advance's: the forest
+  where Cecil wakes beside Rydia, the camp in the Underground Waterway, the
+  drop down its waterfall, the beach, two mountain sides, nine rooms.
+- 21 tower rooms have their sky (or pale yellow) outside again; it was black.
+- A line of a character no longer shows through the dialogue box beside a
+  portrait.
+- Please check: those scenes; castle towers.
+
+## Changed in `ff4u_w42`
 
 - Nobody was to be seen on 17 maps: the Underground Waterway's last cave,
   Mt. Hobs, Mt. Ordeals, the Giant, the way to the Land of Summons and its

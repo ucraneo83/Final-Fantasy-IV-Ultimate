@@ -494,8 +494,12 @@ Obj:    lda     $0400,x
         cmp     #FACE_Y - 8
         bcc     Next
         cmp     #FACE_Y + 32
-        bcs     Next
-        jsr     Take
+        bcc     Hide
+        cmp     #75                     ; line 83, the box's last, is the next
+        bcc     Next                    ; page's first and has no priority
+        cmp     #83                     ; either: an 8 x 8 piece on it ends
+        bcs     Next                    ; within the box
+Hide:   jsr     Take
 Next:   inx4
         cpx     #$0100
         bne     Obj

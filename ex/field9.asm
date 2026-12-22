@@ -1059,39 +1059,7 @@ BG9_ROW         = $7f9c7c               ; the source row
 BG9_N           = $7f9c7d               ; rows left
 B2SKY           = $7f9fb3               ; 1: Bg2Sky9 writes its copy at x $80
 
-; [ the sky's speed ] (UpdateBG2Scroll, continuous scroll) -> carry set on a
-; map with a G2 background (RepExt9 +26): Z set when it moves this frame,
-; 3 frames of 8 (0.375 px a frame, as Advance's sky; vanilla: 0.5 px, every
-; other frame); carry clear elsewhere (vanilla's rate)
-
-.a8
-.proc SkyStep9
-        lda     f:F9_ON
-        bne     Van
-        lda     f:F9_GFX
-        beq     Van
-        lda     f:F9_EXT+26
-        ora     f:F9_EXT+27
-        ora     f:F9_EXT+28
-        beq     Van
-        lda     $7a                     ; frames 0, 3 and 5 of 8
-        and     #7
-        beq     Move
-        cmp     #3
-        beq     Move
-        cmp     #5
-        beq     Move
-        lda     #1
-        sec
-        rtl
-Move:   lda     #0
-        sec
-        rtl
-Van:    clc
-        rtl
-.endproc
-
-.export SkyStep9
+; (SkyStep9, the sky's speed: ex/par9.asm)
 
 ; (Bg2Split9, BG2's scroll with a layer A: ex/par9.asm)
 
@@ -1449,12 +1417,18 @@ Done:   plp
         lda     #$7f
         pha
         plb
-        ldx     #0                      ; columns $80-$bf of 64 rows: empty
+        stz     B2T                     ; columns $80-$bf of 64 rows: empty,
+        lda     a:.loword(PAR9)         ; or a room's sky (PAR9X with PAR9 0)
+        bne     :+
+        lda     a:.loword(PAR9X)
+        sta     B2T
+:       ldx     #0
 :       txa
         and     #$c0
         cmp     #$80
         bne     :+
-        stz     $5c71,x
+        lda     B2T
+        sta     $5c71,x
 :       inx
         cpx     #$4000
         bne     :--
