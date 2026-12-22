@@ -1,0 +1,78 @@
+; +----------------------------------------------------------------------------+
+; | file: ex/par9.asm                                                          |
+; |                                                                            |
+; | description: FF4 Ultimate: BG2's scroll on a map with the GBA's layer A    |
+; |                                                                            |
+; | Most maps: BG1's (the two layers are one picture; it streams, Bg2Stream9). |
+; | GBA map flags bit 5 (18 of the SNES's maps scroll BG2 so too, MapProp +9   |
+; | = $46): layer A is far below and moves at half the speed. Its 32 x 32      |
+; | cells are the GBA's own; the converter gives where the SNES's cell 0, 0 is |
+; | on them (ox, oy), so that                                                  |
+; |   x = (bg1 + 16 ox) / 2,  y = (bg1 + 16 oy) / 2 - 20                       |
+; | shows beside the party what Advance shows (its party stands 40 lines       |
+; | higher on the screen: half of that).                                       |
+; +----------------------------------------------------------------------------+
+
+PAR9X           = $7f9ff1               ; ox (signed)
+PAR9            = $7f9ff2               ; $40 + oy; 0: BG2 scrolls with BG1
+
+.pushseg
+.segment "ex_portail"
+
+; [ G2 layers apart ] (UpdateBG2Scroll, nmi) -> carry set on such a map
+; (RepExt9 +13: its BG2 layout), BG2's scroll ($5e, $60) from BG1's ($5a,
+; $5c); carry clear elsewhere
+
+.a8
+.i16
+.proc Bg2Split9
+        lda     f:F9_GFX
+        beq     No
+        lda     f:B2PTR
+        ora     f:B2PTR+1
+        ora     f:B2PTR+2
+        beq     No
+        lda     f:PAR9
+        bne     Far
+        longa
+        lda     $5a
+        sta     $5e
+        lda     $5c
+        sta     $60
+Out:    lda     #0                      ; b = 0 for the caller
+        shorta
+        sec
+        rtl
+.a8
+No:     clc
+        rtl
+Far:    longa
+        lda     f:PAR9X
+        and     #$00ff
+        eor     #$0080                  ; sign
+        sec
+        sbc     #$0080
+        asl4
+        clc
+        adc     $5a
+        and     #$07ff
+        lsr
+        sta     $5e
+        lda     f:PAR9
+        and     #$00ff
+        sec
+        sbc     #$0040
+        asl4
+        clc
+        adc     $5c
+        and     #$07ff
+        lsr
+        sec
+        sbc     #20
+        sta     $60
+        bra     Out
+.endproc
+
+.popseg
+
+.export Bg2Split9

@@ -208,7 +208,12 @@ def make_quads(m, meta, gfx, legacy=False):
     bit, composited with A where B is partly transparent. A map with only one
     layer has no foreground: its tiles as they are."""
     ntiles = len(gfx) // 32
-    both = m["flags"] & 3 == 3
+    # flags bit 5: layer A is a floor far below (or a forest, lava) that
+    # scrolls at half speed; layer B is the ground, under the sprites (until
+    # 2026-12-22 over them, as other maps' B: nobody was to be seen on Mt.
+    # Ordeals, in the Land of Summons, in the Waterway's last cave)
+    par = m["flags"] & 0x20
+    both = m["flags"] & 3 == 3 and not par
     # a layer the map does not have is empty, whatever metatile 0 looks like
     # (load_map fills it with 0; tile set 9's is solid: Mist's cave, GBA 46,
     # was one flat colour from w4 to w37)
@@ -230,13 +235,13 @@ def make_quads(m, meta, gfx, legacy=False):
             ea, eb = meta[a][i], meta[b][i]
             oa = info(ea)[0] and has[0]
             ob, full = info(eb) if has[1] else (False, False)
-            if legacy:                          # too many metatiles: A over B
+            if legacy and not par:              # too many metatiles: A over B
                 out.append(ea if oa else eb if ob else 0)
             elif ob and both:
                 out.append(eb | PRIO if full or not oa else (ea, eb))
             elif ob:
                 out.append(eb)
-            elif oa:
+            elif oa and not par:
                 out.append(ea)
             else:
                 out.append(0)
@@ -336,6 +341,19 @@ def cell_props(p1, p2, enc=False):
     # would hide the player under the tile on the lower level, so it is
     # left for real crossings (TODO: detect them).
     return (bits, 0x40 if enc and bits else 0)
+
+
+def far_keys(m, quads, w, h):
+    """Layer A of a map with flags bit 5, in the GBA's own cells (it scrolls at
+    half speed: ex/par9.asm Bg2Split9), as the w x h metatile keys of BG2."""
+    A = m["layers"][0]
+    return [(quads.split(A[y][x], 0)[0] if y < m["h"] and x < m["w"] else (0, 0, 0, 0), (0, 0))
+            for y in range(h) for x in range(w)]
+
+
+def par_bytes(par):
+    """(ox, oy) -> ox, $40 + oy; 0, 0: BG2 scrolls with BG1"""
+    return (par[0] & 0xFF, 0x40 + par[1]) if par else (0, 0)
 
 
 def walk_levels(m, seeds):
@@ -699,7 +717,8 @@ class Converter:
         for si, (k, dx, dy, m, quads) in enumerate(srcs):
             A, B = m["layers"]
             P1, P2 = m["planes"]
-            void = self.border_void(m, quads, gfx0)
+            void = None if m["flags"] & 0x20 else self.border_void(m, quads, gfx0)
+            void = void and quads(*void)        # (whatever layer A has under it)
             two = None
             if m["flags"] & 8:
                 if not hasattr(self, "entrances"):
@@ -711,7 +730,7 @@ class Converter:
                     if not (0 <= x < W and 0 <= y < H) or keys[y][x] != empty:
                         continue
                     p1, p2 = P1[gy][gx], P2[gy][gx]
-                    if (A[gy][gx], B[gy][gx]) == void:
+                    if void and quads(A[gy][gx], B[gy][gx]) == void:
                         # outside the room: empty; a hidden way through it
                         # (free on both) stays one
                         v0, v1, vk = info.get((x, y), (0, 0, None))
@@ -907,6 +926,10 @@ class Converter:
                         bg2_keys.append((qs[0], (0, 0)))
                     else:
                         bg2_keys.append(empty)
+        par = None
+        if split and srcs[0][3]["flags"] & 0x20:    # layer A apart, in the GBA's cells
+            _, dx, dy, m, quads = srcs[0]
+            bg2_keys, par = far_keys(m, quads, W, H), (dx, dy)
         # the background on BG2 (BG2_REP): a GBA tilemap resource in the same
         # tile set, its layer A only, metatiles shared with the map
         bg_keys, bg_dim = [], None
@@ -924,7 +947,7 @@ class Converter:
         return dict(W=W, H=H, layout=layout, gfx=gfx, tset=tset, nmeta=nmeta,
                     ntiles=ntiles, warn=warn, dropped=dropped, anim=self.anim_out, bg2=bg2,
                     doors=self.door_pairs, door_skip=self.door_skip, synth=self.synth,
-                    bg2lay=bg2lay)
+                    bg2lay=bg2lay, par=par)
 
     def convert(self, k, overrides=None, patches=(), split=False):
         """A new map (Cave of Trials, Lunar Ruins). split: layer A apart on
@@ -1043,6 +1066,9 @@ class Converter:
                         bg2_keys.append((qs[0], (0, 0)))
                     else:
                         bg2_keys.append(empty)
+        par = None
+        if split and m["flags"] & 0x20:
+            bg2_keys, par = far_keys(m, quads, w, h), (x0, y0)
         layout, gfx_out, tset, nmeta, ntiles, warn = self.assemble(
             k, keys, chest_key, open_key, gfx, pal, fixed, DOOR_IDS[2:], anims=self.anims(m["ts"]),
             extra=[key for cells in patched for _, _, key in cells] + bg2_keys)
@@ -1056,7 +1082,7 @@ class Converter:
         return dict(k=k, w=w, h=h, gfx=gfx_out, tset=tset, layout=layout, anim=self.anim_out,
                     nmeta=nmeta, ntiles=ntiles, warn=warn, chests=m["chests"], patched=patched,
                     crop=(x0, y0), chest_cells=chest_cells, exit_cells=exit_cells,
-                    exits=exits, doors=len(pairs), bg2lay=bg2lay)
+                    exits=exits, doors=len(pairs), bg2lay=bg2lay, par=par)
 
 
 # GBA maps outside the new areas that exits lead to: SNES map (overworld
@@ -1128,6 +1154,8 @@ EXTRA_REP = {
     0x084: [(423, 0, 1)],       # Mt. Ordeals, foot (GBA 111 + the Cave of
                                 # Trials door: gba_events.SNES_TILES)
     0x07e: [(81, 3, -1)],       # Mt. Ordeals
+    0x080: [(84, 0, -1)],       # Mt. Hobs, the far side
+    0x136: [(283, 0, -1)],
     0x13a: [(286, -1, 4)],
     # low-confidence G0 matches (small rooms), checked against vanilla
     0x0c0: [(3, -7, -4)], 0x032: [(16, 1, 1)], 0x034: [(18, 1, 1)],
@@ -1144,6 +1172,11 @@ REP_OVERRIDE = {m: [(28, -7, -3)] for m in (0x0a3, 0x0a4, 0x0a5, 0x0c6, 0x0d0, 0
 # The Land of Summons' town: 286 (its upper floor, $13A) scored higher on
 # tiles, but 288 has the town's five doors and its walkable cells
 REP_OVERRIDE[0x13C] = [(288, -2, 0)]
+# The caves before it: G0 matched them by layer A, which on these maps is the
+# floor below (283's shows 284): each got the floor above its own, and the
+# first none
+REP_OVERRIDE[0x137] = [(284, -1, -1)]
+REP_OVERRIDE[0x138] = [(285, 1, 0)]
 
 # G2: the background behind a ship's deck (vanilla: BG2), as the GBA draws
 # it on BG3 for its flags-$10 maps: a tilemap resource in tile set 0, layer
@@ -1577,6 +1610,7 @@ def main():
     enc = encounter_groups(rom, conv_maps)
     ruin_lines, ruin_kind = ruin_tables(rom, conv_maps)
     new_bg2 = []                    # per new map: its layer A layout (BG2)
+    new_par = []                    # and where a floor far below lies (par9.asm)
     for i, (k, tmpl) in enumerate(NEW_MAPS):
         mid = FIRST_ID + min(i, N_REAL)
         assert mid & 0xFF < 0xFB
@@ -1588,6 +1622,7 @@ def main():
             new_bg2.append("0")
             continue
         new_bg2.append(packer.add("Lay", c["bg2lay"]) if c.get("bg2lay") else "0")
+        new_par.append(par_bytes(c.get("par")))
         trig, nchest = triggers(c, conv_maps, snes_id, report)
         for x, y, tname in ev.MAP_TILES.get(k, []):
             x0, y0 = c["crop"]
@@ -1684,7 +1719,7 @@ def main():
                       "        .word   $%04x" % animtab.add(c["anim"]),
                       "        .faraddr %s" % (packer.add("Bg2", c["bg2"]) if c["bg2"] else "0"),
                       "        .byte   %d" % c["doors"],    # +26: BG2 background (Bg2Sky9),
-                      "        .res    2"]     # +29: door pairs (IsDoor9)
+                      "        .byte   %d,%d" % par_bytes(c["par"])]     # +29: door pairs (IsDoor9), +30 far floor
         report.append("SNES %03x <- GBA %s: %dx%d, %d metatiles, %d tiles%s%s%s" % (
             mid, " ".join("%d(%+d,%+d)" % p for p in parts), c["W"], c["H"], c["nmeta"],
             c["ntiles"], ", dropped %s (other tile set)" % c["dropped"] if c["dropped"] else "",
@@ -1741,6 +1776,7 @@ def main():
     lines += ['.segment "ex_rep"', "; per new map (F9_IDX): its layer A layout on BG2 (0: merged)",
               "NewBg2_9:"]
     lines += ["        .faraddr %s" % v for v in new_bg2]
+    lines += ["NewPar9:"] + ["        .byte   %d,%d" % v for v in new_par]
     lines += ["MapRep9:"]
     for j in range(0, 512, 16):
         lines.append("        .word   " + ",".join("$%04x" % v for v in rep_index[j:j + 16]))

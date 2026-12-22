@@ -889,6 +889,8 @@ Fill:   sta     f:$7f5c71,x
         ora     f:B2PTR+1
         ora     f:B2PTR+2
         beq     Sky
+        lda     f:PAR9                  ; a floor far below stays where it is
+        bne     Done                    ; (32 x 32, half the scroll: par9.asm)
         lda     #1                      ; it streams (Bg2Big; BG2 stays empty
         sta     f:$7f0000+B2BIG         ; here), on small maps too: the ring's
         bra     Done                    ; empty cells past a 32 x 32 map's edge
@@ -981,6 +983,13 @@ B2Ptr:  lda     f:F9_ON
         shorta
         lda     f:NewBg2_9+2,x
         sta     f:B2PTR+2
+        longa
+        lda     $1e
+        asl
+        tax
+        lda     f:NewPar9,x
+        sta     f:PAR9X                 ; and PAR9
+        shorta
         rts
 G2:     lda     f:F9_EXT+13
         sta     f:B2PTR
@@ -988,6 +997,10 @@ G2:     lda     f:F9_EXT+13
         sta     f:B2PTR+1
         lda     f:F9_EXT+15
         sta     f:B2PTR+2
+        lda     f:F9_EXT+30
+        sta     f:PAR9X
+        lda     f:F9_EXT+31
+        sta     f:PAR9
         rts
 ; the layout at F9_EXT + x (W x H) to $7f5c71 + y * $100 + x
 Lay:    jsr     Unpack9::At
@@ -1080,32 +1093,7 @@ Van:    clc
 
 .export SkyStep9
 
-; [ G2 layers apart: layer A on BG2 scrolls with BG1 ] (UpdateBG2Scroll,
-; nmi) -> carry set on such a map (RepExt9 +13: its BG2 layout), BG2's
-; scroll ($5e, $60) = BG1's ($5a, $5c); carry clear elsewhere
-
-.a8
-.proc Bg2Split9
-        lda     f:F9_GFX
-        beq     No
-        lda     f:B2PTR
-        ora     f:B2PTR+1
-        ora     f:B2PTR+2
-        beq     No
-        longa
-        lda     $5a
-        sta     $5e
-        lda     $5c
-        sta     $60
-        lda     #0                      ; b = 0 for the caller
-        shorta
-        sec
-        rtl
-No:     clc
-        rtl
-.endproc
-
-.export Bg2Split9
+; (Bg2Split9, BG2's scroll with a layer A: ex/par9.asm)
 
 ; ------------------------------------------------------------------------------
 
@@ -1520,6 +1508,11 @@ Col:    lda     [$18],y
         sec
         sbc     #16
         sta     B2MY
+        lda     a:.loword(PAR9)         ; a floor far below: from its own 0, 0
+        beq     :+
+        stz     B2MX
+        stz     B2MY
+:
         lda     #32
         pha
 :       jsr     B2Row

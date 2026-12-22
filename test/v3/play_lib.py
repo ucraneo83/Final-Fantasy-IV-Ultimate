@@ -41,7 +41,7 @@ class Player:
         self.real, self.e.run = self.e.run, self.run
         self.known = ws.all_shapes()
         self.found, self.n, self.last, self.plain = {}, 0, None, {}
-        self.off, self.tiles, self.worlds = {}, {}, 0
+        self.off, self.tiles, self.worlds, self.hid = {}, {}, 0, 0
         self.fight, self.sheet, self.sheets, self.every = None, [], 0, 90
         self.w = walk.Walker(self.e, log=lambda *a: None, battles=battles, assist=assist)
         self.checks = True
@@ -185,6 +185,7 @@ class Player:
         prev, self.last = self.last, oam
         if self.n % 8 == 0:
             self.layers(W, v)
+            self.seen(W)
         if prev is None:
             if W[0x1CBA4] and W[0x6B1] == 0:
                 self.edges(W)
@@ -219,6 +220,24 @@ class Player:
                 if d > 0.3:
                     self.note('portrait', (self.w.pos()[0], n), 'sprite %s changes (%d%%)' % (n, 100 * d))
 
+    def seen(self, W):
+        """the party, on the screen's middle, is to be seen (400 frames without:
+        nobody was, on the maps with a far floor, until 2026-12-22)"""
+        objs = [k for k in range(128) if 108 <= W[0x300 + 4 * k] <= 124 and 100 <= W[0x301 + 4 * k] <= 118]
+        if not objs or W[0x6DF] or max(self.e.rgb()[2]) < 200:
+            return
+        cols = set()
+        for k in objs:
+            p = W[0x303 + 4 * k] >> 1 & 7
+            for i in range(1, 16):
+                c = W[0xDDB + 32 * p + 2 * i] | W[0xDDC + 32 * p + 2 * i] << 8
+                cols.add((c & 31, c >> 5 & 31, c >> 10 & 31))
+        a = ws.picture(self.e)[106:122, 112:128].reshape(-1, 3) >> 3
+        n = sum(tuple(int(v) for v in q) in cols for q in a)
+        self.hid = self.hid + 1 if n < 30 else 0
+        if self.hid == 50:
+            self.note('seen', self.w.pos()[0], 'the party is not to be seen')
+
     def layers(self, W, v):
         """a map drawn from the GBA: the tiles of both layers in vram around the
         party are those of its layouts (BG1 $7f5c71, layer A beside it at +$80)"""
@@ -228,7 +247,8 @@ class Player:
         lay = np.frombuffer(bytes(W[0x15C71:0x19C71]), np.uint8).reshape(64, 256)
         vm = np.frombuffer(v, '<u2')
         for name, off, base, mask, on in (('front', 0, 0x1800, 31, True),
-                                          ('back', 0x80, 0x3000, 63, W[0x1CBD0] | W[0x1CBD1] | W[0x1CBD2])):
+                                          ('back', 0x80, 0x3000, 63, (W[0x1CBD0] | W[0x1CBD1] | W[0x1CBD2]) and
+                                           not W[0x19FF2])):         # (a far floor: far_floor.py)
             if not on:
                 continue
             bad = []

@@ -184,4 +184,5 @@ VwfBlankGfx:
 
 .include "title9.asm"                  ; W3 E2: the title menu
 .include "mist9.asm"                   ; the mist of Mist's cave
+.include "par9.asm"                    ; BG2's scroll: a floor far below
 .include "effpal9.asm"                 ; the colours of the SNES-drawn effects

@@ -71,6 +71,11 @@ UpdateBabilPal:
 ; [ update sub-map palette animation ]
 
 UpdateAnimPal:
+.if ULTIMATE
+        lda     f:F9_GFX                ; a map drawn from the GBA: these are
+        beq     @c41a                   ; its colours (its lights are tiles,
+        rtl                             ; Anim9Data); until 2026-12-22 the
+.endif                                  ; towers and caves got the SNES's
 @c41a:  lda     $0fdd
         cmp     #$09                    ; underground cave
         beq     @c493

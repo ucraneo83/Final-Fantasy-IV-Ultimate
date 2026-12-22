@@ -7,14 +7,27 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w41.sfc`: the ROM (CRC32 `D6ED0577`: the changes below). It is
+- `ff4u_w42.sfc`: the ROM (CRC32 `5876AF63`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w41.msu` and `ff4u_w41-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w42.msu` and `ff4u_w42-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (`ff4u_w40`)
+## Changed since the last ROM (`ff4u_w41`)
+
+- Nobody was to be seen on 17 maps: the Underground Waterway's last cave,
+  Mt. Hobs, Mt. Ordeals, the Giant, the way to the Land of Summons and its
+  town, the Moon's core. The floor, forest or lava far below them is where
+  Advance has it, and moves at half your speed.
+- The towers, the Big Whale, the Giant and the caves underground (59 maps)
+  have Advance's colours: the original's blinking lights were put over them.
+- The way to the Land of Summons: its first cave had the original's look, and
+  the two after it showed the wrong floor. The far side of Mt. Hobs had the
+  original's look too.
+- Please check: those places, with people and chests in them.
+
+## Changed in `ff4u_w41`
 
 - A direction held as a message closed could throw the party off the map, to
   a corner of the world map (always at the Underground Waterway's first save
