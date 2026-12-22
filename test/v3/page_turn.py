@@ -57,7 +57,7 @@ for turn in range(3):
             seen.append(b)
         if b == (b0 + 64) & 0xFF and final_at is None:
             final_at = i
-            e.run(1)
+            e.run(3)                         # (a portrait comes 2 frames later: FaceTail9)
             shot = window()
             e.frame_png('%s/page_turn_%d.png' % (OUT, turn))
     e.run(20)

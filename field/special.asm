@@ -37,6 +37,10 @@
 
 ; ------------------------------------------------------------------------------
 
+.if ULTIMATE
+.import EffPal9: far, EffEnd9: far
+.endif
+
 ; [ event command $fd: special effect ]
 
 EventCmd_fd:
@@ -2843,7 +2847,12 @@ Special_0c:
 ; [ special effect $08: bomb ring 2 ]
 
 Special_08:
-@d8ad:  lda     #$51
+@d8ad:
+.if ULTIMATE
+        lda     #4
+        jsl     EffPal9                 ; ($91; ex/effpal9.asm)
+.endif
+        lda     #$51
         jsr     PlaySfx
         lda     #$60
         sta     $ad
@@ -2896,7 +2905,11 @@ Special_08:
         and     #$04
         beq     @d91c
         lda     #$79
+.if ULTIMATE
+@d91c:  lda     $91
+.else
 @d91c:  lda     #$39
+.endif
         sta     $0303,y
         inc     $20
         lda     $20
@@ -2919,6 +2932,10 @@ Special_08:
         jmp     @d8ba
 @d94b:  lda     #$00
         jsr     PlaySfx
+.if ULTIMATE
+EffDone:
+        jsl     EffEnd9                 ; (the borrowed palette back)
+.endif
         jmp     WaitVblankEvent
 
 ; ------------------------------------------------------------------------------
@@ -2978,8 +2995,13 @@ Special_02:
         sta     $8f
         lda     #$08
         sta     $90
+.if ULTIMATE
+        lda     #4
+        jsl     EffPal9                 ; ($91; ex/effpal9.asm)
+.else
         lda     #$39
         sta     $91
+.endif
 @d9af:  jsr     WaitVblankShort
         jsr     _00da21
         longa
@@ -2996,15 +3018,25 @@ Special_02:
         cmp     #$5f                    ; 95 frames
         beq     @d9d3
         jmp     @d9af
-@d9d3:  jmp     WaitVblankEvent
+@d9d3:
+.if ULTIMATE
+        jmp     EffDone
+.else
+        jmp     WaitVblankEvent
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; [ special effect $06: hp/mp restored animation ]
 
 Special_06:
+.if ULTIMATE
+@d9d6:  lda     #4
+        jsl     EffPal9
+.else
 @d9d6:  lda     #$39
         sta     $91
+.endif
         lda     #$c0
         jmp     _d9e5
 
@@ -3013,8 +3045,13 @@ Special_06:
 ; [ special effect $07: mist dragon attack effect ]
 
 Special_07:
+.if ULTIMATE
+@d9df:  lda     #2
+        jsl     EffPal9
+.else
 @d9df:  lda     #$35
         sta     $91
+.endif
         lda     #$c6
 _d9e5:  sta     $8f
         lda     #$5f
@@ -3041,7 +3078,11 @@ _d9e5:  sta     $8f
         beq     @da1b
         jmp     @d9f7
 @da1b:  jsr     ResetSprites64
+.if ULTIMATE
+        jmp     EffDone
+.else
         jmp     WaitVblankEvent
+.endif
 
 ; ------------------------------------------------------------------------------
 

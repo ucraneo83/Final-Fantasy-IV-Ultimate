@@ -374,7 +374,9 @@ B9_PAL_BTN_E    = $2c                   ; the entry's: palette 3, in front (mode
 B9_PIC_ROW      = 6                     ; the picture: screen rows 6-21, cells 0-15
 
 ; bank $7f, the menu's part (ex/menu_vwf.asm: the field's data is below $a000)
-B9P_SAVE        = $7faf00               ; 256: palettes $7e:a000-$a0ff
+B9P_SAVE        = $7ff600               ; 256: palettes $7e:a000-$a0ff (the
+                                        ; battle's bv_cell; was $7faf00, over the
+                                        ; portrait's state and the tile timers)
 B9P_SCR         = $7fae40               ; 24: scroll shadows $8a-$a1
 B9P_DST         = $7fae20               ; 2: a map row's VRAM address
 B9P_SRC         = $7fae10               ; 3 (+1): a DMA's source

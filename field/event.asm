@@ -1260,10 +1260,14 @@ _00ea14:
         lda     $0fe4
         lsr
         bcc     @ea48
+.if ULTIMATE
+        jsl     Blend9
+.else
         lda     #$02
         sta     $2130
         lda     #$43
         sta     $2131
+.endif
         jmp     @ea4b
 @ea48:  stz     $2131
 @ea4b:  rts

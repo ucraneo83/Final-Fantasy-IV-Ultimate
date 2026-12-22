@@ -665,6 +665,7 @@ New:    php
 
 .a8
 .proc LoadMapPal9
+        jsl     Clear9                  ; (mist9.asm: no mist)
         lda     f:F9_GFX
         bne     New
         jml     LoadMapPal
@@ -738,7 +739,11 @@ ANIM9_B         = $7faf72               ; its frame 0 (Anim9Data offset)
         lda     f:F9_GFX
         bne     New
         jml     TfrBGAnimGfx
-New:    php
+New:    lda     $1700                   ; only on a sub-map, as TfrBGAnimGfx: the
+        cmp     #3                      ; burning Mist's flames went over the
+        beq     :+                      ; world's tiles in Titan's quake
+        rtl
+:       php
         longa
         longi
         lda     f:F9_EXT+24
@@ -883,11 +888,12 @@ Fill:   sta     f:$7f5c71,x
         ora     f:B2PTR+1
         ora     f:B2PTR+2
         beq     Sky
-        jsr     Big                     ; over 32 x 32: it streams (Bg2Big;
-        bcs     Done                    ; BG2 stays empty here)
-        ldx     #32                     ; (B2PTR = F9_EXT + 32)
-        jsr     Lay
-        bra     Done
+        lda     #1                      ; it streams (Bg2Big; BG2 stays empty
+        sta     f:$7f0000+B2BIG         ; here), on small maps too: the ring's
+        bra     Done                    ; empty cells past a 32 x 32 map's edge
+                                        ; are on its other side (until
+                                        ; 2026-12-22 not streamed: Kaipo's inn
+                                        ; lost its bedroom's floor)
 Sky:    jsr     Bg2Sky9                 ; BG2: a G2 map's background
         bra     Done
 BG1:    ldx     #10                     ; layout
@@ -981,18 +987,6 @@ G2:     lda     f:F9_EXT+13
         sta     f:B2PTR+1
         lda     f:F9_EXT+15
         sta     f:B2PTR+2
-        rts
-; carry set: the map is over 32 x 32 (B2BIG set)
-Big:    lda     f:F9_EXT
-        cmp     #33
-        bcs     :+
-        lda     f:F9_EXT+1
-        cmp     #33
-        bcs     :+
-        rts
-:       lda     #1
-        sta     f:$7f0000+B2BIG
-        sec
         rts
 ; the layout at F9_EXT + x (W x H) to $7f5c71 + y * $100 + x
 Lay:    jsr     Unpack9::At
@@ -1113,7 +1107,7 @@ No:     clc
 
 ; ------------------------------------------------------------------------------
 
-; G2 layers apart on a map over 32 x 32 (B2BIG): BG2's vram is a ring of 32
+; G2 layers apart (B2BIG: a map with a layer A): BG2's vram is a ring of 32
 ; x 32 metatiles (64 x 64 tiles at $3000), so layer A streams in as BG1's
 ; layout does (UpdateScrollSub): a column or row of 16 metatiles when the
 ; party steps, 32 rows around the party when the map is drawn. Layer A is

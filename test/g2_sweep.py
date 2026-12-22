@@ -41,6 +41,16 @@ for a in sys.argv[1:]:
     W = e.wram()
     print('%03x start %d,%d at %s after %d,%d map %s gfx %d' % (
         mid, x, y, p0, W[0x1706], W[0x1707], W[0x1700:0x1703].hex(), W[0x1cba4]))
+    # its picture: not one flat colour (2026-12-22: Mist's cave, $06C, was a
+    # sheet of dark red from w4 to w37 and "loaded" all the same)
+    from PIL import Image
+    im = Image.open(out + '/%03x.png' % mid).convert('RGB').resize((256, 224), 0)
+    cells = [im.crop((x, y, x + 16, y + 16)).getcolors(300) for y in range(0, 208, 16) for x in range(0, 240, 16)
+             if not (96 <= x <= 128 and 96 <= y <= 128)]
+    cells = [c for c in cells if max(max(q[1]) for q in c) > 12]
+    flat = sum(len(c) == 1 for c in cells)
+    if W[0x1CBA4] and W[0x1700] == 3 and mid != 0xDB and cells and flat > 0.7 * len(cells):   # ($0DB: a sky)
+        print('%03x MARGIN flat picture: %d of %d cells' % (mid, flat, len(cells)))
     # the cells outside the map (what scrolls in beyond its edges): the fill
     # tile and nothing else (2026-12-21: timers kept there showed as a tile)
     B, fill = W[0x15C71:0x19C71], W[0xFDF] & 0x7F

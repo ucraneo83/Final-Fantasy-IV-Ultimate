@@ -193,6 +193,10 @@ ML9Name:
         inc
         sta     f:ML_C
         lda     a:$0000,y
+        cmp     #$10                    ; ($10 + slot in the maps' titles)
+        bcc     :+
+        sbc     #$10
+:
         phy
         longa
         and     #$00ff

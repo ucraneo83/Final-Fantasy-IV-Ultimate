@@ -497,7 +497,14 @@ def main():
             v = {"en": re.sub(r" {2,}", " ", re.sub(r"\{[0-9A-F]{3}\}", " ", t)).strip()}
         else:
             v = tm["map_title"].get(str(i), {"en": ""})
+        def codes(t):
+            # a character's name ({158} + GBA character) as one mark: "$06
+            # $10 + slot" (ex/btl_vwf.asm Var, menu/main9.asm ML9Name)
+            t = re.sub(r"\{(15[89A-F]|16[0-3])\}", lambda m: chr(0x110 + slot_of(int(m.group(1), 16) - 0x158)), t)
+            return re.sub(r" {2,}", " ", re.sub(r"\{[0-9A-F]{3}\}", "", t))
         text = v["en"] if "en" in v else name(v["gba"][0])
+        if "gba" in v and re.search(r"\{(15[89A-F]|16[0-3])\}", gba_text.decode(g, ptrs[v["gba"][0]], dec)):
+            text = codes(gba_text.decode(g, ptrs[v["gba"][0]], dec).replace("{156}", " ")).strip()
         # where the GBA breaks the title in two lines ({156}): the menu's
         # location window (menu/main9.asm) draws the rest on a second line
         cut = None
@@ -505,12 +512,14 @@ def main():
         if src is not None:
             first = gba_text.decode(g, ptrs[src], dec).split("{156}")
             if len(first) > 1:
-                cut = len(re.sub(r" {2,}", " ", re.sub(r"\{[0-9A-F]{3}\}", "", first[0])).strip()) + 1
+                cut = len(codes(first[0]).strip()) + 1
         out = bytearray()
         for k, ch in enumerate(text):
             if k == cut:
                 brk[i] = len(out)
-            if ch in SNES_CODE:
+            if ord(ch) >= 0x110:
+                out += bytes((0x06, ord(ch) - 0x100))
+            elif ch in SNES_CODE:
                 out.append(SNES_CODE[ch])
             elif ord(ch) in enc:
                 out += bytes((0x04, enc[ord(ch)] & 0xFF, enc[ord(ch)] >> 8))

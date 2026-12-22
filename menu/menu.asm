@@ -82,7 +82,17 @@
         .include "gfx/portrait_pal.asm"
 
 ; 0d/87d0
+.if ULTIMATE
+; yellow and orange text get white's shadow (the GBA font has one; the SNES's
+; letters did not, and colour 2 of these was green and pink: names in battle,
+; key items and the treasure came out green), and Advance's yellow. Here and
+; not in gfx/window_pal.asm: that one is extracted, not in git.
+WindowPal:
+        .byte   $00,$00,$00,$40,$ce,$39,$ff,$7f,$00,$00,$00,$40,$08,$21,$ef,$3d
+        .byte   $00,$00,$00,$40,$ce,$39,$bf,$2f,$00,$00,$00,$40,$ce,$39,$7f,$2e
+.else
         .include "gfx/window_pal.asm"
+.endif
 
 ; 1d/d3c0
 .segment "portrait_gfx"

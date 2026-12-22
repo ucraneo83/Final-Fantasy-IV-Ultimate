@@ -7,14 +7,40 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w37.sfc`: the ROM (CRC32 `EDAB4779`: the changes below). It is
+- `ff4u_w39.sfc`: the ROM (CRC32 `A605025A`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w37.msu` and `ff4u_w37-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4u_w39.msu` and `ff4u_w39-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (`ff4u_w36`)
+## Changed since the last ROM (`ff4u_w38`)
+
+Found by playing from power-on to Kaipo's inn and looking at every picture:
+
+- Mist was washed out after its cave, and almost black in the fire (new in
+  `w38`: the cave's mist stayed on).
+- Titan's quake broke the world map into black and coloured rows.
+- Kaipo's inn: half the bedroom was missing. Any small map with two layers
+  could lose parts far from the way in.
+- A page of dialogue turns after three lines, as on Advance (26 dialogues);
+  the innkeeper's words were under Cecil's portrait.
+- Colours of Mist's bombs and flames, the healing sparkles, the dragon's mist.
+- Key items in the treasure screen after a battle are yellow, not green.
+- Please check: inns, shops and houses to their far corners; long dialogues.
+
+## Changed in `ff4u_w38`
+
+Found by playing the opening and the way to Mist frame by frame:
+
+- Mist's cave showed no walls or floor, only dark red (since `w4`), and had
+  no mist. Both are there now, as on Advance.
+- A strip of the map cut through the text when a page without a portrait
+  followed one with it (new in `w37`).
+- The name of Cecil's room was "'s Chamber".
+- Please check: Mist's cave to its end; talks with portraits.
+
+## Changed in `ff4u_w37`
 
 Fixed, from the play-test of `ff4u_w36`:
 

@@ -208,6 +208,31 @@ def fit_lines(codes, space):
     return out
 
 
+def page_lines(codes, most=3):
+    """Advance's box holds 3 lines: a 4th one starts a new page after a key
+    (seen on Advance, 2026-12-22). The SNES's holds 4, where a new speaker's
+    portrait went over the 3 lines before (Kaipo's innkeeper)."""
+    param = [False] + [c in (CMD_SONG, CMD_WAIT) for c in codes[:-1]]
+    text = [not q and (c < 0x155 or 0x158 <= c <= 0x163 or c in (0x17E, 0x180, 0x181))
+            for c, q in zip(codes, param)]
+    out, n, drawn = [], 0, False
+    for k, c in enumerate(codes):
+        if param[k]:
+            pass
+        elif c == 0x16C:
+            n, drawn = 0, False
+        elif c == 0x156 and drawn:                       # (not the newline a page starts with)
+            n += 1
+            if n == most:
+                if any(text[k + 1:]):
+                    out.append(0x16C)
+                n, drawn = 0, False
+        elif text[k]:
+            drawn = True
+        out.append(c)
+    return out
+
+
 def import_dlg(gba_path, map_path, out_path):
     import json
     g = open(gba_path, "rb").read()
@@ -224,7 +249,7 @@ def import_dlg(gba_path, map_path, out_path):
             if line.strip() and not line.startswith("#"):
                 key, text = line.rstrip("\n").split("\t", 1)
                 extra[key] = encode(text, enc)
-    cache = {}
+    cache, split = {}, [0, 0]
 
     def text(ts, cmds=()):
         key = (tuple(ts), tuple(cmds))
@@ -242,6 +267,11 @@ def import_dlg(gba_path, map_path, out_path):
                 codes += c
             codes = place_cmds(codes, cmds)
             codes = fit_lines(codes, enc.get(32))        # (the space: ASCII 32)
+            if not lines:
+                before = codes.count(0x16C)
+                codes = page_lines(codes)
+                split[0] += codes.count(0x16C) > before
+                split[1] += codes.count(0x16C) - before
             out = bytearray()
             for c in codes:
                 put(out, c)
@@ -318,6 +348,7 @@ def import_dlg(gba_path, map_path, out_path):
         tables.append("DlgMap_%d:" % i)
         for j in range(n):
             tables.append("        .faraddr %s" % ref(ent.get(str(j)), "map:%d:%d" % (i, j)))
+    print('pages of over 3 lines: %d in %d dialogues' % (split[1], split[0]))
     # the placeholder, so a gap is visible in testing
     missing = encode("(no GBA text)", enc)
     lines += tables + ["", "DlgMissing:", "        .byte   " + ",".join("$%02x" % x for x in missing), ""]

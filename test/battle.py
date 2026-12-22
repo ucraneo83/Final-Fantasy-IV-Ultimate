@@ -142,6 +142,9 @@ class Battler:
             self.press('a')
             self.want = None
             return True
+        if mode in (2, 3):                       # Change / Parry (a direction was
+            self.press('right' if mode == 3 else 'left')     # held as the battle began)
+            return True
         if mode == 6:                            # a spell list nobody wanted
             self.press('b')
             return True

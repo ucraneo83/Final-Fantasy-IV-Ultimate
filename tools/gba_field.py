@@ -209,6 +209,10 @@ def make_quads(m, meta, gfx, legacy=False):
     layer has no foreground: its tiles as they are."""
     ntiles = len(gfx) // 32
     both = m["flags"] & 3 == 3
+    # a layer the map does not have is empty, whatever metatile 0 looks like
+    # (load_map fills it with 0; tile set 9's is solid: Mist's cave, GBA 46,
+    # was one flat colour from w4 to w37)
+    has = (m["flags"] & 1, m["flags"] & 2)
     cache = {}
 
     def info(e):
@@ -224,8 +228,8 @@ def make_quads(m, meta, gfx, legacy=False):
         out = []
         for i in range(4):
             ea, eb = meta[a][i], meta[b][i]
-            oa, _ = info(ea)
-            ob, full = info(eb)
+            oa = info(ea)[0] and has[0]
+            ob, full = info(eb) if has[1] else (False, False)
             if legacy:                          # too many metatiles: A over B
                 out.append(ea if oa else eb if ob else 0)
             elif ob and both:
@@ -242,8 +246,8 @@ def make_quads(m, meta, gfx, legacy=False):
         """G2 layers apart: (layer A's quads for SNES BG2, below the
         sprites; layer B's for BG1, with the priority bit where it has
         pixels, as in quads)."""
-        qa = tuple(meta[a][i] if info(meta[a][i])[0] else 0 for i in range(4))
-        qb = tuple((meta[b][i] | PRIO if both else meta[b][i]) if info(meta[b][i])[0] else 0
+        qa = tuple(meta[a][i] if has[0] and info(meta[a][i])[0] else 0 for i in range(4))
+        qb = tuple((meta[b][i] | PRIO if both else meta[b][i]) if has[1] and info(meta[b][i])[0] else 0
                    for i in range(4))
         return qa, qb
     quads.split = split

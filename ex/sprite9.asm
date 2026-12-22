@@ -590,6 +590,9 @@ Out:    longa
         inx
         cpx     #$0080
         bne     :-
+        ldx     #$0100                  ; OBJ palettes 0-3
+        ldy     #64
+        jsl     Tint9                   ; (mist9.asm)
         lda     #0
         xba
         plp
@@ -653,7 +656,14 @@ No:     shorta
         iny
         dec     $3d
         bne     :-
-        ply
+        longa                           ; (mist9.asm)
+        pla
+        clc
+        adc     #$0180
+        tax
+        shorta
+        ldy     #32
+        jsl     Tint9
         lda     #0
         xba
         plp
@@ -675,7 +685,14 @@ Pair:   lda     #0
         iny
         dec     $3d
         bne     :-
-        ply
+        longa                           ; (mist9.asm)
+        pla
+        clc
+        adc     #$0180
+        tax
+        shorta
+        ldy     #32
+        jsl     Tint9
         lda     #0
         xba
         plp

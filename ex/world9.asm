@@ -22,6 +22,7 @@
 ; high bytes of vram $0000-$3fff (mode 7 character data).
 
 .proc TfrWorldGfx9
+        jsl     Clear9                  ; (mist9.asm: no mist)
         php
         shorta
         longi

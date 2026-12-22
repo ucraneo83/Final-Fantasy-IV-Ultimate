@@ -14,9 +14,12 @@
 ; | - the portrait (the G6 menu portrait of the character's class, 32x32,     |
 ; |   4bpp: Portrait9 / PortraitPal9) is 16 8x8 sprites (priority 3, tiles    |
 ; |   $1F0-$1FF at vram $5F00: the last NPC graphic slot, never used, as no   |
-; |   map has more than 12 NPCs), each frame in the first four groups of four |
-; |   entries that are free (PutFace), in a palette no sprite on the screen   |
-; |   uses when it opens (FreePal);                                           |
+; |   map has more than 12 NPCs), in the first four groups of four entries    |
+; |   that are free (PutFace), in a palette no sprite on the screen uses as   |
+; |   the window opens (ScanPal). FaceTail9 does that at the end of the nmi,  |
+; |   a step a frame (before its vram transfers it took their time: a strip   |
+; |   of the map stayed in the window after a portrait, 2026-12-22), and      |
+; |   FaceMain9 in the main loop when the sprites are drawn again;            |
 ; | - the vram tiles and the palette under it are saved and put back when it  |
 ; |   goes, so no sprite there is spoiled;                                    |
 ; | - the window tiles under it lose their priority (bg3 low priority is     |
@@ -39,8 +42,11 @@ FACE_COL = 2                            ; bg3 columns 2-5 under it
 OBJ_PALS = $0ddb                        ; sprite palettes (field cgram copy)
 FACE_PAL = $7fb220                      ; word: its palette * 32
 FACE_G = $7fb222                        ; 4 words: its groups' offsets in $0300
-FACE_GN = $7fb22a                       ; word: groups * 2
+FACE_GN = $7f9fee                       ; word: groups * 2, 0 not in the buffer
+                                        ; (kept over the menus, unlike $7fb...)
 FACE_GH = $7fb22c                       ; 8: their high table bytes (by word)
+FACE_PEND = $7faf57                     ; nmis until its sprites are put
+FACE_USED = $7faf58                     ; bit n: sprite palette n is used
 FACE_ATTR = $7fb234                     ; its sprites' last byte
 
 ; portrait class of each GBA character (0-11: Cecil, Kain, Rosa, Rydia, Cid,
@@ -74,16 +80,17 @@ FaceClass:
         bra     Set
 Hide:   lda     #0
 Set:    cmp     f:FACE_SHOWN
-        beq     Keep
+        beq     Same
         jsr     Change
         rtl
-Keep:   rtl                             ; (sprites: TfrSprites9)
+Same:   lda     #0                      ; (a step to another one is off)
+        sta     f:FACE_STAGE
+Keep:   rtl                             ; (sprites: FaceTail9)
 .endproc
 
 ; ------------------------------------------------------------------------------
 
-; [ field nmi's sprite upload, then the portrait's entries (every frame:
-;   VwfNmi9 runs every other frame) ]
+; [ field nmi's sprite upload (every frame: VwfNmi9 runs every other one) ]
 
 .a8
 .i16
@@ -95,15 +102,8 @@ BG3_SHIFT       = $7f9ff0
 
 .proc TfrSprites9
         jsl     StepNmi9                ; (walking steps' tiles: sprite9.asm)
-        jsl     UnderFace9
-        lda     f:FACE_SHOWN
-        bne     Face
         jsl     TfrSprites
-        bra     Box
-Face:   jsr     PutFace
-        jsl     TfrSprites
-        jsr     PullFace
-Box:    lda     $df                     ; a dialogue window (opening too)
+        lda     $df                     ; a dialogue window (opening too)
         beq     Off
         lda     #8
         sta     f:hBG3HOFS
@@ -126,7 +126,9 @@ Off:    lda     f:BG3_SHIFT
 ; [ a = the portrait to show now (0: none) ]
 
 ; a first portrait takes two nmis (vblank time): the tiles and palette under
-; it are saved, then (FACE_STAGE set) it is loaded and the window opened
+; it are saved, then (FACE_STAGE 1) it is loaded and the window opened. One
+; that goes or changes too: its sprites leave (FACE_STAGE 2, FaceMain9), then
+; its tiles
 
 .a8
 .i16
@@ -155,7 +157,16 @@ Off:    lda     f:BG3_SHIFT
         pla
         sta     f:FACE_SHOWN
         jmp     LoadFace
-Other:  pla                             ; one on screen already
+Other:  lda     f:FACE_STAGE            ; one on screen already: its sprites
+        cmp     #2                      ; first
+        beq     :+
+        lda     #2
+        sta     f:FACE_STAGE
+        pla
+        rts
+:       lda     #0
+        sta     f:FACE_STAGE
+        pla
         sta     f:FACE_SHOWN
         beq     Gone
         jmp     LoadFace                ; another speaker
@@ -168,6 +179,79 @@ Gone:   jsr     RestoreUnder            ; none now: put things back
 Done:   lda     #0
         sta     f:FACE_STAGE
         rts
+.endproc
+
+; ------------------------------------------------------------------------------
+
+.pushseg
+.segment "ex_portail"
+.a8
+.i16
+
+; [ the end of the field nmi ] (db = 0; what it changes in the sprite buffer
+;   goes to the screen with the next nmi)
+
+.proc FaceTail9
+        lda     f:FACE_SHOWN
+        beq     None
+        lda     f:FACE_STAGE
+        cmp     #2
+        beq     Pull                    ; it goes: its sprites first
+        lda     f:FACE_GN
+        bne     Out
+        lda     f:FACE_PEND
+        beq     Put
+        dec
+        sta     f:FACE_PEND
+        beq     Put
+        dec
+        bne     Out
+        jsr     UnderFace9
+Out:    rtl
+Put:    jsr     PutFace
+        rtl
+Pull:   jsr     PullFace
+        rtl
+None:   lda     f:FACE_GN
+        beq     :+
+        jsr     PullFace
+:       lda     f:UF_N
+        beq     :+
+        jsr     UnderFace9
+:       lda     $df
+        beq     Out
+        cmp     #8
+        bcs     Out
+        jsr     ScanPal
+        rtl
+.endproc
+
+; [ the main loop, after an nmi (WaitVblankShort, WaitVblankLong): the sprites
+;   may have been drawn again ] (all registers kept)
+
+.proc FaceMain9
+        pha
+        lda     f:FACE_SHOWN
+        beq     No
+        lda     f:FACE_GN
+        bne     :+
+No:     pla
+        jml     _15c23d
+:       xba
+        pha
+        phx
+        phy
+        lda     #0
+        xba
+        jsr     PullFace
+        jsr     UnderFace9
+        jsr     PutFace
+        ply
+        plx
+        pla
+        xba
+        pla
+        jml     _15c23d
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -262,13 +346,125 @@ Row:    phx
         rts
 .endproc
 
-.pushseg
-.segment "ex_portail"
-.a8
-.i16
+
+; [ and out of the buffer again (what is still there) ]
+
+.proc PullFace
+        longa
+        lda     f:FACE_GN
+        tax
+        lda     #0
+        sta     f:FACE_GN
+        shorta
+        cpx     #0
+        beq     Done
+Row:    dex2
+        phx
+        longa
+        lda     f:FACE_G,x
+        tay
+        shorta
+        txa                             ; the row's tiles
+        asl
+        ora     #<FACE_TILE
+        cmp     $0302,y
+        bne     Next
+        ora     #3
+        cmp     $030e,y
+        bne     Next
+        lda     #$f0
+        sta     $0301,y
+        sta     $0305,y
+        sta     $0309,y
+        sta     $030d,y
+        lda     f:FACE_GH,x
+        pha
+        longa
+        tya
+        lsr4
+        tax
+        shorta
+        pla
+        sta     $0500,x
+Next:   plx
+        bne     Row
+Done:   rts
+.endproc
+
+; [ while the window opens ($df 1-7): the palettes of 20 more sprites; at 7 one
+;   that none has (the last such one, 7-0; 7 if all are used) -> FACE_PAL,
+;   FACE_ATTR ]
+
+.proc ScanPal
+        lda     $08
+        pha
+        lda     $df
+        dec
+        bne     :+
+        sta     f:FACE_USED
+:       longa
+        and     #$00ff
+        asl4                            ; ($df - 1) * 80
+        sta     f:VWF_NMI_TMP
+        asl2
+        clc
+        adc     f:VWF_NMI_TMP
+        tax
+        shorta
+        lda     f:FACE_USED
+        sta     $08
+        ldy     #20
+Obj:    cpx     #$0200
+        bcs     Last
+        lda     $0301,x
+        cmp     #$e0
+        bcs     Next
+        lda     $0303,x
+        lsr
+        and     #7
+        phx
+        longa
+        and     #$00ff
+        tax
+        shorta
+        lda     f:Bits,x
+        plx
+        ora     $08
+        sta     $08
+Next:   inx4
+        dey
+        bne     Obj
+Last:   lda     $08
+        sta     f:FACE_USED
+        lda     $df
+        cmp     #7
+        bne     Out
+        ldx     #7
+        lda     $08
+:       asl
+        bcc     Got
+        dex
+        bpl     :-
+        ldx     #7
+Got:    longa
+        txa
+        asl
+        shorta
+        ora     #$31                    ; priority 3, tile bit 8
+        sta     f:FACE_ATTR
+        longa
+        txa
+        asl5
+        sta     f:FACE_PAL
+        shorta
+Out:    pla
+        sta     $08
+        rts
+Bits:   .byte   $01,$02,$04,$08,$10,$20,$40,$80
+.endproc
 
 ; [ the characters under the portrait: off the screen from when a page with one
-;   is up, back when it goes ] (every nmi, 16 entries of 64-127 at a time)
+;   is up, back when it goes ] (entries 64-127)
 
 ; (the window's tiles there have no priority, so a character behind it showed
 ; through the portrait's transparent corners: map $056, 2026-12-22)
@@ -277,7 +473,6 @@ UF_N            = $7f9fec               ; word: sprites taken * 2 (not at $7fb..
                                         ; as the rest: the menus save vram there)
 UF_X            = $7fb2a2               ; 16 words: their offsets in $0400
 UF_Y            = $7fb2c2               ; 16 words: their y
-UF_AT           = $7fb2e2               ; word: where the search goes on
 
 .proc UnderFace9
         lda     $df
@@ -286,15 +481,7 @@ UF_AT           = $7fb2e2               ; word: where the search goes on
         lda     f:FACE_WANT
         ora     f:FACE_SHOWN
         beq     Back
-        longa
-        lda     f:UF_AT
-        and     #$00c0
-        tax
-        clc
-        adc     #$0040
-        sta     f:UF_AT
-        shorta
-        ldy     #16
+        ldx     #0
 Obj:    lda     $0400,x
         cmp     #FACE_X + 32
         bcs     Next
@@ -305,9 +492,9 @@ Obj:    lda     $0400,x
         bcs     Next
         jsr     Take
 Next:   inx4
-        dey
+        cpx     #$0100
         bne     Obj
-        rtl
+        rts
 Back:   longa
         lda     f:UF_N
         beq     None
@@ -332,7 +519,7 @@ Back:   longa
         plx
         bne     :--
 None:   shorta
-        rtl
+        rts
 ; entry x: noted and off the screen
 Take:   phy
         lda     $0401,x
@@ -370,84 +557,6 @@ Full:   shorta
 .endproc
 
 .popseg
-
-; [ and out of the buffer again ]
-
-.proc PullFace
-        longa
-        lda     f:FACE_GN
-        tax
-        shorta
-        beq     Done
-Row:    dex2
-        phx
-        longa
-        lda     f:FACE_G,x
-        tay
-        lsr4
-        pha
-        shorta
-        lda     #$f0
-        sta     $0301,y
-        sta     $0305,y
-        sta     $0309,y
-        sta     $030d,y
-        lda     f:FACE_GH,x
-        plx
-        sta     $0500,x
-        plx
-        bne     Row
-Done:   rts
-.endproc
-
-; [ a palette that no sprite on the screen has: the last such one, 7-0 (7 if
-;   all are used) -> FACE_PAL, FACE_ATTR ]
-
-.proc FreePal
-        lda     $08
-        pha
-        stz     $08                     ; bit n: palette n is used
-        ldx     #$01fc
-Obj:    lda     $0301,x
-        cmp     #$e0
-        bcs     Next
-        lda     $0303,x
-        lsr
-        and     #7
-        phx
-        longa
-        and     #$00ff
-        tax
-        shorta
-        lda     f:Bits,x
-        plx
-        ora     $08
-        sta     $08
-Next:   dex4
-        bpl     Obj
-        ldx     #7
-        lda     $08
-:       asl
-        bcc     Got
-        dex
-        bpl     :-
-        ldx     #7
-Got:    pla
-        sta     $08
-        longa
-        txa
-        asl
-        shorta
-        ora     #$31                    ; priority 3, tile bit 8
-        sta     f:FACE_ATTR
-        longa
-        txa
-        asl5
-        sta     f:FACE_PAL
-        shorta
-        rts
-Bits:   .byte   $01,$02,$04,$08,$10,$20,$40,$80
-.endproc
 
 ; ------------------------------------------------------------------------------
 
@@ -526,6 +635,8 @@ Pal:    lda     f:PortraitPal9,x
         bne     Pal
         pla
         shorta
+        lda     #3
+        sta     f:FACE_PEND
         rts
 .endproc
 
@@ -553,7 +664,6 @@ Pal:    lda     f:PortraitPal9,x
         stx     hDMADL0
         lda     #1
         sta     hMDMAEN
-        jsr     FreePal
         longa
         lda     f:FACE_PAL
         tay
@@ -711,4 +821,5 @@ FaceNoPrio:
         rtl
 .endproc
 
-.export VwfNmi9, DlgIrqTop9, DlgIrqBtm9, TfrSprites9, DlgHofs9
+.import _15c23d: far
+.export FaceTail9, FaceMain9, VwfNmi9, DlgIrqTop9, DlgIrqBtm9, TfrSprites9, DlgHofs9

@@ -27,7 +27,7 @@
 .import DlgVwfMap, VwfBlankGfx
 .import VwfStartMap, VwfStartE1L, VwfStartE1H, VwfStartE2
 .import FldMapTitleLoad, FldMapTitleTfr, FldItemText, FldItemTiles
-.import VwfDecodePage, VwfTfrText, VwfNmi9, DlgIrqTop9, DlgIrqBtm9, TfrSprites9, DlgHofs9
+.import VwfDecodePage, VwfTfrText, VwfNmi9, DlgIrqTop9, DlgIrqBtm9, TfrSprites9, DlgHofs9, FaceMain9, FaceTail9, Blend9, InitHWMist9, Clear9
 .import PlayMovie_ext, VwfProphecy, MovieSpecial, VwfReloadVram
 .import GiveItem9, TakeItem9, FldSelId8, F7Check9
 .import LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
@@ -61,7 +61,7 @@ FLD_B10 = $7fca8c                       ; 1: the next event battle is 512 + n
 .import InitSound_ext, ExecSound_ext
 
 ; function exports
-.export _15c23d
+.export _15c23d, InitHWRegs
 .export InitCharProp_ext
 
 .export stack, JmpNMI, JmpIRQ
@@ -826,10 +826,14 @@ ReloadSubMap:
         lda     $0fe4
         lsr
         bcc     @84d0
+.if ULTIMATE
+        jsl     Blend9                  ; (Mist's cave: ex/mist9.asm)
+.else
         lda     #$02
         sta     $2130
         lda     #$43
         sta     $2131
+.endif
         jmp     @84ea
 @84d0:  stz     $2130
         stz     $2131
@@ -1123,7 +1127,11 @@ BattleMosaicTbl:
 ; https://tcrf.net/final_fantasy_iv_(snes,_playstation)/version_differences
 
 ExecBattle:
-@8959:  ldx     $1800
+@8959:
+.if ULTIMATE
+        jsl     Clear9                  ; (no mist: ex/mist9.asm)
+.endif
+        ldx     $1800
         cpx     #$01b7
         bcc     @896b
         cpx     #$01b9
@@ -1277,7 +1285,11 @@ FadeInMenu:
         sta     $2130
         lda     #$43
         sta     $2131
+.if ULTIMATE
+@8a3e:  jsl     InitHWMist9             ; (InitHWRegs, then the mist's)
+.else
 @8a3e:  jsl     InitHWRegs
+.endif
         jsl     GetTopCharPtr
         lda     $1000,x
         bne     @8a4f
@@ -2004,7 +2016,11 @@ WaitVblankLong:
         sta     $7d
 @9131:  lda     $7d
         bne     @9131
+.if ULTIMATE
+        jsl     FaceMain9               ; (the speaker's portrait; _15c23d)
+.else
         jsl     _15c23d
+.endif
         inc     $7d
         rts
 
@@ -2017,7 +2033,11 @@ WaitVblankShort:
         sta     $7e
 @9140:  lda     $7e
         bne     @9140
+.if ULTIMATE
+        jsl     FaceMain9               ; (the speaker's portrait; _15c23d)
+.else
         jsl     _15c23d
+.endif
         inc     $7d
         rts
 
@@ -2474,7 +2494,11 @@ FieldNMI:
         inc     $16a5
         bne     @9473
         inc     $16a6
-@9473:  stz     $7d
+@9473:
+.if ULTIMATE
+        jsl     FaceTail9               ; (the speaker's portrait, a step a frame)
+.endif
+        stz     $7d
         longa
         pld
         plb

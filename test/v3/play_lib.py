@@ -1,0 +1,419 @@
+"""A play-through with every frame checked (opening_play.py, mist_play.py):
+- each character on a map has the shape of a whole GBA frame (or its mirror);
+- a portrait changes no character on the screen;
+- in battle: no text tiles in BG1's lower map while the monsters slide in, the
+  names of the party and their "/" stay as they were first drawn;
+- the cells outside a map are its fill tile;
+- an open dialogue box holds its colour, text and the speaker's portrait, whole
+  and always the same, and nothing else.
+A picture of each fault (build/test/v3/pool/<name>_bad_*.png), and contact
+sheets of the whole way to look at (<name>_sheet_*.png).
+
+  p = Player('mist', rom=...)          # runs the emulator; p.e, p.w (Walker)
+  p.go(map, [(x, y), ...]); p.world(x, y); p.idle(); p.save('mist1')
+  p.done()                             # -> "-> ok" or the faults
+"""
+import os
+import sys
+import zlib
+from collections import deque
+sys.path.insert(0, 'test')
+sys.path.insert(0, 'test/v3')
+sys.path.insert(0, 'tools')
+import numpy as np  # noqa: E402
+from PIL import Image, ImageDraw  # noqa: E402
+from retro import Retro, CORES  # noqa: E402
+import walk  # noqa: E402
+import walk_steps_lib as ws  # noqa: E402
+
+OUT = 'build/test/v3/pool/'
+FACE_SHOWN = 0x1AF55
+
+
+class Player:
+    def __init__(self, name, rom='rom/ff4u.sfc', assist=True, battles=False):
+        self.name, self.rom = name, rom
+        self.crc = '%08x' % zlib.crc32(open(rom, 'rb').read())
+        for f in os.listdir(OUT):
+            if f.startswith((name + '_bad_', name + '_sheet_')):
+                os.remove(OUT + f)
+        self.e = Retro(CORES['.sfc'], rom, 'build/test/v3')
+        self.real, self.e.run = self.e.run, self.run
+        self.known = ws.all_shapes()
+        self.found, self.n, self.last, self.plain = {}, 0, None, {}
+        self.off, self.tiles, self.worlds = {}, {}, 0
+        self.fight, self.sheet, self.sheets, self.every = None, [], 0, 90
+        self.w = walk.Walker(self.e, log=lambda *a: None, battles=battles, assist=assist)
+        self.checks = True
+        self.boxed = self.faced = self.unlike = 0
+        self.faces = {}
+        self.edge = None
+
+    # -- the emulator, watched ------------------------------------------------
+    def run(self, n=1):
+        for _ in range(n):
+            self.real(1)
+            self.n += 1
+            if self.checks and self.n % 2 == 0:
+                self.check()
+            if self.n % self.every == 0:
+                self.shot()
+
+    def shot(self):
+        a = ws.picture(self.e)
+        if a.max() < 40:
+            return
+        self.sheet.append((self.n, a[:224:2, ::2].copy()))
+        if len(self.sheet) == 96:
+            self.flush()
+
+    def flush(self):
+        if not self.sheet:
+            return
+        o = Image.new('RGB', (12 * 130, 8 * 124))
+        d = ImageDraw.Draw(o)
+        for k, (n, a) in enumerate(self.sheet):
+            o.paste(Image.fromarray(a), ((k % 12) * 130, (k // 12) * 124 + 11))
+            d.text(((k % 12) * 130, (k // 12) * 124), str(n), fill='yellow')
+        o.save(OUT + '%s_sheet_%02d.png' % (self.name, self.sheets))
+        self.sheets += 1
+        self.sheet = []
+
+    def where(self):
+        W = self.e.wram()
+        return '%d:%03x %d,%d' % (W[0x1700], W[0x1701] << 8 | W[0x1702], W[0x1706], W[0x1707])
+
+    def note(self, kind, key, text):
+        if (kind, key) not in self.found:
+            self.found[(kind, key)] = text
+            self.e.frame_png(OUT + '%s_bad_%02d.png' % (self.name, len(self.found)))
+            print('BAD ', kind, text, 'at', self.where(), 'frame', self.n, flush=True)
+
+    def check(self):
+        W = self.e.wram()
+        if self.fighting(W):
+            return self.battle(W)
+        self.fight = None
+        if self.treasure():                                  # (the menu's screen)
+            self.last = None
+            return
+        if W[0x1700] < 3 and self.n % 16 == 0 and max(self.e.rgb()[2]) > 200:
+            self.world_tiles(W)
+        if W[0x1700] != 3 or max(self.e.rgb()[2]) < 100:
+            self.last = None
+            self.plain.clear()
+            return
+        self.field(W)
+
+    def fighting(self, W):
+        if W[0x1DE80] | W[0x1DE81] << 8 != 0x5642:
+            return False                                     # (it stays after a battle:
+        v = self.e.vram()                                    # the party's window is there?)
+        if [v[2 * q] for q in (0x7041, 0x704C, 0x704D, 0x705E, 0x7181, 0x719E)] != [11, 12, 11, 12, 13, 15]:
+            return False
+        a = ws.picture(self.e)                               # (and in the picture, one colour)
+        return a.shape[0] >= 216 and a[204, 150].max() > 40 and \
+            len({bytes(a[y, x]) for y in (204, 209) for x in (150, 175, 200, 225)}) == 1
+
+    def treasure(self):
+        """the treasure screen after a battle (nothing else is that blue)"""
+        a = ws.picture(self.e)
+        c = a[60, 200]
+        return c[2] > 60 and c[0] < 30 and c[1] < 30 and (a[::7, ::7] == c).all(-1).mean() > 0.55
+
+    def box(self, W):
+        """the open dialogue box (x 4-235, lines 21-88)"""
+        if W[0x6DF] != 8 or W[0x6B1] == 0 or W[0x6CA] or W[0x700 - 0x80] not in (0x0F, 0, 15):
+            self.boxed = 0
+            return
+        self.boxed += 1
+        if self.boxed < 4:
+            return
+        pic = ws.picture(self.e)
+        edge = pic[[16, 17, 18, 88, 89, 90], 8:232].astype(int)      # its border: always the same lines
+        if self.edge is None and edge[1].min() > 230:        # (not a fade's flat colour)
+            self.edge = edge
+        elif self.edge is not None and (np.abs(edge - self.edge).sum(-1) > 60).sum() > 20:
+            self.note('border', self.w.pos()[0] if self.w else 0, 'the box\'s border')
+        a = pic[21:89, 4:236].astype(int)
+        c = a[..., 0] << 16 | a[..., 1] << 8 | a[..., 2]
+        if self.boxed == 4:
+            v, n = np.unique(c, return_counts=True)
+            self.ground = v[n.argmax()]
+        odd = c != self.ground
+        for t in (0xF8F8F8, 0x707070, 0):                    # the text, its shadow
+            odd &= c != t
+        face, stage = W[FACE_SHOWN], W[FACE_SHOWN + 1]
+        port = odd[0:32, 4:36].copy()
+        odd[0:32, 4:36] = False
+        n = int(odd.sum())
+        if n > 6:
+            ys, xs = np.nonzero(odd)
+            self.note('box', (int(xs.min()) // 8, int(ys.min()) // 8), '%d pixels of something else at %d-%d, %d-%d' % (
+                n, xs.min() + 4, xs.max() + 4, ys.min() + 21, ys.max() + 21))
+        if not face or stage:
+            self.faced = 0
+            if port.sum() > 6 and not face:
+                self.note('box', 'port', '%d pixels where a portrait was' % port.sum())
+            return
+        self.faced += 1
+        if self.faced < 4:
+            return
+        key = (face, bytes(W[0x1001 + 0x40 * k] & 15 for k in range(5)))
+        look = c[0:32, 4:36]
+        ref = self.faces.setdefault(key, look.copy())
+        d = int((ref != look).sum())
+        self.unlike = self.unlike + 1 if d > 20 else 0       # (one frame less as the box closes)
+        if self.unlike > 2:
+            self.note('face', (key, d // 100), 'portrait %d: %d pixels unlike before' % (face, d))
+
+    def world_tiles(self, W):
+        """the world's tiles in vram stay those first seen (water moves: a few)"""
+        t = np.frombuffer(bytes(self.e.vram()), np.uint8)[1:0x8000:2].copy()
+        old = self.tiles.setdefault(W[0x1700], t)
+        d = int((old != t).sum())
+        if d <= 1200:
+            self.worlds = 0
+        else:
+            self.worlds += 1
+            if self.worlds == 4:                             # (not a battle's or a map's first frames)
+                self.note('world', W[0x1700], "%d bytes of the world's tiles changed" % d)
+
+    def field(self, W):
+        self.box(W)
+        oam, v = bytes(W[0x300:0x500]), bytes(self.e.vram())
+        prev, self.last = self.last, oam
+        if self.n % 8 == 0:
+            self.layers(W, v)
+        if prev is None:
+            if W[0x1CBA4] and W[0x6B1] == 0:
+                self.edges(W)
+            return
+        face, pic = W[FACE_SHOWN], None
+        for n in list(range(12)) + ['lead']:
+            ents = ws.LEAD if n == 'lead' else (64 + 2 * n, 65 + 2 * n, 96 + 2 * n, 97 + 2 * n)
+            ma, mb = ws.drawn(prev, v, ents), ws.drawn(oam, v, ents)
+            if ma is None or mb is None:
+                continue
+            ka, kb = ma.tobytes(), mb.tobytes()
+            if ma.any() and ka not in self.known and kb not in self.known:
+                self.note('shape', kb, 'sprite %s: not a GBA frame' % n)
+            s = [oam[4 * k:4 * k + 4] for k in ents]
+            if ka != kb or s != [prev[4 * k:4 * k + 4] for k in ents]:
+                continue
+            x0, y0 = min(q[0] for q in s), min(q[1] for q in s) + 1
+            if y0 < 80 or y0 > 206 or x0 > 238:
+                continue
+            mb = mb.copy()
+            mb[:max(0, 94 - y0)] = False
+            if mb.sum() < 30:
+                continue
+            if pic is None:
+                pic = ws.picture(self.e)
+            cut = pic[y0:y0 + 16, x0:x0 + 16][mb]
+            key = (n, bytes(b''.join(s)))
+            if not face:
+                self.plain[key] = cut
+            elif key in self.plain and len(self.plain[key]) == len(cut):
+                d = (np.abs(self.plain[key].astype(int) - cut.astype(int)).sum(-1) > 24).mean()
+                if d > 0.3:
+                    self.note('portrait', (self.w.pos()[0], n), 'sprite %s changes (%d%%)' % (n, 100 * d))
+
+    def layers(self, W, v):
+        """a map drawn from the GBA: the tiles of both layers in vram around the
+        party are those of its layouts (BG1 $7f5c71, layer A beside it at +$80)"""
+        if not W[0x1CBA4]:
+            return
+        w = np.frombuffer(bytes(W[0x14400:0x14C00]), '<u2').reshape(4, 256)      # FORM9: TL TR BL BR
+        lay = np.frombuffer(bytes(W[0x15C71:0x19C71]), np.uint8).reshape(64, 256)
+        vm = np.frombuffer(v, '<u2')
+        for name, off, base, mask, on in (('front', 0, 0x1800, 31, True),
+                                          ('back', 0x80, 0x3000, 63, W[0x1CBD0] | W[0x1CBD1] | W[0x1CBD2])):
+            if not on:
+                continue
+            bad = []
+            for y in range(W[0x1707] - 6, W[0x1707] + 6):
+                for x in range(W[0x1706] - 6, W[0x1706] + 7):
+                    c = lay[y & 63, (x & 63) + off if off else x & 255]
+                    for q in range(4):
+                        tx, ty = 2 * x + (q & 1), 2 * y + (q >> 1)
+                        at = base + (ty & 31) * 32 + (tx & 31) + (0x400 if tx & 32 else 0) + \
+                            (0x800 if ty & 32 & mask else 0)
+                        if vm[at] != w[q, c]:
+                            bad.append((x, y))
+                            break
+            if len(bad) > 3:
+                self.off[name] = self.off.get(name, 0) + 1
+                if self.off[name] == 8:                      # (64 frames: not a wipe's or a step's)
+                    self.note('layer', (self.w.pos()[0], name), 'the %s layer: %d cells are not the map\'s, as %s'
+                              % (name, len(bad), bad[0]))
+            else:
+                self.off[name] = 0
+
+    def edges(self, W):
+        fill, w, h = W[0xFDF] & 0x7F, W[0x1CBA2], W[0x1CBA3]
+        B = np.frombuffer(bytes(W[0x15C71:0x19C71]), np.uint8).reshape(64, 256)
+        bad = int((B[:, 240:] != fill).sum()) + (int((B[h:, :w] != fill).sum()) if h < 64 else 0)
+        if bad:
+            self.note('edge', self.w.pos()[0], '%d cells outside the map' % bad)
+
+    def battle(self, W):
+        dark = max(self.e.rgb()[2]) < 9
+        if self.fight is None:
+            self.fight = {'up': None, 'black': 0, 'ref': {}}
+        F = self.fight
+        if F['up'] is None:
+            F['black'] += dark
+            if dark or F['black'] < 3:
+                return
+            F['up'] = self.n
+        t, v = self.n - F['up'], bytes(self.e.vram())
+        if t < 36:
+            m = [v[k:k + 2] for k in range(0x6800 * 2, 0x7000 * 2, 2)]
+            blank = max(set(m), key=m.count)
+            if any(x != blank for x in m):
+                self.note('fade', 0, 'text tiles in the monsters\' map')
+        elif t > 44:
+            party = bytes(W[0x2000 + 0x80 * k] & 0x3F for k in range(5))
+            for k in range(5):
+
+                def cell(x):
+                    q = v[2 * (0x7040 + 0x40 * k + x)] | v[2 * (0x7040 + 0x40 * k + x) + 1] << 8
+                    q = 2 * (0x5000 + 8 * (q & 0x3FF))
+                    return v[q:q + 16]
+                look = b''.join(cell(x) for x in range(14, 20))
+                ref = F['ref'].setdefault((k, party), {'looks': [], 'last': None, 'run': 0})
+                if look == ref['last']:              # (a change that stays a while)
+                    ref['run'] += 1
+                else:
+                    ref['last'], ref['run'] = look, 0
+                if ref['run'] == 6 and look not in ref['looks']:
+                    ref['looks'].append(look)
+                    if len(ref['looks']) > 1 and any(look) and len(set(look)) > 3:
+                        self.note('name', (k, look), 'the name in line %d changed' % k)
+
+    # -- the way --------------------------------------------------------------
+    def idle(self, limit=600):
+        """battles fought (random ones leave the field's control flag set), then
+        events until the player has control"""
+        for _ in range(12):
+            for k in range(20000):
+                W = self.e.wram()
+                if self.fighting(W):
+                    if self.w.assist:
+                        self.w.help_battle(W)
+                    if not self.w.battler.tick():
+                        if k % 6 == 5:
+                            self.e.press('a', 3)
+                        self.e.run(4)
+                elif self.treasure():                        # Take all, End
+                    self.e.press('a', 3)
+                    self.e.run(30)
+                elif max(self.e.rgb()[2]) < 9:               # (a fade)
+                    self.e.run(4)
+                    if k > 400:
+                        break
+                else:
+                    break
+            r = self.w.idle(limit=limit)
+            self.e.run(10)
+            if not self.fighting(self.e.wram()) and not self.treasure() and max(self.e.rgb()[2]) > 8:
+                break
+        return r
+
+    def go(self, m, exits, wait=60, tries=30):
+        """to each of the cells in turn, until one leads out of map m; fights
+        and events on the way"""
+        for x in exits:
+            for _ in range(tries):
+                self.idle()
+                if self.w.pos()[0] != m or self.e.wram()[0x1700] != 3 or self.w.pos()[1:] == tuple(x):
+                    break
+                if not self.w.go(*x) and not self.fighting(self.e.wram()) and max(self.e.rgb()[2]) > 8 \
+                        and self.w.path(*x) is None:
+                    print('no way to', x, 'from', self.where())
+                    break
+        self.idle()
+        self.e.run(wait)
+        print('from %03x ->' % m, self.where(), flush=True)
+        return self.w.pos()
+
+    def world_path(self, gx, gy):
+        """on foot over the world map (field/move.asm: the cells share a bit
+        of $41), off its entrances; in the 64 rows around the party"""
+        import re
+        W = self.e.wram()
+        b = bytes(int(x, 16) for x in re.findall(r'\$([0-9a-fA-F]{2})\b', open(
+            'field/data/world_triggers%d.asm' % (W[0x1700] + 1)).read()))
+        gates = {(b[i], b[i + 1]) for i in range(0, len(b) - 4, 5)} - {(gx, gy)}
+        x0, y0 = W[0x1706], W[0x1707]
+
+        def prop(x, y):
+            return W[walk.PROP + 2 * W[walk.LAYOUT + (y & 63) * 256 + x]] & 0x41
+        prev, q = {(x0, y0): None}, deque([(x0, y0)])
+        best = (abs(x0 - gx) + abs(y0 - gy), (x0, y0))
+        while q:
+            c = q.popleft()
+            best = min(best, (abs(c[0] - gx) + abs(c[1] - gy), c))
+            if c == (gx, gy):
+                break
+            for dx, dy in walk.DIRS:
+                n = ((c[0] + dx) & 255, (c[1] + dy) & 255)
+                if n in prev or n in gates or abs(n[1] - y0) > 29 or not prop(*n) & prop(*c):
+                    continue
+                prev[n] = c
+                q.append(n)
+        c, out = best[1], []                                 # (as near as it gets)
+        while prev[c]:
+            out.append(c)
+            c = prev[c]
+        return out[::-1]
+
+    def world(self, gx, gy, tries=60):
+        """walk there on the world map, fighting on the way"""
+        w0 = self.e.wram()[0x1700]
+        for _ in range(tries):
+            self.idle(900)
+            W = self.e.wram()
+            if W[0x1700] != w0 or (W[0x1706], W[0x1707]) == (gx, gy):
+                break
+            way = self.world_path(gx, gy)
+            if not way:
+                print('no way to %d,%d from %s' % (gx, gy, self.where()))
+                break
+            for nx, ny in way[:24]:
+                W = self.e.wram()
+                d = walk.DIRS.get((nx - W[0x1706], ny - W[0x1707]))
+                if d is None or W[0x1700] != w0 or self.fighting(W) or not self.w.step(d):
+                    break
+        self.idle(900)
+        self.e.run(60)
+        print('world ->', self.where(), flush=True)
+        return self.w.pos()
+
+    def talk(self, d, limit=900):
+        self.e.press(d, 2)
+        self.e.run(12)
+        self.e.press('a', 4)
+        self.e.run(40)
+        self.idle(limit)
+        self.e.run(30)
+
+    def save(self, tag):
+        self.e.save_state(OUT + 'play_%s_%s.state' % (self.crc, tag))
+
+    def load(self, tag):
+        f = OUT + 'play_%s_%s.state' % (self.crc, tag)
+        if not os.path.exists(f):
+            return False
+        self.real(2)
+        self.e.load_state(f)
+        self.real(2)
+        self.last = self.fight = None
+        self.plain.clear()
+        return True
+
+    def done(self):
+        self.flush()
+        print('%d frames' % self.n)
+        print('-> ok' if not self.found else '-> %d BAD' % len(self.found))
