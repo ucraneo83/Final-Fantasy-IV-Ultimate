@@ -84,6 +84,30 @@ def objects(g, w, pal, used, only=None):
     return {k: bytes(v) for k, v in out.items()}
 
 
+# The hole at Agart, once the Magma Rock is in the well: the SNES map has it
+# and covers it with mountains until then (MODS). Advance's map has only the
+# mountains, and its code puts these tiles (layer A's, $BC all dark) there:
+# read from its screen after the event, 2026-12-24. SNES cell: TL, TR, BL, BR
+CRATER = {(106, 210): (0x2C, 0x2D, 0xDA, 0xDB),
+          (105, 211): (0x2E, 0xDD, 0xDE, 0xBC), (106, 211): (0xBC,) * 4, (107, 211): (0xD4, 0x38, 0xBC, 0xD7),
+          (104, 212): (0x24, 0xD1, 0x28, 0xD3), (105, 212): (0xBC,) * 4, (106, 212): (0xBC,) * 4,
+          (107, 212): (0xBC,) * 4, (108, 212): (0xCC, 0x23, 0xCE, 0x27),
+          (105, 213): (0xC8, 0xBC, 0x20, 0xCB), (106, 213): (0xBC,) * 4, (107, 213): (0xBC, 0xC1, 0xC2, 0x1D),
+          (106, 214): (0xC4, 0xC5, 0x1E, 0x1F)}
+
+
+def crater(W):
+    """{SNES cell: 256 colour numbers, 0 = see through} of the overworld W's hole"""
+    # its dark grey (6, 6, 5) as black as the pit of Babil: with 256 tiles for
+    # the world the two share their edges (else grey squares there)
+    dark, black = W["pal"].index(0x14C6), W["pal"].index(0)
+    out = {}
+    for c, q in CRATER.items():
+        t = [W["gA"][64 * v:64 * v + 64].replace(bytes([dark]), bytes([black])) for v in q]
+        out[c] = b"".join(t[y // 8 * 2 + h][y % 8 * 8:y % 8 * 8 + 8] for y in range(16) for h in (0, 1))
+    return out
+
+
 def gba_world(g, i):
     r = struct.unpack_from("<21I", g, WREC + 0x54 * i)
     o = lambda v: v - 0x08000000  # noqa: E731
@@ -162,6 +186,8 @@ def convert(g, root, w):
     n = W["n"]
     used = sorted(set(W["gA"]) | set(W["gB"]))
     over = objects(g, w, W["pal"], used)
+    if w == 0:
+        over.update(crater(W))
     # each cell: its GBA (a, b) pair and its SNES metatile's properties
     cell = [[None] * 256 for _ in range(256)]
     by_sid = defaultdict(Counter)

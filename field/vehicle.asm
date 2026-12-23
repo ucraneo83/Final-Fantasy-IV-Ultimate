@@ -745,8 +745,13 @@ LiftoffWhale:
 
 ; travel from earth to moon
 EarthToMoon:
+.if ULTIMATE
+@a365:  jsl     Flight9                 ; (or a movie: ex/movie.asm)
+        bcs     @Arrive
+.else
 @a365:  ldx     $1706
         stx     $1708
+.endif
         jsr     _00a407
         ldx     #$ff98
         stx     $5a
@@ -756,6 +761,7 @@ EarthToMoon:
         stx     $5a
         jsr     _00a531
         jsr     _00a4ef
+@Arrive:
         lda     #$02
         sta     $1700
         sta     $1727
@@ -777,8 +783,13 @@ EarthToMoon:
 
 ; travel from moon to earth
 MoonToEarth:
+.if ULTIMATE
+@a3b3:  jsl     Flight9
+        bcs     @Arrive
+.else
 @a3b3:  ldx     $1706
         stx     $170c
+.endif
         jsr     _00a407
         ldx     #$0198
         stx     $5a
@@ -788,6 +799,7 @@ MoonToEarth:
         stx     $5a
         jsr     _00a542
         jsr     _00a4ef
+@Arrive:
         lda     #$80
         sta     $2100       ; screen off
         stz     $4200       ; disable nmi and irq

@@ -389,8 +389,13 @@ Special_34:
         jsr     LoadEarthMoonGfx
         lda     #$22
         sta     $2123
+.if ULTIMATE
+        stz     $420c                   ; disable hdma
+        stz     $2130                   ; (the room round the telescope's circle:
+.else                                   ; no black outside window 1, InitHWRegs)
         lda     #0
         sta     $420c                   ; disable hdma
+.endif
         lda     #$f7                    ; 119 scanlines
         sta     $7f5a00
         lda     #<TelescopeWindowData
@@ -545,6 +550,9 @@ Special_33:
 
 Special_32:
 @c770:  jsl     InitHWRegs
+.if ULTIMATE
+        stz     $2130                   ; (256 columns of blue)
+.endif
         lda     #$09
         sta     hBGMODE
         ldx     #$2000

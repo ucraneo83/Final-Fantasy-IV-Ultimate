@@ -119,7 +119,7 @@ after G1, or in parallel with G2.
 - G2 ship backgrounds (2026-12-16, play-test: the opening's sky was
   black): the GBA's flags-$10 maps (airship decks, layer B only) get a
   background on BG3 from engine code: resource 0x10A8 (blue sky, 16 x 16
-  metatiles), 0x1277 (the underworld seen from above, 14 x 32), both in
+  metatiles), 0x1265 (the underworld seen from above, 16 x 32; until w51 0x1277), both in
   tile set 0 (its tiles $30D-$3FF and palette row 7 are the sky's);
   0x1286 is a darker sky in tile set 27, which no map uses. No table links
   maps to them (event code picks one), so tools/gba_field.py `BG2_REP`

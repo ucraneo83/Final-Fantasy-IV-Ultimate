@@ -31,6 +31,8 @@ def advance(g, w):
     W = gw.gba_world(g, rk)
     n, N = W['n'], 64 if w == 2 else 256
     over = gw.objects(g, w, W['pal'], sorted(set(W['gA']) | set(W['gB'])))
+    if w == 0:                                               # (Agart's hole: the map's, covered until it opens)
+        over.update(gw.crater(W))
     cut = lambda b: np.frombuffer(b, np.uint8)[:len(b) // 64 * 64].reshape(-1, 8, 8)  # noqa: E731
     A, B, im, there = cut(W['gA']) if W['gA'] else None, cut(W['gB']), np.zeros((N * 16, N * 16), np.uint8), set()
     made = {}

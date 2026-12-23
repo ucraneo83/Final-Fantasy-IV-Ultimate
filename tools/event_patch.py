@@ -5,7 +5,7 @@ checks that every hooked command is "FD <special>" at the given place, and
 writes <out.asm> (same labels) with those commands turned into
 "FD <$60 + hook line>" and <hooks.asm>: the MovieHooks table for
 ex/movie.asm (3 bytes a hook: movie id or $FF, original special, mode 0 =
-movie, 1 = follow, 2 = direction).
+movie, 1 = follow).
 
 Usage: python3 -I event_patch.py <out.asm> <hooks.asm>
 """
@@ -16,7 +16,9 @@ import sys
 HOOK0 = 0x60
 # lines Advance has and the SNES says with another's id: (event, offset): (bytes, new bytes).
 # $47: the monk's second shout on Mt. Hobs (tools/dlg_map.json: string 10 of map 127)
-LINES = {(0x47, 86): ("ef03", "ef0a")}
+# $84: Cecil as the well shakes, a line Advance has for this scene alone; bank 2's
+# numbers from 167 on are free (the SNES has none there): dlg_map.json e2
+LINES = {(0x47, 86): ("ef03", "ef0a"), (0x84, 13): ("f0a4", "f6a7")}
 
 
 def load_hooks(path):
@@ -32,8 +34,6 @@ def load_hooks(path):
             movie, mode = int(f[3]), 0
         elif f[2] == "follow":
             movie, mode = 0xFF, 1
-        elif f[2] == "direction":
-            movie, mode = 0xFF, 2
         else:
             raise SystemExit("bad action: " + line)
         hooks.append((ev, off, special, movie, mode))
@@ -80,9 +80,8 @@ def main():
     for ev, off, special, movie, mode in hooks:
         if movie != 0xFF:
             notes.set("movie", movie, "imported")
-        elif mode == 2:                         # direction: 13 or 14
-            notes.set("movie", 13, "imported")
-            notes.set("movie", 14, "imported")
+    for movie in (13, 14):
+        notes.set("movie", movie, "imported", "the flights to and from the moon (Flight9)")
     notes.save()
 
 

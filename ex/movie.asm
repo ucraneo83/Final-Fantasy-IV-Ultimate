@@ -84,13 +84,13 @@ MOVIE_ID = MovieVar::SIZE + 1           ; caller's A (pushed before the frame)
 ; check for msu-1 ("S-MSU1")
         lda     MSU_ID
         cmp     #'S'
-        bne     Done
+        bne     None
         lda     MSU_ID+1
         cmp     #'-'
-        bne     Done
+        bne     None
         lda     MSU_ID+2
         cmp     #'M'
-        bne     Done
+        bne     None
 
 ; read the movie table entry
         rep     #$20
@@ -118,7 +118,7 @@ MOVIE_ID = MovieVar::SIZE + 1           ; caller's A (pushed before the frame)
         lda     MSU_DATA
         sta     MovieVar::TRACK+1
         ldx     MovieVar::FRAMES
-        beq     Done                    ; no frames: movie not in the file
+        beq     None                    ; no frames: movie not in the file
         ldx     MovieVar::TMP
         stx     MSU_SEEK
         ldx     MovieVar::TMP+2
@@ -139,8 +139,8 @@ Done:   sep     #$20
         stz     hNMITIMEN
         stz     hMDMAEN
         stz     hHDMAEN
-        rep     #$30
-        .a16
+None:   rep     #$30                    ; (no movie: the screen as it was, for
+        .a16                            ; the original scene)
         tsc
         clc
         adc     #MovieVar::SIZE
@@ -498,30 +498,27 @@ ChunkOffset:
         tax
         lda     f:MovieHooks+2,x        ; mode
         beq     Movie
-        cmp     #1
-        beq     Follow
-        lda     $1701                   ; direction: on the moon -> Earth
-        cmp     #2
-        beq     :+
-        lda     #14                     ; on Earth -> to the moon
-        bra     Play
-:       lda     #13
-        bra     Play
+        bra     Follow
 Follow: lda     f:MOVIE_PLAYED
         bne     Skip
         bra     Special
 Movie:  lda     f:MovieHooks,x
-Play:   phx
+        phx
         pha
         sei
         lda     #0
         sta     hNMITIMEN
         pla
         jsl     PlayMovie_ext
-        lda     #$81                    ; field nmi back on
+        plx
+        lda     f:MOVIE_PLAYED
+        beq     :+
+        jsr     MovieBack
+        lda     f:MovieHooks+1,x
+        jsr     SceneState
+:       lda     #$81                    ; field nmi back on
         sta     hNMITIMEN
         cli
-        plx
         lda     f:MOVIE_PLAYED
         bne     Skip
 Special:
@@ -534,4 +531,104 @@ Skip:   plp
         rtl
 .endproc
 
-.export MovieSpecial
+; [ after a movie: the field's registers, a black screen ] (d = field_dp)
+; Until 2026-12-23 nothing did it: the movie's mode, tilemap and tiles stayed,
+; and the next map came up scrambled.
+
+.a8
+.i16
+.proc MovieBack
+        phx
+        jsl     InitHWRegs
+        stz     $76                     ; all of vram: 0
+        ldx     #0
+        stx     $47
+        stx     $45
+        jsl     ClearVRAM
+        plx
+        rts
+.endproc
+
+; [ what the scene a movie replaced (special A) left set for the event ]
+
+.proc SceneState
+        phx
+        cmp     #$0e                    ; the tunnel opens: on Earth, screen out
+        beq     Tunnel
+        cmp     #$0f                    ; Leviathan: on Earth, in the ship
+        beq     Ship
+        cmp     #$14                    ; to Zot: screen out
+        beq     Dark
+        cmp     #$21                    ; the Giant emerges: on foot
+        beq     Giant
+        cmp     #$29                    ; the Lunar Whale emerges: aboard
+        beq     Whale
+        cmp     #$40                    ; the Giant destroyed: screen out, and
+        bne     Out                     ; no fade as the next map loads
+        lda     #$02
+        sta     $ca
+Dark:   stz     $80
+Out:    plx
+        rts
+Tunnel: stz     $1700
+        stz     $1701
+        stz     $e3
+        bra     Dark
+Ship:   ldx     #$90a8
+        stx     $1706
+        stz     $1700
+        stz     $1701
+        lda     #$07
+        sta     $1704
+        lda     #$01
+        sta     $1728
+        bra     Out
+Giant:  stz     $1704
+        lda     #$e3                    ; six squares down from where it began
+        sta     $1707
+        lda     $1288
+        and     #$fb
+        sta     $1288
+        stz     $81
+        bra     Out
+Whale:  lda     #$06
+        sta     $1704
+        lda     #$03
+        sta     $1705
+        bra     Out
+.endproc
+
+; [ the flight between Earth and the moon ] (in EarthToMoon and MoonToEarth,
+; in place of ldx $1706, stx $1708 / $170c) Out: carry set: a movie played in
+; place of the way through space (nmi off, screen off); the arrival follows.
+
+.proc Flight9
+        ldx     $1706                   ; where the whale left from
+        lda     $1700
+        beq     Earth
+        stx     $170c
+        lda     #13                     ; to Earth
+        bra     Play
+Earth:  stx     $1708
+        lda     #14                     ; to the moon
+Play:   sei
+        pha
+        lda     #0
+        sta     hNMITIMEN
+        pla
+        jsl     PlayMovie_ext
+        lda     f:MOVIE_PLAYED
+        beq     None
+        jsr     MovieBack
+        cli
+        sec
+        rtl
+None:   lda     #$81
+        sta     hNMITIMEN
+        cli
+        clc
+        rtl
+.endproc
+
+.import InitHWRegs: far, ClearVRAM: far
+.export MovieSpecial, Flight9

@@ -1417,10 +1417,10 @@ REP_OVERRIDE[0x138] = [(285, 1, 0)]
 # it on BG3 for its flags-$10 maps: a tilemap resource in tile set 0, layer
 # A, repeated (ex/field9.asm Bg2Sky9). Per SNES map, from what the vanilla
 # BG2 shows there (GBA event code picks the picture): 0x10A8 the blue sky
-# (16 x 16), 0x1277 the underworld seen from above (14 x 32). Vanilla's
+# (16 x 16), 0x1265 the underworld seen from above (16 x 32; 0x1277 is one other scene's). Vanilla's
 # black ones ($C3 docked, $D6, $D9) stay black. (0x1286 is a darker sky in
 # tile set 27, which no map uses.)
-SKY, UNDERWORLD = 0x10A8, 0x1277
+SKY, UNDERWORLD = 0x10A8, 0x1265
 # The corridor behind Baron's throne, $08A: its walls close in (specials $19 to
 # $1B): the SNES jumps to three narrower rooms on BG2, in the quarters its
 # layout does not use; Advance puts three pictures over the room (op 6E in

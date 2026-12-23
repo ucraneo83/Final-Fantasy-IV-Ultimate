@@ -35,7 +35,7 @@ Out:    rts
 .proc Blend9
         jsr     IsMist9
         beq     Mist
-        lda     #$02
+        lda     #$a2                    ; (black in the masked margin)
         sta     f:hCGSWSEL
         lda     #$43
         sta     f:hCGADSUB
@@ -46,7 +46,7 @@ Mist:   lda     #$a0                    ; the fixed colour, not in the colour
         sta     f:hCGADSUB
         lda     #$f0
         sta     f:hCOLDATA
-        lda     #$33                    ; colour window: outside x 1-239 (window
+        lda     #$33                    ; colour window: outside x 0-239 (window
         sta     f:hWOBJSEL              ; 2 is a portrait's columns)
         lda     #$05                    ; the backdrop: the cave's dark red, as
         sta     f:$7e0cdb               ; round its walls (Advance's map goes on)
@@ -66,9 +66,11 @@ Mist:   lda     #$a0                    ; the fixed colour, not in the colour
         pha
         lda     #$e0
         sta     f:hCOLDATA
-        lda     #$f3
+        lda     #$33
         sta     f:hWOBJSEL
-        pla
+        lda     #$a0                    ; black in the masked margin (x 240-
+        sta     f:hCGSWSEL              ; 255: a grey strip there with each
+        pla                             ; flash until 2026-12-23)
         plp
         rtl
 .endproc
@@ -77,10 +79,15 @@ Mist:   lda     #$a0                    ; the fixed colour, not in the colour
 
 .proc InitHWMist9
         jsl     InitHWRegs
-        jsr     IsMist9
+        lda     f:$001700
+        cmp     #3
         bne     :+
+        lda     f:$000fe4               ; a colour addition map (MapProp +9)
+        lsr
+        bcc     :+
         jsl     Blend9
-:       rtl
+:       lda     #0                      ; (b = 0 for the caller)
+        rtl
 .endproc
 
 ; [ y colours of the palettes' copy from $7e0cdb + x: half, plus 8 ]

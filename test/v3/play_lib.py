@@ -243,6 +243,8 @@ class Player:
         objs = [k for k in range(128) if 108 <= W[0x300 + 4 * k] <= 124 and 100 <= W[0x301 + 4 * k] <= 118]
         if not objs or W[0x6DF] or max(self.e.rgb()[2]) < 200:
             return
+        if self.w.pos() == (0x24, 15, 26):                   # (Baron's gate: under its arch, as on Advance)
+            return
         cols = set()
         for k in objs:
             p = W[0x303 + 4 * k] >> 1 & 7

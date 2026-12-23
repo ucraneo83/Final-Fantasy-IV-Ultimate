@@ -60,9 +60,17 @@ InitHWRegs:
         sta     hW12SEL
         lda     #$00
         sta     hW34SEL
+.if ULTIMATE
+        lda     #$33                    ; colour window: the margin only (window
+.else                                   ; 2 is a portrait's columns)
         lda     #$f3
+.endif
         sta     hWOBJSEL
+.if ULTIMATE
+        lda     #$00                    ; (x 0 too: a box's left border)
+.else
         lda     #$01
+.endif
         sta     hWH0
 .if ULTIMATE
         lda     #$ef                    ; Advance's 15 cells, centred on the
@@ -82,6 +90,10 @@ InitHWRegs:
         lda     #$17
         sta     hTMW
         stz     hTSW
+.if ULTIMATE
+        lda     #$a0                    ; the masked margin black (x 240-255 lit
+        sta     hCGSWSEL                ; up with each flash: ex/mist9.asm)
+.endif
         lda     #$e0
         sta     hCOLDATA
         stz     hSETINI

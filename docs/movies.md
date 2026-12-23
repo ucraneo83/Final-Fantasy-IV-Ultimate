@@ -13,23 +13,25 @@ the files from your own UMD image.
 | 2 | Misidia | 1:15 | none | ending: in place of special $37 (solar system), event 231 |
 | 3 | LunarWhale | 0:12 | 104 | Mysidia: in place of the Lunar Whale specials $29/$1F/$2A, event 158 |
 | 4 | Leviathan | 0:10 | 105 | Leviathan attacks the ship: specials $0F/$10, event 131 |
-| 5 | Bubil_1 | 0:40 | 106 | Giant of Babil 1: special $20, event 157 (to check) |
-| 6 | Bubil_2 | 0:15 | 107 | Giant of Babil 2: special $21, event 157 (to check) |
-| 7 | Bubil_3 | 0:16 | 108 | Giant of Babil 3: special $22, event 157 (to check) |
+| 5 | Bubil_1 | 0:40 | 106 | the Giant of Babil comes out and fires: special $21, event 157 |
+| 6 | Bubil_2 | 0:15 | 107 | tanks and airships against it: special $24, event 157 |
+| 7 | Bubil_3 | 0:16 | 108 | the Giant falls: special $40, event 230 |
 | 8 | Cid | 0:10 | 109 | Cid's bomb: special $3A, event 150 |
-| 9 | Crash | 0:17 | 110 | tanks vs. Red Wings, underworld: specials $16/$0C, event 139 (to check) |
+| 9 | Crash | 0:17 | 110 | tanks vs. Red Wings, underworld: specials $16/$0C, event 139 |
 | 10 | Drill | 0:08 | 111 | Falcon drill: special $0E, event 198 |
 | 11 | Volcano | 0:12 | 112 | Magma Rock at Agart: special $0E, event 132 |
 | 12 | ZOT | 0:04 | none | travel to the Tower of Zot: special $14, event 102 |
-| 13 | Earth | 0:05 | none | Lunar Whale to Earth: special $2F (from the moon), event 234 |
-| 14 | moon | 0:05 | none | to the moon: special $2F (from Earth) event 234, special $30 event 230 |
+| 13 | Earth | 0:05 | none | any flight to Earth: in place of the way through space (Flight9) |
+| 14 | moon | 0:05 | none | any flight to the moon: the same |
 | 15 | FF4TA_DEMO | 2:32 | 116 | *The After Years* opening (P10, after the base game) |
 
 The scene movies replace SNES cutscene specials (tools/movie_hooks.txt): the
 build turns those event commands into `FD $60+n`, and `MovieSpecial`
 (ex/movie.asm) plays the movie, or the original special when there is no
 MSU-1 or no .msu file. Follow-up specials of the same scene are skipped when
-the movie played.
+the movie played. After a movie MovieBack sets the field's registers again and
+SceneState what the special would have left (place, vehicle, fade);
+test/v3/movie_back.py compares each scene with and without its movie.
 
 Movies without an audio stream (the PSP plays the game's music under them)
 play with no MSU-1 track: the SNES music goes on underneath.

@@ -8,8 +8,9 @@
 #   follow       run the original special only if the last movie did not
 #                play (the SNES needs several specials for what one movie
 #                shows)
-#   direction    play movie 14 (to the moon) on Earth, movie 13 (to Earth) on
-#                the moon; otherwise the original special
+#
+# Movies 13 (to Earth) and 14 (to the moon) are no event commands: Flight9
+# (ex/movie.asm) plays them in place of the way through space, in any flight.
 #
 # event:offset  special  action        what
 131:442         0f       movie 4       Leviathan attacks the ship
@@ -19,14 +20,12 @@
 158:152         2a       follow        the Lunar Whale emerges 3
 231:852         37       movie 2       ending: the solar system (Misidia.pmf, no audio)
 231:1899        38       movie 1       ending: the moon departs (END.pmf, no audio)
-234:10          2f       direction     the Lunar Whale flies between Earth and moon
-230:860         30       movie 14      to the moon after the Giant of Babil
 150:567         3a       movie 8       Cid's bomb seals the underworld passage
 132:28          0e       movie 11      the Magma Rock opens the hole at Agart
 198:1           0e       movie 10      the Falcon drills its way up
 102:70          14       movie 12      travel to the Tower of Zot (ZOT.pmf, no audio)
-157:11          20       movie 5       the Giant of Babil 1 (to check in play-tests)
-157:106         21       movie 6       the Giant of Babil 2 (to check)
-157:140         22       movie 7       the Giant of Babil 3 (to check)
-139:54          16       movie 9       tanks vs. Red Wings in the underworld (Crash.pmf, to check)
+157:106         21       movie 5       the Giant of Babil comes out and fires
+157:298         24       movie 6       tanks and airships bombard it
+230:529         40       movie 7       the Giant falls
+139:54          16       movie 9       tanks vs. Red Wings in the underworld (Crash.pmf)
 139:96          0c       follow        tanks vs. Red Wings 2

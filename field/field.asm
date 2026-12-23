@@ -27,7 +27,7 @@
 .import DlgVwfMap, VwfBlankGfx
 .import VwfStartMap, VwfStartE1L, VwfStartE1H, VwfStartE2
 .import FldMapTitleLoad, FldMapTitleTfr, FldItemText, FldItemTiles
-.import VwfDecodePage, VwfTfrText, VwfNmi9, DlgIrqTop9, DlgIrqBtm9, TfrSprites9, DlgHofs9, FaceMain9, FaceTail9, Blend9, InitHWMist9, Clear9
+.import VwfDecodePage, VwfTfrText, VwfNmi9, DlgIrqTop9, DlgIrqBtm9, TfrSprites9, DlgHofs9, FaceMain9, FaceTail9, Blend9, InitHWMist9, Clear9, Flight9
 .import PlayMovie_ext, VwfProphecy, ProphecyFade9, MovieSpecial, VwfReloadVram
 .import GiveItem9, TakeItem9, FldSelId8, F7Check9
 .import LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
@@ -62,7 +62,7 @@ FLD_B10 = $7fca8c                       ; 1: the next event battle is 512 + n
 .import InitSound_ext, ExecSound_ext
 
 ; function exports
-.export _15c23d, InitHWRegs
+.export _15c23d, InitHWRegs, ClearVRAM
 .export InitCharProp_ext
 
 .export stack, JmpNMI, JmpIRQ
@@ -842,7 +842,10 @@ ReloadSubMap:
         sta     $2131
 .endif
         jmp     @84ea
-@84d0:  stz     $2130
+@84d0:
+.if !ULTIMATE                           ; (set as the map's palette loaded:
+        stz     $2130                   ; ex/mist9.asm Clear9)
+.endif
         stz     $2131
         jmp     @84ea
 @84d9:  stz     $212d
@@ -1023,7 +1026,11 @@ InitWorld:
         sta     hBGMODE
         lda     #$11                    ; enable sprites and bg1
         sta     $212c
+.if ULTIMATE
+        jsl     Clear9                  ; no color math in the masked margin
+.else
         stz     $2130                   ; disable color math
+.endif
         stz     $2131
         lda     $b1
         bne     @85d2
@@ -2188,13 +2195,17 @@ UpdateWipeNMI:
         sbc     f:WipeScanlineTbl+1,x
         tay
         sty     hVTIMEL
+.if ULTIMATE
+        lda     #$7f                    ; (open: x 0)
+.else
         lda     #$80
+.endif
         sec
         sbc     f:WipeScanlineTbl,x
         sta     hWH0
 .if ULTIMATE
         lda     #$70                    ; centred on the party (x 120), open:
-.else                                   ; x 1-239 (InitHWRegs)
+.else                                   ; x 0-239 (InitHWRegs)
         lda     #$7f
 .endif
         clc

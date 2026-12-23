@@ -7,15 +7,35 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w51 (always this name since w45, so that
-  your saves stay with it; CRC32 `38DA0E92`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w52 (always this name since w45, so that
+  your saves stay with it; CRC32 `6B5C7C89`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w50, `BBB64948`)
+## Changed since the last ROM (w51, `38DA0E92`)
+
+- Story scenes that were black: with no movie files beside the ROM, the
+  tanks against the Red Wings, the ship on its way to Zot, the Giant of
+  Babil, the Lunar Whale rising and Cid's bomb played on a black screen. In
+  every ROM since the movies came in. They are seen now.
+- With the movie files: after most of the movies the next place came up
+  scrambled or black, and the flights to the moon and back played their
+  movie and went nowhere. All fifteen scenes now go on as they do without
+  the movies. The Giant's three movies play at the scenes they show.
+- A grey strip lit up at the right edge whenever the screen flashed.
+- The world map shows the hole at Agart once the Magma Rock has opened it.
+- The ground under the airship in the underworld is the lava Advance shows
+  there (it was brown rock).
+- Cecil's words at the well are Advance's.
+- Played frame by frame to King Giott, the dolls, Golbez and Rydia.
+- Please check: the way down at Agart (with the movie files, if you use
+  them), and the deck of the airship below.
+- Load a save made in the game: a save state of an older ROM can hang.
+
+## Changed in w51 (since w50, `BBB64948`)
 
 - Rosa in the Tower of Zot: in every ROM since the bestiary she came back as
   garbage (no name in battle, wrong values, Cecil with his old portrait).
