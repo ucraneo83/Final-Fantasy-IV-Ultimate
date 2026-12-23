@@ -56,6 +56,7 @@ Bestiary9Run:
         shorta
         jsr     B9DrawPage
         jsl     B9W_TfrBG1
+        jsl     B9W_TfrSpr              ; (the buttons fade in with it)
         jsl     B9W_FadeIn
         jsl     B9W_Release
 @loop:  longa                           ; cursor: x 24, on the row's line
@@ -81,7 +82,7 @@ Bestiary9Run:
         and     #JOY_B
         beq     :+
         jsl     B9W_FadeOut             ; (Config draws itself again)
-        rts
+        jmp     B9BtnOff
 :       lda     $00                     ; A: a slain monster's entry
         and     #JOY_A
         beq     :+
@@ -173,17 +174,13 @@ B9DrawFrame:
         jsl     B9W_PosText
         ldy     #.loword(BK5)
         jsl     B9W_PosText
-        jsr     B9BtnPal                ; L, R on the list window's top
-        lda     #B9_PAL_BUTTON
-        sta     f:B9P_BTN
-        lda     #10                     ; corners, A, B: Advance's buttons
-        sta     B9_LINE                 ; (one-row text: the two-row kind
-        lda     #2                      ; blanked the border above them)
+        jsr     B9BtnOff                ; Advance's buttons: L, R on the list
+        ldx     #$4708                  ; window's top corners, A, B
         ldy     #.loword(B9L_L)
-        jsr     B9Button
-        lda     #29
+        jsr     B9BtnXY
+        ldx     #$47e8
         ldy     #.loword(B9L_R)
-        jsr     B9Button
+        jsr     B9BtnXY
         lda     #25
         sta     B9_LINE
         lda     #3
@@ -368,9 +365,7 @@ B9_TPAL         = $1ba8                 ; B9Tint: the palette bits
 B9_TCNT         = $1ba9                 ; B9Tint: cells
 B9_PAL_YELLOW   = $08                   ; menu palette 2: Advance's yellow numbers
 B9_YELLOW       = $2fbf                 ; its colour (255, 235, 90)
-B9_PAL_BUTTON   = $10                   ; menu palette 4 (set here): buttons
 B9_PAL_YELLOW5  = $14                   ; menu palette 5: yellow (save9.asm)
-B9_PAL_BTN_E    = $2c                   ; the entry's: palette 3, in front (mode 1)
 B9_PIC_ROW      = 6                     ; the picture: screen rows 6-21, cells 0-15
 
 ; bank $7f, the menu's part (ex/menu_vwf.asm: the field's data is below $a000)
@@ -383,7 +378,6 @@ B9P_SRC         = $7fae10               ; 3 (+1): a DMA's source
 B9P_BG          = $7fae14               ; 3 (+1): the background's record
 B9P_MON         = $7fae18               ; 3 (+1): the monster's record
 B9P_N           = $7fae1c               ; 2: tiles
-B9P_BTN         = $7fae1e               ; 1: the buttons' palette bits
 
 B9Entry:
         stz     B9_PAGE
@@ -391,6 +385,7 @@ B9Entry:
         jsr     B9PicSave
         jsr     B9EntryDraw
         jsl     B9W_TfrBG1
+        jsl     B9W_TfrSpr              ; (the buttons fade in with it)
         jsl     B9W_FadeIn
         jsl     B9W_Release
 @loop:  lda     #$f0                    ; (no cursor here)
@@ -407,6 +402,7 @@ B9Entry:
         jsr     B9DrawFrame
         jsr     B9DrawPage
         jsl     B9W_TfrBG1
+        jsl     B9W_TfrSpr              ; (the buttons fade in with it)
         jsl     B9W_FadeIn
         jsl     B9W_Release
         rts
@@ -485,6 +481,7 @@ B9NextSlain:
         jsl     B9W_FadeOut
         jsr     B9EntryDraw
         jsl     B9W_TfrBG1
+        jsl     B9W_TfrSpr              ; (the buttons fade in with it)
         jsl     B9W_FadeIn
         jsl     B9W_Release
         rts
@@ -506,8 +503,7 @@ B9Word:
 
 .a8
 B9EntryDraw:
-        lda     #B9_PAL_BTN_E
-        sta     f:B9P_BTN
+        jsr     B9BtnOff
         jsl     B9W_ClearBG1
         ldx     #.loword(B9EwName)
         jsr     B9Win
@@ -526,14 +522,12 @@ B9EntryDraw:
         lda     f:B9_PTR+2
         ldy     B9_PTR
         jsr     B9RowFar
-        lda     #B9_PIC_ROW             ; L, R: on the picture's top corners
-        sta     B9_LINE
-        lda     #1
-        ldy     #.loword(B9L_L)
-        jsr     B9Button
-        lda     #14
+        ldx     #(B9_PIC_ROW * 8 - 1) << 8
+        ldy     #.loword(B9L_L)         ; L, R: on the picture's top corners
+        jsr     B9BtnXY
+        ldx     #(B9_PIC_ROW * 8 - 1) << 8 | 112
         ldy     #.loword(B9L_R)
-        jsr     B9Button
+        jsr     B9BtnXY
         lda     #24                     ; A Switch  B Cancel (Advance's places:
         sta     B9_LINE                 ; inside the window's cells 1-14)
         lda     #1
@@ -1316,70 +1310,6 @@ B9DmaW:
         lda     #$80
         sta     f:hMDMAEN
 @z:     rts
-
-; [ palette 4: Advance's buttons (L, R, A, B): white, a black letter, a
-;   grey edge (BG1 palette 4: unused by the menu otherwise) ]
-
-.a8
-B9BtnPal:
-        longa
-        lda     #$7fff
-        sta     $a022
-        lda     $a002                   ; the window's colour
-        sta     $a024
-        stz     $a026
-        shorta
-        rts
-
-; [ a button (y: its letter, a string here) at column a, line B9_LINE ]
-
-.a8
-B9Button:
-        pha
-        jsr     B9PutAt
-        pla
-        jsr     B9At
-        phx
-        longa                           ; its text tile, still in the VWF
-        txa                             ; stage (sent at the next vblank):
-        clc                             ; the letter 1 pixel right, the cell
-        adc     $29                     ; filled and its corners rounded
-        tax
-        lda     a:$0000,x
-        and     #$00ff
-        asl_n   4
-        tax
-        shorta
-        ldy     #8                      ; a box 7 pixels wide: colour 1 (white),
-@r:     lda     f:$7fc000,x             ; the letter 3 (black), around it 2
-        lsr                             ; (the window's); no shadow
-        ora     #$80
-        sta     f:$7fc000,x
-        lda     f:$7fc001,x
-        lsr
-        and     f:$7fc000,x             ; both planes: the letter
-        ora     #$01
-        sta     f:$7fc001,x
-        lda     #$fe
-        sta     f:$7fc000,x
-        inx
-        inx
-        dey
-        bne     @r
-        lda     #$7c                    ; the corners
-        sta     f:$7fc000-16,x
-        sta     f:$7fc000-2,x
-        lda     f:$7fc001-16,x
-        ora     #$83
-        sta     f:$7fc001-16,x
-        lda     f:$7fc001-2,x
-        ora     #$83
-        sta     f:$7fc001-2,x
-        plx
-        lda     #1
-        sta     B9_TCNT
-        lda     f:B9P_BTN
-        ; fall through
 
 ; [ palette bits a for B9_TCNT cells from offset x (B9At) ]
 

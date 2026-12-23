@@ -1312,8 +1312,13 @@ MenuTextUpdateTbl:
         .addr   $bb1e,$beaa
         .byte   $0c,$0a                 ; 1: character names
         .addr   $b966,$bec2
+.if ULTIMATE
+        .byte   $08,$0a                 ; 2: character hp (4 cells, then the
+        .addr   $b9de,$bece             ; gauge: ex/gauge9.asm)
+.else
         .byte   $12,$0a                 ; 2: character hp
         .addr   $b9de,$bed0
+.endif
         .byte   $0a,$0a                 ; 3: battle commands
         .addr   $8cb2,$c1f4
 
@@ -1429,7 +1434,11 @@ MenuTextBufTbl:
         .addr   $74fd,$b966             ; character names
         .byte   $06,$00
         .addr   $74fd,$b9de             ; character hp
+.if ULTIMATE
+        .byte   $04,$00
+.else
         .byte   $09,$00
+.endif
         .addr   $74fd,$ba92             ; character mp
         .byte   $07,$02
 
@@ -1459,11 +1468,15 @@ MenuText_0001:
 
 ; 2: character current/max hp
 MenuText_0002:
+.if ULTIMATE                            ; (as on Advance: without the most)
+        .byte   $08,$01,$01, $0a,$01,$01, $07,$01,$01, $0b,$01,$01, $09,$01,$01
+.else
 @ff8a:  .byte   $08,$01,$c7,$08,$02,$01
         .byte   $0a,$01,$c7,$0a,$02,$01
         .byte   $07,$01,$c7,$07,$02,$01
         .byte   $0b,$01,$c7,$0b,$02,$01
         .byte   $09,$01,$c7,$09,$02,$01
+.endif
 
 ; 3: character current/max mp
 MenuText_0003:

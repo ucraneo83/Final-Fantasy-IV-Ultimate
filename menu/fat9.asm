@@ -23,7 +23,7 @@ NM_LOW          = $1b01                 ; 1: lower case
 NM_LEN          = $1b02
 NM_KEYS         = $1b03                 ; 1: the letters were shown once
 NM_NAME         = $1b0a                 ; 6
-FACE_TILE       = $40                   ; OBJ tiles $40-$73, 32 x 32
+FACE_TILE       = $30                   ; OBJ tiles $30-$63, 32 x 32
 
 .pushseg
 .segment "ex_menu2"
@@ -89,9 +89,7 @@ StWindows:
         jsr     I9Free
         jsr01   SelectClearBG2
         jsr01   SelectClearBG1
-        jsr     B9BtnPal
-        lda     #B9_PAL_BUTTON
-        sta     f:B9P_BTN
+        jsr     B9BtnOff
         ldy     #.loword(StFaceWindow)
         jsr01   DrawWindow
         ldy     #.loword(StBarWindow)
@@ -801,28 +799,7 @@ NmDraw:
         jsr01   DrawWindow
         ldy     #.loword(NmHelpWindow)
         jsr01   DrawWindow
-        lda     #15
-        sta     B9_LINE
-        lda     #24
-        ldy     #.loword(B9L_A)
-        jsr     B9Button
-        lda     NM_MODE
-        dec
-        bne     :+
-        lda     #17
-        sta     B9_LINE
-        lda     #24
-        ldy     #.loword(B9L_B)
-        jsr     B9Button
-        lda     #13
-        sta     B9_LINE
-        lda     #2
-        ldy     #.loword(B9L_L)
-        jsr     B9Button
-        lda     #21
-        ldy     #.loword(B9L_R)
-        jsr     B9Button
-:       lda     NM_KEYS
+        lda     NM_KEYS
         beq     :+
         jsr     NmLetters
         ldx     #NmTShift - S9Texts
@@ -841,10 +818,31 @@ NmDraw:
         sta     E9_DIRTY
         rts
 
+; [ the buttons (each frame, as all the sprites here) ]
+
+NmButtons:
+        ldx     #117 << 8 | 192
+        ldy     #.loword(B9L_A)
+        jsr     B9BtnXY
+        lda     NM_MODE
+        dec
+        bne     :+
+        ldx     #133 << 8 | 192
+        ldy     #.loword(B9L_B)
+        jsr     B9BtnXY
+        ldx     #$6708                  ; the letters' window's top corners
+        ldy     #.loword(B9L_L)
+        jsr     B9BtnXY
+        ldx     #$67a8
+        ldy     #.loword(B9L_R)
+        jsr     B9BtnXY
+:       jmp     B9BtnForget
+
 ; [ hands, the line under the next letter ]
 
 NmSprites:
         jsr     StSprites
+        jsr     NmButtons
         lda     NM_WHO                  ; the hand at the character
         asl
         sta     E9_TMP

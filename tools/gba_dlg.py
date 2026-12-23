@@ -167,6 +167,44 @@ DLG_BANKS = 16
 FACE_LEFT, PLAIN_LEFT, WINDOW = 34, 4, 224     # ex/vwf.asm (VWF_LEFT, FACE_W)
 
 
+def code_width(c, wid, names):
+    if c < 0x155:
+        return wid[c] if c < len(wid) else 0
+    if 0x158 <= c <= 0x163:
+        k = c - 0x158
+        return sum(wid[x] for x in names[8 * k:8 * k + 8].split(b"\x0c")[0] if x < len(wid))
+    return 0
+
+
+# the prologue's crawl (its lines: strings 1807-1813, 1815-1825, 1826-1827)
+# as Advance rolls it (table 0x080CCD18, code 0x080153E0; measured on
+# Advance 2026-12-22): 1 pixel per 8 frames, the lines entering at the lower
+# edge of a window of four, the first one 96 pixels after the scenery, each
+# centred; 61 pixels after the first part, 76 after the second; the end 20
+# after the last line has left. Ours by whole lines and pages of four: the
+# first line stood at the top at once and was gone in two seconds.
+CRAWL = 1807
+CRAWL_LINES = [None] * 10 + list(range(1807, 1814)) + [None] * 4 + list(range(1815, 1826)) + \
+    [None] * 5 + [1826, 1827] + [None] * 5
+CRAWL_MID = 128 - 12                    # the screen's middle, from the text's left
+
+
+def crawl(ts, parts, space):
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "gba")
+    wid = open(os.path.join(path, "font_dlg.wid"), "rb").read()
+    names = open(os.path.join(path, "names.bin"), "rb").read()
+    assert len(CRAWL_LINES) % 4 == 0 and set(filter(None, CRAWL_LINES)) <= set(ts)
+    codes = []
+    for n, t in enumerate(CRAWL_LINES):
+        if n:
+            codes.append(0x156)
+        if t:
+            c = list(parts[ts.index(t)])
+            pad = CRAWL_MID - sum(code_width(k, wid, names) for k in c) / 2
+            codes += [space] * round(pad / wid[space]) + c
+    return codes
+
+
 def fit_lines(codes, space):
     """A line past the window (the VWF drops the glyphs beyond 224 px; a
     speaker portrait starts the text at 34 px instead of 4) is broken at its
@@ -182,16 +220,11 @@ def fit_lines(codes, space):
         return codes
 
     def w(c):
-        if c < 0x155:
-            return wid[c] if c < len(wid) else 0
-        if 0x158 <= c <= 0x163:
-            k = c - 0x158
-            return sum(wid[x] for x in names[8 * k:8 * k + 8].split(b"\x0c")[0] if x < len(wid))
-        return 0
+        return code_width(c, wid, names)
     out, left, x, last_space = [], PLAIN_LEFT, PLAIN_LEFT, None
     for c in codes:
-        if 0x16D <= c <= 0x178 or c in (0x17A, 0x182):
-            new = FACE_LEFT if c <= 0x178 else PLAIN_LEFT
+        if 0x16D <= c <= 0x179 or c in (0x17A, 0x182):       # (0x179: Golbez)
+            new = FACE_LEFT if c <= 0x179 else PLAIN_LEFT
             if x == left:
                 x = new
             left = new
@@ -265,6 +298,8 @@ def import_dlg(gba_path, map_path, out_path):
                 if n:
                     codes += [0x156] if lines else PAGE
                 codes += c
+            if ts[0] == CRAWL:
+                codes = crawl(list(ts), parts, enc[32])
             codes = place_cmds(codes, cmds)
             codes = fit_lines(codes, enc.get(32))        # (the space: ASCII 32)
             if not lines:

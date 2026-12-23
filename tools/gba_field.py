@@ -21,6 +21,7 @@ Formats: docs/notes/field_formats.md.
 import hashlib
 import os
 import re
+import heapq
 import struct
 import sys
 from collections import Counter, defaultdict
@@ -473,6 +474,7 @@ class Converter:
         self.ts_cache = {}
         self.legacy = False         # make_quads: A over B (metatile limit)
         self.legacy_maps = []
+        self.shut = {}              # shut_out's: map -> (cells, cells lost)
 
     def tileset(self, ts):
         if ts not in self.ts_cache:
@@ -707,6 +709,84 @@ class Converter:
         px = tile_px(gfx, (q[0] & 0x3FF) - 0x200)
         return pair if len({c for row in px for c in row}) == 1 else None
 
+    def shut_out(self, mid, keys, fixed, info, W, H):
+        """Ground that Advance leaves free and one reaches only since the map is
+        drawn from it (a level of its own there, or a wall of the SNES's): if
+        it leads to the map's edge, which is a way out too, the SNES's walls
+        come back. Until 2026-12-22 one walked from Baron's river to its bank
+        and off the map."""
+        def our(x, y):
+            if not (0 <= x < W and 0 <= y < H):
+                return None
+            k = keys[y][x]
+            k = fixed.get(k) if not isinstance(k, tuple) else k
+            return k[1] if k else (0, 0)
+
+        def van(x, y):
+            return info[(x, y)][:2] if (x, y) in info else None
+        gone = {(t[0], t[1]) for t in snes_triggers(self.snes_root, mid) if t[2] < 0xFE} | \
+            {c for c, v in info.items() if v[1] & 0x10}
+        near = ((1, 0), (-1, 0), (0, 1), (0, -1))
+        start = {c for c in self.entrances.get(mid, ()) if van(*c) and van(*c)[0] & 3} | {
+            (x + dx, y + dy) for x, y in gone for dx, dy in near
+            if van(x + dx, y + dy) and van(x + dx, y + dy)[0] & 3 and (x + dx, y + dy) not in gone}
+
+        def reach(prop):
+            seen, q = set(), [(x, y, (prop(x, y) or (0, 0))[0] & 3 or 3) for x, y in start]
+            while q:
+                x, y, z = q.pop()
+                p = prop(x, y)
+                if (x, y, z) in seen or p is None:
+                    continue
+                seen.add((x, y, z))
+                if (x, y) in gone and (x, y) not in start:
+                    continue
+                if p[0] & 3 and not p[0] & 4:
+                    z = p[0] & 3                # (field/move.asm: the level taken)
+                q += [(x + dx, y + dy, z) for dx, dy in near if (prop(x + dx, y + dy) or (0, 0))[0] & 3 & z]
+            return {c[:2] for c in seen}
+        for y in range(H):                      # past the SNES's edge: out, as there
+            for x in range(W):
+                k = keys[y][x]
+                if (x > 31 or y > 31) and isinstance(k, tuple) and k[1][0] & 3 and not k[1][1] & 0x90:
+                    keys[y][x] = (k[0], (k[1][0], k[1][1] | 0x10))
+                    gone.add((x, y))
+        was, now = reach(van), reach(our)
+        new = {c for c in now - was if c in info}
+        if not any(c[0] in (0, 31) or c[1] in (0, 31) for c in new):
+            return
+        shut = [(x, y) for x, y in new if not info[(x, y)][0] & 3 and info[(x, y)][2] is None and
+                isinstance(keys[y][x], tuple)]
+        old = {c: keys[c[1]][c[0]] for c in shut}
+        for (x, y), (q, (b0, b1)) in old.items():
+            keys[y][x] = (q, (b0 & ~0x87, b1))
+        for _ in range(60):                     # a way the SNES has and Advance
+            got = reach(our)                    # leads elsewhere: the cells of the
+            lost = sorted((now & was) - got)    # shortest such way stay open
+            if not lost:
+                break
+            cost, prev, q = {lost[0]: 0}, {}, [(0, lost[0])]
+            while q:
+                d, c = heapq.heappop(q)
+                if c in got:
+                    while c in prev:
+                        if c in old:
+                            keys[c[1]][c[0]] = old.pop(c)
+                        c = prev[c]
+                    break
+                if d > cost[c]:
+                    continue
+                for dx, dy in near:
+                    n = (c[0] + dx, c[1] + dy)
+                    if n in old or n in now and (our(*n) or (0, 0))[0] & 3:
+                        e = d + (100 if n in old else 1)
+                        if e < cost.get(n, 1 << 30):
+                            cost[n], prev[n] = e, c
+                            heapq.heappush(q, (e, n))
+            else:
+                break
+        self.shut[mid] = (len(old), len(shut) - len(old), len(lost))
+
     def secret_patches(self, mid, k):
         """GBA map patches that may open a secret block of SNES map mid on
         GBA map k: (x, y, layer, w, h, source): SECRET_PATCH's, and k's own
@@ -746,6 +826,9 @@ class Converter:
         (over 32 x 32 it streams: ex/field9.asm Bg2Stream9); else bg2lay
         is None."""
         info = snes.cells(mid)
+        self.snes_root = snes.root
+        if not hasattr(self, "entrances"):
+            self.entrances = snes_entrances(snes.root)
         for x, y in extra:                  # extra triggers (gba_events)
             b0, b1, _ = info.get((x, y), (0, 0, None))
             info[(x, y)] = (b0, b1, "trigger")
@@ -787,8 +870,6 @@ class Converter:
                     self.sky = tuple(q & ~PRIO for q in void)
             two = None
             if m["flags"] & 8:
-                if not hasattr(self, "entrances"):
-                    self.entrances = snes_entrances(snes.root)
                 two = walk_levels(m, [(x + dx, y + dy) for x, y in self.entrances.get(mid, ())])
             for gy in range(m["h"]):
                 for gx in range(m["w"]):
@@ -852,8 +933,11 @@ class Converter:
                     b1 |= sb1 & 0x71            # damage, exit to the previous
                     if kind == "trigger":       # map, talk across (a counter), encounters
                         b0, b1 = b0 or 3, b1 | 0x80
-                    elif kind == "treasure":
-                        b1 |= 0x80
+                    elif kind == "treasure":    # hidden in the scenery: faced, not
+                        b0 = b0 & ~7 | sb0 & 7  # stepped on, where the SNES has it so
+                        b1 |= 0x80              # (a step took its record for an exit:
+                                                # Baron's river, played 2026-12-22, a
+                                                # warp to nowhere)
                     keys[y][x] = "chest" if kind == "chest" else (q, (b0, b1))
         # rooms the GBA picture leaves out (an SNES map of several rooms of
         # which Advance draws only some, e.g. $08A, $074): a reachable SNES
@@ -1033,6 +1117,7 @@ class Converter:
             bq = make_quads({"flags": 1}, self.tileset(ts0)[2], gfx0)
             bg_keys = [(bq(d[4 + i], 0), (0, 0)) for i in range(bw * bh)]
             bg_dim = (bw, bh)
+        self.shut_out(mid, keys, fixed, info, W, H)
         self.over = 0 if srcs[0][3]["flags"] & 4 else 0x2000     # (layer B's priority)
         layout, gfx, tset, nmeta, ntiles, warn = self.assemble(
             mid, keys, chest_key, open_key, gfx0, pal0, fixed, range(SECRET, SECRET + 8),
@@ -1230,6 +1315,52 @@ def triggers(c, conv_maps, snes_id, report):
             continue
         out += [x, y, dest, DIRS.get(face, 2) << 6 | (ex & 0x3F), ey]
     return out, nchest
+
+
+def map_exits(rom, k):
+    """GBA map k: its exit records, and {cell: record}."""
+    m = load_map(rom, k)
+    ep = rom.u32(MAPT + 28 * k + 8) - 0x08000000
+    ex = [struct.unpack_from("<HBBBB", rom.g, ep + 12 * i) for i in range(min(64, len(m["exits"])))]
+    P = m["planes"][0]
+    return ex, {(x, y): ex[P[y][x] - 0x40] for y in range(m["h"]) for x in range(m["w"])
+                if 0 <= P[y][x] - 0x40 < len(ex)}
+
+
+def landings(rom, snes, plan):
+    """Where one stands after leaving a room, as on Advance: [(SNES map, x, y,
+    x', y')], the square the SNES has and Advance's. Most are the same: on
+    the door (the room only says "back"), or a step from it (a record)."""
+    plan, exits, out = dict(plan), {}, []
+
+    def gba(k):
+        if k not in exits:
+            exits[k] = map_exits(rom, k) if k not in WIDE else ([], {})
+        return exits[k]
+    for n, parts in sorted(plan.items()):
+        half, doors = n & 0x100, snes_triggers(snes.root, n)
+        for x, y, to, *_ in doors:
+            m = half | to
+            if to >= 0xFB or m not in plan:
+                continue
+            back = [(r[3] & 63, r[4] & 63) for r in snes_triggers(snes.root, m) if r[2] < 0xFB and half | r[2] == n]
+            back = [c for c in back if abs(c[0] - x) + abs(c[1] - y) < 4]
+            if not back and not any(v[1] & 0x10 and v[0] & 3 for v in snes.cells(m).values()):
+                continue
+            here = back[0] if back else (x, y)
+            for k, dx, dy in parts:
+                q = gba(k)[1].get((x + dx, y + dy))
+                if not q:
+                    continue
+                there = [(e[1] - dx, e[2] - dy) for e in gba(q[0])[0] if e[0] == k]
+                there = [c for c in there if abs(c[0] - x) + abs(c[1] - y) < 4]
+                if there and here not in there:
+                    c, v = there[0], snes.cells(n).get(there[0])
+                    if v and v[0] & 3 and (c == (x, y) or v[2] is None):
+                        out.append((n,) + here + c)
+                break
+    assert len({r[:3] for r in out}) == len(out)
+    return out
 
 
 def snes_triggers(root, mid):
@@ -1968,6 +2099,13 @@ def main():
             for j in range(0, len(data), 16):
                 lines.append("        .byte   " + ",".join("$%02x" % v for v in data[j:j + 16]))
     lines.append('.segment "ex_evt9"')        # (ex/ex.asm goes on in this segment)
+    lines += [".pushseg", '.segment "ex_portail"']
+    lines.append("Land9:                  ; map, half, x, y -> x, y (ex/land9.asm)")
+    land = landings(rom, snes, rep_plan(root, rom, snes, []))
+    lines += ["        .byte   $%02x,%d,%d,%d,%d,%d" % (n & 255, n >> 8, x, y, a, b) for n, x, y, a, b in land]
+    lines.append("Land9End:")
+    lines.append(".popseg")
+    print("%d exits land as on Advance, not as on the SNES" % len(land))
     open(outdir + "/field9.asm", "w").write("\n".join(lines) + "\n")
     import progress
     notes = progress.Notes("ff4", "gba_field")

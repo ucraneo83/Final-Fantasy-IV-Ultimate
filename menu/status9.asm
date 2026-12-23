@@ -76,7 +76,7 @@ S9Draw:
         jsr01   DrawWindow
         ldy     #.loword(S9PageWindow)
         jsr01   DrawWindow
-        jsr     E9DrawLR                ; (first: B9Button's tiles)
+        jsr     E9DrawLR
         lda     #26
         sta     B9_LINE
         lda     #21

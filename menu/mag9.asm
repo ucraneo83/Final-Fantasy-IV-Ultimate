@@ -902,6 +902,7 @@ MgDrawTarget:
         jsr01   DrawWindow
         ldy     #.loword(I9TWin4)
         jsr01   DrawWindow
+        jsr     I9TButtons
         ldx     #0
 @t:     longa
         lda     f:MgTTexts,x
@@ -1117,9 +1118,7 @@ MgKindTexts:
 MgTTexts:
         .word   bg_pos 22,1, .loword(I9STarget)
         .word   bg_pos 22,20, .loword(MgSUse)
-        .word   bg_pos 22,24, .loword(I9SKeyA)
         .word   bg_pos 24,24, .loword(I9SConfirm)
-        .word   bg_pos 22,26, .loword(I9SKeyB)
         .word   bg_pos 24,26, .loword(I9SCancel)
         .word   $ffff
 

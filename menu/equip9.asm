@@ -40,7 +40,6 @@ E9_NEW          = $7faee0               ; 3: the values with the list's item
 E9_BESTW        = $7faee4               ; 2: Best Equip.: weapon,
 E9_BESTA        = $7faee6               ; 2: arrows,
 E9_BESTB        = $7faee8               ; 2: bow (bag offsets; $ffff none)
-E9_LR           = $7fae60               ; 8: the L and R cells, two each
 E9_SLOT         = $7faeee               ; 1: $1b37 kept
 E9_W            = $7faef0               ; 2: an item, as in the bag
 
@@ -184,18 +183,7 @@ E9DrawAll:
         jsr01   DrawWindow
         ldy     #.loword(E9DescWindow)
         jsr01   DrawWindow
-        jsr     E9DrawLR                ; first: B9Button's tiles must be
-                                        ; among the first 256
-        longa
-        lda     $b600 + bg_pos 2,0
-        sta     f:E9_LR
-        lda     $b600 + bg_pos 29,0
-        sta     f:E9_LR+2
-        lda     $b600 + bg_pos 2,1
-        sta     f:E9_LR+4
-        lda     $b600 + bg_pos 29,1
-        sta     f:E9_LR+6
-        shorta
+        jsr     E9DrawLR
         ldx     #0                      ; the fixed texts
 @t:     lda     f:E9Texts+3,x
         cmp     #$ff
@@ -260,109 +248,28 @@ E9Handed:
         shorta
         rts
 
-; [ draw the L and R buttons (also status9.asm) ]
+; [ the L and R buttons (also status9.asm, mag9.asm) ]
 
 E9DrawLR:
-        jsr     B9BtnPal
-        lda     #B9_PAL_BUTTON
-        sta     f:B9P_BTN
-        lda     #2
+        jsr     B9BtnOff
+E9PutLR:
+        ldx     #$0008                  ; the windows' top corners, as on Advance
         ldy     #.loword(B9L_L)
-        jsr     E9Tag
-        lda     #29
+        jsr     B9BtnXY
+        ldx     #$00e8
         ldy     #.loword(B9L_R)
-        ; fall through
-
-; [ a button on the top border, column a, letter y: one pixel down (the
-;   screen hides the first), its last row in the cell below ]
-
-E9Tag:
-        pha
-        phy
-        stz     B9_LINE
-        jsr     B9Button
-        inc     B9_LINE
-        ply
-        lda     1,s
-        jsr     B9Button
-        lda     1,s
-        jsr     E9Tile
-        phx
-        stz     B9_LINE
-        lda     3,s
-        jsr     E9Tile
-        longa
-        lda     f:$7fc00e,x             ; the last row
-        pha
-        txa
-        clc
-        adc     #12
-        tax
-        ldy     #7
-:       lda     f:$7fc000,x
-        sta     f:$7fc002,x
-        dex2
-        dey
-        bne     :-
-        lda     #$00ff                  ; white, on the border
-        sta     f:$7fc002,x
-        pla
-        plx
-        sta     f:$7fc000,x
-        ldy     #7
-        lda     #$ff00                  ; the window's colour
-:       sta     f:$7fc002,x
-        inx2
-        dey
-        bne     :-
-        shorta
-        pla
-        rts
-
-; [ x = the text tile of column a, line B9_LINE, in the VWF stage ($7fc000) ]
-
-E9Tile:
-        jsr     B9At
-        longa
-        txa
-        clc
-        adc     $29
-        tax
-        lda     a:$0000,x
-        and     #$00ff
-        asl4
-        tax
-        shorta
-        rts
+        jmp     B9BtnXY
 
 ; [ the L and R buttons: not in the list ]
 
 E9Buttons:
-        longa
-        lda     f:E9_LR
-        tax
-        lda     f:E9_LR+2
-        tay
-        lda     f:E9_LR+4
-        sta     $b600 + bg_pos 2,1
-        lda     f:E9_LR+6
-        sta     $b600 + bg_pos 29,1
+        jsr     B9BtnOff
         lda     E9_MODE
-        and     #$00ff
         cmp     #2
-        bne     :+
-        lda     $b600 + bg_pos 3,1      ; the window's blank
-        sta     $b600 + bg_pos 2,1
-        sta     $b600 + bg_pos 29,1
-        lda     $b600 + bg_pos 3,0      ; the window's top border
-        tax
-        tay
-:       stx     $b600 + bg_pos 2,0
-        sty     $b600 + bg_pos 29,0
-        shorta
-        lda     #1
-        tsb     E9_DIRTY
-        rts
+        beq     :+
+        jsr     E9PutLR
+        jmp     B9BtnForget             ; (no ResetSprites follows)
+:       rts
 
 ; [ the string y of this bank at x (bg_pos), one row, BG1 ]
 

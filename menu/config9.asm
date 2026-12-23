@@ -51,6 +51,7 @@ ConfigMenuSelect9:
         jsr     Cfg9Help
         jsr     Cfg9Colors
         jsr     TfrBG1Tiles
+        jsr     TfrSprites
         jsr     FadeIn
         jmp     Cfg9Loop
 
@@ -70,6 +71,7 @@ Cfg9DrawMain:
         jsr     DrawWindow
         ldy     #.loword(Cfg9KeyWindow)
         jsr     DrawWindow
+        jsl     Btn9Config              ; its buttons (menu/btn9.asm)
         ldx     #0
 @lab:   phx                             ; the labels and fixed values
         longa
@@ -639,7 +641,7 @@ Cfg9HelpWindow:
 Cfg9KeyWindow:
         def_window 21,22,8,4
 
-CFG9_FIXED = 20
+CFG9_FIXED = 18
 CF0:    def_ptxt 3,6,{BATTLE_MODE_STR,0}
 CF1:    def_ptxt 3,8,{BATTLE_SPEED_STR,0}
 CF2:    def_ptxt 3,10,{BATTLE_MSG_STR,0}
@@ -656,8 +658,6 @@ CF12:   def_ptxt 22,14,{CFG9_KEEP_STR,0}
 CF13:   def_ptxt 15,16,{CFG9_R_STR,0}
 CF14:   def_ptxt 19,16,{CFG9_G_STR,0}
 CF15:   def_ptxt 23,16,{CFG9_B_STR,0}
-CF16:   def_ptxt 22,23,{CFG9_KEY_A_STR,0}
-CF17:   def_ptxt 22,25,{CFG9_KEY_B_STR,0}
 CF18:   def_ptxt 24,23,{CFG9_CONFIRM_STR,0}
 CF19:   def_ptxt 24,25,{CFG9_CANCEL_STR,0}
 
@@ -735,7 +735,7 @@ Cfg9BarGfx:
 .segment "ex_menu2"
 Cfg9FixedTbl:
         .addr   CF0, CF1, CF2, CF3, CF4, CF5, CF6, CF7, CF8, CF9
-        .addr   CF10, CF11, CF12, CF13, CF14, CF15, CF16, CF17, CF18, CF19
+        .addr   CF10, CF11, CF12, CF13, CF14, CF15, CF18, CF19
 Cfg9HelpTbl:
         .addr   CH0A, CH0B, CH1A, 0, CH2A, CH2B, CH3A, CH3B
         .addr   CH4A, CH4B, CH5A, 0, CH6A, 0

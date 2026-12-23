@@ -33,8 +33,8 @@ def cure():
     for w in (60, 70):
         e.press('a', 4)
         e.run(w)
-    W = e.wram()                                             # (two columns: its place in the bag)
-    i = [W[0x1440 + 2 * k] for k in range(48)].index(SAND_RUBY)
+    W = e.wram()                                             # (two columns: its place in the window's
+    i = [W[0x712 + 2 * k] for k in range(48)].index(SAND_RUBY)       # list, which leaves equipment out)
     for b in ['right'] * (i % 2) + ['down'] * (i // 2):
         e.press(b, 4)
         e.run(14)

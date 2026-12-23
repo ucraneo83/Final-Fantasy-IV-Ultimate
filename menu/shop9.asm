@@ -531,14 +531,12 @@ ShMsg:
         jsr     I9Free
         jsr01   SelectClearBG2
         jsr01   SelectClearBG1
-        jsr     B9BtnPal
-        lda     #B9_PAL_BUTTON
-        sta     f:B9P_BTN
+        jsr     B9BtnOff
         ldy     #.loword(ShMsgWindow)
         jsr01   DrawWindow
         lda     #25
         sta     B9_LINE
-        lda     #28
+        lda     #29
         ldy     #.loword(B9L_A)
         jsr     B9Button
         jsr     ShHead

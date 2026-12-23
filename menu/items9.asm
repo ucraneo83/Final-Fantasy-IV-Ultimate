@@ -693,6 +693,22 @@ I9Target:
         sta     $e7
         jmp     I9ShowList
 
+; [ the target windows' buttons (also mag9.asm) ]
+
+I9TButtons:
+        jsr     B9BtnOff                ; (A) Confirm, (B) Cancel
+        lda     #24
+        sta     B9_LINE
+        lda     #23
+        ldy     #.loword(B9L_A)
+        jsr     B9Button
+        lda     #26
+        sta     B9_LINE
+        lda     #23
+        ldy     #.loword(B9L_B)
+        jsr     B9Button
+        rts
+
 I9DrawTarget:
         jsr01   SelectClearBG2
         ldy     #.loword(I9TWin1)
@@ -709,14 +725,9 @@ I9DrawTarget:
         ldy     #.loword(I9SLeft)
         ldx     #bg_pos 22,5
         jsr     I9Str
-        ldy     #.loword(I9SKeyA)
-        ldx     #bg_pos 22,24
-        jsr     I9Str
+        jsr     I9TButtons
         ldy     #.loword(I9SConfirm)
         ldx     #bg_pos 24,24
-        jsr     I9Str
-        ldy     #.loword(I9SKeyB)
-        ldx     #bg_pos 22,26
         jsr     I9Str
         ldy     #.loword(I9SCancel)
         ldx     #bg_pos 24,26
@@ -924,8 +935,6 @@ I9STrash:       .byte   I9_TRASH_STR,0
 I9SItems:       .byte   ITEM_STR,0
 I9STarget:      .byte   I9_TARGET_STR,0
 I9SLeft:        .byte   I9_LEFT_STR,0
-I9SKeyA:        .byte   CFG9_KEY_A_STR,0
-I9SKeyB:        .byte   CFG9_KEY_B_STR,0
 I9SConfirm:     .byte   CFG9_CONFIRM_STR,0
 I9SCancel:      .byte   CFG9_CANCEL_STR,0
 

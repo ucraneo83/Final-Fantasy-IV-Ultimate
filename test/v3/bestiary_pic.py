@@ -115,14 +115,14 @@ for k, m in enumerate(SLAIN):
     bad = 0
     for y in range(128):
         for x in range(128):
-            if y < 8 and (8 <= x < 16 or 112 <= x < 120):
+            if y < 12 and not 16 <= x < 112:
                 continue                       # the L / R buttons
             wv = want[y][x]
             if wv is None:
                 wv = 0                         # the backdrop (black)
             bad += got[y][x] != wv
     bad_all += bad
-    print('entry %3d (GBA monster %3d): %d of %d pixels differ' % (ent + 1, m, bad, 128 * 128 - 128))
+    print('entry %3d (GBA monster %3d): %d of %d pixels differ' % (ent + 1, m, bad, 128 * 128 - 384))
 press('b', wait=120)
 W = e.wram()
 cur, top = W[0x1b80] | W[0x1b81] << 8, W[0x1b82] | W[0x1b83] << 8

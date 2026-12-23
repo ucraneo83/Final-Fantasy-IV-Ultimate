@@ -31,8 +31,11 @@ import sys
 CHAR_PAL = [0, 14, 3, 5, 6, 2, 7, 8, 9, 12, 4, 13, 10, 11, 17, 18]
 BSETS = 0x0F7B18
 PORTRAITS = 0x0F2D48
+BUTTONS = 0x3D2D84
+# the buttons' colours but white (1) and black (6): greys, 0-31
+BTN_GREYS = {2: 28, 3: 23, 4: 15, 5: 9, 9: 26, 10: 25, 11: 21}
 # SNES class -> GBA portrait block (None: keep the SNES one)
-CLASS_PORTRAIT = [0, 1, 3, 5, 6, 2, 7, 8, 9, 12, 4, 13, 10, 11, None, None]
+CLASS_PORTRAIT = [0, 1, 3, 5, 6, 2, 7, 8, 9, 12, 4, 13, 10, 11, 14, None]      # (14: Golbez)
 
 
 def lz77(g, off):
@@ -696,7 +699,20 @@ def main():
         assert len(data) == 544
         for j in range(0, len(data), 16):
             lines.append("        .byte   " + ",".join("$%02x" % v for v in data[j:j + 16]))
-    lines.append(".export PortraitForms9, PortFormPal9, Faces9")
+    # the buttons (menu/btn9.asm): A, B, L, R, four 8x8 tiles each; in the hand's
+    # palette (1 black, 2 white) with its free colours 9-15 for the other greys
+    d = lz77(g, BUTTONS)[8:]
+    lines.append("BtnGfx9:")
+    to = dict([(0, 0), (1, 2), (6, 1)] + [(c, 9 + k) for k, c in enumerate(BTN_GREYS)])
+    data = b""
+    for t in range(4, 20):
+        px = [[to[d[32 * t + 4 * y + x // 2] >> (4 * (x & 1)) & 15] for x in range(8)] for y in range(8)]
+        data += planar(px)
+    for j in range(0, len(data), 16):
+        lines.append("        .byte   " + ",".join("$%02x" % v for v in data[j:j + 16]))
+    lines.append("BtnPal9:")
+    lines.append("        .word   " + ",".join("$%04x" % (v * 0x421) for v in BTN_GREYS.values()))
+    lines.append(".export PortraitForms9, PortFormPal9, Faces9, BtnGfx9, BtnPal9")
     print("portraits with ailments: %d images" % len(images))
     open(out + "/portrait9.asm", "w").write("\n".join(lines) + "\n")
 

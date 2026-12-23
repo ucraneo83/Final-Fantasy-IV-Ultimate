@@ -28,7 +28,7 @@
 .if ULTIMATE
 .import PortraitForms9: far, PortFormPal9: far
 .import MagDesc9: far, MagDescT9: far
-.import Faces9: far, FatSame, FatPut
+.import Faces9: far, BtnGfx9: far, BtnPal9: far, FatSame, FatPut
 .import ShopKind9, ShopTbl9: far, ItemPriceU24: far, ShopCase9: far
 .import TitleExt9, SaveExt9, SlotTitle9, RosterIn9, RosterSeed9, RosterToggle9
 .import DASH9_CFG: far
@@ -2638,6 +2638,9 @@ InitMenu:
         ldx     #$1000      ; size: $1000
         stx     $22
         jsr     TfrVRAM
+.if ULTIMATE
+        jsl     Btn9Init                ; (menu/btn9.asm)
+.endif
         jsr     ResetSprites
         jsr     ClearAllBGTiles
         jsr     TfrAllBGTiles
@@ -2746,6 +2749,9 @@ ResetSprites:
         lda     #$aaaa      ; sprites 0-15 are 32x32 (cursors)
         sta     f:$000500
         shorta
+.if ULTIMATE
+        jsl     Btn9Reset               ; the page's buttons (menu/btn9.asm)
+.endif
         rts
 
 ; ------------------------------------------------------------------------------
@@ -4121,6 +4127,7 @@ GetCharStatus:
 .include "order9.asm"                   ; W3 L6: the waiting hands (Order)
 .include "main9.asm"                    ; W3 L1: Advance's main menu (location)
 .include "items9.asm"                  ; W3 L3: Advance's Items screen
+.include "btn9.asm"                     ; Advance's buttons
 .include "equip9.asm"                  ; W3 L4: Advance's Equipment screen
 .include "status9.asm"                 ; W3 L5: Advance's Status screen
 .include "mag9.asm"                    ; W3 L7: Advance's Magic screen

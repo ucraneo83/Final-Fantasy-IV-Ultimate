@@ -9,7 +9,7 @@
 ; |                                                                            |
 ; | Text is in FF4 Advance codes: $000-$154 glyphs of the GBA dialogue font,  |
 ; | $156 newline, $16C end of page, $158-$163 character names, $00C end;      |
-; | $16D-$178 a speaker's portrait (ex/face9.asm), $17A/$182 none.           |
+; | $16D-$179 a speaker's portrait (ex/face9.asm), $17A/$182 none.           |
 ; +----------------------------------------------------------------------------+
 
 .segment "ex_vwf"
@@ -216,10 +216,10 @@ Loop:   jsr     GetCode                 ; a16 on return
 
 ; $7f0-$7f2: SNES text commands (tools/gba_dlg.py); $180: item name
 ; ($08fb); $17e, $181: number ($08f8-$08fa); others draw nothing
-Other:  cmp     #$016d                  ; $16D-$178: a speaker's portrait
+Other:  cmp     #$016d                  ; $16D-$179: a speaker's portrait (Golbez's
         bcc     NotFace
-        cmp     #$0179
-        bcs     NotFace
+        cmp     #$017a                  ; $179 until 2026-12-22 nobody's: the last
+        bcs     NotFace                 ; speaker's face stayed by his words)
         sec
         sbc     #$016c                  ; character + 1
         sta     vwf_tmp0

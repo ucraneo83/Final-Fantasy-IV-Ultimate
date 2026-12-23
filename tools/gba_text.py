@@ -22,6 +22,7 @@ the GBA code):
   158-163   character name, in party order: Cecil, Kain, Rosa, Rydia, Cid,
             Tellah, Edward, Yang, Palom, Porom, Edge, FuSoYa
   16D-178   speaker portrait of the same 12 characters (16D + character)
+  179       Golbez's
   17A       NPC speaker (no portrait), 182 narration/system message
   180       item name variable ("Found {180}.")
   033-05B   seen only in a few strings (around 3500-3600): another glyph set

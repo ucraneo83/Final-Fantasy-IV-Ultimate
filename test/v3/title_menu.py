@@ -20,6 +20,10 @@ SLOT, BACK = 0x1A3C, 0x1AEB9
 TEXTS = ('New Game', 'Load Game', 'Extra', 'Bestiary')
 
 
+# each text's x (its first of 8 tiles from $140): centred under the crystal
+CENTRED = [int(v) for v in __import__('re').search(r'Title9X:\n\s+\.byte\s+([\d,]+)', open('build/u/item_desc9.asm').read())[1].split(',')]
+assert CENTRED[0] > CENTRED[1] < CENTRED[2] and all(100 < v < 124 for v in CENTRED)
+
 def ok(c, t):
     global bad
     print('ok  ' if c else 'BAD ', t)
@@ -50,7 +54,7 @@ def title():
     if any(s[3] not in (0x33, 0x35, 0x37) for s in spr) or not spr:
         return ()
     rows = {s[1]: TEXTS[(s[2] - 0x40) // 8] + (' (grey)' if s[3] == 0x37 else '')
-            for s in spr if s[3] in (0x33, 0x37) and s[0] == 104}
+            for s in spr if s[3] in (0x33, 0x37) and s[2] % 8 == 0 and s[0] == CENTRED[(s[2] - 0x40) // 8]}
     hand = [s[1] + 2 for s in spr if s[2] == 0x68]
     return [rows[y] for y in sorted(rows)], rows.get(hand[0]) if hand else None
 

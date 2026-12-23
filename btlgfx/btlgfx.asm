@@ -23,6 +23,7 @@
 .import LoadBattleBG9, LoadBattleBGPal9, ResetBBG9, NoteTiles9
 .import MonGfx4Pre9, MonGfx3Pre9, MonTile9, ShadowNote9, ShadowDraw9
 .import BtlVwfStart
+.import GaugeInit, BtlGauge
 .import BtlVwfPost, BtlVwfNmi, BtlSpanMonster, BtlSpanItem, BtlSpanAttack
 .import BtlSpanMagic, BtlSpanCmd
 .import BtlListInv, BtlListDown, BtlListUp, BtlListMagic
@@ -617,6 +618,9 @@ BattleNMI:
         jsr     UpdateTargetPal
         jsr     DrawDmgNumerals
         jsl     UpdateSummon
+.if ULTIMATE
+        jsl     BtlGauge                ; (ex/gauge9.asm)
+.endif
 @83c6:  lda     $7ef47e
         beq     @83d5
         lda     $38d9
@@ -4645,7 +4649,11 @@ InitHDMA:
         lda     #$7e
         sta     $4377
         sta     $4374
+.if ULTIMATE
+        jsl     GaugeInit               ; (ex/gauge9.asm: one more)
+.else
         lda     #$87        ; enable hdma
+.endif
         sta     hHDMAEN
         plb
         rtl

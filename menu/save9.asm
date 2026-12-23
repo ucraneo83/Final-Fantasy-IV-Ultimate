@@ -358,7 +358,7 @@ SvShow:
 ; [ the right column's upper windows and the page's texts (BG1) ]
 
 SvWindows:
-        jsr     B9BtnPal
+        jsr     B9BtnOff
         longa                           ; palette 5: yellow, white's shadow
         lda     $a002
         sta     $a02a
@@ -367,8 +367,6 @@ SvWindows:
         lda     #B9_YELLOW
         sta     $a02e
         shorta
-        lda     #B9_PAL_BUTTON
-        sta     f:B9P_BTN
         lda     f:SV_MODE
         cmp     #SV_ASK
         bne     @two
@@ -393,9 +391,9 @@ SvWindows:
         lda     f:SV_MODE
         beq     @page
 ; "Data saved.", an (A)
-        lda     #16
+        lda     #17
         sta     B9_LINE
-        lda     #28
+        lda     #29
         ldy     #.loword(B9L_A)
         jsr     B9Button
         ldx     #SvTDone - S9Texts
@@ -409,12 +407,12 @@ SvWindows:
 ; a save's page
 @page:  lda     #10
         sta     B9_LINE
-        lda     #22
+        lda     #23
         ldy     #.loword(B9L_A)
         jsr     B9Button
         lda     #13
         sta     B9_LINE
-        lda     #22
+        lda     #23
         ldy     #.loword(B9L_B)
         jsr     B9Button
         ldx     #SvTPage - S9Texts
@@ -462,8 +460,8 @@ SvYellow:
         jmp     B9Tint
 
 SvTPage:
-        .word   bg_pos 23,10, .loword(SvSConfirm)
-        .word   bg_pos 23,13, .loword(SvSCancel)
+        .word   bg_pos 24,10, .loword(SvSConfirm)
+        .word   bg_pos 24,13, .loword(SvSCancel)
         .word   $ffff
 SvTEmpty:
         .word   bg_pos 8,13, .loword(SvSEmpty)

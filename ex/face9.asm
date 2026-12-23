@@ -61,6 +61,7 @@ FACE_ATTR = $7fb234                     ; its sprites' last byte
 FaceClass:
         .byte   9, 0,  1, $ff,  5, $ff,  11, 2,  10, $ff,  3, $ff
         .byte   4, $ff,  6, $ff,  7, $ff,  8, $ff,  12, $ff,  13, $ff
+        .byte   14, $ff                 ; code $179: Golbez (0x0806DCD4)
 
 ; ------------------------------------------------------------------------------
 
@@ -338,17 +339,24 @@ None:   lda     f:FACE_GN
         xba
         pha
         lda     f:FACE_SHOWN
-        beq     No
+        beq     Left
         lda     f:FACE_GN
         bne     :+
 No:     pla
         jml     _15c23d
+Left:   lda     f:FACE_MASK             ; it just left: until the window's tiles
+        beq     No                      ; are back, nobody behind them
+        phx
+        phy
+        bra     Under
 :       phx
         phy
         jsr     PullFace
         jsr     UnderFace9
         jsr     PutFace
-        ply
+        bra     Back
+Under:  jsr     UnderFace9
+Back:   ply
         plx
         lda     #0
         xba
@@ -582,7 +590,8 @@ UF_Y            = $7fb2c2               ; 16 words: their y
         bne     Back
         lda     f:FACE_WANT
         ora     f:FACE_SHOWN
-        beq     Back
+        ora     f:FACE_MASK             ; (a frame after the portrait: the window
+        beq     Back                    ; is not in front of them yet, 2026-12-23)
         ldx     #0
 Obj:    lda     $0400,x
         cmp     #FACE_X + 32
@@ -669,8 +678,8 @@ Full:   shorta
 .proc DlgOpen9
         lda     $cb                     ; (auto-scrolling text: as the SNES)
         beq     :+
-        lda     #$ec
-        bra     :++
+        lda     #$ee                    ; ($ec there; two rows on, or a page being
+        bra     :++                     ; replaced showed its last rows on top)
 :       lda     #$ac
 :       sta     $bb
         stz     $ba

@@ -1,11 +1,9 @@
 """The first seconds of battles, with five characters and many formations:
 - the text's tiles stay out of BG1's lower map ($6800-$6FFF) until the
   monsters have slid in (they showed as garbage in the fade-in);
-- the "/" of each character's HP is a "/" whenever it is drawn (its cell was
-  typeset again with its own tile id taken for a letter);
 - the party's names and the monsters' look the same all the time (after some
   redraws other text came up in their tiles).
-The first two seen by the player on 2026-12-21, by no test. Shots battle_start_*.png.
+The first seen by the player on 2026-12-21, by no test. Shots battle_start_*.png.
 Run from the repo root: python3 -I test/v3/battle_start.py [formation ...]
 """
 import os
@@ -25,7 +23,7 @@ for form in FORMS:
     s = 'fe00101c00' + ('fdf0' if form >= 512 else '') + 'ec%02xff' % (form & 0xFF)
     subprocess.run(['python3', '-I', 'test/patch_event.py', SRC, ROM, s], check=True)
     e = Retro(CORES['.sfc'], ROM, 'build/test/v3')
-    up, low, slash, black, ref, names, live = None, set(), set(), 0, {}, set(), 0
+    up, low, black, ref, names, live = None, set(), 0, {}, set(), 0
     for f in range(4400):
         if f in (900, 1100, 1300):
             e.press('start' if f < 1300 else 'a')
@@ -78,15 +76,11 @@ for form in FORMS:
             if f - up < 40:
                 continue
             look = b''.join(cell(x) for x in range(14, 20))
-            slant = cell(25)
             looks += 1
             if ref.setdefault(k, look) != look:
                 names.add((f - up, k))
-            shown = v[2 * (0x7058 + 0x40 * k)] != 0xFF       # (a member there)
-            if shown and ref.setdefault(-1, slant) != slant: # (all five the same)
-                slash.add((f - up, k))
-        own = W[0x1DB40:0x1DB40 + 2 * 362]
-        live = max(live, sum(own[2 * n] | own[2 * n + 1] << 8 > 0 for n in range(362)))
+        own = W[0x1DB40:0x1DB40 + 2 * 361]
+        live = max(live, sum(own[2 * n] | own[2 * n + 1] << 8 > 0 for n in range(361)))
     if up is None:
         print('--   formation %d: no battle' % form)
         continue
@@ -94,10 +88,10 @@ for form in FORMS:
     if bytes(pal) != bytes.fromhex('ce39bf2f'):
         bad += 1
         print('BAD  formation %d: the active name\'s shadow and colour %s' % (form, bytes(pal).hex()))
-    if low or slash or names:
+    if low or names:
         bad += 1
-        print('BAD  formation %d: text in the map at %s, "/" changed at %s, a name at %s (%d tiles owned)' % (
-            form, sorted(low)[:4], sorted(slash)[:4], sorted(names)[:4], live), flush=True)
+        print('BAD  formation %d: text in the map at %s, a name at %s (%d tiles owned)' % (
+            form, sorted(low)[:4], sorted(names)[:4], live), flush=True)
     del e
-print('%d battles, %d looks at a line, at most %d of 362 tiles owned' % (fights, looks, most))
+print('%d battles, %d looks at a line, at most %d of 361 tiles owned' % (fights, looks, most))
 print('-> ok' if not bad and fights > 8 else '-> %d BAD' % bad)

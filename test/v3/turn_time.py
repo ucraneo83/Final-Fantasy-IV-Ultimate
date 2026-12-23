@@ -86,6 +86,8 @@ for k, n in enumerate(FIGHTS):
                 W.append('%s: fighter %d, turns %s' % (who, c, q))
         q = [v for v in gaps if v < 40]
         step.append(sum(q) / len(q) if len(q) > 20 else 0)
+    if n != 0xDC and (len(step) < 2 or not all(step)):       # (a battle that stands still)
+        W.append('no turns to measure: %s' % step)
     if len(step) == 2 and all(step) and abs(step[0] / step[1] - 1) > 0.04:
         W.append('a step of the wait: %.2f frames, the original %.2f' % tuple(step))
     bad += bool(W)

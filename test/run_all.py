@@ -15,6 +15,7 @@ import os
 import subprocess
 import sys
 import time
+import zlib
 
 PY = ['python3', '-I']
 # name: (command, verdict check on the last output line(s), after, seconds)
@@ -55,16 +56,25 @@ add('dlg_repeats', PY + ['test/v3/dlg_repeats.py'], lambda o: '-> ok' in o)
 add('prophecy', PY + ['test/v3/prophecy.py'], lambda o: '-> ok' in o)
 add('wander', PY + ['test/v3/wander.py'], lambda o: '-> ok' in o)
 add('crush', PY + ['test/v3/crush.py'], lambda o: '-> ok' in o)
+add('speakers', PY + ['test/v3/speakers.py'], lambda o: '-> ok' in o)
+add('bounds', PY + ['test/v3/bounds.py'], lambda o: '-> ok' in o)
+add('doors_out', PY + ['test/v3/doors_out.py'], lambda o: '-> ok' in o)
+add('crawl', PY + ['test/v3/crawl.py'], lambda o: '-> ok' in o)
 add('counters', PY + ['test/v3/counters.py'], lambda o: '-> ok' in o)
 add('dlg_timing', PY + ['test/v3/dlg_timing.py'], lambda o: '-> ok' in o)
 add('achievements', PY + ['test/v3/achievements.py'], lambda o: '-> ok' in o)
 add('boss_kills', PY + ['test/v3/boss_kills.py'], lambda o: '-> ok' in o)
-add('hobs_play', PY + ['test/v3/hobs_play.py'], lambda o: '-> ok' in o, after='kaipo_play')
+# (test/v3/kaipo_play.py's four chapters, each its own test)
+for t, u in (('opening_play', None), ('mist_play', 'opening_play'), ('damcyan_play', 'mist_play'), ('antlion_play', 'damcyan_play')):
+    add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o, after=u)
+add('hobs_play', PY + ['test/v3/hobs_play.py'], lambda o: '-> ok' in o, after='antlion_play')
 add('fabul_play', PY + ['test/v3/fabul_play.py'], lambda o: '-> ok' in o, after='hobs_play')
 add('ship_play', PY + ['test/v3/ship_play.py'], lambda o: '-> ok' in o, after='fabul_play')
 add('ordeals_play', PY + ['test/v3/ordeals_play.py'], lambda o: '-> ok' in o, after='ship_play')
 add('baron_play', PY + ['test/v3/baron_play.py'], lambda o: '-> ok' in o, after='ordeals_play')
-add('magic_lists', PY + ['test/v3/magic_lists.py'], lambda o: '-> ok' in o, after='kaipo_play')
+add('troia_play', PY + ['test/v3/troia_play.py'], lambda o: '-> ok' in o, after='baron_play')
+add('zot_play', PY + ['test/v3/zot_play.py'], lambda o: '-> ok' in o, after='troia_play')
+add('magic_lists', PY + ['test/v3/magic_lists.py'], lambda o: '-> ok' in o, after='antlion_play')
 add('battle_again', PY + ['test/v3/battle_again.py'], lambda o: '-> ok' in o)
 add('turn_time', PY + ['test/v3/turn_time.py'], lambda o: '-> ok' in o)
 add('field_cells', PY + ['test/v3/field_cells.py'], lambda o: '-> ok' in o)
@@ -75,11 +85,11 @@ add('bbg_deck', PY + ['test/v3/bbg_deck.py'], lambda o: '-> ok' in o)
 add('screen_bar', PY + ['test/v3/screen_bar.py'], lambda o: '-> ok' in o)
 add('dlg_box', PY + ['test/v3/dlg_box.py'], lambda o: '-> ok' in o)
 add('npc_walk', PY + ['test/v3/npc_walk.py'], lambda o: '-> ok' in o)
-add('config_menu', PY + ['test/v3/config_menu.py'], lambda o: '-> ok' in o)
+add('config_menu', PY + ['test/v3/buttons.py', 'config_menu'], lambda o: '-> ok' in o and '-> buttons ok' in o)
 add('bestiary_kills', PY + ['test/v3/bestiary_kills.py'], lambda o: '-> ok' in o)
-add('bestiary_list', PY + ['test/v3/bestiary_list.py'], lambda o: '-> ok' in o)
+add('bestiary_list', PY + ['test/v3/buttons.py', 'bestiary_list'], lambda o: '-> ok' in o and '-> buttons ok' in o)
 add('menu_borders', PY + ['test/v3/menu_borders.py'], lambda o: '-> ok' in o)
-add('bestiary_pic', PY + ['test/v3/bestiary_pic.py'], lambda o: '-> ok' in o)
+add('bestiary_pic', PY + ['test/v3/buttons.py', 'bestiary_pic'], lambda o: '-> ok' in o and '-> buttons ok' in o)
 add('status_sprites', PY + ['test/v3/status_sprites.py'], lambda o: '-> ok' in o)
 add('prologue', PY + ['test/v3/prologue.py'], lambda o: '-> ok' in o)
 add('world_menu', PY + ['test/v3/world_menu.py'], lambda o: '-> ok' in o)
@@ -89,23 +99,25 @@ add('sprite_frames', PY + ['test/v3/sprite_frames.py'], lambda o: '-> ok' in o)
 add('main_blocks', PY + ['test/v3/main_blocks.py'], lambda o: '-> ok' in o)
 add('menu_ram', PY + ['test/v3/menu_ram.py'], lambda o: '-> ok' in o)
 add('width_lint', ['python3', 'tools/dev/width_lint.py'], lambda o: 'widths: no label' in o)
-add('items_screen', PY + ['test/v3/items_screen.py'], lambda o: '-> ok' in o)
-add('equip_screen', PY + ['test/v3/equip_screen.py'], lambda o: '-> ok' in o)
-add('status_screen', PY + ['test/v3/status_screen.py'], lambda o: '-> ok' in o)
+add('items_screen', PY + ['test/v3/buttons.py', 'items_screen'], lambda o: '-> ok' in o and '-> buttons ok' in o)
+add('equip_screen', PY + ['test/v3/buttons.py', 'equip_screen'], lambda o: '-> ok' in o and '-> buttons ok' in o)
+add('status_screen', PY + ['test/v3/buttons.py', 'status_screen'], lambda o: '-> ok' in o and '-> buttons ok' in o)
 add('opening_npc', PY + ['test/v3/opening_npc.py'], lambda o: '-> ok' in o)
 add('order_screen', PY + ['test/v3/order_screen.py'], lambda o: '-> ok' in o)
-add('save_screen', PY + ['test/v3/save_screen.py'], lambda o: '-> ok' in o)
-add('shop_screen', PY + ['test/v3/shop_screen.py'], lambda o: '-> ok' in o)
-add('fat_name', PY + ['test/v3/fat_name.py'], lambda o: '-> ok' in o)
-add('magic_screen', PY + ['test/v3/magic_screen.py'], lambda o: '-> ok' in o)
+add('save_screen', PY + ['test/v3/buttons.py', 'save_screen'], lambda o: '-> ok' in o and '-> buttons ok' in o)
+add('shop_screen', PY + ['test/v3/buttons.py', 'shop_screen'], lambda o: '-> ok' in o and '-> buttons ok' in o)
+add('fat_name', PY + ['test/v3/buttons.py', 'fat_name'], lambda o: '-> ok' in o and '-> buttons ok' in o)
+add('magic_screen', PY + ['test/v3/buttons.py', 'magic_screen'], lambda o: '-> ok' in o and '-> buttons ok' in o)
 add('title_menu', PY + ['test/v3/title_menu.py'], lambda o: '-> ok' in o)
-for t in ('walk_steps', 'kaipo_play', 'face_npcs', 'battle_start'):    # (what the player saw, 2026-12-21)
+for t in ('walk_steps', 'face_npcs', 'battle_start'):    # (what the player saw, 2026-12-21)
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
 add('levels', PY + ['test/levels.py'], lambda o: '-> ok' in o)      # (every map can be walked through)
 for t in ('inn_layers', 'mist_fx', 'b_clean', 'far_floor', 'scenes_sky'):                          # (the way to Kaipo, 2026-12-22)
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
 add('saveload', PY + ['test/v3/saveload.py'], lambda o: "live ext marker b'ULTIMATE'" in o)
 add('trial_boss', PY + ['test/v3/trial_boss.py'], lambda o: 'failed: none' in o)
+for t in ('gauge', 'kana'):                                          # (the battle's windows, 2026-12-23)
+    add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
 add('ruin_walk', PY + ['test/v3/ruin_walk.py', '41'], lambda o: 'order ok 41' in o)
 for t in ('trial_yang_walk', 'trial_rydia_walk', 'trial_edward_walk', 'trial_kain_walk',
           'trial_twins_walk', 'trial_edge_walk'):
@@ -128,6 +140,9 @@ def run(name):
     except Exception as ex:                      # a crashed test fails
         good, out = False, out + '\n(verdict check: %r)' % ex
     last = out.strip().splitlines()[-1][:110] if out.strip() else '(no output)'
+    if not good:                                 # what it said, whole
+        with open('build/test/fail_%s.log' % name, 'w') as f:
+            f.write(out)
     return name, good, last, time.time() - t0
 
 
@@ -138,7 +153,10 @@ def main():
         i = args.index('-j')
         jobs = int(args[i + 1])
         del args[i:i + 2]
+    rest = '--rest' in args                      # go on with a run that was stopped: not
+    args = [a for a in args if a != '--rest']    # what passed on this same ROM
     names = [n for n in T if not args or any(a in n for a in args)]
+    crc = '%08X' % zlib.crc32(open('rom/ff4u.sfc', 'rb').read())
     os.makedirs('build/test/v3/pool', exist_ok=True)
     for d in ('world', 'bbg', 'sweepf', 'open', 'sweep', 'audit'):
         os.makedirs('build/test/v3/' + d, exist_ok=True)
@@ -147,8 +165,12 @@ def main():
         results = json.load(open('build/test/results.json'))
     except (OSError, ValueError):
         results = {}
+    if rest:
+        had = [n for n in names if results.get(n, {}).get('ok') and results[n].get('rom') == crc]
+        names = [n for n in names if n not in had]
+        print('%d passed before on %s' % (len(had), crc), flush=True)
     # the longest first (last run's times), so that none is left running alone
-    took = {'kaipo_play': 1000, 'hobs_play': 300, 'fabul_play': 300, 'ship_play': 200, 'ordeals_play': 500, 'baron_play': 700}
+    took = {'opening_play': 200, 'mist_play': 400, 'damcyan_play': 200, 'antlion_play': 300, 'hobs_play': 300, 'fabul_play': 300, 'ship_play': 200, 'ordeals_play': 500, 'baron_play': 700}
     took.update({n: v['secs'] for n, v in results.items() if 'secs' in v})
     names.sort(key=lambda n: -took.get(n, 60))
     # a test starts when the one it goes on from (`after`) is done: chapters of
@@ -172,7 +194,8 @@ def main():
                 done.add(name)
                 print('%-18s %-4s %4ds  %s' % (name, 'ok' if good else 'FAIL', secs, last), flush=True)
                 results[name] = {'ok': good, 'last': last, 'secs': round(secs),
-                                 'at': time.strftime('%Y-%m-%d %H:%M')}
+                                 'at': time.strftime('%Y-%m-%d %H:%M'), 'rom': crc}
+                json.dump(results, open('build/test/results.json', 'w'), indent=1, sort_keys=True)
                 if not good:
                     fails.append(name)
     os.makedirs('build/test', exist_ok=True)

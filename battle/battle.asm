@@ -34,6 +34,7 @@
 .import AiRdCond, AiRdAct1, AiRdAct2, AiHpThr, AiHpGe, DropSet9, DropPut
 .import StealItem9, StealProxy9, STEAL_HI: far, MSG_HI: far
 .export AIScript, AICondScript, AICond, AIAction1, AIAction2, AICondHP, MonsterItems
+.import GaugeTimer
 .import BtlInvKindX, BtlPtrKind, BtlDecQty, BtlInvProp, BtlHandProp, BtlCanUse9
 .endif
 
@@ -1062,6 +1063,9 @@ SetTimer:
         sta     $2a04,x
         lda     $d5
         sta     $2a05,x
+.if ULTIMATE
+        jsl     GaugeTimer              ; (ex/gauge9.asm)
+.endif
         rts
 
 ; ------------------------------------------------------------------------------

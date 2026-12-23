@@ -26,7 +26,7 @@
 ;
 ; Lists (inventory, spell lists, equipment) are skipped here (V5b).
 
-BV_SLOTS        = 256 + 106
+BV_SLOTS        = 256 + 105
 BV_QMAX         = 160                   ; queued tiles
 BV_QSIZE        = 18                    ; id + 16 bytes
 BV_NMI_TILES    = 40                    ; tiles sent per nmi
@@ -1014,7 +1014,7 @@ Done:   rts
 New:
         ldy     #BV_SLOTS
         ldx     bv_rot
-Slot:   inx                             ; the next slot: 256-361 (kana ids),
+Slot:   inx                             ; the next slot: 256-360 (kana ids),
         inx                             ; 128-255 ($380-), 0-127 ($300-)
         cpx     #BV_SLOTS * 2
         bcc     :+
@@ -1074,25 +1074,34 @@ Take:   stx     bv_rot                  ; (all alive: the rotor's next one)
         rts
 .endproc
 
-; kana ids English leaves free in the battle font (106)
+; ids English leaves free in the battle font (105): the title's and the save
+; screen's, the "HP" the gauges took the place of, Japanese brackets, kana
+; ($b6-$c1: the gauges, ex/gauge9.asm)
 BtlKanaIds:
-        .byte   $7b,$7c,$7d,$7e,$7f
-        .repeat $c2-$8a, i
+        .byte   $04,$05,$06,$07,$14,$15
+        .repeat $b6-$8a, i
         .byte   $8a+i
         .endrepeat
-        .repeat $f7-$ca, i
-        .byte   $ca+i
+        .repeat $80-$77, i
+        .byte   $77+i
+        .endrepeat
+        .repeat $f7-$c9, i
+        .byte   $c9+i
         .endrepeat
 
-; kana id -> its slot - 256 (the ids of BtlKanaIds)
+; such an id -> its slot - 256 (the ids of BtlKanaIds)
 BtlKanaSlot:
         .repeat 256, n
-        .if n >= $7b .and n <= $7f
-        .byte   n - $7b
-        .elseif n >= $8a .and n <= $c1
-        .byte   5 + n - $8a
-        .elseif n >= $ca .and n <= $f6
-        .byte   5 + $c2 - $8a + n - $ca
+        .if n >= $04 .and n <= $07
+        .byte   n - $04
+        .elseif n >= $14 .and n <= $15
+        .byte   4 + n - $14
+        .elseif n >= $8a .and n <= $b5
+        .byte   6 + n - $8a
+        .elseif n >= $77 .and n <= $7f
+        .byte   6 + $b6 - $8a + n - $77
+        .elseif n >= $c9 .and n <= $f6
+        .byte   6 + $b6 - $8a + $80 - $77 + n - $c9
         .else
         .byte   0
         .endif
@@ -1156,6 +1165,7 @@ Room:   lda     bv_qtail                ; entry address
         pha
         phx
         phy
+        jsl     GaugeSend               ; (gauge9.asm)
         shorta
         lda     #$7f
         pha
@@ -1169,6 +1179,9 @@ Room:   lda     bv_qtail                ; entry address
 Tile:   lda     bv_qhead
         cmp     bv_qtail
         beq     Rows
+        jsl     NmiLate                    ; (40 went past the vblank on a busy frame,
+        bcs     Stop                    ; and the last ones got lost: kana in the
+                                        ; commands, 2026-12-23; test/v3/kana.py)
         sta     bv_ntmp
         asl
         asl
@@ -1213,11 +1226,14 @@ Tile:   lda     bv_qhead
         dey
         beq     Done
         jmp     Tile
+Stop:   jmp     Done
 ; tilemap rows, once their tiles are there
 Rows:   ldy     #4
 Row:    lda     bv_rqhead
         cmp     bv_rqtail
         beq     Done
+        jsl     NmiLate
+        bcs     Done
         asl
         asl
         tax

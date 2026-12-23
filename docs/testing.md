@@ -7,15 +7,46 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w49 (always this name since w45, so that
-  your saves stay with it; CRC32 `5E6B46AB`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w50 (always this name since w45, so that
+  your saves stay with it; CRC32 `BBB64948`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w48, `FF34B476`)
+## Changed since the last ROM (w49, `5E6B46AB`)
+
+- The warp in Baron's river: stepping on the treasure hidden in the water
+  sent you to a wrong place. You now stop in front of it and press A, as in
+  the original. One more map had the same fault.
+- Eighteen maps, Baron's town among them, had walls of the original that let
+  you through and out of the map. They are walls again. Checked on all maps.
+- Leaving a building: Advance puts you on the door at most doors, and one
+  square below it at others (and the original does not always agree). All
+  doors now do what Advance does; 27 changed.
+- The text after leaving Baron: as on Advance. The scenery stands alone at
+  first, the lines rise from below, centred, with their shadow, and the
+  first one stays about 9 seconds (it was 2). The grey strip at the right
+  edge of that picture is gone.
+- The title menu's texts are centred.
+- Golbez has his portrait.
+- The A, B, L and R buttons in the menus are Advance's own pictures, in its
+  colours: Items, Magic, Equipment, Status, Config, Save, shops, Namingway
+  and the Bestiary. Config and the "Select target." pages had plain letters.
+- Battles have Advance's time gauges: beside each name, a bar that fills until
+  that character can act, then a yellow line until the action is over. As on
+  Advance, the window now shows only the HP left, not the most.
+- Battle commands could come up as Japanese letters (the last ones of a long
+  list) for some seconds. In every ROM until now; fixed.
+- A person behind a dialogue box could show through it for one frame when a
+  page without a portrait followed one with it.
+- Please check: the two treasures in Baron's river, first of all; then the
+  gauges in any fight.
+- Load a save made in the game: a save state of an older ROM can hang. A save
+  made after a wrong warp should not be used.
+
+## Changed in w49 (since w48, `FF34B476`)
 
 - The corridor behind Baron's throne: its walls close in again, step by step,
   before the twins stop them (they stood still, and the doors were holes).

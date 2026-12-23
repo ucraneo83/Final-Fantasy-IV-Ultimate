@@ -146,6 +146,9 @@ class Player:
         odd = c != self.ground
         for t in (0xF8F8F8, 0x707070, 0):                    # the text, its shadow
             odd &= c != t
+        if W[0x1700] == 3 and W[0x1701] << 8 | W[0x1702] == 0x24:
+            odd &= c != 0x202020                             # (the text over Baron's sky, no
+                                                             # window: its shadow; crawl.py)
         face, stage = W[FACE_SHOWN], W[FACE_SHOWN + 1]
         # a page without a portrait: the window's tiles are put back (FACE_MASK
         # 0) soon after it is shown, not only when the box closes
@@ -373,6 +376,31 @@ class Player:
         print('from %03x ->' % m, self.where(), flush=True)
         return self.w.pos()
 
+    def leave(self, m):
+        """out of a room by the door to the map before (property byte 1, bit
+        4), stepping off it first if the party stands there"""
+        def cells(on):
+            W, out = self.e.wram(), []
+            for y in range(64):
+                for x in range(W[0x1CBA2] or 32):
+                    t = W[walk.LAYOUT + y * 256 + x]
+                    if t and bool(W[walk.PROP + 2 * t + 1] & 0x10) == on and (on or W[walk.PROP + 2 * t] & 3):
+                        w = self.w.path(x, y)
+                        if w:
+                            out.append((len(w), x, y))
+            return [c[1:] for c in sorted(out)]
+        W = self.e.wram()
+        t = W[walk.LAYOUT + W[0x1707] * 256 + W[0x1706]]
+        if W[walk.PROP + 2 * t + 1] & 0x10:
+            off = cells(False)
+            if off:
+                self.w.go(*off[0])
+        out = cells(True)
+        if not out:
+            print('no door to leave by from', self.where())
+            return None
+        return self.go(m, out[:1])
+
     def world_path(self, gx, gy):
         """on foot over the world map (field/move.asm: the cells share a bit
         of $41), off its entrances; in the 64 rows around the party"""
@@ -435,15 +463,17 @@ class Player:
             def data(name):
                 m = re.search(r'^%s:\n((?:\s+\.byte[^\n]*\n)+)' % name, t, re.M)
                 return bytes(int(v, 16) for v in re.findall(r'\$([0-9a-fA-F]{2})', m[1]))
-            pr, out = data('WorldProp9_%d' % w), []
+            pr, out, two = data('WorldProp9_%d' % w), [], []
             for y in range(256):
-                r, i, row = data('WorldRow9_%d_%d' % (w, y)), 0, []
+                r, i, row, sec = data('WorldRow9_%d_%d' % (w, y)), 0, [], []
                 while i < len(r):
                     n, v = (r[i + 1] + 1, r[i + 2]) if r[i] == 0xFF else (1, r[i])
                     row += [pr[2 * v]] * n
+                    sec += [pr[2 * v + 1]] * n
                     i += 3 if r[i] == 0xFF else 1
                 out.append(row)
-            self.maps[w] = out
+                two.append(sec)
+            self.maps[w], self.maps[w, 1] = out, two
         return self.maps[w]
 
     def hover(self, gx, gy, tries=40):
@@ -495,6 +525,98 @@ class Player:
         self.e.run(90)
         print('aboard' if self.e.wram()[0x1704] == 3 else 'not aboard', self.where(), flush=True)
         return self.e.wram()[0x1704] == 3
+
+    def meet(self, m, who, tries=40):
+        """up to one of the people `who` (their places in the map's list), who
+        wander, and talk"""
+        for _ in range(tries):
+            self.idle(300)
+            W = self.e.wram()
+            if W[0x1700] != 3 or self.w.pos()[0] != m:
+                return True
+            w = W[0x1CBA2] or 32
+            at = [(i % w, i // w) for i in range(64 * w) if W[0x14C00 + i] & 0x7F in who and 0x80 <= W[0x14C00 + i] < 0xFF]
+            ways = []
+            for x, y in at:
+                for d, (dx, dy) in (('up', (0, 1)), ('down', (0, -1)), ('left', (1, 0)), ('right', (-1, 0))):
+                    c = (x + dx, y + dy)
+                    q = [] if c == (W[0x1706], W[0x1707]) else self.w.path(*c)
+                    if q is not None:
+                        ways.append((len(q), d, q))
+            if not ways:
+                self.e.run(60)
+                continue
+            n, d, q = min(ways)
+            for nx, ny in q[:max(1, n - 3)]:                 # (near him, look again)
+                W = self.e.wram()
+                s = walk.DIRS.get((nx - W[0x1706], ny - W[0x1707]))
+                if s is None or not self.w.step(s):
+                    break
+            if n <= 1:
+                self.talk(d, 1500)
+        return False
+
+    # vehicles in the air: 2 the black chocobo (lands in woods), 4 the
+    # Enterprise, 5 the Falcon (field/vehicle.asm); where each stands
+    AT = {2: 0x1713, 4: 0x171D, 5: 0x1721}
+
+    def fly(self, gx, gy, tries=60):
+        """aboard, to the landing nearest (gx, gy) on foot, and down"""
+        W = self.e.wram()
+        v, P = W[0x1704], self.props(W[0x1700])
+        Q = self.maps[W[0x1700], 1]
+        bit = {2: 0x04, 4: 0x20, 5: 0x20}[v]
+        lands = (lambda c: P[c[1]][c[0]] & 0x08) if v == 2 else (lambda c: Q[c[1]][c[0]] & 0x10)
+
+        def spread(starts, ok):
+            prev, q = {c: None for c in starts}, deque(starts)
+            while q:
+                c = q.popleft()
+                for dx, dy in walk.DIRS:
+                    n = ((c[0] + dx) & 255, (c[1] + dy) & 255)
+                    if n not in prev and ok(c, n):
+                        prev[n] = c
+                        q.append(n)
+            return prev
+        foot = list(spread([(gx, gy)], lambda c, n: P[n[1]][n[0]] & P[c[1]][c[0]] & 0x41))
+        for _ in range(tries):
+            self.idle(600)
+            W = self.e.wram()
+            here = (W[0x1706], W[0x1707])
+            way = spread([here], lambda c, n: P[n[1]][n[0]] & bit)
+            goal = next((c for c in foot if c in way and P[c[1]][c[0]] & 1 and lands(c) and c != (gx, gy)), None)
+            if goal is None:
+                print('no landing for %d,%d from %s' % (gx, gy, self.where()))
+                return False
+            if goal == here:
+                break
+            path = [goal]
+            while way[path[-1]] is not None:
+                path.append(way[path[-1]])
+            for nx, ny in path[::-1][1:40]:
+                W = self.e.wram()
+                d = walk.DIRS.get((nx - W[0x1706], ny - W[0x1707]))
+                if d is None or W[0x1704] != v or not self.w.step(d):
+                    break
+        self.e.press('a', 4)
+        self.e.run(260)
+        W = self.e.wram()
+        print('down' if W[0x1704] == 0 else 'NOT down', self.where(), flush=True)
+        if W[0x1704]:
+            self.note('route', 'fly%d%d' % (gx, gy), 'vehicle %d did not land' % v)
+        return W[0x1704] == 0
+
+    def aboard(self, v):
+        """on foot to vehicle v, and up"""
+        W = self.e.wram()
+        self.world(W[self.AT[v]], W[self.AT[v] + 1])
+        self.e.press('a', 4)
+        self.e.run(200)
+        ok = self.e.wram()[0x1704] == v
+        print('up' if ok else 'NOT up', self.where(), flush=True)
+        if not ok:
+            self.note('route', 'aboard%d' % v, 'not aboard vehicle %d' % v)
+        return ok
 
     def talk(self, d, limit=900):
         self.e.press(d, 2)

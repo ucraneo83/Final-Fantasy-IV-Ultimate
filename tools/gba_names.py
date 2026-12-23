@@ -124,6 +124,9 @@ def rip_entries(path, prefix):
             for m in re.finditer(prefix + r"_([0-9a-f]{4}):\n((?:\s+\.byte[^\n]*\n)+)", s)}
 
 
+GAUGE = 0xB6                                 # (12 kana ids: ex/btl_vwf.asm BtlKanaIds)
+
+
 def font(g, outdir):
     """WindowGfx with GBA glyphs for every character of SNES_CODE."""
     wgfx = bytearray(rip_bytes("menu/gfx/window_gfx_jp.asm", "WindowGfx"))
@@ -180,6 +183,16 @@ def font(g, outdir):
                     p1 |= (v >> 1) << (7 - i)
                 t += bytes((p0, p1))
             wgfx[(tile0 + c) * 16:(tile0 + c + 1) * 16] = t
+    # the battle's time gauge (ex/gauge9.asm), as Advance draws it: its ends, the
+    # bar 0-8 pixels of 8, the full gauge's line (1 window, 2 frame, 3 edge or bar)
+    # (no 3 in the ends on the middle line: there it is the bar's colour)
+    end = ["11111122", "11111223", "11112231", "11112221", "11112231", "11111223", "11111122", "11111111"]
+    end2 = ["23111111", "22311111", "12231111", "12221111", "12231111", "22311111", "23111111", "11111111"]
+    bars = [["2" * 8, "1" * 8] + [c * n + "1" * (8 - n) for c in "232"] + ["1" * 8, "2" * 8, "1" * 8] for n in range(9)]
+    full = ["2" * 8, "1" * 8, "1" * 8, "3" * 8, "1" * 8, "1" * 8, "2" * 8, "1" * 8]
+    for k, t in enumerate([end, end2] + bars + [full]):
+        wgfx[(GAUGE + k) * 16:(GAUGE + k + 1) * 16] = b"".join(
+            bytes((int("".join(str(int(c) & 1) for c in r), 2), int("".join(str(int(c) >> 1) for c in r), 2))) for r in t)
     lines = [".list off", "", ".define WindowGfxSize $1000", "", "WindowGfx:", ""]
     for k in range(0, len(wgfx), 16):
         lines.append("        .byte   " + ",".join("$%02x" % x for x in wgfx[k:k + 16]))
@@ -425,7 +438,7 @@ def main():
             b = [0x00 if ch == "\x00" else SNES_CODE.get(ch, SNES_CODE["?"]) for ch in text]
             b = (b + [0x00] * 10)[:10]
         else:
-            b = [0x02, v["cells"]]
+            b = [0x02, v["cells"]] + [0x04, 0, 0] * v.get("lead", 0)   # (GBA spaces, after a button)
             for part in re.split(r"(\\t\d+)", text):      # \tN: on at cell N
                 if part.startswith("\\t"):
                     b += [0x05, int(part[2:])]
@@ -632,11 +645,12 @@ def main():
     for i in range(0x48):
         b = b"".join(desc_bytes(x) for x in wrap(spell(i), 208)) + b"\xff"
         lines.append("MagDesc9_%02X:\n        .byte   %s" % (i, ",".join("$%02X" % x for x in b)))
-    lines += [".popseg", "", ".export MagDesc9, MagDescT9, Title9Gfx", ".pushseg", '.segment "ex_menu2"']
+    lines += [".popseg", "", ".export MagDesc9, MagDescT9, Title9Gfx, Title9X", ".pushseg", '.segment "ex_menu2"']
     # the title menu's texts (ex/title9.asm): the thin font, 8 tiles each, OBJ
     # tiles with colour 1 the ink, 2 the shadow
     gly = open(os.path.join(os.path.dirname(outdir), "gba", "font_thin.gly"), "rb").read()
     lines.append("Title9Gfx:")
+    left = []                       # each text's x: its ink centred on the crystal (127.5)
     for text in ("New Game", "Load Game", "Extra", "Bestiary", "Music Player"):
         px, x = [[0] * 80 for _ in range(8)], 0
         for ch in text:
@@ -647,9 +661,12 @@ def main():
                     if x + b < 80:
                         px[y][x + b] = 1 if ink >> (15 - b) & 1 else 2 if sh >> (15 - b) & 1 else px[y][x + b]
             x += wid[c]
+        ink = [b for b in range(64) if any(row[b] == 1 for row in px)]
+        left.append(int(127.5 - (ink[0] + ink[-1]) / 2 + 0.5))
         for t in range(8):
             q = b"".join(bytes(sum((px[y][8 * t + b] >> p & 1) << (7 - b) for b in range(8)) for p in (0, 1)) for y in range(8))
             lines.append("        .byte   " + ",".join("$%02X" % v for v in q + bytes(16)))
+    lines += ["Title9X:", "        .byte   " + ",".join("%d" % v for v in left)]
     # Advance's order for Sort: measured (every item sorted on the GBA,
     # 2026-12-21), as ranges of GBA ids: usable, battle, key items, then the
     # weapons and armor by kind

@@ -2317,6 +2317,11 @@ Special_09:
         inx
         cpx     #$0100
         bne     @d419
+.if ULTIMATE
+        ldx     #$1084                  ; the text's shadow, as on Advance (the
+        stx     $0cdb+4                 ; sky's colour on the SNES)
+        stz     $212e                   ; the picture is 256 wide: x 240-255 not
+.endif                                  ; masked (InitHWRegs; a grey strip there)
         lda     #$00
         jsr     ClearPrologueVRAM
         lda     #$80
@@ -2387,6 +2392,10 @@ Special_09:
         jsr     FadeOutSongSlow
         lda     #7
         jsr     FadeOut
+.if ULTIMATE
+        lda     #$17                    ; (as InitHWRegs)
+        sta     $212e
+.endif
         jmp     WaitVblankEvent
 
 ; ------------------------------------------------------------------------------

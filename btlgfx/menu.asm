@@ -2200,6 +2200,14 @@ DrawMagicListName:
 
 ; [ battle graphics $0c: draw hp text ]
 
+.if ULTIMATE
+HP_TEXT_SIZE    = 3                     ; the HP alone (ex/gauge9.asm)
+HP_TEXT_CELLS   = 4
+.else
+HP_TEXT_SIZE    = 6
+HP_TEXT_CELLS   = 9
+.endif
+
 DrawHPText:
 @a12c:  lda     #$02
         jsr     GetTextBufData
@@ -2221,7 +2229,7 @@ DrawHPText:
         bcs     @a165
         lda     ($00)
         beq     @a165                   ; branch if no character
-        lda     #$06
+        lda     #HP_TEXT_SIZE
         sta     $02
 @a156:  lda     f:MenuText_0002,x       ; character current/max hp text
         sta     $74fd,y
@@ -2233,7 +2241,7 @@ DrawHPText:
 @a165:  longa
         txa
         clc
-        adc     #$0006
+        adc     #HP_TEXT_SIZE
         tax
         shorta0
         inc     $06
@@ -2246,7 +2254,7 @@ DrawHPText:
 @a17e:  lda     #$05
         sta     $74fd,y                 ; fill empty slots
         iny
-        lda     #$09
+        lda     #HP_TEXT_CELLS
         sta     $74fd,y
         iny
         lda     #$01
@@ -2267,10 +2275,12 @@ DrawHPText:
         inx2
         bra     @a19d
 @a1b0:  lda     f:CharHPTextBufPtrs,x   ; this value is unused
+        .if     !ULTIMATE
         lda     #$77                    ; little "hp" text
         sta     $b9e2,x
         inc
         sta     $b9e4,x
+        .endif
         rts
 
 ; ------------------------------------------------------------------------------

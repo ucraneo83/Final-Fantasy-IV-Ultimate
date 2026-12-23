@@ -788,8 +788,12 @@ CheckTriggerSub:
         and     #$c0
         lsr6
         sta     $1705
+.if ULTIMATE
+        jsl     LandRec9                ; y; or the square Advance has
+.else
         lda     f:TRIG+4,x
         sta     $1707
+.endif
         jsr     WipeOut
         lda     #$03
         sta     $1700
@@ -852,9 +856,14 @@ PushMapStack:
         sta     $172e,x
         lda     $1706
         sta     $172f,x
-@9d1e:  lda     $1707
+@9d1e:
+.if ULTIMATE
+        jsl     LandPush9               ; y; or the square Advance has; inx3
+.else
+        lda     $1707
         sta     $1730,x
         inx3
+.endif
         cpx     #$00c0
         bcc     @9d2f
         ldx     #0

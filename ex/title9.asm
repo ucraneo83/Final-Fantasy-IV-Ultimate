@@ -23,7 +23,6 @@ TT9_CUR         = $7faebb               ; the cursor
 TT9_HAS         = $7faebc               ; 1: something is saved
 TT9_PREV        = $7faebd               ; 2: the buttons the frame before
 TT9_TILES       = $140                  ; OBJ tiles: 5 texts x 8, the hand's 4
-TT9_X           = 104                   ; the texts
 TT9_N           = 5
 TT9_PAL         = $0cdb                 ; the palettes sent each frame
 
@@ -283,6 +282,14 @@ T9Draw:
         lda     #3
 :       clc
         adc     $06
+        sta     $0b
+        stz     $0c
+        phx                             ; its place: centred under the crystal
+        ldx     $0b                     ; (tools/gba_names.py; until 2026-12-22
+        lda     f:Title9X,x             ; one left edge for all, as Advance's)
+        plx
+        sta     $0d
+        lda     $0b
         asl3
         clc
         adc     #<TT9_TILES
@@ -296,7 +303,7 @@ T9Draw:
 :       lda     #$33
 :       sta     $0a
         ldy     #8
-        lda     #TT9_X
+        lda     $0d
 @c:     sta     sprite_ram,x
         pha
         lda     $08
@@ -329,10 +336,13 @@ T9Draw:
         adc     #8
         sta     sprite_ram + 30 * 4 + 1
         sta     sprite_ram + 31 * 4 + 1
-        lda     #TT9_X - 18
+        lda     $0d                     ; left of its line
+        sec
+        sbc     #18
         sta     sprite_ram + 28 * 4
         sta     sprite_ram + 30 * 4
-        lda     #TT9_X - 10
+        clc
+        adc     #8
         sta     sprite_ram + 29 * 4
         sta     sprite_ram + 31 * 4
         lda     #<(TT9_TILES + 8 * TT9_N)
