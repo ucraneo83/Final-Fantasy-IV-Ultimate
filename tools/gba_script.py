@@ -786,6 +786,24 @@ OBJECTS = 0x0DBA00
 MAPT = 0x0E10B4
 
 
+def map_objects(g, k):
+    """GBA map k's objects: (script id, x, y); the map's own script: at 0, 0."""
+    u16 = lambda a: struct.unpack_from("<H", g, a)[0]  # noqa: E731
+    u32 = lambda a: struct.unpack_from("<I", g, a)[0]  # noqa: E731
+    e, out = u16(MAPT + 28 * k + 16), []
+    if e:
+        p, n = u32(OBJECTS + 8 * e) - 0x08000000, u16(OBJECTS + 8 * e + 4)
+        for i in range(n):
+            r = g[p + 12 * i:p + 12 * i + 12]
+            if r[0] == 0xFF:
+                break
+            ref = u32(p + 12 * i + 8)
+            s = ref >> 16 or (ref & 0xFFFF if r[0] == 0 else 0)
+            if s:
+                out.append((s, r[2], r[3]) if r[0] else (s, 0, 0))
+    return out
+
+
 def map_script_id(g, k):
     """GBA map k -> its script id (the type-0 object of its object set)."""
     u16 = lambda a: struct.unpack_from("<H", g, a)[0]  # noqa: E731

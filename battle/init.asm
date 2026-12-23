@@ -381,6 +381,10 @@ InitObjects:
         cmp     #$01
         beq     @8c2d
         inx
+.if ULTIMATE
+        cpx     #8                      ; (eight of one kind: nothing to hide; the
+        beq     @8c66                   ; GBA's $27F went on past the list's end,
+.endif                                  ; and its count was spoiled: no way to win)
         bra     @8c23
 @8c2d:  jsr     HideMonster
         bra     @8c66
@@ -389,6 +393,10 @@ InitObjects:
         clr_ax
         stx     $c7
 @8c3a:  ldx     $c7
+.if ULTIMATE
+        cpx     #8
+        beq     @8c66
+.endif
         lda     $29b5,x
         beq     @8c48
         cmp     #$ff
@@ -399,6 +407,10 @@ InitObjects:
 @8c4c:  clr_ax
         stx     $c7
 @8c50:  ldx     $c7
+.if ULTIMATE
+        cpx     #8
+        beq     @8c66
+.endif
         lda     $29b5,x
         cmp     #$ff
         beq     @8c66

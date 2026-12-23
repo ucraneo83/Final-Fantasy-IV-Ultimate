@@ -35,7 +35,8 @@ DASH9_ACT       = EXT9+$70f             ; 1 while $ac is the dash's
 ; field: d = $0600, db = 0
 
 .proc Dash9
-        pha
+        jsl     AchStep9                ; the achievements (ex/achieve9.asm; here,
+        pha                             ; as bank $00 is full)
         php
         shorta
         lda     $b1

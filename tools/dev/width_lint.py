@@ -3,7 +3,8 @@
 ca65 follows the source from top to bottom: after "longa / rts" the next
 label is assembled a16 even if the branch that comes to it is a8, and an
 immediate there gets 3 bytes (a BRK at run time). For each branch or jump to
-a local label (@x, named, unnamed) in ex/*.asm and menu/*9.asm: its width
+a local label (@x, named, unnamed; since 2026-12-22 also each call of a
+routine of the same file) in ex/*.asm and menu/*9.asm: its width
 against the width at the label; shown when the label's code has an
 accumulator immediate before the next width change.
   python3 tools/dev/width_lint.py [files]"""
@@ -13,7 +14,7 @@ import sys
 
 SET = {'shorta': 8, 'longa': 16, 'longai': 16, 'shortai': 8, 'shorta0': 8, '.a8': 8, '.a16': 16}
 IMM = re.compile(r'^(lda|cmp|and|ora|eor|adc|sbc|bit)$')
-BR = {'beq', 'bne', 'bcc', 'bcs', 'bmi', 'bpl', 'bvc', 'bvs', 'bra', 'brl', 'jmp'}
+BR = {'beq', 'bne', 'bcc', 'bcs', 'bmi', 'bpl', 'bvc', 'bvs', 'bra', 'brl', 'jmp', 'jsr', 'jsl'}
 
 
 def scan(path):
@@ -40,6 +41,7 @@ def scan(path):
             continue
         if low.startswith('.proc'):
             proc = t.split()[1]
+            items.append(['L', n, proc, proc, proc, w])
         m = re.match(r'^(@?\w*):(?!=)\s*(.*)$', t)
         lab = None
         if m and not t.startswith('.'):

@@ -2726,6 +2726,14 @@
 "cells": 1,
 "en": ">"
 },
+"ACH_TITLE_STR": {
+"cells": 12,
+"en": "Achievements"
+},
+"ACH_CMD_STR": {
+"cells": 7,
+"en": "Achievements"
+},
 "BEST9_TITLE_STR": {
 "cells": 8,
 "gba": 2796

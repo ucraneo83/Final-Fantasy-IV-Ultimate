@@ -25,7 +25,7 @@ W9_BHAND1       = $000490               ; 100, 101: after the characters' ones,
 W9_BHAND2       = $000494               ; made 32x32 for the walk
 W9_BSIZE        = $000519               ; (their byte of the high table)
 
-; [ a command starts: a = command (0-7) ]
+; [ a command starts: a = command (0-8) ]
 
 .a8
 .i16
@@ -39,9 +39,9 @@ W9Start:
         pla
         beq     :+                      ; Items: a screen of its own
         cmp     #5
-        bcs     :+                      ; Row, Config, Save: no character
+        bcs     :+                      ; Row, Config, Achievements, Save: no character
         asl4
-        adc     #$10
+        adc     #$08
         sta     f:W9_ON
 :       rtl
 

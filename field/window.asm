@@ -1075,12 +1075,15 @@ OpenDlgWindow:
         ldx     #$0000
         stx     $08f4
         stz     $de
+.if ULTIMATE
+        jsl     DlgOpen9                ; $ba, $bb: the box opens empty, as on
+        jsr     DecodeDlgText           ; Advance (ex/face9.asm)
+        jsr     VwfWaitTfr
+.else
         lda     #$ec
         sta     $bb
         stz     $ba
         jsr     DecodeDlgText
-.if ULTIMATE
-        jsr     VwfWaitTfr
 .endif
         lda     #$01
         sta     $df
@@ -1093,6 +1096,10 @@ OpenDlgWindow:
         lda     $df
         cmp     #$08
         bne     @b333
+.if ULTIMATE
+        lda     $cb
+        beq     @flip                   ; the first page
+.endif
 @b344:  ldx     $08f4
         beq     @b357
 @b349:  cpx     $08f6
@@ -1114,21 +1121,16 @@ OpenDlgWindow:
         jsr     VwfWaitTfr
 .endif
 .if ULTIMATE
-; Advance turns a page at once (the next page replaces the window's text and
-; portrait in one frame): the 64 px scroll in one step; auto-scrolling
-; dialogue still scrolls. A first portrait takes two nmis (ex/face9.asm
-; Change: FACE_STAGE 1 after the first): the page waits for the second.
+; Advance turns a page at once: text and portrait in one frame. The nmi does
+; it, when the portrait is ready (ex/face9.asm); auto-scrolling dialogue
+; still scrolls
         lda     $cb
-        bne     :++
+        bne     :+
+@flip:  jsl     FlipAsk9
         jsr     WaitVblankLong
-        lda     f:FACE_STAGE
-        beq     :+
-        jsr     WaitVblankLong
-:       lda     $bb
-        clc
-        adc     #$40
-        sta     $bb
-        jmp     @b344
+        jsl     FlipDone9
+        bne     @flip
+        bra     @b344
 :
 .endif
         lda     #$10
@@ -1164,9 +1166,14 @@ CloseDlgWindow:
 @b3a1:  lda     $7f
         cmp     #$02
         bne     @b3a1       ; wait for 2nd irq
+.if ULTIMATE
+        jsl     FacePull9               ; the portrait leaves with the first step
+        dec     $df
+.else
         dec     $df         ; decrement dialogue window height
         lda     $df
         cmp     #$00
+.endif
         bne     @b39e
         lda     #$01        ; hide dialogue window
         sta     $ec

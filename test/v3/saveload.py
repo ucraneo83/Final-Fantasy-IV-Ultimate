@@ -12,7 +12,7 @@ for f in range(1900):
 sp=e.lib.retro_get_memory_data(0)
 C.memmove(sp+0x4400, b'ULTIMATE', 8)          # marker in the live extension
 e.press('x',4); e.run(60)
-for _ in range(7): e.press('down',4); e.run(12)
+for _ in range(8): e.press('down',4); e.run(12)                       # (Save: the ninth command)
 e.press('a',4); e.run(90)                         # save menu
 e.frame_png('build/test/v3/save1.png')
 e.press('a',4); e.run(60)                         # save 1 (empty: at once)

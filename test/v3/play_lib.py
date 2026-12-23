@@ -28,6 +28,7 @@ import walk_steps_lib as ws  # noqa: E402
 
 OUT = 'build/test/v3/pool/'
 FACE_SHOWN = 0x1AF55
+FACE_FLIP = 0x1AF5A                     # 2: the next page turns with the next nmi
 
 
 class Player:
@@ -155,7 +156,8 @@ class Player:
                 n, xs.min() + 4, xs.max() + 4, ys.min() + 21, ys.max() + 21))
         if not face or stage:
             self.faced = 0
-            if port.sum() > 6 and not face:
+            self.wait = getattr(self, 'wait', 0) + 1 if not face and W[FACE_FLIP] == 2 else 0
+            if port.sum() > 6 and not face and self.wait != 1:   # (one frame: the old page, whole, until it turns)
                 self.note('box', 'port', '%d pixels where a portrait was' % port.sum())
             return
         self.faced += 1

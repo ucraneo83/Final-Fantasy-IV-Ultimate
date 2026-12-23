@@ -43,6 +43,10 @@ Live extension layout:
 | +$70E | 1 | DASH9_CFG: bit 0 = B Button Dash OFF (0 = ON, Advance's new-game default; ex/dash9.asm) |
 | +$70F | 1 | DASH9_ACT: the party's speed ($ac) is the dash's |
 | +$710 | 54 | KILL9_HI: kills of GBA monster ids 256-282 ($100-$13A) |
-| +$746 | $9A | free |
+| +$746 | 4 | ACH_GOT: the achievements unlocked, bit n = the list's n (ex/achieve9.asm) |
+| +$74A | 1 | ACH_VER: $A1, else they start anew (another list or order: another number) |
+| +$74B | 1 | ACH_EV: things done, bit 0 the party changed at the Hall of Prayers |
+| +$74C | 1 | ACH_TURN: AchStep9's next check |
+| +$74D | $93 | free |
 | +$7E0 | 8 | R9_*: roster menu scratch |
 | +$7FE | 2 | $1BE4 when saved |

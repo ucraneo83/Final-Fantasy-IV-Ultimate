@@ -53,7 +53,8 @@ DOOR_IDS, DOOR_OPEN = (0x70, 0x71, 0x72, 0x73), (0x6F, 0x6E, 0x6D, 0x6C)
 # scenes, whose map is not recorded, are listed here: SNES map: [(GBA map,
 # x, y, layer, w, h, source)]. The Baron Castle courtyard's inner and outer
 # gates (GBA scripts 144, 145).
-SECRET_PATCH = {0x024: [(5, 17, 18, 1, 2, 2, 8), (5, 17, 29, 1, 2, 2, 8)]}
+SECRET_PATCH = {0x024: [(5, 17, 18, 1, 2, 2, 8), (5, 17, 29, 1, 2, 2, 8)],
+                0x018: [(158, 13, 2, 1, 2, 2, 696)], 0x01A: [(160, 21, 2, 1, 2, 2, 712)]}      # (618, 647)
 SECRET = 0x60            # event $D5: block $60-$63 becomes $64-$67
 SYNTH_R = 7              # G2: cells around a room the GBA leaves out that are
                          # drawn from the SNES layout (Converter.compose)
@@ -693,21 +694,30 @@ class Converter:
     def secret_patches(self, mid, k):
         """GBA map patches that may open a secret block of SNES map mid on
         GBA map k: (x, y, layer, w, h, source): SECRET_PATCH's, and k's own
-        script's of up to 2 x 2 (cached)."""
+        script's of up to 2 x 2 (cached): those of its objects too, op 6C
+        counting from the object (the crossed swords of Baron's inn, a switch:
+        its wall stayed shut to the eye until 2026-12-22)."""
         own = getattr(self, "_own_patches", {})
         self._own_patches = own
         if k not in own:
             import contextlib
             import io
             import gba_script as gs
-            sid = None if k in WIDE else gs.map_script_id(self.rom.g, k)      # (a scene: none)
             own[k] = []                     # (no script: none)
-            if sid is not None:
-                with contextlib.redirect_stdout(io.StringIO()):
-                    sc = gs.Script(self.rom.g, sid)
-                own[k] = [(a[0], a[1], a[2], a[3], a[4], a[5] | a[6] << 8)
-                          for _, (op, a, _n) in sorted(sc.ops.items())
-                          if op == 0x6E and len(a) >= 7 and a[3] <= 2 and a[4] <= 2]
+            objs = [] if k in WIDE else gs.map_objects(self.rom.g, k)          # (a scene: none)
+            for sid in dict.fromkeys(o[0] for o in objs):
+                try:
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        sc = gs.Script(self.rom.g, sid)
+                except (ValueError, IndexError, KeyError, struct.error):
+                    continue
+                for _, (op, a, _n) in sorted(sc.ops.items()):
+                    if op not in (0x6E, 0x6C) or len(a) < 7 or a[3] > 2 or a[4] > 2:
+                        continue
+                    at = [(a[0], a[1])] if op == 0x6E else [
+                        (ox + (a[0] ^ 128) - 128, oy + (a[1] ^ 128) - 128) for i, ox, oy in objs if i == sid]
+                    own[k] += [(x, y, a[2], a[3], a[4], a[5] | a[6] << 8) for x, y in at
+                               if (x, y, a[2], a[3], a[4], a[5] | a[6] << 8) not in own[k]]
         return [e[1:] for e in SECRET_PATCH.get(mid, ()) if e[0] == k] + own[k]
 
     def compose(self, mid, parts, snes, extra=(), bg=None, split=False, walk_only=False):
@@ -775,7 +785,7 @@ class Converter:
                         # (free on both) stays one
                         v0, v1, vk = info.get((x, y), (0, 0, None))
                         if v0 & 3 and (p1 != 1 or p2 != 1 and two is not None):
-                            hidden[(x, y)] = (v0 & 7, v1 & 0x51 | (0x80 if vk else 0))
+                            hidden[(x, y)] = (v0 & 7, v1 & 0x71 | (0x80 if vk else 0))
                         voids.append((x, y))
                         continue
                     q = quads(A[gy][gx], B[gy][gx])
@@ -815,12 +825,12 @@ class Converter:
                                                 # Baron's raised central path)
                     if not any(q) and kind is None and not sb1 & 0x10:
                         if b0 & 3 and sb0 & 3:
-                            hidden[(x, y)] = (b0, sb1 & 0x51)
+                            hidden[(x, y)] = (b0, sb1 & 0x71)
                         b0 &= ~7                # no picture: outside the room
                                                 # (GBA floor value 0; its exits,
                                                 # which led out, are SNES ones now)
-                    b1 |= sb1 & 0x51            # damage, exit to the previous
-                    if kind == "trigger":       # map, encounters
+                    b1 |= sb1 & 0x71            # damage, exit to the previous
+                    if kind == "trigger":       # map, talk across (a counter), encounters
                         b0, b1 = b0 or 3, b1 | 0x80
                     elif kind == "treasure":
                         b1 |= 0x80

@@ -86,7 +86,7 @@ for n, name, waits in ((1, 'Magic', 1), (3, 'Status', 1), (2, 'Equipment', 1), (
     press('down', n)
     press('a')
     s = series(CMD, 0xA8)
-    ok(blinks(s) and e.wram()[CMD + 1] in (16 + 16 * n, 0xE0), '%s: the command hand blinks %s' % (name, s))
+    ok(blinks(s) and e.wram()[CMD + 1] in (8 + 16 * n, 0xE0), '%s: the command hand blinks %s' % (name, s))
     press('b')
     ok(not any(shown(CMD, 0xA8) for _ in range(6) if e.run() is None) and shown(CUR, 0xA8), '%s, B: one hand, at the command' % name)
     press('up', n)
@@ -145,7 +145,7 @@ ok(hp() == want, 'records %s -> %s' % (before, hp()))
 ctl = [0, 1, 0, 1, 0]
 ctl[a], ctl[b] = ctl[b], ctl[a]
 ok(list(e.wram()[0x16B9:0x16BE]) == ctl, 'controllers too')
-ok(shown(CUR, 0xA8) and e.wram()[0x301] == 16 + 16 * 4, 'the cursor on Order')
+ok(shown(CUR, 0xA8) and e.wram()[0x301] == 8 + 16 * 4, 'the cursor on Order')
 
 # Items: a screen of its own
 press('up', 4)

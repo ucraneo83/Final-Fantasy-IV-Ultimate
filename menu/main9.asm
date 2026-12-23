@@ -22,6 +22,46 @@ ML_PTR          = $7fad85               ; 3 (+1): the title    menu is open)
 ; ($7fad8a, $7fad8b: F9_ON and the title, kept by MenuVwfEnter)
 ML_K            = $7fad89               ; 1: name codes left
 
+; [ the commands: nine, one line each, from the window's first line ]
+
+.a8
+.i16
+MainCmds9:
+        ldy     #0
+@c:     phy
+        longa
+        tya
+        asl
+        tax
+        tya                             ; line 1 + 2 * n
+        xba
+        lsr                             ; n * $80
+        clc
+        adc     #bg_pos 23,1
+        pha
+        lda     f:MainCmdTbl9,x
+        tay
+        plx
+        shorta
+        lda     #^MainCmdTbl9
+        jsr     B9RowFar
+        ply
+        iny
+        cpy     #9
+        bne     @c
+        rtl
+MainCmdTbl9:
+        .addr   MC0, MC1, MC2, MC3, MC4, MC5, MC6, MC7, MC8
+MC0:    .byte   ITEM_STR,0
+MC1:    .byte   MAGIC_STR,0
+MC2:    .byte   EQUIP_STR,0
+MC3:    .byte   STATUS_STR,0
+MC4:    .byte   ORDER_STR,0
+MC5:    .byte   ROW_STR,0
+MC6:    .byte   CONFIG_STR,0
+MC7:    .byte   ACH_CMD_STR,0
+MC8:    .byte   SAVE_STR,0
+
 ; [ the location window's text: from DrawTimeGil (every frame: drawn only
 ;   while its first cell is blank, i.e. once after the window) ]
 

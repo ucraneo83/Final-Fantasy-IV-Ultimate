@@ -721,6 +721,7 @@ Eq:     longa
         pla
         bcc     Join
         jsl     PartyStore9             ; leave: kept by the Hall
+        jsl     AchRoster9
         bra     Done
 Join:   sta     f:R9_ID
         lda     #0

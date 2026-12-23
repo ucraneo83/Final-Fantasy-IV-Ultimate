@@ -70,7 +70,7 @@ docs/audit_2026-12-15.md (work packages W0-W9).
 | P5 Extras and menus | Bestiary, the Music Room (if the GBA has one: its title is in the script), dash, Advance's Config options, the GBA menu look, cleared-game flag. Quick save not ported (as in FF3 Ultimate). | Opus · high (Music Room: Sonnet · medium) |
 | P6 PSP movies | The PSP movies through MSU-1, when the PSP image is uploaded (can start any time after that; it does not depend on P1-P5). | Sonnet · high |
 | P7 Regression and play-tests | Vanilla build kept byte-exact (`make check`); data tables against both ROMs; event sweeps; full play-through. | Sonnet · medium |
-| P8 Achievements | Like FF6 Ultimate's: Master first, checked quietly from the saved data (no pop-up), kept per save, the list in the main menu where Advance has Quicksave: pages of five, icons from the game's art in colour or grey, a description. (Until 2026-12-22 P8-P10 were the PSP extras and the sequels: dropped by the user.) | Opus · high |
+| P8 Achievements | Done 2026-12-22 (docs/achievements_plan.md). Like FF6 Ultimate's: Master first, checked quietly from the saved data (no pop-up), kept per save, the list in the main menu where Advance has Quicksave: pages of five, icons from the game's art in colour or grey, a description. (Until 2026-12-22 P8-P10 were the PSP extras and the sequels: dropped by the user.) | Opus · high |
 
 Model and effort follow FF3 Ultimate: reverse engineering, engine code and
 events on Opus · high; table imports and porting existing tools on Sonnet ·

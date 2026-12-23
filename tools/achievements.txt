@@ -1,0 +1,30 @@
+# The achievements (tools/gen_achievements.py): name | description | what it is checked from | icon
+# In the list's order (the first: all the others). Checks: ex/achieve9.asm. Icons: "map n" a map
+# sprite (SNES graphic n), "mon name[:x,y,side]" a monster (its head), "moon", "chest".
+FINAL FANTASY IV Master | You unlocked all achievements. | none | map 2f
+The Light Within | Cecil cast off the darkness and became a paladin. | class 9 | map 09
+Welcome Back, Rydia | Rydia came back from the Land of Summons, grown up. | class 11 | map 0b
+Prince of Eblan | Edge joined your party. | class 12 | map 0c
+Fly Me to the Moon | You set foot on the Moon. | world 2 | moon
+The Last Lunarian | FuSoYa joined your party. | class 13 | map 0d
+Four Fiends Fallen | You defeated the four Elemental Archfiends. | kills Scarmiglione@166,Cagnazzo,Barbariccia,Rubicante | mon Rubicante
+Light Over Darkness | You defeated Zeromus and finished the game. | switches cleared | mon Zeromus
+Friend of the Summons | Rydia learned every summon but those that monsters drop. | spells summons | map 41
+Master of Black Magic | Rydia learned all black magic. | spells black | map 68
+Master of White Magic | Rosa learned all white magic. | spells white | map 05
+Way of the Ninja | Edge learned all ninjutsu. | spells ninjutsu | map 22
+Ghost of Baron | You defeated Odin under Baron Castle. | kills Odin | mon Odin
+The King and Queen | You passed the tests of Asura and Leviathan. | kills Asura,Leviathan | map 55
+Mega Flare Survivor | You passed the test of Bahamut. | kills Bahamut | mon Bahamut
+Reforged | You obtained the holy sword Excalibur. | item Excalibur | map 39
+Tickled Pink | You defeated a Flan Princess. | kills Flan Princess | mon Flan Princess
+Treasure Hunter | You opened more than 80% of all treasure chests. | treasures | chest
+Millionaire | You held 1 million gil. | gil 1000000 | map 25
+Monster Scholar | You filled more than 80% of the bestiary. | bestiary | mon Goblin
+Peak of Power | One of your party reached level 60. | level 60 | map 06
+Meet the Makers | You found the developers' room in the Dwarf Castle. | map 0x129 | map 1d
+New Faces | You called old friends back to your party. | event 1 | map 04
+Trial by Cave | You won a weapon in the Cave of Trials. | anyswitch cot | map 59
+Giant Slayer | You defeated Brachioraidos in the Lunar Ruins. | kills Brachioraidos | mon Brachioraidos
+Lunar Trials | All your friends finished their trials in the Lunar Ruins. | switches trials | map 01
+True Darkness | You defeated the true Zeromus of the Lunar Ruins. | kills Zeromus EG | mon Zeromus EG

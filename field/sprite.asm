@@ -177,7 +177,11 @@ PlayerPalTbl:
 ; [ draw player sprite (world map) ]
 
 DrawPlayerWorld:
-@b30c:  lda     $d3
+@b30c:
+.if ULTIMATE
+        jsl     AchWorld9               ; the achievements (ex/achieve9.asm)
+.endif
+        lda     $d3
         beq     @b311
         rtl
 @b311:  lda     $ad

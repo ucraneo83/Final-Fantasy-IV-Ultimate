@@ -147,14 +147,9 @@ MainTimeWindow:                         ; (ULTIMATE: play time and gil, as Advan
 
 MainOptionsWindow:
 .if ULTIMATE                            ; (Advance: one column wider, "Equipment")
-@db6d:  def_window 21,0,8,17
-        def_ptxt 23,1,{ITEM_STR,1}
-        def_ptxt 23,3,{MAGIC_STR,1}
-        def_ptxt 23,5,{EQUIP_STR,1}
-        def_ptxt 23,7,{STATUS_STR,1}
-        def_ptxt 23,9,{ORDER_STR,1}
-        def_ptxt 23,11,{ROW_STR,1}
-        def_ptxt 23,13,{CONFIG_STR,1}
+@db6d:  def_window 21,0,8,17            ; (its commands: main9.asm MainCmds9)
+        .word   bg_pos 23,1
+        .byte   0
 SavePosText:
 @dba5:  def_ptxt 23,15,{SAVE_STR,0}
 .else

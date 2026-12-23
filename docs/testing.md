@@ -7,14 +7,31 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4u_w44.sfc`: the ROM (CRC32 `7520BCD4`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w45 (always this name since w45, so that
+  your saves stay with it; CRC32 `E676444D`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4u_w44.msu` and `ff4u_w44-<track>.pcm`: the PSP movies for MSU-1. They
+- `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (`ff4u_w43`)
+## Changed since the last ROM (`ff4u_w44`)
+
+- Achievements: 27, in the main menu between Config and Save, as in FF6
+  Ultimate. Nothing is shown when one unlocks; the list has them in colour
+  (grey before), up / down, L / R for the pages. Each save keeps its own, and
+  a save from an older ROM gets at once what it has already earned.
+- The main menu's commands are one line higher, to make room for it.
+- A battle of the Lunar Ruins, eight Flan Princesses, could not be won.
+- Talking across a counter works again: inns and shops (lost on every map with
+  Advance's look). Battles in a cave's water have their background again.
+- Walls that open look open: Baron's inn (the crossed swords) and two more.
+- Dialogue as on Advance, frame by frame: a box opens empty, text and portrait
+  come and change together, the portrait leaves as the box starts to close.
+- Please check: shops and inns; long conversations; the list with your own
+  save (does it have what you have done?).
+
+## Changed in `ff4u_w44`
 
 - World maps: every castle is whole again (only the top of its wall was
   drawn, since `w10`), the Tower of Babil stands in both worlds and the

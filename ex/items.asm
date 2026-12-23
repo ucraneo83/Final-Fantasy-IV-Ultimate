@@ -2515,6 +2515,7 @@ Add:    clc
         rtl
 .endproc
 
+.a8
 .proc AddMonsterGil
         php
         jsr     Index9g
@@ -2537,6 +2538,7 @@ Add:    clc
 .endproc
 
 ; [ DropGil: $393d = gil of monster type slot y ]
+.a8
 .proc GilOfSlot
         php
         phx

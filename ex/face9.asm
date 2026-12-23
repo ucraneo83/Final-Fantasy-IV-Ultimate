@@ -26,8 +26,13 @@
 ; |   below the sprites) and window 2 hides bg1/bg2 in its columns between    |
 ; |   the dialogue irqs (the window's lines), so the window colour shows      |
 ; |   through the portrait's transparent pixels.                              |
-; | It is shown only with the window fully open ($df = 8), and changes only   |
-; | in a frame without a text upload ($ed = 0).                               |
+; | Text and portrait change in the same frame, as on Advance (measured frame |
+; | by frame, 2026-12-22: until then the portrait came 3 frames after its     |
+; | text): a box opens on the blank half ($bb one page back), its first page |
+; | comes 3 frames after it is open; the main loop asks for each page        |
+; | (FACE_FLIP 1), the nmi gets its portrait ready behind the old one         |
+; | (VwfNmi9, FaceTail9), and the nmi that sends the sprites turns the page   |
+; | (TfrSprites9). As the box closes the portrait leaves with the first step. |
 ; +----------------------------------------------------------------------------+
 
 FACE_X = 8                              ; screen position of the portrait
@@ -66,25 +71,50 @@ FaceClass:
 .a8
 .i16
 .proc VwfNmi9
-        lda     $ed
+        lda     f:FACE_BLANK            ; the half a box opens on, before its text
+        beq     :+
+        lda     $df
+        bne     :+
+        jsl     BlankHalf9
+        bra     Keep
+:       lda     $ed
         beq     :+
         jsl     VwfTfrText
-:       lda     $df                     ; the window fully open?
-        cmp     #8
+:       lda     $cb                     ; (auto-scrolling text: none)
         bne     Hide
-        lda     $cb                     ; (auto-scrolling text: none)
-        bne     Hide
-        lda     $ed                     ; a page being sent: wait
+        lda     $df
+        beq     Hide
+        cmp     #8                      ; the window fully open?
+        beq     Open
+        lda     f:FACE_MASK             ; it opens (or closes: the portrait's
+        bne     Gone                    ; things back)
+        lda     f:FACE_STAGE
         bne     Keep
-        lda     f:FACE_WANT
-        bra     Set
-Hide:   lda     #0
-Set:    cmp     f:FACE_SHOWN
-        beq     Same
+        lda     f:FACE_FLIP
+        bne     Keep
+        lda     f:FACE_WANT             ; opening: what is there is saved
+        beq     Keep                    ; meanwhile
+        lda     $ed
+        bne     Keep
+        jsr     SaveUnder
+        lda     #1
+        sta     f:FACE_STAGE
+        bra     Keep
+Open:   lda     $ed                     ; a page being sent: wait
+        bne     Keep
+        lda     f:FACE_FLIP             ; one is asked for
+        cmp     #1
+        bne     Keep
         jsr     Change
         bra     Keep
-Same:   lda     #0                      ; (a step to another one is off)
-        sta     f:FACE_STAGE
+Hide:   lda     f:FACE_MASK
+        beq     Keep
+Gone:   lda     #0
+        sta     f:FACE_FLIP
+        sta     f:FACE_SHOWN            ; (its sprites: FacePull9, FaceTail9)
+        lda     f:FACE_GN
+        bne     Keep
+        jsr     PutBack
 Keep:   lda     #0                      ; b = 0 for the caller
         xba
         rtl                             ; (sprites: FaceTail9)
@@ -105,6 +135,7 @@ BG3_SHIFT       = $7f9ff0
 .proc TfrSprites9
         jsl     StepNmi9                ; (walking steps' tiles: sprite9.asm)
         jsl     TfrSprites
+        jsr     Flip                    ; (these sprites' page)
         lda     $df                     ; a dialogue window (opening too)
         beq     Off
         lda     #8
@@ -116,70 +147,118 @@ BG3_SHIFT       = $7f9ff0
         rtl
 Off:    lda     f:BG3_SHIFT
         beq     :+
+        lda     #1                      ; (closed: the next one opens on a
+        sta     f:FACE_BLANK            ; blank half)
         lda     #0
         sta     f:BG3_SHIFT
         sta     f:hBG3HOFS
         sta     f:hBG3HOFS
+        sta     f:FACE_STAGE
 :       rtl
+
+; the page that is ready: shown from this frame on (the dialogue irq reads $bb)
+Flip:   lda     f:FACE_HOLD             ; (a box just open)
+        beq     :+
+        dec
+        sta     f:FACE_HOLD
+        bne     No
+:       lda     f:FACE_FLIP
+        cmp     #2
+        beq     Turn
+No:     rts
+Turn:   lda     #0
+        sta     f:FACE_FLIP
+        lda     $bb
+        clc
+        adc     #$40
+        sta     $bb
+        rts
 .endproc
 
 ; ------------------------------------------------------------------------------
 
-; [ a = the portrait to show now (0: none) ]
+; [ a page is asked for: its portrait ready behind the old page, then
+;   FACE_FLIP 2 ] (every other nmi: vblank time)
 
-; a first portrait takes two nmis (vblank time): the tiles and palette under
-; it are saved, then (FACE_STAGE 1) it is loaded and the window opened. One
-; that goes or changes too: its sprites leave (FACE_STAGE 2, FaceMain9), then
-; its tiles
+; none -> one: what is under it saved, its tiles, its sprites (FaceTail9);
+; one -> another: its tiles and colours in this nmi, the same sprites, and the
+; page turns now; one -> none: its sprites leave the buffer (FaceTail9), the
+; page turns with their upload, then things are put back
 
 .a8
 .i16
 .proc Change
-        pha
+        lda     f:FACE_WANT
+        cmp     f:FACE_SHOWN
+        beq     Ready
         lda     f:FACE_SHOWN
         bne     Other
-        pla
-        beq     Done                    ; (none wanted, none shown)
-        pha
-        lda     f:FACE_STAGE
+        lda     f:FACE_WANT             ; (0 with 0 is Ready)
+        lda     f:FACE_MASK             ; the one before just left: first its
+        beq     :+                      ; things back
+        jmp     PutBack
+:       lda     f:FACE_STAGE
         bne     :+
-        jsr     SaveUnder               ; 1st nmi: keep what is there
+        jsr     SaveUnder
         lda     #1
         sta     f:FACE_STAGE
-        pla
         rts
-:       lda     #0                      ; 2nd nmi: show it
+:       lda     #0
         sta     f:FACE_STAGE
+        jsr     SavePal
         lda     #$df                    ; (window tiles below the sprites)
         jsr     PrioSet
         lda     #FACE_X                 ; window 2: its columns
         sta     hWH2
         lda     #FACE_X + 31
         sta     hWH3
-        pla
+        lda     #1
+        sta     f:FACE_MASK
+        lda     f:FACE_WANT
         sta     f:FACE_SHOWN
-        jmp     LoadFace
-Other:  lda     f:FACE_STAGE            ; one on screen already: its sprites
-        cmp     #2                      ; first
-        beq     :+
-        lda     #2
-        sta     f:FACE_STAGE
-        pla
+        jmp     LoadFace                ; (FaceTail9: its sprites, then the page)
+Other:  lda     f:FACE_WANT
+        sta     f:FACE_SHOWN
+        beq     Ready                   ; (FaceTail9 takes the sprites away)
+        jsr     LoadFace
+        jsr     SendPal                 ; (the buffer goes with the next nmi)
+        lda     #0
+        jmp     TfrSprites9::Turn
+Ready:  lda     #2
+        sta     f:FACE_FLIP
         rts
-:       lda     #0
-        sta     f:FACE_STAGE
-        pla
-        sta     f:FACE_SHOWN
-        beq     Gone
-        jmp     LoadFace                ; another speaker
-Gone:   jsr     RestoreUnder            ; none now: put things back
+.endproc
+
+; [ no portrait any more: what was under it, the window's tiles ]
+
+.proc PutBack
+        lda     #0
+        sta     f:FACE_MASK
+        jsr     RestoreUnder
         lda     #$ff
         jsr     PrioSet
         stz     hWH2                    ; (as InitHWRegs)
         lda     #$ff
         sta     hWH3
-Done:   lda     #0
-        sta     f:FACE_STAGE
+        rts
+.endproc
+
+; [ its colours to cgram now ]
+
+.proc SendPal
+        longa
+        lda     f:FACE_PAL
+        tay
+        lsr
+        shorta
+        ora     #$80
+        sta     hCGADD
+        ldx     #32
+:       lda     OBJ_PALS,y
+        sta     hCGDATA
+        iny
+        dex
+        bne     :-
         rts
 .endproc
 
@@ -196,25 +275,28 @@ Done:   lda     #0
 .proc FaceTail9
         lda     f:FACE_SHOWN
         beq     None
-        lda     f:FACE_STAGE
-        cmp     #2
-        beq     Pull                    ; it goes: its sprites first
+        lda     $df
+        cmp     #8
+        bne     None                    ; the box closes: it goes
         lda     f:FACE_GN
         bne     Out
         lda     f:FACE_PEND
-        beq     Put
+        beq     Hold
         dec
         sta     f:FACE_PEND
-        beq     Put
-        dec
         bne     Out
         jsr     UnderFace9
 Out:    lda     #0                      ; b = 0 for the caller
         xba
         rtl
-Put:    jsr     PutFace
-        bra     Out
-Pull:   jsr     PullFace
+Hold:   lda     f:FACE_HOLD             ; (with the first page: not before it)
+        cmp     #2
+        bcs     Out
+        jsr     PutFace
+        lda     f:FACE_FLIP             ; they go with the next nmi: so its page
+        beq     Out
+        lda     #2
+        sta     f:FACE_FLIP
         bra     Out
 None:   lda     f:FACE_GN
         beq     :+
@@ -565,6 +647,108 @@ Full:   shorta
         rts
 .endproc
 
+; [ a box is about to open: its text page 0, on the half before it (blank) ]
+
+.a8
+.i16
+.proc DlgOpen9
+        lda     #$ec
+        ldx     $cb                     ; (auto-scrolling text: as the SNES)
+        bne     :+
+        lda     #$ac
+:       sta     $bb
+        stz     $ba
+        lda     #0
+        sta     f:FACE_FLIP
+        sta     f:FACE_HOLD
+        rtl
+.endproc
+
+; [ the main loop asks for the next page ] / [ z set: it is shown ]
+
+.proc FlipAsk9
+        lda     f:FACE_FLIP
+        bne     Out                     ; asked already
+        lda     #1
+        sta     f:FACE_FLIP
+        lda     #20                     ; (never for ever)
+        sta     f:VWF_WAIT
+        lda     $bb                     ; the first page: 3 frames after the box
+        cmp     #$ac                    ; is open, as on Advance
+        bne     Out
+        lda     $ba
+        cmp     #2
+        bcs     Out
+        lda     #4
+        sta     f:FACE_HOLD
+Out:    rtl
+.endproc
+
+.proc FlipDone9
+        lda     f:FACE_FLIP
+        beq     Out
+        lda     f:VWF_WAIT
+        dec
+        sta     f:VWF_WAIT
+        bne     Out
+        sta     f:FACE_FLIP             ; no nmi does it (not on a map)
+        lda     $bb
+        clc
+        adc     #$40
+        sta     $bb
+        lda     #0
+Out:    rtl
+.endproc
+
+; [ the box closes: the portrait's sprites out of the buffer (main loop) ]
+
+.proc FacePull9
+        lda     f:FACE_GN
+        beq     :+
+        jsr     PullFace
+        lda     #0
+        xba
+:       rtl
+.endproc
+
+; [ blank text half 1, two lines a nmi (what of it was written) ]
+
+.proc BlankHalf9
+        lda     f:VWF_RAM+(vwf_vram_lines & $ff)+1
+        bne     :+
+        sta     f:FACE_BLANK
+        rtl
+:       dec                             ; from the last two lines on
+        and     #$fe
+        pha
+        longa
+        and     #$00ff
+        beq     :+
+        lda     #VWF_LINE_BYTES         ; (2 lines, in words)
+:       clc
+        adc     #VWF_VRAM + VWF_HALF * 8
+        sta     hVMADDL
+        lda     #.loword(VwfBlankGfx)
+        sta     hDMAAL0
+        lda     #2 * VWF_LINE_BYTES
+        sta     hDMADL0
+        shorta
+        lda     #^VwfBlankGfx
+        sta     hDMAAB0
+        lda     #$80
+        sta     hVMAINC
+        lda     #$01
+        sta     hDMAP0
+        lda     #<hVMDATAL
+        sta     hDMAB0
+        lda     #1
+        sta     hMDMAEN
+        pla
+        sta     f:VWF_RAM+(vwf_vram_lines & $ff)+1
+        rtl
+.endproc
+.export DlgOpen9, FlipAsk9, FlipDone9, FacePull9
+
 .popseg
 
 ; ------------------------------------------------------------------------------
@@ -644,7 +828,7 @@ Pal:    lda     f:PortraitPal9,x
         bne     Pal
         pla
         shorta
-        lda     #3
+        lda     #1
         sta     f:FACE_PEND
         rts
 .endproc
@@ -673,6 +857,10 @@ Pal:    lda     f:PortraitPal9,x
         stx     hDMADL0
         lda     #1
         sta     hMDMAEN
+        rts
+.endproc
+
+.proc SavePal                           ; (once the box is open: ScanPal)
         longa
         lda     f:FACE_PAL
         tay
@@ -794,7 +982,7 @@ FaceNoPrio:
         stz     hBG3VOFS
         lda     #$06                    ; bg3 tiles at $6000 (vwf)
         sta     hBG34NBA
-        lda     f:FACE_SHOWN
+        lda     f:FACE_MASK
         beq     :+
         lda     #$bb                    ; bg1/bg2: window 1 inverted (as
         sta     hW12SEL                 ; before) or window 2
@@ -815,7 +1003,7 @@ FaceNoPrio:
         stz     hBG3VOFS
         lda     #$02                    ; bg3 tiles back at $2000
         sta     hBG34NBA
-        lda     f:FACE_SHOWN
+        lda     f:FACE_MASK
         beq     :+
         lda     #$33                    ; as InitHWRegs
         sta     hW12SEL

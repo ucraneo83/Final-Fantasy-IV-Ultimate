@@ -1729,7 +1729,11 @@ MainMenuMain:
 ; start of frame loop
 @8813:  lda     $1a76
         asl4
+.if ULTIMATE
+        adc     #$08                    ; (nine commands: from the first line)
+.else
         adc     #$10
+.endif
         sta     $46
 .if ULTIMATE
         lda     #$a8                    ; (the commands one column left)
@@ -1750,7 +1754,11 @@ MainMenuMain:
         lda     $1a76
         dec
         bpl     @8842
+.if ULTIMATE
+        lda     #$08                    ; (nine: the achievements)
+.else
         lda     #$07
+.endif
 @8842:  sta     $1a76
 ; down button
 @8845:  lda     $01
@@ -1758,7 +1766,11 @@ MainMenuMain:
         beq     @8857
         lda     $1a76
         inc
+.if ULTIMATE
+        cmp     #$09
+.else
         cmp     #$08
+.endif
         bcc     @8854
         tdc
 @8854:  sta     $1a76
@@ -1802,7 +1814,15 @@ MainMenuTbl:
         .addr   ChangeOrder
         .addr   ChangeRow
         .addr   ConfigMenu
+.if ULTIMATE
+        .addr   AchMenu9                ; where Advance has Quicksave
+.endif
         .addr   ShowSaveMenu
+.if ULTIMATE
+AchMenu9:
+        jsl     Achieve9                ; (menu/achieve9.asm)
+        rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1932,16 +1952,21 @@ DrawMainMenu:
         jsr     DrawWindow
         jsr     SelectBG4
         ldy     #.loword(MainOptionsWindow)
+.if ULTIMATE
+        jsr     DrawWindow
+        jsl     MainCmds9               ; the commands (menu/main9.asm)
+.else
         jsr     DrawWindowText
+.endif
         lda     $1a02
         bne     @8947       ; branch if tent/save is enabled
         lda     #$24        ; gray palette
 .if ULTIMATE
         ldx     #0          ; 4 cells, tile bits 8-9 kept
-@gray:  lda     $ca2f,x                 ; (24 -> 23,16)
+@gray:  lda     $ca6f,x                 ; (23,17)
         and     #$03
         ora     #$24
-        sta     $ca2f,x
+        sta     $ca6f,x
         inx2
         cpx     #8
         bne     @gray
@@ -4102,6 +4127,7 @@ GetCharStatus:
 .include "fat9.asm"                    ; W3 L6: Fat Chocobo, Namingway
 .include "shop9.asm"                   ; W3 L6: Advance's shop
 .include "save9.asm"                   ; W3 L6: Advance's Save and Load screens
+.include "achieve9.asm"                ; P8: the achievements' list
 .endif
 .include "equip.asm"
 .include "shop.asm"
