@@ -7,15 +7,29 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w50 (always this name since w45, so that
-  your saves stay with it; CRC32 `BBB64948`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w51 (always this name since w45, so that
+  your saves stay with it; CRC32 `38DA0E92`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w49, `5E6B46AB`)
+## Changed since the last ROM (w50, `BBB64948`)
+
+- Rosa in the Tower of Zot: in every ROM since the bestiary she came back as
+  garbage (no name in battle, wrong values, Cecil with his old portrait).
+  Rydia, Edge and FuSoYa would have been hit later on too. A save made after
+  her rescue on an older ROM keeps the damage: use one from before it.
+- Pictures that were wrong: Cecil and Rosa embracing (an open chest stood
+  there), Rosa tied up (a boy in blue), Edward playing his harp (he had none),
+  the Fat Chocobo (three quarters of him were noise), Porom in stone, Kain
+  without his helmet, the campfires.
+- Played frame by frame to the end of the Tower of Zot.
+- Please check: the Fat Chocobo, wherever you can call him.
+- Load a save made in the game: a save state of an older ROM can hang.
+
+## Changed in w50 (since w49, `5E6B46AB`)
 
 - The warp in Baron's river: stepping on the treasure hidden in the water
   sent you to a wrong place. You now stop in front of it and press A, as in

@@ -128,7 +128,7 @@ None:   plb
 
 ; ------------------------------------------------------------------------------
 
-; Hall of Prayers party change (docs/p4_plan.md): EXT9 + id * $40 holds a
+; Hall of Prayers party change (docs/p4_plan.md): EXT9 (KeptOfs9) holds a
 ; character's party record ($1000 format) while the Hall keeps it; byte 0
 ; is 0 when empty.
 
@@ -153,13 +153,8 @@ Find:   lda     $1000,y
         cpy     #$0140
         bne     Find
         bra     Done                    ; not in the party
-Got:    lda     #0
-        xba
-        lda     $07
-        longa
-        asl6
-        tax
-        shorta
+Got:    lda     $07
+        jsr     KeptOfs9
         lda     #$40
         sta     $07
 :       lda     $1000,y
@@ -303,15 +298,44 @@ Restore:
 :       rts
 
 ; x = EXT9 offset of character $07's record, z set: none kept
-Rec:    lda     #0
+Rec:    lda     $07
+        jmp     KeptOfs9
+.endproc
+
+; [ x = EXT9 offset of the kept record of character a, a its first byte, z set
+;   if there is none ] (a8 i16; b = 0)
+
+; 16 records of $40 bytes ($000-$3ff), but the Hall and the trials keep ids up
+; to 20: until 2026-12-23 those of 16-20 were at $400-$53f, the bestiary's
+; kills, so slain monsters counted as a kept Rosa when she came back in the
+; Tower of Zot (test/v3/kept.py). They have the places of ids no one can keep
+; any more by then (the first Cecil, Rydia the child...); and a record only
+; counts with its own character's id in it.
+.proc KeptOfs9
+        pha
+        lda     #0
         xba
-        lda     $07
+        lda     1,s
+        tax
+        lda     f:Slot,x
         longa
+        and     #$00ff
         asl6
         tax
+        lda     #0
         shorta
         lda     f:EXT9,x
+        and     #$1f
+        cmp     1,s
+        beq     :+
+        pla
+        lda     #0
         rts
+:       pla
+        lda     f:EXT9,x
+        rts
+Slot:   .byte   0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+        .byte   0,1,2,3,4,6,12,13
 .endproc
 
 ; ------------------------------------------------------------------------------
@@ -602,16 +626,13 @@ Row:    phx
         lda     f:RosterId9,x
         jsr     FindChar9
         bcs     Next                    ; in the party
-        lda     #0
-        xba
         lda     f:R9_ID
-        longa
-        asl6
-        sta     f:R9_DST
-        tax
-        shorta
-        lda     f:EXT9,x
+        jsr     KeptOfs9
         bne     Next                    ; kept already
+        longa
+        txa
+        sta     f:R9_DST
+        shorta
         jsr     Build
 Next:   plx
         inx
@@ -723,14 +744,8 @@ Eq:     longa
         jsl     PartyStore9             ; leave: kept by the Hall
         bra     Done
 Join:   sta     f:R9_ID
-        lda     #0
-        xba
         lda     f:R9_ID
-        longa
-        asl6
-        tax
-        shorta
-        lda     f:EXT9,x
+        jsr     KeptOfs9
         beq     Done                    ; nothing kept
         lda     #0
         jsr     FindChar9               ; a free slot (id 0)

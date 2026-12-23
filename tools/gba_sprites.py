@@ -57,6 +57,45 @@ def planar(tile_rows):
 
 SPRITES = 0x0D6CB8
 MIN_FIT = 0.8
+# What the outlines get wrong (each graphic looked at beside its match,
+# 2026-12-23): the characters' frames past the tenth ...
+FORCED = {0x3A: (1048, [10, 11]),            # Rosa tied up (was a boy in blue)
+          0x35: (1096, [10, 11]),            # Edward playing his harp (without it)
+          0x43: (1035, [10, 11]),            # Kain without his helmet (a black robe)
+          0x31: (1999, [0, 1])}              # the campfire (the SNES's)
+# ... graphics Advance makes of parts: per frame, (palette resource, frame,
+# its 8x8 tiles or None for our four, mirrored) ...
+EMBRACE = [[(1048, 12, [0, None, 2, None], 0), (1164, 10, [None, 1, None, 3], 0)],
+           [(1048, 13, [0, None, 2, None], 0), (1164, 11, [None, 1, None, 3], 0)]]
+PIECES = {0x2E: [EMBRACE[0], EMBRACE[0], EMBRACE[1], EMBRACE[1]],     # Cecil and Rosa (an open chest)
+          0x46: [[(1724, 0, [0, 1, 4, 5], 0)]],                  # the Fat Chocobo, 32 x 32
+          0x47: [[(1724, 0, [2, 3, 6, 7], 0)]],                  # (three quarters were noise)
+          0x48: [[(1724, 0, [8, 9, 12, 13], 0)]],
+          0x49: [[(1724, 0, [10, 11, 14, 15], 0)]],
+          0x6A: [[(1810, 0, [1, 0, 3, 2], 1)]]}                  # Porom in stone: Palom's, mirrored (Rosa)
+# ... and what has no match: the SNES's art ($5C, $5D: full squares, noise)
+NO_MATCH = (0x5C, 0x5D)
+
+
+def pieces(g, rom, gr):
+    """per tile of graphic gr (PIECES): 64 (None, colour) or None"""
+    out = []
+    for frame in PIECES[gr]:
+        tiles = [[None] * 64 for _ in range(4)]
+        for pr, f, src, flip in frame:
+            p, pp = rom.res(pr + 1 + f), rom.res(pr)
+            for t, s in enumerate(src):
+                if s is None:
+                    continue
+                tb = g[p + 32 * s:p + 32 * s + 32]
+                for q in range(64):
+                    x = q % 8 ^ (7 if flip else 0)
+                    c = tb[q // 8 * 4 + x // 2] >> (4 * (x & 1)) & 15
+                    if c:
+                        w = rom.u16(pp + 2 * c)
+                        tiles[t][q] = (None, ((w & 31) << 3, (w >> 5 & 31) << 3, (w >> 10 & 31) << 3))
+        out += tiles
+    return out
 
 
 def walk_frames(gr, fr, snes):
@@ -143,6 +182,10 @@ def sprite_match(g, root):
         best = cands[0] if cands else (0, None, [])
         # colour variants (same shape): all within 0.02 of the best
         out[i] = best + ([c for c in cands if c[0] >= best[0] - 0.02],)
+        if i in FORCED:
+            out[i] = (1.0,) + FORCED[i] + ([(1.0,) + FORCED[i]],)
+        elif i in PIECES or i in NO_MATCH:
+            out[i] = (0.0, None, [], [])
     return out, snes
 
 
@@ -393,6 +436,8 @@ def npc_sets(g, root):
         colour variant nearest to the vanilla entry e's colours, or None:
         the SNES art in entry e's colours."""
         fit, pr, fr, alts = match[gr]
+        if gr in PIECES:
+            return (gr, -1, None)
         if fit < MIN_FIT:
             return (gr, None, e)
         if len(alts) > 1:
@@ -413,6 +458,8 @@ def npc_sets(g, root):
     def pixels(gr, pr, e):
         """per tile: 64 (colour index in its own palette, colour) or None"""
         tiles = []
+        if pr == -1:
+            return pieces(g, rom, gr)
         if pr is not None:
             pp = rom.res(pr)
             pal = [rgb(rom.u16(pp + 2 * i)) for i in range(16)]
@@ -460,7 +507,7 @@ def npc_sets(g, root):
                 continue
             if key not in sets:
                 ms = sorted(s, key=lambda m: (m[0], m[1] or 0, m[2] or 0))
-                if len(ms) == 1:                 # its own colours, as they are
+                if len(ms) == 1 and ms[0][1] != -1:      # its own colours, as they are
                     gr, pr, e = ms[0]
                     if pr is not None:
                         pp = rom.res(pr)

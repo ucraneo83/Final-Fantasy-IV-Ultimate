@@ -67,6 +67,12 @@ def all_shapes():
             m = gmask(pr, f)
             out.add(m.tobytes())
             out.add(m[:, ::-1].tobytes())
+    for gr in gs.PIECES:                                     # (made of parts)
+        t = gs.pieces(g, rom, gr)
+        for f in range(len(t) // 4):
+            m = np.array([[t[4 * f + y // 8 * 2 + x // 8][y % 8 * 8 + x % 8] is not None for x in range(16)] for y in range(16)])
+            out.add(m.tobytes())
+            out.add(m[:, ::-1].tobytes())
     for gr, (fit, pr, fr, alts) in match.items():
         if fit < gs.MIN_FIT:
             b = snes[gr]

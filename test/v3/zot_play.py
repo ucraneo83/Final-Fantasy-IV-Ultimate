@@ -33,6 +33,14 @@ def at(m, x, y, limit=9000):
     p.idle(limit)
 
 
+def duel():
+    """as the game has it: with the player's help Golbez fell to the first
+    spell, and Meteor was never seen"""
+    p.w.assist = False
+    at(0x9E, 7, 9, 30000)
+    p.w.assist = True
+
+
 # stage: what to do from there, then (world, map or None) it must end in
 STAGES = [
     ('lent', lambda: p.go(0x56, [(5, 19)]), (3, 0x55)),
@@ -45,9 +53,11 @@ STAGES = [
     ('zot4', lambda: p.go(0x9C, [(24, 15)]), (3, 0x9D)),
     ('zot5', lambda: at(0x9D, 15, 17), (3, 0x9D)),               # the Magus Sisters
     ('sisters', lambda: p.go(0x9D, [(15, 15)]), (3, 0x9E)),
-    ('golbez', lambda: at(0x9E, 7, 9, 30000), (None, None)),     # Golbez, Tellah, Meteor
+    ('golbez', duel, (3, 0x9E)),                                 # Golbez, Tellah, Meteor
+    ('meteor', lambda: speak(0x9E, 5, 6, 'up', 30000), (3, 0x9F)),       # Kain; Rosa
+    ('rescue', lambda: at(0x9F, 7, 17, 30000), (3, 0x34)),       # Barbariccia; out, Cecil's room
 ]
-names = [s[0] for s in STAGES] + ['meteor']
+names = [s[0] for s in STAGES] + ['teleport']
 p.idle()
 try:
     for k in range(names.index(FROM), len(STAGES)):

@@ -20,7 +20,7 @@ Live extension layout:
 
 | Offset | Size | Use |
 |---|---|---|
-| +$000 | $400 | reserve character records by character id (16 x $40, the party record format of $1000): the Hall of Prayers party change |
+| +$000 | $400 | kept character records (16 x $40, the party record format of $1000), by character id; ids 16-21 have the places of 0-4 and 6 (ex/sram9.asm KeptOfs9), and a record counts only with its own id in it: the Hall of Prayers party change |
 | +$400 | $200 | KILL9_LO: the bestiary's kills, u16 per GBA monster id 0-255 (ex/bestiary9.asm) |
 | +$600 | 1 | Lunar Ruins: RUIN_SEL, the pool floor the virtual id $1DB shows (ex/field9.asm) |
 | +$601 | 1 | RUIN_NEXT: RUIN_SEL once exit 0 is taken |

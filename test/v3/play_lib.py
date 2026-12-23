@@ -94,6 +94,10 @@ class Player:
 
     def check(self):
         W = self.e.wram()
+        if self.n % 32 == 0:                                 # (Rosa came back in Zot as 64 other bytes)
+            who = [W[0x1000 + 64 * k] & 0x3F for k in range(5)]
+            if any(c > 21 for c in who):
+                self.note('party', tuple(who), 'the party is %s' % who)
         if self.fighting(W):
             return self.battle(W)
         self.fight = None

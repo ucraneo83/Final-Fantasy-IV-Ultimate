@@ -116,7 +116,7 @@ for t in ('inn_layers', 'mist_fx', 'b_clean', 'far_floor', 'scenes_sky'):       
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
 add('saveload', PY + ['test/v3/saveload.py'], lambda o: "live ext marker b'ULTIMATE'" in o)
 add('trial_boss', PY + ['test/v3/trial_boss.py'], lambda o: 'failed: none' in o)
-for t in ('gauge', 'kana'):                                          # (the battle's windows, 2026-12-23)
+for t in ('gauge', 'kana', 'kept', 'story_sprites'):                 # (2026-12-23)
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
 add('ruin_walk', PY + ['test/v3/ruin_walk.py', '41'], lambda o: 'order ok 41' in o)
 for t in ('trial_yang_walk', 'trial_rydia_walk', 'trial_edward_walk', 'trial_kain_walk',
