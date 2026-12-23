@@ -72,11 +72,15 @@ FaceClass:
 .i16
 .proc VwfNmi9
         lda     f:FACE_BLANK            ; the half a box opens on, before its text
-        beq     :+
+        beq     :++
         lda     $df
-        bne     :+
+        bne     :++
+        lda     f:FACE_BUSY             ; (not in a nmi that sends the map's
+        bne     :+                      ; tiles too: a step after a box)
         jsl     BlankHalf9
-        bra     Keep
+:       lda     #0
+        xba
+        rtl
 :       lda     $ed
         beq     :+
         jsl     VwfTfrText
@@ -103,9 +107,18 @@ FaceClass:
 Open:   lda     $ed                     ; a page being sent: wait
         bne     Keep
         lda     f:FACE_FLIP             ; one is asked for
+        beq     Rest
         cmp     #1
         bne     Keep
         jsr     Change
+        bra     Keep
+Rest:   lda     f:FACE_SHOWN            ; a page without a portrait after one
+        bne     Keep                    ; with: the window's tiles and what was
+        lda     f:FACE_MASK             ; under it back (2026-12-22: only as the
+        beq     Keep                    ; box closed; a character behind the box
+        lda     f:FACE_GN               ; showed through the text)
+        bne     Keep
+        jsr     PutBack
         bra     Keep
 Hide:   lda     f:FACE_MASK
         beq     Keep
@@ -133,6 +146,8 @@ Keep:   lda     #0                      ; b = 0 for the caller
 BG3_SHIFT       = $7f9ff0
 
 .proc TfrSprites9
+        lda     $94                     ; (the map's tiles go in this nmi: no
+        sta     f:FACE_BUSY             ; blanking then, VwfNmi9)
         jsl     StepNmi9                ; (walking steps' tiles: sprite9.asm)
         jsl     TfrSprites
         jsr     Flip                    ; (these sprites' page)
@@ -652,10 +667,11 @@ Full:   shorta
 .a8
 .i16
 .proc DlgOpen9
+        lda     $cb                     ; (auto-scrolling text: as the SNES)
+        beq     :+
         lda     #$ec
-        ldx     $cb                     ; (auto-scrolling text: as the SNES)
-        bne     :+
-        lda     #$ac
+        bra     :++
+:       lda     #$ac
 :       sta     $bb
         stz     $ba
         lda     #0
@@ -745,7 +761,9 @@ Out:    rtl
         sta     hMDMAEN
         pla
         sta     f:VWF_RAM+(vwf_vram_lines & $ff)+1
-        rtl
+        bne     :+
+        sta     f:FACE_BLANK            ; (done: the next box need not wait)
+:       rtl
 .endproc
 .export DlgOpen9, FlipAsk9, FlipDone9, FacePull9
 

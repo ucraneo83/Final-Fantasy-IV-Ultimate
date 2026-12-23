@@ -58,6 +58,8 @@ add('achievements', PY + ['test/v3/achievements.py'], lambda o: '-> ok' in o)
 add('boss_kills', PY + ['test/v3/boss_kills.py'], lambda o: '-> ok' in o)
 add('hobs_play', PY + ['test/v3/hobs_play.py'], lambda o: '-> ok' in o, after='kaipo_play')
 add('fabul_play', PY + ['test/v3/fabul_play.py'], lambda o: '-> ok' in o, after='hobs_play')
+add('ship_play', PY + ['test/v3/ship_play.py'], lambda o: '-> ok' in o, after='fabul_play')
+add('ordeals_play', PY + ['test/v3/ordeals_play.py'], lambda o: '-> ok' in o, after='ship_play')
 add('magic_lists', PY + ['test/v3/magic_lists.py'], lambda o: '-> ok' in o, after='kaipo_play')
 add('battle_again', PY + ['test/v3/battle_again.py'], lambda o: '-> ok' in o)
 add('turn_time', PY + ['test/v3/turn_time.py'], lambda o: '-> ok' in o)
@@ -142,7 +144,7 @@ def main():
     except (OSError, ValueError):
         results = {}
     # the longest first (last run's times), so that none is left running alone
-    took = {'kaipo_play': 1000, 'hobs_play': 300, 'fabul_play': 300}
+    took = {'kaipo_play': 1000, 'hobs_play': 300, 'fabul_play': 300, 'ship_play': 200, 'ordeals_play': 500}
     took.update({n: v['secs'] for n, v in results.items() if 'secs' in v})
     names.sort(key=lambda n: -took.get(n, 60))
     first = [n for n in names if not T[n][2] or T[n][2] not in names]

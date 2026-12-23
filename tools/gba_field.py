@@ -244,7 +244,10 @@ def make_quads(m, meta, gfx, legacy=False):
     # 2026-12-22 over them, as other maps' B: nobody was to be seen on Mt.
     # Ordeals, in the Land of Summons, in the Waterway's last cave)
     par = m["flags"] & 0x20
-    both = m["flags"] & 3 == 3 and not par
+    # flags bit 2: layer B is under the sprites (every map of bit 5, and the
+    # ship from Fabul, 98: its deck over the sea; until 2026-12-22 the deck
+    # hid everybody on it)
+    both = m["flags"] & 3 == 3 and not m["flags"] & 4
     # a layer the map does not have is empty, whatever metatile 0 looks like
     # (load_map fills it with 0; tile set 9's is solid: Mist's cave, GBA 46,
     # was one flat colour from w4 to w37)
@@ -271,7 +274,7 @@ def make_quads(m, meta, gfx, legacy=False):
             elif ob and both:
                 out.append(eb | PRIO if full or not oa else (ea, eb))
             elif ob:
-                out.append(eb)
+                out.append((ea, eb) if oa and not full and not par else eb)
             elif oa and not par:
                 out.append(ea)
             else:
@@ -624,15 +627,15 @@ class Converter:
                 ea, eb = e
                 if e in anim_comp:              # animated B: its own tile
                     n, r = anim_comp[e]
-                    return n | r << 10 | 0x2000 | (eb >> 10 & 1) << 14 | (eb >> 11 & 1) << 15
+                    return n | r << 10 | self.over | (eb >> 10 & 1) << 14 | (eb >> 11 & 1) << 15
                 c = None
                 if ea & 0x3FF not in slot and eb & 0x3FF not in slot:
                     c = composite(ea, eb)
                 if c is None:
                     self.comp_fail = getattr(self, "comp_fail", 0) + 1
-                    return word(eb | PRIO)
+                    return word(eb | PRIO if self.over else eb)
                 n, hf, vf = put(c[0])
-                return n | c[1] << 10 | 0x2000 | hf << 14 | vf << 15
+                return n | c[1] << 10 | self.over | hf << 14 | vf << 15
             prio = 0x2000 if e & PRIO else 0
             e &= 0xFFFF
             if e & 0x3FF in slot:
@@ -1002,6 +1005,7 @@ class Converter:
             bq = make_quads({"flags": 1}, self.tileset(ts0)[2], gfx0)
             bg_keys = [(bq(d[4 + i], 0), (0, 0)) for i in range(bw * bh)]
             bg_dim = (bw, bh)
+        self.over = 0 if srcs[0][3]["flags"] & 4 else 0x2000     # (layer B's priority)
         layout, gfx, tset, nmeta, ntiles, warn = self.assemble(
             mid, keys, chest_key, open_key, gfx0, pal0, fixed, range(SECRET, SECRET + 8),
             self.anims(ts0), extra=bg_keys + bg2_keys + ([behind] if behind else []))
@@ -1133,6 +1137,7 @@ class Converter:
         par = None
         if split and m["flags"] & 0x20:
             bg2_keys, par = far_keys(m, quads, w, h), (x0, y0)
+        self.over = 0 if m["flags"] & 4 else 0x2000
         layout, gfx_out, tset, nmeta, ntiles, warn = self.assemble(
             k, keys, chest_key, open_key, gfx, pal, fixed, DOOR_IDS[2:], anims=self.anims(m["ts"]),
             extra=[key for cells in patched for _, _, key in cells] + bg2_keys)

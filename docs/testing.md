@@ -7,15 +7,40 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w46 (always this name since w45, so that
-  your saves stay with it; CRC32 `311D21F4`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w48 (always this name since w45, so that
+  your saves stay with it; CRC32 `FF34B476`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w45, `E676444D`)
+## Changed since the last ROM (w47, `BA67A6C4`)
+
+An audit of everything since w44 (two independent reviews of the new code,
+every line match checked against Advance's scripts, each fix looked at as
+played). What it found:
+
+- Fabul's king: w46 put the answer he gives to "No" on the page of his
+  question. It is back where it belongs: he asks, and says it only if you
+  refuse (Advance's line, in place of our own wording).
+- Tower of Babil, the enemy airship: Cecil's "!?" (it showed a line of Cid's
+  from Baron).
+- A page without a portrait after one with it, in the same box: a character
+  standing behind the box's top left corner could show through the text.
+- The achievement "New Faces" unlocked when a friend left the party; now
+  when one is called back.
+- A box right after another, or after a step: safer timing (no change to see).
+- Please check: long conversations where the speaker changes.
+
+## Changed in w47 (since w46, `311D21F4`)
+
+- The ship from Fabul: nobody was to be seen on its deck, from the harbour to
+  Leviathan. Everybody is there now, as on Advance.
+- Played frame by frame from the siege's end to Mysidia.
+- Please check: the voyage, if you get there.
+
+## Changed in w46 (since w45, `E676444D`)
 
 - Conversations that repeated themselves: Yang on Mt. Hobs, the voice in
   Mist's cave, the twins after Baigan, Kain at night in Baron. And lines
@@ -30,7 +55,9 @@ Advance port changed or added.
 - Achievements: 27, in the main menu between Config and Save, as in FF6
   Ultimate. Nothing is shown when one unlocks; the list has them in colour
   (grey before), up / down, L / R for the pages. Each save keeps its own, and
-  a save from an older ROM gets at once what it has already earned.
+  a save from an older ROM gets at once what can still be told from it (not
+  the bosses beaten before w36, when kills were not yet counted, nor FuSoYa's
+  joining once he has left).
 - The main menu's commands are one line higher, to make room for it.
 - A battle of the Lunar Ruins, eight Flan Princesses, could not be won.
 - Talking across a counter works again: inns and shops (lost on every map with

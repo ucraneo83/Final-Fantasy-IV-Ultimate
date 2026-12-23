@@ -1185,11 +1185,12 @@ CloseDlgWindow:
 
 ; [ wait for the vwf page upload ] (FF4 Ultimate)
 
-; at most 12 frames, so a dialogue where the nmi does not upload text (no
-; sub-map) cannot hang
+; at most 24 frames, so a dialogue where the nmi does not upload text (no
+; sub-map) cannot hang (12 until 2026-12-22: a box right after another has
+; the first half to blank too)
 .if ULTIMATE
 VwfWaitTfr:
-        lda     #12
+        lda     #24
         sta     f:VWF_WAIT
 :       lda     $ed
         beq     :+

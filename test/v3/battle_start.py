@@ -55,6 +55,8 @@ for form in FORMS:
             fights += 1
         if f - up > 1500:
             break
+        if f - up > 60 and max(e.rgb()[2]) < 200:            # (won: the battle fades out; a fight that ended
+            break                                            # in the window was read as names that change)
         if (f - up) % 40 == 39:                              # nobody falls
             for k in range(5):
                 e.poke(0x2007 + 0x80 * k, bytes([200, 0]))

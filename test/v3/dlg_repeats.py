@@ -9,8 +9,13 @@ from collections import defaultdict
 sys.path.insert(0, 'tools')
 import dlg_align as da  # noqa: E402
 
-SAME = {556, 727, 757, 1093, 2833, 2834, 2835, 3765, 3897,    # said in two places
-        3962}                                                # "Kain? Kain!?": twice on Advance too
+# each read against the SNES's texts and Advance's scripts (2026-12-22 audit):
+SAME = {727, 3897,                  # two guards with one line on Advance
+        757,                        # two sleepers' snores
+        1093,                       # "learned Sylph" after two different scenes
+        2833, 2834, 2835,           # the shopkeeper's ($E6); map $13 has the same texts in strings no one says
+        3765,                       # Baron's town; a castle soldier's line Advance does not have got the nearest
+        3962}                       # "Kain? Kain!?": twice on Advance too
 d = json.load(open(sys.argv[1] if len(sys.argv) > 1 else 'tools/dlg_map.json'))
 text = {}
 for bank, f, name in (('e1', 'event_dlg1_jp', 'EventDlg1'), ('e2', 'event_dlg2_jp', 'EventDlg2')):

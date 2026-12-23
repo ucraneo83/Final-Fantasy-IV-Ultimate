@@ -72,6 +72,7 @@ FACE_FLIP       = $7faf5a               ; 1: the next page waits to be shown (1:
 FACE_HOLD       = $7faf5b               ; 1: nmis more to wait before it (a box just open)
 FACE_MASK       = $7faf5c               ; 1: the window's tiles are ready for a portrait
 FACE_BLANK      = $7faf5d               ; 1: blank the text half a box opens on
+FACE_BUSY       = $7faf5e               ; this nmi sends a row / column of the map
 FACE_W          = 30                    ; text shift on a portrait page (px; tools/gba_dlg.py FACE_LEFT = 4 + 30)
 FACE_SAVE       = $7fb000               ; 512: sprite tiles $1F0-$1FF under it
 FACE_PALSAVE    = $7fb200               ; 32: sprite palette 7 under it

@@ -18,12 +18,13 @@ from retro import Retro, CORES  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if a != '-one']
 OUT = 'build/test/v3/pool/far_'
-# map, x, y (a walkable cell), GBA (dx, dy) or None: colours only
+# map, x, y (a walkable cell), GBA (dx, dy), 'seen': the party only, or None: colours only
 MAPS = [(0x073, 10, 22, (3, 0)), (0x07F, 17, 14, (-1, -1)), (0x080, 20, 28, (0, -1)), (0x086, 18, 17, (0, 0)),
         (0x087, 16, 17, (3, -3)), (0x0B5, 16, 16, (1, 0)), (0x0B6, 7, 8, (1, 0)), (0x0BC, 15, 22, (-8, 0)),
         (0x136, 10, 7, (0, -1)), (0x137, 10, 11, (-1, -1)), (0x138, 18, 9, (1, 0)), (0x13A, 16, 18, (-1, 4)),
         (0x13C, 20, 16, (-2, 0)), (0x16E, 11, 15, (-6, -2)), (0x16F, 15, 16, (-6, -2)), (0x170, 16, 16, (-6, -4)),
         (0x171, 14, 16, (-5, -6)), (0x172, 15, 13, (-8, -4)),
+        (0x0C1, 11, 17, 'seen'), (0x0C2, 12, 20, 'seen'),         # the ship: its deck under the party
         (0x098, 16, 14, None), (0x114, 7, 7, None), (0x146, 16, 13, None), (0x0F0, 16, 16, None)]
 
 
@@ -63,6 +64,7 @@ def one(rom, m, x, y, par):
         n = sum(tuple(int(v) >> 3 for v in q) in cols for q in cell)
         if not seen or n < 90:
             bad.append('the party is not seen (%d pixels)' % n)
+    if isinstance(par, tuple):
         bg1 = [W[0x65A] | W[0x65B] << 8, W[0x65C] | W[0x65D] << 8]
         bg2 = [W[0x65E] | W[0x65F] << 8, W[0x660] | W[0x661] << 8]
         want = [((bg1[0] + 16 * par[0]) & 0x7FF) >> 1, ((bg1[1] + 16 * par[1]) & 0x7FF) // 2 - 20]

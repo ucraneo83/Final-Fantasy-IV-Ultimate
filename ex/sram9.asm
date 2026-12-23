@@ -721,7 +721,6 @@ Eq:     longa
         pla
         bcc     Join
         jsl     PartyStore9             ; leave: kept by the Hall
-        jsl     AchRoster9
         bra     Done
 Join:   sta     f:R9_ID
         lda     #0
@@ -755,6 +754,8 @@ Join:   sta     f:R9_ID
         shorta
         lda     #0
         sta     f:EXT9,x                ; no longer kept
+        jsl     AchRoster9              ; ("New Faces": a friend called back; until
+                                        ; 2026-12-22 it was told as one left)
         longa
         pla                             ; slot offset -> slot index
         lsr6

@@ -147,6 +147,12 @@ class Player:
         for t in (0xF8F8F8, 0x707070, 0):                    # the text, its shadow
             odd &= c != t
         face, stage = W[FACE_SHOWN], W[FACE_SHOWN + 1]
+        # a page without a portrait: the window's tiles are put back (FACE_MASK
+        # 0) soon after it is shown, not only when the box closes
+        self.masked = getattr(self, 'masked', 0) + 1 if W[FACE_FLIP + 2] and not face and not stage \
+            and not W[FACE_FLIP] else 0
+        if self.masked == 8:
+            self.note('box', 'mask', 'a page without a portrait keeps the portrait\'s window')
         port = odd[0:32, 4:36].copy()
         odd[0:32, 4:36] = False
         n = int(odd.sum())
@@ -236,7 +242,9 @@ class Player:
             for i in range(1, 16):
                 c = W[0xDDB + 32 * p + 2 * i] | W[0xDDC + 32 * p + 2 * i] << 8
                 cols.add((c & 31, c >> 5 & 31, c >> 10 & 31))
-        a = ws.picture(self.e)[106:122, 112:128].reshape(-1, 3) >> 3
+        x0 = min(W[0x300 + 4 * k] for k in objs)             # (where it stands: an event's camera may be
+        y0 = min(W[0x301 + 4 * k] for k in objs) + 1         # between two cells)
+        a = ws.picture(self.e)[y0:y0 + 16, x0:x0 + 16].reshape(-1, 3) >> 3
         n = sum(tuple(int(v) for v in q) in cols for q in a)
         self.hid = self.hid + 1 if n < 30 else 0
         if self.hid == 50:
