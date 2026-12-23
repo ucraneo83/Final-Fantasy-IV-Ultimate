@@ -7,15 +7,27 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w48 (always this name since w45, so that
-  your saves stay with it; CRC32 `FF34B476`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w49 (always this name since w45, so that
+  your saves stay with it; CRC32 `5E6B46AB`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w47, `BA67A6C4`)
+## Changed since the last ROM (w48, `FF34B476`)
+
+- The corridor behind Baron's throne: its walls close in again, step by step,
+  before the twins stop them (they stood still, and the doors were holes).
+- Townspeople no longer walk where they cannot be seen. One could stand
+  behind the wall in the door of Baron's inn and shut you in.
+- The Elder's prophecy: a line is not to be seen before its turn (the shadows
+  of all seven were).
+- Played frame by frame from Mt. Ordeals to the Enterprise.
+- Please check: that part, if you get there; towns and inns in general.
+- Load a save made in the game: a save state of an older ROM can hang.
+
+## Changed in w48 (since w47, `BA67A6C4`)
 
 An audit of everything since w44 (two independent reviews of the new code,
 every line match checked against Advance's scripts, each fix looked at as

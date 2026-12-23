@@ -830,6 +830,15 @@ MapRow: txa
         shorta
         lda     #$06                    ; bg3 tiles at $6000
         sta     hBG34NBA
+        longa                           ; every line's shadow (colour 2, which
+        ldx     #$38                    ; the SNES's font does not have): the
+:       lda     #$4000                  ; ground's blue, until its line comes
+        sta     $0cdf,x                 ; (2026-12-22: the map's colour stayed
+        txa                             ; there, and all could be read at once)
+        sec
+        sbc     #8
+        tax
+        bpl     :-
         plp
         rtl
 
@@ -934,6 +943,26 @@ VwfNames:
 
 
 .export VwfStartE1L, VwfStartE1H, VwfStartE2, VwfStartMap
+; [ a line of the prophecy a step brighter ] a: its colour (r = g, the ground's
+; blue), x = line * 8; its shadow at half of it
+
+.a16
+.i16
+.proc ProphecyFade9
+        sta     $0ce1,x
+        and     #$001f
+        lsr
+        sta     $22                     ; (made again at the next step)
+        asl5
+        ora     $22
+        ora     #$4000
+        sta     $0cdf,x
+        lda     #0
+        shorta
+        rtl
+.endproc
+
+.export ProphecyFade9
 .export VwfDecodePage, VwfTfrText, VwfProphecy, VwfReloadVram
 .import WindowGfx
 

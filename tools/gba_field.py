@@ -231,6 +231,19 @@ def load_map(rom, k):
 # layer B tile with transparent pixels over a layer A tile, composited.
 PRIO = 0x10000
 
+# A cell's property byte 0, bit 7: no wandering townsman steps on it
+# (field/npc.asm _00bfe3 compares it with that of the cell he is on). The SNES
+# has the bit in that comparison and in none of its tiles; the player's checks
+# do not read it. Until 2026-12-22 one could stand behind the wall in the door
+# of Baron's inn, not to be seen, and nobody could leave.
+NO_WANDER = 0x80
+
+
+def covered(q):
+    """a cell whose picture is all over the sprites"""
+    return all(not isinstance(e, tuple) and e & PRIO for e in q)
+
+
 
 def make_quads(m, meta, gfx, legacy=False):
     """(layer A cell, layer B cell) -> 4 quad entries. Advance draws layer B
@@ -788,7 +801,7 @@ class Converter:
                         # (free on both) stays one
                         v0, v1, vk = info.get((x, y), (0, 0, None))
                         if v0 & 3 and (p1 != 1 or p2 != 1 and two is not None):
-                            hidden[(x, y)] = (v0 & 7, v1 & 0x71 | (0x80 if vk else 0))
+                            hidden[(x, y)] = (v0 & 7 | NO_WANDER, v1 & 0x71 | (0x80 if vk else 0))
                         voids.append((x, y))
                         continue
                     q = quads(A[gy][gx], B[gy][gx])
@@ -828,10 +841,14 @@ class Converter:
                                                 # Baron's raised central path)
                     if not any(q) and kind is None and not sb1 & 0x10:
                         if b0 & 3 and sb0 & 3:
-                            hidden[(x, y)] = (b0, sb1 & 0x71)
+                            hidden[(x, y)] = (b0 | NO_WANDER, sb1 & 0x71)
                         b0 &= ~7                # no picture: outside the room
                                                 # (GBA floor value 0; its exits,
                                                 # which led out, are SNES ones now)
+                    # nobody wanders where he is not to be seen (the passage of a
+                    # door behind the wall; Advance has its exits there) and shuts it
+                    if b0 & 3 and (covered(q) or 0x10 <= p1 < 0x20 or p1 >= 0x40):
+                        b0 |= NO_WANDER
                     b1 |= sb1 & 0x71            # damage, exit to the previous
                     if kind == "trigger":       # map, talk across (a counter), encounters
                         b0, b1 = b0 or 3, b1 | 0x80
@@ -848,7 +865,7 @@ class Converter:
         # Not on the ship decks (BG2_REP: the sky shows there).
         slay = snes.layout(snes.bg1(mid))
         self.synth = 0
-        if bg is None:
+        if bg is None or bg == CRUSH:
             corr = defaultdict(Counter)
             for (x, y), src in drawn.items():
                 if x < 32 and y < 32 and isinstance(keys[y][x], tuple):
@@ -999,7 +1016,18 @@ class Converter:
         # the background on BG2 (BG2_REP): a GBA tilemap resource in the same
         # tile set, its layer A only, metatiles shared with the map
         bg_keys, bg_dim = [], None
-        if bg is not None:
+        if bg == CRUSH:                         # the closing walls: three more rooms
+            bq = make_quads({"flags": 1}, self.tileset(ts0)[2], gfx0)
+            grid = {}
+            for (qx, qy), src in CRUSH_ROOMS:
+                at = patch_src(src)
+                for gy in range(CRUSH_H):
+                    for gx in range(CRUSH_W):
+                        a, y = self.rom.g[at + gy * CRUSH_W + gx], gy - parts[0][2]
+                        if a and 0 <= y < 16:
+                            grid[qx + gx - parts[0][1], qy + y] = (bq(a, 0), (0, 0))
+            bg_keys, bg_dim = [grid.get((x, y), empty) for y in range(32) for x in range(32)], (32, 32)
+        elif bg is not None:
             d = self.rom.dec(bg)
             bw, bh = struct.unpack_from("<HH", d)
             bq = make_quads({"flags": 1}, self.tileset(ts0)[2], gfx0)
@@ -1262,7 +1290,14 @@ REP_OVERRIDE[0x138] = [(285, 1, 0)]
 # black ones ($C3 docked, $D6, $D9) stay black. (0x1286 is a darker sky in
 # tile set 27, which no map uses.)
 SKY, UNDERWORLD = 0x10A8, 0x1277
-BG2_REP = {0x0c0: SKY, 0x0c4: SKY, 0x0a3: SKY, 0x0a4: SKY, 0x0a5: SKY, 0x0d0: SKY,
+# The corridor behind Baron's throne, $08A: its walls close in (specials $19 to
+# $1B): the SNES jumps to three narrower rooms on BG2, in the quarters its
+# layout does not use; Advance puts three pictures over the room (op 6E in
+# script 153, 13 x 12 cells of layer A). Until 2026-12-22 BG2 had layer A
+# there: the walls stood still and the doors were holes.
+CRUSH, CRUSH_W, CRUSH_H = 0x102DC, 13, 12
+CRUSH_ROOMS = (((0, 16), 0x2DC), ((16, 16), 0x2DD), ((16, 0), 0x2DE))
+BG2_REP = {0x08a: CRUSH, 0x0c0: SKY, 0x0c4: SKY, 0x0a3: SKY, 0x0a4: SKY, 0x0a5: SKY, 0x0d0: SKY,
            0x0d7: SKY, 0x0c6: UNDERWORLD, 0x0d8: UNDERWORLD}
 
 COPIES_FROM = 327        # GBA maps from here on are later copies of places

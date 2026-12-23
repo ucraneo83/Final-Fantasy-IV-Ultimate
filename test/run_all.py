@@ -52,6 +52,9 @@ add('bg2_stream', PY + ['test/v3/bg2_stream.py'], lambda o: '-> ok' in o)
 add('world_rows', PY + ['test/v3/world_rows.py'], lambda o: '-> ok' in o)
 add('world_places', PY + ['test/v3/world_places.py'], lambda o: '-> ok' in o)
 add('dlg_repeats', PY + ['test/v3/dlg_repeats.py'], lambda o: '-> ok' in o)
+add('prophecy', PY + ['test/v3/prophecy.py'], lambda o: '-> ok' in o)
+add('wander', PY + ['test/v3/wander.py'], lambda o: '-> ok' in o)
+add('crush', PY + ['test/v3/crush.py'], lambda o: '-> ok' in o)
 add('counters', PY + ['test/v3/counters.py'], lambda o: '-> ok' in o)
 add('dlg_timing', PY + ['test/v3/dlg_timing.py'], lambda o: '-> ok' in o)
 add('achievements', PY + ['test/v3/achievements.py'], lambda o: '-> ok' in o)
@@ -60,6 +63,7 @@ add('hobs_play', PY + ['test/v3/hobs_play.py'], lambda o: '-> ok' in o, after='k
 add('fabul_play', PY + ['test/v3/fabul_play.py'], lambda o: '-> ok' in o, after='hobs_play')
 add('ship_play', PY + ['test/v3/ship_play.py'], lambda o: '-> ok' in o, after='fabul_play')
 add('ordeals_play', PY + ['test/v3/ordeals_play.py'], lambda o: '-> ok' in o, after='ship_play')
+add('baron_play', PY + ['test/v3/baron_play.py'], lambda o: '-> ok' in o, after='ordeals_play')
 add('magic_lists', PY + ['test/v3/magic_lists.py'], lambda o: '-> ok' in o, after='kaipo_play')
 add('battle_again', PY + ['test/v3/battle_again.py'], lambda o: '-> ok' in o)
 add('turn_time', PY + ['test/v3/turn_time.py'], lambda o: '-> ok' in o)
@@ -144,16 +148,29 @@ def main():
     except (OSError, ValueError):
         results = {}
     # the longest first (last run's times), so that none is left running alone
-    took = {'kaipo_play': 1000, 'hobs_play': 300, 'fabul_play': 300, 'ship_play': 200, 'ordeals_play': 500}
+    took = {'kaipo_play': 1000, 'hobs_play': 300, 'fabul_play': 300, 'ship_play': 200, 'ordeals_play': 500, 'baron_play': 700}
     took.update({n: v['secs'] for n, v in results.items() if 'secs' in v})
     names.sort(key=lambda n: -took.get(n, 60))
-    first = [n for n in names if not T[n][2] or T[n][2] not in names]
-    later = [n for n in names if n not in first]
-    for batch in (first, later):
-        with cf.ThreadPoolExecutor(jobs) as ex:
-            for name, good, last, secs in ex.map(run, batch):
-                print('%-18s %-4s %4ds  %s' % (name, 'ok' if good else 'FAIL', secs, last),
-                      flush=True)
+    # a test starts when the one it goes on from (`after`) is done: chapters of
+    # the play-through wait for one another (until 2026-12-22 there were two
+    # rounds only, and the later chapters found states left by older runs)
+    def tail(n):                                 # the time of all that waits for it
+        return took.get(n, 60) + max([tail(m) for m in names if T[m][2] == n] or [0])
+
+    names.sort(key=lambda n: -tail(n))
+    done, waiting, running = set(), list(names), {}
+    with cf.ThreadPoolExecutor(jobs) as ex:
+        while waiting or running:
+            for n in [n for n in waiting if T[n][2] not in names or T[n][2] in done]:
+                if len(running) >= jobs:
+                    break
+                waiting.remove(n)
+                running[ex.submit(run, n)] = n
+            for f in cf.wait(running, return_when=cf.FIRST_COMPLETED).done:
+                del running[f]
+                name, good, last, secs = f.result()
+                done.add(name)
+                print('%-18s %-4s %4ds  %s' % (name, 'ok' if good else 'FAIL', secs, last), flush=True)
                 results[name] = {'ok': good, 'last': last, 'secs': round(secs),
                                  'at': time.strftime('%Y-%m-%d %H:%M')}
                 if not good:

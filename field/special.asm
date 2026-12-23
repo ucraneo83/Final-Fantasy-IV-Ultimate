@@ -721,9 +721,14 @@ Special_32:
         asl2
         tax
         lda     $22
+.if ULTIMATE
+        jsl     ProphecyFade9           ; (the shadow with it: ex/vwf.asm)
+        .a8
+.else
         sta     $0ce1,x
         lda     #0
         shorta
+.endif
         inc     $20
         bne     @c833
         inc     $2e
