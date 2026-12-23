@@ -116,7 +116,7 @@ class Player:
             return False
         a = ws.picture(self.e)                               # (and in the picture, one colour)
         return a.shape[0] >= 216 and a[204, 150].max() > 40 and \
-            len({bytes(a[y, x]) for y in (204, 209) for x in (150, 175, 200, 225)}) == 1
+            len({bytes(a[y, x]) for y in (210, 212) for x in (150, 175, 200, 225)}) == 1
 
     def treasure(self):
         """the treasure screen after a battle (nothing else is that blue)"""

@@ -51,10 +51,13 @@ add('cave_water', PY + ['test/v3/cave_water.py'], lambda o: '-> ok' in o)
 add('bg2_stream', PY + ['test/v3/bg2_stream.py'], lambda o: '-> ok' in o)
 add('world_rows', PY + ['test/v3/world_rows.py'], lambda o: '-> ok' in o)
 add('world_places', PY + ['test/v3/world_places.py'], lambda o: '-> ok' in o)
+add('dlg_repeats', PY + ['test/v3/dlg_repeats.py'], lambda o: '-> ok' in o)
 add('counters', PY + ['test/v3/counters.py'], lambda o: '-> ok' in o)
 add('dlg_timing', PY + ['test/v3/dlg_timing.py'], lambda o: '-> ok' in o)
 add('achievements', PY + ['test/v3/achievements.py'], lambda o: '-> ok' in o)
 add('boss_kills', PY + ['test/v3/boss_kills.py'], lambda o: '-> ok' in o)
+add('hobs_play', PY + ['test/v3/hobs_play.py'], lambda o: '-> ok' in o, after='kaipo_play')
+add('fabul_play', PY + ['test/v3/fabul_play.py'], lambda o: '-> ok' in o, after='hobs_play')
 add('magic_lists', PY + ['test/v3/magic_lists.py'], lambda o: '-> ok' in o, after='kaipo_play')
 add('battle_again', PY + ['test/v3/battle_again.py'], lambda o: '-> ok' in o)
 add('turn_time', PY + ['test/v3/turn_time.py'], lambda o: '-> ok' in o)
@@ -139,7 +142,7 @@ def main():
     except (OSError, ValueError):
         results = {}
     # the longest first (last run's times), so that none is left running alone
-    took = {'kaipo_play': 1000}
+    took = {'kaipo_play': 1000, 'hobs_play': 300, 'fabul_play': 300}
     took.update({n: v['secs'] for n, v in results.items() if 'secs' in v})
     names.sort(key=lambda n: -took.get(n, 60))
     first = [n for n in names if not T[n][2] or T[n][2] not in names]

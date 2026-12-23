@@ -7,15 +7,25 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w45 (always this name since w45, so that
-  your saves stay with it; CRC32 `E676444D`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w46 (always this name since w45, so that
+  your saves stay with it; CRC32 `311D21F4`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (`ff4u_w44`)
+## Changed since the last ROM (w45, `E676444D`)
+
+- Conversations that repeated themselves: Yang on Mt. Hobs, the voice in
+  Mist's cave, the twins after Baigan, Kain at night in Baron. And lines
+  that were another's or missing: Edward in Troia, Fabul's king, the monk's
+  second shout. Every event was compared with Advance's.
+- Played frame by frame from Kaipo over Mt. Hobs to the end of the siege of
+  Fabul: nothing else was wrong there.
+- Please check: that part of the story, if you get there.
+
+## Changed in w45 (since `ff4u_w44`)
 
 - Achievements: 27, in the main menu between Config and Save, as in FF6
   Ultimate. Nothing is shown when one unlocks; the list has them in colour

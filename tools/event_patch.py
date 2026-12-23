@@ -14,6 +14,9 @@ import re
 import sys
 
 HOOK0 = 0x60
+# lines Advance has and the SNES says with another's id: (event, offset): (bytes, new bytes).
+# $47: the monk's second shout on Mt. Hobs (tools/dlg_map.json: string 10 of map 127)
+LINES = {(0x47, 86): ("ef03", "ef0a")}
 
 
 def load_hooks(path):
@@ -46,6 +49,10 @@ def main():
     for m in re.finditer(r"EventScript_([0-9a-f]{4}):\n((?:\s+\.byte[^\n]*\n)*)", src):
         blocks[int(m.group(1), 16)] = (m.start(2), m.end(2),
             bytearray(int(x, 16) for x in re.findall(r"\$([0-9a-f]{2})", m.group(2))))
+    for (ev, off), (old, new) in LINES.items():
+        b = blocks[ev][2]
+        assert b[off:off + len(old) // 2].hex() == old, (ev, off)
+        b[off:off + len(old) // 2] = bytes.fromhex(new)
     for k, (ev, off, special, movie, mode) in enumerate(hooks):
         b = blocks[ev][2]
         assert b[off] == 0xFD and b[off + 1] == special, (ev, off, b[off:off + 2].hex())
