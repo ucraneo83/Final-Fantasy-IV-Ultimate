@@ -196,6 +196,7 @@ WIDE = {
     1069: (69, 0, 1, "most"),               # the camp in the Waterway, night
     1100: (100, 0, 0, "tile"),              # the beach of Mysidia
     1066: (66, None, None, (0, 159)),       # the way down the waterfall
+    1204: (204, None, None, (0, 0)),        # the fall from the crystal room: black
 }
 
 
@@ -889,9 +890,6 @@ class Converter:
         self.snes_root = snes.root
         if not hasattr(self, "entrances"):
             self.entrances = snes_entrances(snes.root)
-        for c, (b0, b1, kind) in info.items():      # in a wall: dead on the SNES, and here
-            if kind == "trigger" and not b0 & 7:    # ($11D to Mysidia, $16A to no map)
-                info[c] = (b0, b1, None)
         for x, y in extra:                  # extra triggers (gba_events)
             b0, b1, _ = info.get((x, y), (0, 0, None))
             info[(x, y)] = (b0, b1, "trigger")
@@ -1131,8 +1129,10 @@ class Converter:
         if walk_only:                           # (test/levels.py)
             self.shut_out(mid, keys, fixed, info, W, H)    # (what ships: until 2026-12-23
                                                 # the test looked before this)
-            return {(x, y): k[1][0] if isinstance(k, tuple) else fixed[k][1][0] if k in fixed else 0
-                    for y, row in enumerate(keys) for x, k in enumerate(row)}
+            pr = {(x, y): k[1] if isinstance(k, tuple) else fixed[k][1] if k in fixed else (0, 0)
+                  for y, row in enumerate(keys) for x, k in enumerate(row)}
+            self.flags = {c: v[1] for c, v in pr.items()}
+            return {c: v[0] for c, v in pr.items()}
         # layers apart: every cell drawn from the GBA (not a door, chest or
         # secret block: the engine redraws those on BG1, they stay merged)
         # puts layer B on BG1 with its properties, layer A on BG2. A sprite
@@ -1455,6 +1455,7 @@ EXTRA_REP = {
     0x04B: [(90, 1, 1)], 0x04D: [(94, 1, 1)], 0x04E: [(95, 1, 1)], 0x04F: [(96, 1, 1)],
     0x133: [(326, 1, 1)],
     0x053: [(1052, 0, 0)], 0x068: [(1100, 0, 0)], 0x06A: [(1066, 0, 0)], 0x096: [(1069, 0, 0)],
+    0x0ad: [(1204, 0, 0)],
     0x136: [(283, 0, -1)],
     0x13a: [(286, -1, 4)],
     # low-confidence G0 matches (small rooms), checked against vanilla
@@ -1464,15 +1465,16 @@ EXTRA_REP = {
     0x17a: [(319, 0, 0)],
 }
 
-# G2: the Enterprise's deck (SNES layout 195) is one GBA map per state: 27
-# docked at the stone pier (SNES $C3), 28 in flight (layer B only, flags
-# $10: the engine draws a sky behind it). Each flying SNES map takes 28.
 # Cells (x0, y0, x1, y1) of a GBA map one column to the right of the SNES's
 # against the rest of it: the door to the Falcon's dock and its catwalk ($11F,
 # the Tower of Babil). The event is on the SNES's cell, which was a wall: no way
 # to the Falcon until 2026-12-23. They go one to the left; the wall's next
 # column fills in.
 STRIPS = {k: [(8, 19, 12, 28)] for k in (204, 214)}
+
+# G2: the Enterprise's deck (SNES layout 195) is one GBA map per state: 27
+# docked at the stone pier (SNES $C3), 28 in flight (layer B only, flags
+# $10: the engine draws a sky behind it). Each flying SNES map takes 28.
 REP_OVERRIDE = {m: [(28, -7, -3)] for m in (0x0a3, 0x0a4, 0x0a5, 0x0c6, 0x0d0, 0x0d6,
                                            0x0d7, 0x0d8, 0x0d9)}
 # The Land of Summons' town: 286 (its upper floor, $13A) scored higher on
@@ -1668,8 +1670,10 @@ class SnesMaps:
             out[(i % 32, i // 32)] = (tp[2 * t], tp[2 * t + 1], None)
         for r in snes_triggers(self.root, mid):
             b0, b1, _ = out.get((r[0], r[1]), (0, 0, None))
-            if r[2] != 0xFE:
-                kind = "trigger"
+            if r[2] != 0xFE:                # an exit or event answers only on a cell
+                if not b1 & 0x80:           # with flag $80 (six do not: until 2026-12-23
+                    continue                # the Sealed Cave's last two rooms led to
+                kind = "trigger"            # each other for ever)
             elif r[1] < 32 and lay[r[1] * 32 + r[0]] in (CHEST_OPEN, CHEST_SHUT):
                 kind = "chest"
             else:

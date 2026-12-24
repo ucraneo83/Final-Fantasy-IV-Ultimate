@@ -52,11 +52,18 @@ def one(job):
         if vs.get(s, 0) & 3:
             for t in want & reach(vs, s) - reach(us, s):
                 lost.setdefault(t, s)
-    # the other way round: an exit or event the SNES's map has in a wall (dead
-    # there) must not answer on ours (a wall of the Tower of Babil sent one to
-    # Mysidia, one on the Moon to no map, until 2026-12-23)
-    dead = [t for t in want if not vs[t] & 7 and us.get(t, 0) & 7]
-    return mid, sorted((s, t) for t, s in lost.items()) + [(None, t) for t in dead]
+    # exits and events answer on the same cells: $80 by the map's list, $10 back
+    # to the map before. (Six records on cells without $80 were live until
+    # 2026-12-23: a wall of the Tower of Babil sent one to Mysidia; the Sealed
+    # Cave's and the dwarves' crystal rooms could not be left on foot.)
+    def acts(b1, c, v):                         # what field/trigger.asm does there
+        return 'record' if b1 & 0x80 and v[2] else 'lost' if b1 & 0x80 else 'back' if b1 & 0x10 else ''
+    odd = [c for c, v in S.items() if v[2] in (None, 'trigger') and us.get(c, 0) & 3 and
+           (vs[c] & 3 or conv.flags[c] & 0x90) and
+           acts(conv.flags[c], c, v) not in (acts(v[1], c, v), '' if v[1] & 0x80 and not v[2] else None)]
+    # ('lost': no record, the SNES reads past its list; scenes' copies of maps
+    # have such doors, dead on ours)
+    return mid, sorted((s, t) for t, s in lost.items()) + [(None, t) for t in odd]
 
 
 def the_plan():
@@ -91,7 +98,7 @@ def main():
                     continue
                 bad += 1
                 print('BAD  $%03x: ' % mid + ('from %d,%d no way to %d,%d' % (*s, *t) if s else
-                                               '%d,%d is a wall on the SNES' % t), flush=True)
+                                               '%d,%d leaves the map, or not, unlike the SNES' % t), flush=True)
     print('%d maps' % n)
     print('->', '%d BAD' % bad if bad else 'ok')
     sys.exit(bool(bad))

@@ -385,6 +385,7 @@ class Player:
         """to each of the cells in turn, until one leads out of map m; fights
         and events on the way"""
         for x in exits:
+            last = None
             for _ in range(tries):
                 self.idle()
                 if self.w.pos()[0] != m or self.e.wram()[0x1700] != 3 or self.w.pos()[1:] == tuple(x):
@@ -393,10 +394,25 @@ class Player:
                         and self.w.path(*x) is None:
                     print('no way to', x, 'from', self.where())
                     break
+                if self.w.pos() == last:
+                    self.aside(*x)
+                last = self.w.pos()
         self.idle()
         self.e.run(wait)
         print('from %03x ->' % m, self.where(), flush=True)
         return self.w.pos()
+
+    def aside(self, gx, gy):
+        """someone in a dead end ahead comes out only when the party makes room
+        (a dwarf in a stairwell, 2026-12-23): some cells back, and a wait"""
+        m, x, y = self.w.pos()
+        far = [(len(w), c) for c in ((x + dx, y + dy) for dx in range(-4, 5) for dy in range(-4, 5))
+               for w in [self.w.path(*c)] if w and 3 <= len(w) <= 6 and
+               len(self.w.path(gx, gy) or ()) < len(w) + abs(c[0] - gx) + abs(c[1] - gy)]
+        if far:
+            self.w.go(*min(far)[1], tries=1)
+            self.idle()
+            self.e.run(150)
 
     def leave(self, m):
         """out of a room by the door to the map before (property byte 1, bit
@@ -588,6 +604,8 @@ class Player:
         v, P = W[0x1704], self.props(W[0x1700])
         Q = self.maps[W[0x1700], 1]
         bit = {2: 0x04, 4: 0x20, 5: 0x20}[v]
+        if v == 5 and W[0x1700] == 1 and W[0x1287] & 2 or v == 4 and W[0x1700] == 1 and W[0x1281] & 4:
+            bit = 0x02                                      # over the lava too, once Cid has seen to it
         lands = (lambda c: P[c[1]][c[0]] & 0x08) if v == 2 else (lambda c: Q[c[1]][c[0]] & 0x10)
 
         def spread(starts, ok):

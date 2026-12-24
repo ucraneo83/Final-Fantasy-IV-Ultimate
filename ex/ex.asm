@@ -113,6 +113,9 @@ VwfBlankGfx:
 .segment "ex_movie"
 
 .include "movie.asm"
+.include "../build/u/flight9.asm"               ; the flight without a movie
+.include "flight9.asm"
+.export Space9
 
 .export PlayMovie_ext
 

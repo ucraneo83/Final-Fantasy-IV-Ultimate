@@ -752,6 +752,10 @@ EarthToMoon:
 @a365:  ldx     $1706
         stx     $1708
 .endif
+.if ULTIMATE
+        jsr     _00a450                 ; the whale goes up
+        jsl     Space9                  ; Advance's flight (ex/flight9.asm)
+.else
         jsr     _00a407
         ldx     #$ff98
         stx     $5a
@@ -761,6 +765,7 @@ EarthToMoon:
         stx     $5a
         jsr     _00a531
         jsr     _00a4ef
+.endif
 @Arrive:
         lda     #$02
         sta     $1700
@@ -790,6 +795,10 @@ MoonToEarth:
 @a3b3:  ldx     $1706
         stx     $170c
 .endif
+.if ULTIMATE
+        jsr     _00a450                 ; the whale goes up
+        jsl     Space9                  ; Advance's flight (ex/flight9.asm)
+.else
         jsr     _00a407
         ldx     #$0198
         stx     $5a
@@ -799,6 +808,7 @@ MoonToEarth:
         stx     $5a
         jsr     _00a542
         jsr     _00a4ef
+.endif
 @Arrive:
         lda     #$80
         sta     $2100       ; screen off
@@ -825,6 +835,7 @@ MoonToEarth:
 
 ; [  ]
 
+.if !ULTIMATE
 _00a407:
 @a407:  jsr     _00a450
         lda     #$80
@@ -844,6 +855,7 @@ _00a407:
         jsr     LoadEarthMoonGfx
         jsr     _00a5ac
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -881,6 +893,7 @@ _00a450:
 
 ; [  ]
 
+.if !ULTIMATE
 _00a465:
 @a465:  jsr     DrawStars
         ldx     #$ff98
@@ -947,11 +960,13 @@ _00a465:
         cmp     #$ff
         bne     @a4bc
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; [  ]
 
+.if !ULTIMATE
 _00a4ef:
 @a4ef:  ldx     #$ff98
         stx     $5c
@@ -972,6 +987,7 @@ _00a4ef:
         cmp     #$ff
         bne     @a4f8
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1014,6 +1030,7 @@ _00a531:
 
 ; [  ]
 
+.if !ULTIMATE
 _00a542:
 @a542:  ldx     #0
 @a545:  lda     f:_14fad6,x
@@ -1022,6 +1039,7 @@ _00a542:
         cpx     #$0010
         bne     @a545
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1050,6 +1068,7 @@ LoadEarthMoonGfx:
 
 ; [ draw star sprites ]
 
+.if !ULTIMATE
 DrawStars:
 @a57e:  ldy     #$0010
         ldx     #$0000
@@ -1069,11 +1088,13 @@ DrawStars:
         cpy     #$0200
         bne     @a584
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; [  ]
 
+.if !ULTIMATE
 _00a5ac:
 @a5ac:  lda     #$70
         sta     $07
@@ -1120,6 +1141,7 @@ _00a5ac:
         cmp     #$02
         bne     @a5e7
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 

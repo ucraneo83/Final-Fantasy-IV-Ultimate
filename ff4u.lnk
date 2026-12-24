@@ -431,6 +431,7 @@ segments {
     ex_font2: load = bank_a1, type = ro, align = $100;
     ex_vwf: load = bank_a2, type = ro, align = $100;
     ex_movie: load = bank_a3, type = ro;
+    ex_flight: load = bank_6e, type = ro;       # Earth and the moon (tools/gba_flight.py)
     ex_dlgptr: load = bank_a4, type = ro;
     ex_trg9: load = bank_a3, type = ro;         # R5: extended trigger scripts (tools/gba_field.py)
     ex_dlg0: load = bank_a5, type = ro;

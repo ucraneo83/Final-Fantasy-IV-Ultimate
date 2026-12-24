@@ -7,15 +7,39 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w55 (always this name since w45, so that
-  your saves stay with it; CRC32 `7CA7052C`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w56 (always this name since w45, so that
+  your saves stay with it; CRC32 `5FA3C1F0`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w54, `BF5CA441`)
+## Changed since the last ROM (w55, `7CA7052C`)
+
+- The Sealed Cave could not be left on foot. The stairs out of its last room
+  led back to the crystal room, and round again; only Teleport got you out.
+  They lead up now. Every exit of every map has been compared with the SNES
+  game's: none else is wrong.
+- The Lunar Whale's flight between Earth and the moon was garbage without the
+  movie file (`ff4-ult.msu`). It is Advance's now: the globe you leave sinks,
+  the one ahead grows, before the stars. With the movie file the movie plays
+  as before.
+- A spot of plain floor in the pub with the stage (map $1A, lower left corner)
+  could start a scene that does not belong there. It is quiet now.
+- One of the two scenes of the party falling has the black background Advance
+  has.
+- Correction: the fall after the crystal room's trap was listed as "black on
+  Advance". Advance shows no such screen; its dark grey is the crystal room's
+  own. Nothing to fix.
+- Played frame by frame: Giott's necklace, Cid and the Falcon, the Sealed
+  Cave down and up, the Trap Doors, the Demon Wall, Kain, the drill, the
+  surface, Mysidia, the Lunar Whale, the flight to the moon.
+- Please check: the Sealed Cave, above all the way back out; the flight to the
+  moon and back, best without the movie file once.
+- Load a save made in the game: a save state of an older ROM hangs.
+
+## Changed in w55 (since w54, `BF5CA441`)
 
 - The story was stuck after Rubicante (since w50): past the crystal room's
   trap, the bridge to the Falcon's hangar was a wall. It is open now, and all
@@ -28,8 +52,6 @@ Advance port changed or added.
 - Played frame by frame: the upper Tower of Babil, Edge's parents, Rubicante,
   the trap, the Falcon.
 - Please check: the way from Rubicante to the Falcon.
-- Known: the short fall after the trap has a dark grey background, black on
-  Advance.
 - Load a save made in the game: a save state of an older ROM hangs.
 
 ## Changed in w54 (since w53, `0FF6ED26`)

@@ -27,7 +27,7 @@
 .import DlgVwfMap, VwfBlankGfx
 .import VwfStartMap, VwfStartE1L, VwfStartE1H, VwfStartE2
 .import FldMapTitleLoad, FldMapTitleTfr, FldItemText, FldItemTiles
-.import VwfDecodePage, VwfTfrText, VwfNmi9, DlgIrqTop9, DlgIrqBtm9, TfrSprites9, DlgHofs9, FaceMain9, FaceTail9, Blend9, InitHWMist9, Clear9, Flight9
+.import VwfDecodePage, VwfTfrText, VwfNmi9, DlgIrqTop9, DlgIrqBtm9, TfrSprites9, DlgHofs9, FaceMain9, FaceTail9, Blend9, InitHWMist9, Clear9, Flight9, Space9
 .import PlayMovie_ext, VwfProphecy, ProphecyFade9, MovieSpecial, VwfReloadVram
 .import GiveItem9, TakeItem9, FldSelId8, F7Check9
 .import LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
