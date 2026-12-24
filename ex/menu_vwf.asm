@@ -172,7 +172,10 @@ mv_cache        = $e200                 ; 4 x MV_CACHE x 8: dst, tile, n, hash
         longa
         lda     #0
         sta     f:$7f0000+mv_active
-        shorta
+        sta     f:$7fca88               ; the stage lies over the field's FLD_ID8,
+        sta     f:$7fca8a               ; FLD_T and FLD_B10, too: 0 (a long list,
+        sta     f:$7fca8c               ; then a boss: battle 512 + n, until
+        shorta                          ; 2026-12-24)
         lda     a:$1700                 ; the stage ($7fc000-$7fdfff) lies over
         cmp     #3                      ; the sub-map's F9_ON-F9_ROW and its
         bne     :+                      ; triggers (field9.asm): set again (a

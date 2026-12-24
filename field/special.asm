@@ -2746,7 +2746,8 @@ Special_31:
         lda     #$48
         sta     $0ad5
         jsr     _00d7f6
-        jsr     WaitVblankShort
+.if !ULTIMATE                           ; on Advance the core stays, dark (tile $101
+        jsr     WaitVblankShort         ; is another picture there: red squiggles)
         lda     #$80
         sta     $2115
         ldx     #0
@@ -2769,6 +2770,7 @@ Special_31:
         txa
         cmp     #$10
         bne     @d7c5
+.endif
         jmp     WaitVblankEvent
 
 ; ------------------------------------------------------------------------------

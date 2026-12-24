@@ -42,7 +42,7 @@ class Player:
         self.real, self.e.run = self.e.run, self.run
         self.known = ws.all_shapes()
         self.found, self.n, self.last, self.plain = {}, 0, None, {}
-        self.off, self.tiles, self.worlds, self.hid = {}, {}, 0, 0
+        self.off, self.tiles, self.worlds, self.hid, self.outside = {}, {}, 0, 0, 0
         self.calm = self.fights = self.looks = self.shifts = 0
         self.fight, self.sheet, self.sheets, self.every = None, [], 0, 90
         self.w = walk.Walker(self.e, log=lambda *a: None, battles=battles, assist=assist)
@@ -188,9 +188,20 @@ class Player:
         if self.unlike > 2:
             self.note('face', (key, d // 100), 'portrait %d: %d pixels unlike before' % (face, d))
 
+    def globes(self):
+        """the two pictures of the whale's flight (tools/gba_flight.py)"""
+        import re
+        if 'globes' not in self.maps:
+            m = re.search(r'FlightPic9:\n((?:\s+\.byte[^\n]*\n)+)', open('build/u/flight9.asm').read())
+            b = np.array([int(v, 16) for v in re.findall(r'\$([0-9a-fA-F]{2})', m[1])], np.uint8)
+            self.maps['globes'] = b.reshape(2, 0x4000)
+        return self.maps['globes']
+
     def world_tiles(self, W):
         """the world's tiles in vram stay those first seen (water moves: a few)"""
         t = np.frombuffer(bytes(self.e.vram()), np.uint8)[1:0x8000:2].copy()
+        if any((t != g).sum() < 4000 for g in self.globes()):    # (the flight between the worlds)
+            return
         old = self.tiles.setdefault(W[0x1700], t)
         d = int((old != t).sum())
         if d <= 1200:
@@ -207,9 +218,9 @@ class Player:
         if self.n % 8 == 0:
             self.layers(W, v)
             self.seen(W)
+        if self.n % 64 == 0 and W[0x1CBA4] and W[0x6B1] == 0:
+            self.edges(W)
         if prev is None:
-            if W[0x1CBA4] and W[0x6B1] == 0:
-                self.edges(W)
             return
         face, pic = W[FACE_SHOWN], None
         for n in list(range(12)) + ['lead']:
@@ -299,7 +310,8 @@ class Player:
         fill, w, h = W[0xFDF] & 0x7F, W[0x1CBA2], W[0x1CBA3]
         B = np.frombuffer(bytes(W[0x15C71:0x19C71]), np.uint8).reshape(64, 256)
         bad = int((B[:, 240:] != fill).sum()) + (int((B[h:, :w] != fill).sum()) if h < 64 else 0)
-        if bad:
+        self.outside = self.outside + 1 if bad else 0              # (the treasure list borrows this memory)
+        if self.outside == 8:
             self.note('edge', self.w.pos()[0], '%d cells outside the map' % bad)
 
     def battle(self, W):
@@ -356,6 +368,7 @@ class Player:
     def idle(self, limit=600):
         """battles fought (random ones leave the field's control flag set), then
         events until the player has control"""
+        listed = 0
         for _ in range(12):
             for k in range(20000):
                 W = self.e.wram()
@@ -367,8 +380,12 @@ class Player:
                             self.e.press('a', 3)
                         self.e.run(4)
                 elif self.treasure():                        # Take all, End
-                    self.e.press('a', 3)
+                    listed += 1                              # (b, b: out of Trade, where a
+                    self.e.press('b' if listed > 8 and listed % 8 < 2 else 'a', 3)   # step's button led)
                     self.e.run(30)
+                    if listed == 80:
+                        self.note('route', 'treasure', 'the treasure list does not close')
+                        raise SystemExit(1)
                 elif max(self.e.rgb()[2]) < 9:               # (a fade)
                     self.e.run(4)
                     if k > 400:
@@ -385,7 +402,7 @@ class Player:
         """to each of the cells in turn, until one leads out of map m; fights
         and events on the way"""
         for x in exits:
-            last = None
+            last, asides = None, 0
             for _ in range(tries):
                 self.idle()
                 if self.w.pos()[0] != m or self.e.wram()[0x1700] != 3 or self.w.pos()[1:] == tuple(x):
@@ -394,8 +411,9 @@ class Player:
                         and self.w.path(*x) is None:
                     print('no way to', x, 'from', self.where())
                     break
-                if self.w.pos() == last:
+                if self.w.pos() == last and asides < 2:      # (then it is a door, or a wall)
                     self.aside(*x)
+                    asides += 1
                 last = self.w.pos()
         self.idle()
         self.e.run(wait)
@@ -447,7 +465,7 @@ class Player:
         b = bytes(int(x, 16) for x in re.findall(r'\$([0-9a-fA-F]{2})\b', open(
             'field/data/world_triggers%d.asm' % (W[0x1700] + 1)).read()))
         gates = {(b[i], b[i + 1]) for i in range(0, len(b) - 4, 5)} - {(gx, gy)}
-        x0, y0 = W[0x1706], W[0x1707]
+        x0, y0, mask = W[0x1706], W[0x1707], self.mask()
 
         def prop(x, y):
             return W[walk.PROP + 2 * W[walk.LAYOUT + (y & 63) * 256 + x]] & 0x41
@@ -459,7 +477,7 @@ class Player:
             if c == (gx, gy):
                 break
             for dx, dy in walk.DIRS:
-                n = ((c[0] + dx) & 255, (c[1] + dy) & 255)
+                n = ((c[0] + dx) & mask, (c[1] + dy) & mask)
                 if n in prev or n in gates or abs(n[1] - y0) > 29 or not prop(*n) & prop(*c):
                     continue
                 prev[n] = c
@@ -492,6 +510,10 @@ class Player:
         print('world ->', self.where(), flush=True)
         return self.w.pos()
 
+    def mask(self):
+        """the moon is 64 cells round, the others 256 (field/move.asm)"""
+        return 63 if self.e.wram()[0x1700] == 2 else 255
+
     def props(self, w):
         """the movement bits of every cell of world w (tools/gba_world.py's)"""
         import re
@@ -502,7 +524,7 @@ class Player:
                 m = re.search(r'^%s:\n((?:\s+\.byte[^\n]*\n)+)' % name, t, re.M)
                 return bytes(int(v, 16) for v in re.findall(r'\$([0-9a-fA-F]{2})', m[1]))
             pr, out, two = data('WorldProp9_%d' % w), [], []
-            for y in range(256):
+            for y in range(64 if w == 2 else 256):
                 r, i, row, sec = data('WorldRow9_%d_%d' % (w, y)), 0, [], []
                 while i < len(r):
                     n, v = (r[i + 1] + 1, r[i + 2]) if r[i] == 0xFF else (1, r[i])
@@ -518,14 +540,14 @@ class Player:
         """aboard the hovercraft to the landing nearest (gx, gy) on foot, and
         off it (field/move.asm VehiclePassBit: $10; LandHover: 1)"""
         W = self.e.wram()
-        P = self.props(W[0x1700])
+        P, mask = self.props(W[0x1700]), self.mask()
 
         def spread(starts, ok):
             prev, q = {c: None for c in starts}, deque(starts)
             while q:
                 c = q.popleft()
                 for dx, dy in walk.DIRS:
-                    n = ((c[0] + dx) & 255, (c[1] + dy) & 255)
+                    n = ((c[0] + dx) & mask, (c[1] + dy) & mask)
                     if n not in prev and ok(c, n):
                         prev[n] = c
                         q.append(n)
@@ -596,14 +618,14 @@ class Player:
 
     # vehicles in the air: 2 the black chocobo (lands in woods), 4 the
     # Enterprise, 5 the Falcon (field/vehicle.asm); where each stands
-    AT = {2: 0x1713, 3: 0x1719, 4: 0x171D, 5: 0x1721}
+    AT = {2: 0x1713, 3: 0x1719, 4: 0x171D, 5: 0x1721, 6: 0x1725}
 
     def fly(self, gx, gy, tries=60):
         """aboard, to the landing nearest (gx, gy) on foot, and down"""
         W = self.e.wram()
         v, P = W[0x1704], self.props(W[0x1700])
-        Q = self.maps[W[0x1700], 1]
-        bit = {2: 0x04, 4: 0x20, 5: 0x20}[v]
+        Q, mask = self.maps[W[0x1700], 1], self.mask()
+        bit = {2: 0x04, 4: 0x20, 5: 0x20, 6: 0x80}[v]
         if v == 5 and W[0x1700] == 1 and W[0x1287] & 2 or v == 4 and W[0x1700] == 1 and W[0x1281] & 4:
             bit = 0x02                                      # over the lava too, once Cid has seen to it
         lands = (lambda c: P[c[1]][c[0]] & 0x08) if v == 2 else (lambda c: Q[c[1]][c[0]] & 0x10)
@@ -613,7 +635,7 @@ class Player:
             while q:
                 c = q.popleft()
                 for dx, dy in walk.DIRS:
-                    n = ((c[0] + dx) & 255, (c[1] + dy) & 255)
+                    n = ((c[0] + dx) & mask, (c[1] + dy) & mask)
                     if n not in prev and ok(c, n):
                         prev[n] = c
                         q.append(n)
@@ -654,7 +676,8 @@ class Player:
             dx, dy = gx - W[0x1706], gy - W[0x1707]
             if not dx and not dy:
                 break
-            dx, dy = (dx + 128) % 256 - 128, (dy + 128) % 256 - 128       # (the world is round)
+            h = (self.mask() + 1) // 2
+            dx, dy = (dx + h) % (2 * h) - h, (dy + h) % (2 * h) - h       # (the world is round)
             for d in ['right' if dx > 0 else 'left'] * abs(dx) + ['down' if dy > 0 else 'up'] * abs(dy):
                 if not self.w.step(d):
                     break

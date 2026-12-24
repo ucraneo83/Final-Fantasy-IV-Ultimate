@@ -7,15 +7,33 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w56 (always this name since w45, so that
-  your saves stay with it; CRC32 `5FA3C1F0`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w57 (always this name since w45, so that
+  your saves stay with it; CRC32 `9D2F54A0`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w55, `7CA7052C`)
+## Changed since the last ROM (w56, `5FA3C1F0`)
+
+- A boss could be another monster altogether. After looking at a long item
+  list, or a long treasure list, with no random fight in between, the next
+  boss of the story was replaced: the four Elemental Lords in the Giant were
+  Lunar Asura, a boss of the bonus dungeons. The right one comes now. This
+  fault is old (2026-12-08) and could hit any boss.
+- In a shop, the marks of the bonus items could be damaged after a long
+  "Sell" list (wrong item or price). They are kept apart now.
+- When the Giant's CPU blows up, red squiggles were left in the floor. The
+  dead core stays there, as on Advance.
+- Played frame by frame: Mysidia's legend, the Lunar Whale, the moon, FuSoYa,
+  the Giant of Babil to the CPU, Kain's return.
+- Please check: a boss right after a visit to the item list; the Giant.
+- Advance's own slip, left as it is: in the Lunar Whale, Rydia's line "I told
+  you before that this was everyone's war!" has Edge's name.
+- Load a save made in the game: a save state of an older ROM hangs.
+
+## Changed in w56 (since w55, `7CA7052C`)
 
 - The Sealed Cave could not be left on foot. The stairs out of its last room
   led back to the crystal room, and round again; only Teleport got you out.

@@ -1683,8 +1683,9 @@ Done:   phx                             ; swap back
 ; Shops (menu, db $7e): stock from ShopTbl9 (9-bit ids); SHOP_HI[row] is
 ; bit 8 of shop row n; prices from ItemPriceU24 (24-bit, all 512 ids).
 
-SHOP_HI         = $7fcab0               ; 9 bytes
-SELL_UNIT       = $7fcaba               ; 3: unit sell price
+; (not at $7fcab0, until 2026-12-24: the menu's text tiles go over it)
+SHOP_HI         = $7fa8e0               ; 9 bytes
+SELL_UNIT       = $7fa8ea               ; 3: unit sell price
 
         .include "../build/u/shop9.asm"
 
