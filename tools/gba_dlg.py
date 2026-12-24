@@ -127,6 +127,10 @@ def load_snes_cmds():
     for m, blk in mp.items():
         for j, b in enumerate(dlg_align.split_map(blk)):
             out["map:%d:%d" % (m, j)] = snes_text_cmds(b)
+    # lines of our own numbers (tools/event_patch.py LINES): the waits of the
+    # line they stand for
+    for own, snes in (("e2:172", "e1:409"), ("e2:173", "e2:103")):
+        out[own] = out[snes]
     return {k: v for k, v in out.items() if v}
 
 

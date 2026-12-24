@@ -18,7 +18,13 @@ HOOK0 = 0x60
 # $47: the monk's second shout on Mt. Hobs (tools/dlg_map.json: string 10 of map 127)
 # $84: Cecil as the well shakes, a line Advance has for this scene alone; bank 2's
 # numbers from 167 on are free (the SNES has none there): dlg_map.json e2
-LINES = {(0x47, 86): ("ef03", "ef0a"), (0x84, 13): ("f0a4", "f6a7")}
+# The same way, lines the SNES shares between scenes and Advance has once for each:
+# Edward's cries (Fabul, his duel, the Antlion's cave), Cecil in Mysidia's square,
+# Yang's shout and the dwarves' greeting in the ending
+LINES = {(0x47, 86): ("ef03", "ef0a"), (0x84, 13): ("f0a4", "f6a7"),
+         (0x48, 671): ("f191", "f6a8"), (0x83, 791): ("f191", "f6a9"), (0x45, 64): ("f191", "f6aa"),
+         (0xB6, 4): ("f0a4", "f6ab"), (0xE7, 1255): ("f199", "f6ac"),
+         (0xE7, 1520): ("f667", "f6ad"), (0xE7, 1808): ("f667", "f6ad")}
 
 
 def load_hooks(path):

@@ -21,6 +21,7 @@
 .import ExecSound_ext
 .if ULTIMATE
 .import Verse9Init, Verse9Scroll, VERSE_DELAY, VERSE_TIME, EarthPic9
+.import Staff9Init, Staff9Scroll, ST_ON, STAFF_DELAY
 .endif
 
 .export SolarSystem1_ext, SolarSystem2_ext, EndCredits_ext
@@ -107,6 +108,9 @@ SolarSystem1:
 _d66b:  jsr     InitHWRegs
         jsr     ClearSprites
         jsr     InitRAM
+.if ULTIMATE
+        stz     ST_ON                   ; (the staff roll: ex/staff9.asm)
+.endif
         jsr     InitSolarSystem
         jsr     LoadMode7Gfx
         jsr     LoadTheEndGfx
@@ -135,11 +139,19 @@ _d66b:  jsr     InitHWRegs
 ; end credits
 @d69d:  ldx     #$0050
         stx     $96
+.if ULTIMATE
+        ldx     #.loword(-STAFF_DELAY)
+        stx     $66
+.endif
         jsr     LoadCreditsStarsGfx
         jsr     InitCreditsStars
         jsr     InitHDMA
 
 @d6ab:  stz     $7d1f
+.if ULTIMATE
+        lda     ST_ON                   ; the staff roll: not the mode 7 text's
+        sta     $7d1f                   ; upkeep
+.endif
         stz     $7d20
         stz     $3303
         inc     $63
@@ -149,8 +161,10 @@ _d66b:  jsr     InitHWRegs
 .if ULTIMATE
         ldx     a:$0063                 ; $64 = 0: the text is on BG3
         cpx     #$0100
-        bcs     :+
-        lda     #$14
+        bcc     :+
+        cpx     #$0200                  ; 2: the staff roll's, too
+        bcc     :++
+:       lda     #$14
 :
 .endif
         sta     $7d28
@@ -163,6 +177,22 @@ _d66b:  jsr     InitHWRegs
 
 ; start of frame loop
 @d6d3:  jsr     WaitVBlank
+.if ULTIMATE
+        lda     $64                     ; the staff roll: until its last name has
+        cmp     #2                      ; gone, then "THE END" (Advance's; the
+        bne     @time                   ; SNES's text turned away)
+        lda     ST_ON
+        cmp     #2
+        bne     @d6d3
+        lda     #$10                    ; the stars alone
+        sta     $7d28
+        jsr     WaitVBlank
+        stz     ST_ON
+        lda     #$07
+        sta     f:hBGMODE
+        jmp     TheEnd9
+@time:
+.endif
         ldx     a:$0068
         inx
         stx     a:$0068
@@ -353,8 +383,13 @@ LoadMode7Tiles:
         beq     @d82e
         cmp     #2
         bne     @d812
+.if ULTIMATE
+        jsl     Staff9Init              ; Advance's
+        rts
+.else
         jsr     DrawCreditsText
         jmp     @d85d
+.endif
 
 ; solar system 1 (prophecy)
 @d812:
@@ -1892,6 +1927,12 @@ CutsceneNMI:
         lda     #$7e
         pha
         plb
+.if ULTIMATE
+        lda     ST_ON
+        beq     :+
+        jsl     Staff9Scroll
+:
+.endif
         lda     $40
         beq     @e3d2
         jmp     @e4e9
@@ -1909,6 +1950,9 @@ CutsceneNMI:
         cmp     #0
         bne     :+
         jsl     Verse9Scroll
+        jmp     @e495
+:       lda     ST_ON                   ; the staff roll: no mode 7
+        beq     :+
         jmp     @e495
 :
 .endif
@@ -2670,6 +2714,9 @@ _13ee07:
         lda     $2105
         bne     @ee30
         jsr     WaitVBlank
+.if ULTIMATE
+TheEnd9:
+.endif
         lda     #$10
         sta     $7d28
         ldx     #$7fff

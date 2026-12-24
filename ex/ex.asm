@@ -184,6 +184,8 @@ VwfBlankGfx:
 .include "achieve9.asm"                 ; P8: the achievements (EXT9)
 .include "../build/u/dust9.asm"
 .include "clear9.asm"                   ; W3 E1: after THE END (EXT9)
+.include "../build/u/staff9.asm"
+.include "staff9.asm"                   ; the staff roll
 .segment "ex_field"
 
 ; ------------------------------------------------------------------------------

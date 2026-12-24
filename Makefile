@@ -102,6 +102,10 @@ build/u/music9.asm: $(GBA_ROM) tools/gba_music.py tools/gba_text.py tools/gba_fo
 	$(PYTHON) -I tools/gba_music.py $(GBA_ROM) build/u
 build/u/spc_data9.asm: sound/data/spc_data.asm tools/gba_music.py
 	$(PYTHON) -I tools/gba_music.py --spc sound/data/spc_data.asm $@
+# the staff roll in the ending (tools/gba_staff.py)
+U_DATA += build/u/staff9.asm
+build/u/staff9.asm: $(GBA_ROM) tools/gba_staff.py tools/gba_font.py tools/gba_text.py
+	$(PYTHON) -I tools/gba_staff.py $(GBA_ROM) build/u
 # the legend in the ending (tools/gba_verse.py)
 U_DATA += build/u/verse9.asm
 build/u/verse9.asm: $(GBA_ROM) tools/gba_verse.py tools/gba_font.py tools/gba_text.py

@@ -1,7 +1,7 @@
 """The ending's scenes made of their own code (specials $37, $38, $39), without
 the .msu: the legend's verse is Advance's, letter by letter, and does not make
-the player wait before a black screen; the moon departs; the staff roll's
-letters are whole; and after "THE END" one press of a button goes on to the
+the player wait before a black screen; the moon departs; the staff roll is
+Advance's, line by line, and ends with its song; and after "THE END" one press of a button goes on to the
 moon, lit, with the party seen and the coronation's guards gone.
 
 Until 2026-12-24 the verse was kana without their font, the letters had their
@@ -18,6 +18,7 @@ import numpy as np
 sys.path.insert(0, 'test')
 sys.path.insert(0, 'tools')
 import gba_font  # noqa: E402
+import gba_staff  # noqa: E402
 import gba_text  # noqa: E402
 from retro import CORES, Retro  # noqa: E402
 
@@ -127,37 +128,48 @@ def departs():
 
 
 def staff():
+    """Advance's roll: each of its lines where it belongs, a pixel in 3 frames"""
     e, rom = boot(0x39, 'staff')
     _, font = gba_font.read_font(G, gba_font.FONTS['font_thin'])
-    enc = {v: k for k, v in gba_text.load_table(G).items()}
-    want = {s: ink([enc[ord(c)] for c in s], font, 8) for s in ('PROGRAM', 'SOUND', 'BATTLE', 'PRODUCER', 'TANAKA', 'THANKS')}
+    ptrs = gba_text.strings(G)
+    roll = gba_staff.lines(G)
     check(start(e), 'the staff roll begins')
-    found = set()
-    for n in range(0, 7000, 5):
-        e.run(5)
-        if n % 20:
-            continue
-        white = (frame(e) > 225).all(-1)
-        for s, (px, w) in want.items():
-            if s in found:
-                continue
-            ys, xs = np.nonzero(white[:150, 40:216])
-            for y, x in {(int(b) - px[0][0], int(c) + 40 - px[0][1]) for b, c in zip(ys, xs)}:
-                if 0 <= y < 140 and 0 <= x < 256 - w and white[px[:, 0] + y, px[:, 1] + x].all():
-                    more = int(white[y:y + 8, x:x + w].sum()) - len(px)
-                    if more <= 2:                            # (a star behind it)
-                        found.add(s)
-                        break
-        if len(found) == len(want):
-            break
-    check(len(found) == len(want), 'whole letters: %s' % sorted(found))
-    for n in range(14000):                                   # "THE END" stands still
+    seen, order, n, pace = set(), [], 0, []
+    want = {}
+    for k, t in enumerate(roll):
+        if t:
+            px = gba_staff.drawn(G, font, ptrs, t)
+            want[k] = np.array([(y, x) for y, r in enumerate(px) for x, v in enumerate(r) if v == 1])
+    while n < 14500 and not e.wram()[0x7D25]:
         e.run()
-        if n % 50 == 0 and e.wram()[0x7D25]:                 # (its colours move)
-            break
+        n += 1
+        if n % 60 or n < 1100:                               # (it fades in until then)
+            continue
+        W = e.wram()
+        if not W[0x7D2A]:
+            continue
+        s = int.from_bytes(bytes(W[0x66:0x68]), 'little', signed=True)
+        pace.append(s)
+        a = frame(e)
+        white = (a > 225).all(-1)
+        for k, px in want.items():
+            y = 223 + 16 * k - s
+            if 0 <= y < 214 and k not in seen:
+                hit = [white[px[:, 0] + y + d, px[:, 1]].mean() for d in (0, 1)]
+                if max(hit) > 0.97:                          # (a star before it)
+                    seen.add(k)
+                    order.append(k)
+    e.frame_png(OUT + 'ending_staff.png')
+    check(len(seen) == len(want), 'its lines: %d of %d' % (len(seen), len(want)))
+    check(order == sorted(order), 'in their order')
+    steps = {b - a for a, b in zip(pace, pace[1:]) if b < 16 * len(roll) + 224}
+    check(steps == {20}, 'a pixel in 3 frames: %s in 60' % sorted(steps))
+    check(13000 < n < 13350, '"THE END" as the song ends: after %d frames' % n)
     e.run(300)
     e.frame_png(OUT + 'ending_the_end.png')
-    check(frame(e).max() > 90, 'THE END')
+    a = frame(e).astype(int)[96:128, 80:176]
+    blue = (a[..., 2] > a[..., 0] + 40) & (a[..., 2] > 90)
+    check(500 < blue.sum() < 1400, 'THE END (%d pixels)' % blue.sum())
     e.press('a', 4)
     for n in range(2000):
         e.run()

@@ -7,15 +7,27 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w61 (always this name since w45, so that
-  your saves stay with it; CRC32 `7F08A26F`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w62 (always this name since w45, so that
+  your saves stay with it; CRC32 `F4C8A26C`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w60, `EAC71FB5`)
+## Changed since the last ROM (w61, `7F08A26F`)
+
+- The staff roll in the ending is Advance's: its own names (the original staff
+  comes at the end), flat, before the stars, at Advance's speed. It still ends
+  with the song; then "THE END". Before, it was the SNES's.
+- Eight short lines of Advance's own that the SNES shares between scenes:
+  Edward's cries (Fabul, his duel, the Antlion's cave), Cecil in Mysidia's
+  square, Cid's snores in the Dwarven Castle, the Baron Key, Yang and the
+  dwarves in the ending.
+- Please check: the staff roll to "THE END" and the button after it.
+- Load a save made in the game: a save state of an older ROM hangs.
+
+## Changed in w61 (since w60, `EAC71FB5`)
 
 - Advance's Music Player: on the title, Extra, below the Bestiary. As on
   Advance it is there only once you have saved a cleared game (the question
@@ -778,11 +790,12 @@ Movies, in story order:
 
 ## Not done yet (no need to report)
 
-- The Advance menu layout,
-  the Music Room, the four Advance bug fixes
-  (W3).
+- The four Advance bug fixes.
 - Cave of Trials (Mt. Ordeals) and the Lunar Ruins: the character trials of
   Kain, Edge, Edward, Palom and Porom, Rydia and Yang pass their tests;
   Cecil, Cid and Rosa, the event floors, the Ruins' shops and Zeromus EG are
   not finished (W6-W8).
+- With other members in the party: what Advance's people say about them (some 35
+  lines) and what those members say in the last scenes (some 90).
+- Mysidia's Elder announcing the Cave of Trials (the cave is open without it).
 - World map sprites and vehicles keep the SNES look (W5).
