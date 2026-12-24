@@ -7,15 +7,39 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w52 (always this name since w45, so that
-  your saves stay with it; CRC32 `6B5C7C89`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w53 (always this name since w45, so that
+  your saves stay with it; CRC32 `0FF6ED26`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w51, `38DA0E92`)
+## Changed since the last ROM (w52, `6B5C7C89`)
+
+- Water, waterfalls, lava, torches and machines move at Advance's speed.
+  They were wrong on every map since the maps came from Advance: the water
+  too slow, most of a waterfall standing still.
+- The lights in the Tower of Zot, the Tower of Babil, the Giant and the
+  Lunar Whale pulse as on Advance (they stood still).
+- Entering a place shows Advance's full name: "Babel Tower - Second Floor",
+  "Damcyan Castle - Third Floor", where there was only "2F" or "3F". The
+  location in the main menu was wrong in the Tower of Zot (second floor) and
+  the Cave of Summons.
+- Dr. Lugae's change of form no longer shows a strip of garbage under the
+  battlefield; the same could happen with any boss that changes.
+- The window to choose an item (the Magma Rock, the key) has its right
+  border again (lost in w52).
+- The view from the airship's deck in the underworld had a straight cut down
+  its right side.
+- A dot of the last room at the left edge when the ground shakes.
+- Played frame by frame through the Tower of Babil: Dr. Lugae, the cannons
+  and Yang, the bridge, the Enterprise, Cid, back at Agart.
+- Please check: the speed of water and waterfalls anywhere you know well from
+  Advance, and the names on entering places.
+- Load a save made in the game: a save state of an older ROM hangs.
+
+## Changed in w52 (since w51, `38DA0E92`)
 
 - Story scenes that were black: with no movie files beside the ROM, the
   tanks against the Red Wings, the ship on its way to Zot, the Giant of

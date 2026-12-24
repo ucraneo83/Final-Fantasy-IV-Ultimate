@@ -5,7 +5,8 @@ Moon's core) and the towers' and caves' colours (2026-12-22):
   - the far layer is the GBA's, and BG2 scrolls at half BG1's speed from where
     Advance has it (ex/par9.asm);
   - the BG palettes stay the tile set's (UpdateAnimPal put the SNES's lights
-    over the GBA's colours).
+    over the GBA's colours), but for the lights Advance has in the towers, the
+    Giant and the Whale (anims.py checks those).
   python3 -I test/v3/far_floor.py [rom]"""
 import os
 import subprocess
@@ -28,6 +29,10 @@ MAPS = [(0x073, 10, 22, (3, 0)), (0x07F, 17, 14, (-1, -1)), (0x080, 20, 28, (0, 
         (0x098, 16, 14, None), (0x114, 7, 7, None), (0x146, 16, 13, None), (0x0F0, 16, 16, None)]
 
 
+LIT = {0x098, 0x114, 0x0B5, 0x0B6, 0x0BC}                           # Advance's tile sets 15 and 16
+LIGHTS = [2 * c + b for c in [*range(0x18, 0x20), 0x2B, 0x3B, 0x4B] for b in (0, 1)]
+
+
 def one(rom, m, x, y, par):
     r = '%s%03x.sfc' % (OUT, m)
     subprocess.run(['python3', '-I', 'test/patch_event.py', rom, r, 'fe%02x%02x%02x%02xff' % (
@@ -40,7 +45,10 @@ def one(rom, m, x, y, par):
             e.press('a')
         e.run()
         if f > 1600:
-            pals.add(bytes(e.wram()[0xCFB:0xDDB]))
+            pal = bytearray(e.wram()[0xCDB:0xDDB])
+            for k in LIGHTS if m in LIT else ():
+                pal[k] = 0
+            pals.add(bytes(pal[0x20:]))
     W = e.wram()
     if (W[0x1702], W[0x1706], W[0x1707]) != (m & 255, x, y):
         bad.append('not there')

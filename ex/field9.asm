@@ -704,8 +704,9 @@ New:    php
 ; (offset + 1, 0: none): the number of animations, then per animation its
 ; number of frames and 16 bytes per frame: duration, transfers (1-2), then
 ; 2 x (vram word address, 24-bit graphics, size). Each animation has a
-; timer and a frame here; LoadBGAnimGfx9 starts them, TfrBGAnimGfx9 (nmi)
-; counts down and sends the next frame's tiles.
+; timer and a frame here; LoadBGAnimGfx9 starts them, TfrBGAnimGfx9 (nmi,
+; every second frame: the durations are half of Advance's) counts down and
+; sends the next frame's tiles, or colours (the towers' lights).
 
 ; (until 2026-12-21 at $7f9c64: the last cells of the map buffer $7f5c71 +
 ; $4000, on screen above a map's left edge: a stray tile, map $033)
@@ -714,6 +715,7 @@ ANIM9_F         = $7faf68               ; frames
 ANIM9_N         = $7faf70               ; animations left
 ANIM9_NF        = $7faf71               ; frames of this animation
 ANIM9_B         = $7faf72               ; its frame 0 (Anim9Data offset)
+SKY9_TALL       = $7faf74               ; Bg2Sky9: the background is 32 rows high
 
 .a8
 .proc LoadBGAnimGfx9
@@ -821,8 +823,13 @@ Next:   lda     f:ANIM9_NF              ; the next animation
         plp
         rtl
 
-; x: a transfer (vram word address, 24-bit graphics, size) -> vram
-Xfer:   lda     #$80
+; x: a transfer (vram word address, 24-bit graphics, size) -> vram; address
+; $8000 + n: colours to byte n of the palettes ($0cdb, sent at the next nmi)
+Xfer:   lda     f:Anim9Data+1,x
+        bpl     Tiles
+        jsl     Lights9
+        rts
+Tiles:  lda     #$80
         sta     f:$002115
         lda     #0
         sta     f:$00420b
@@ -844,6 +851,70 @@ Xfer:   lda     #$80
         sta     f:$00420b
         rts
 .endproc
+
+; [ bg 1 and 2's h-scroll ] (nmi; a = the shake, signed)
+.pushseg
+.segment "ex_portail"
+.a8
+.i16
+.proc HScroll9
+        longa
+        and     #$00ff
+        cmp     #$0080
+        bcc     :+
+        ora     #$ff00
+:       pha
+        clc
+        adc     $5a
+        shorta
+        sta     f:hBG1HOFS
+        xba
+        sta     f:hBG1HOFS
+        longa
+        pla
+        clc
+        adc     $5e
+        shorta
+        sta     f:hBG2HOFS
+        xba
+        sta     f:hBG2HOFS
+        lda     #0
+        xba
+        lda     #0
+        rtl
+.endproc
+.popseg
+
+; colours of a transfer of TfrBGAnimGfx9's (x) into the palettes at $0cdb
+.pushseg
+.segment "ex_portail"
+.a8
+.i16
+.proc Lights9
+        lda     #0
+        sta     f:$00420b
+        sta     f:$004300
+        sta     f:$002183
+        lda     #$80
+        sta     f:$004301
+        lda     f:Anim9Data+4,x
+        sta     f:$004304
+        longa
+        lda     f:Anim9Data,x
+        and     #$01ff
+        clc
+        adc     #$0cdb
+        sta     f:$002181
+        lda     f:Anim9Data+2,x
+        sta     f:$004302
+        lda     f:Anim9Data+5,x
+        sta     f:$004305
+        shorta
+        lda     #1
+        sta     f:$00420b
+        rtl
+.endproc
+.popseg
 
 ; ------------------------------------------------------------------------------
 
@@ -1552,6 +1623,8 @@ Done:   plp
         ldy     #1
         lda     [$18],y
         sta     $1c                     ; height
+        and     #32
+        sta     f:SKY9_TALL
         lda     #0
         sta     f:BG9_ROW
         lda     #32
@@ -3023,6 +3096,7 @@ No:     lda     #1
 .export ExitHalf9, TRIG_RAM, FORM9, PROP9, EVT9_BANK, F9_PENDING
 .export EvtStart9, ExtTrigger9, EntryTrig9, RecTrig9
 .export SubBattleRate9, SubBattleGrp9, SubBattles9, SubBattlesHi9
+.export HScroll9
 .export LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
 .export DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
 .export F9_ON, SUB_W, SUB_H, F9_ROW, F9_GFX, F9_BG1

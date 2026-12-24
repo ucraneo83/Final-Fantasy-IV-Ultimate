@@ -43,6 +43,7 @@ class Player:
         self.known = ws.all_shapes()
         self.found, self.n, self.last, self.plain = {}, 0, None, {}
         self.off, self.tiles, self.worlds, self.hid = {}, {}, 0, 0
+        self.calm = self.fights = self.looks = self.shifts = 0
         self.fight, self.sheet, self.sheets, self.every = None, [], 0, 90
         self.w = walk.Walker(self.e, log=lambda *a: None, battles=battles, assist=assist)
         self.checks = True
@@ -99,8 +100,11 @@ class Player:
             if any(c > 21 for c in who):
                 self.note('party', tuple(who), 'the party is %s' % who)
         if self.fighting(W):
+            self.calm = 0
             return self.battle(W)
-        self.fight = None
+        self.calm += 1                                       # (a flash is not the end of a fight)
+        if self.calm > 30:
+            self.fight = None
         if self.treasure():                                  # (the menu's screen)
             self.last = None
             return
@@ -118,8 +122,8 @@ class Player:
         v = self.e.vram()                                    # the party's window is there?)
         if [v[2 * q] for q in (0x7041, 0x704C, 0x704D, 0x705E, 0x7181, 0x719E)] != [11, 12, 11, 12, 13, 15]:
             return False
-        a = ws.picture(self.e)                               # (and in the picture, one colour)
-        return a.shape[0] >= 216 and a[204, 150].max() > 40 and \
+        a = ws.picture(self.e)                               # (and in the picture, one blue)
+        return a.shape[0] >= 216 and a[204, 150, 2] > 40 and a[204, 150, :2].max() < 16 and \
             len({bytes(a[y, x]) for y in (210, 212) for x in (150, 175, 200, 225)}) == 1
 
     def treasure(self):
@@ -299,22 +303,20 @@ class Player:
             self.note('edge', self.w.pos()[0], '%d cells outside the map' % bad)
 
     def battle(self, W):
-        dark = max(self.e.rgb()[2]) < 9
-        if self.fight is None:
-            self.fight = {'up': None, 'black': 0, 'ref': {}}
+        if self.fight is None:                               # (its window has come up; until 2026-12-23 this
+            self.fight = {'up': self.n - 6, 'ref': {}}       # waited for black pictures that fighting() never
+            self.fights += 1                                 # let through: nothing below was looked at)
         F = self.fight
-        if F['up'] is None:
-            F['black'] += dark
-            if dark or F['black'] < 3:
-                return
-            F['up'] = self.n
+        self.looks += 1
         t, v = self.n - F['up'], bytes(self.e.vram())
         if t < 36:
-            m = [v[k:k + 2] for k in range(0x6800 * 2, 0x7000 * 2, 2)]
+            m = [v[k:k + 2] for k in range(0x6800 * 2, 0x6A40 * 2, 2)]   # (what flying monsters scroll in from;
+                                                                         # a long list of names takes $6C00 on)
             blank = max(set(m), key=m.count)
             if any(x != blank for x in m):
                 self.note('fade', 0, 'text tiles in the monsters\' map')
         elif t > 44:
+            self.shifted(W, F)
             party = bytes(W[0x2000 + 0x80 * k] & 0x3F for k in range(5))
             for k in range(5):
 
@@ -335,6 +337,20 @@ class Player:
                     ref['looks'].append(look)
                     if len(ref['looks']) > 1 and any(look) and len(set(look)) > 3:
                         self.note('name', (k, look), 'the name in line %d changed' % k)
+
+    def shifted(self, W, F):
+        """a boss that changes is hidden by its layer's scroll ($7e7614: 0 to
+        $90): only the background is to be seen under it, as before (the
+        text's tiles were, as a map, under Dr. Lugae, until 2026-12-23)"""
+        v = W[0x7614] | W[0x7615] << 8
+        a = ws.picture(self.e)[128:138, 8:176].astype(int)
+        if v < 4:
+            F['ground'] = a
+        elif 0x78 <= v < 0x100 and F.get('ground') is not None:
+            self.shifts += 1
+            d = (np.abs(a - F['ground']).sum(-1) > 60).mean()
+            if d > 0.1:
+                self.note('shift', int(10 * d), 'something under the battlefield as a boss changes (%d%%)' % (100 * d))
 
     # -- the way --------------------------------------------------------------
     def idle(self, limit=600):
@@ -648,5 +664,5 @@ class Player:
 
     def done(self):
         self.flush()
-        print('%d frames' % self.n)
+        print('%d frames, %d fights (%d looks, %d with a boss hidden)' % (self.n, self.fights, self.looks, self.shifts))
         print('-> ok' if not self.found else '-> %d BAD' % len(self.found))

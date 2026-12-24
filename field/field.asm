@@ -43,6 +43,7 @@
 .import DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
 .import F9_ON: far, SUB_W: far, SUB_H: far, F9_ROW: far, TRIG_RAM: far
 .import F9_BG1: far, FORM9: far, PROP9: far, EVT9_BANK: far, F9_PENDING: far, F9_GFX: far
+.import HScroll9
 .import EvtStart9, ExtTrigger9, EntryTrig9, RecTrig9, Dash9, DashOff9, DashStep9
 .import AchWorld9, DlgOpen9, FlipAsk9, FlipDone9, FacePull9
 .import IsDoor9, DOOR9_OPEN: far, SkyStep9, Bg2Split9, Bg2Stream9, TfrBg2Stream9, Bg2Restore9
@@ -2285,6 +2286,7 @@ WipeIn:
 
 ; unused
 
+.if !ULTIMATE
 UnusedAsl:
 @929c:  asl
 @929d:  asl
@@ -2292,6 +2294,7 @@ UnusedAsl:
 @929f:  asl
 @92a0:  asl2
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -2427,6 +2430,17 @@ FieldNMI:
         sta     $77
 @93ad:  lda     $77
         sta     hMOSAIC
+.if ULTIMATE
+        lda     $e3                     ; the shake: a pixel right or left
+        beq     :+                      ; (as below, shorter)
+        jsr     Rand
+        and     #$01
+        asl
+        eor     #$ff
+        clc
+        adc     #$02                    ; 0: 1; 1: -1
+:       jsl     HScroll9                ; (ex/field9.asm)
+.else
         stz     $10
         lda     $e3
         beq     @93c3
@@ -2464,6 +2478,7 @@ FieldNMI:
         lda     $5f
         sbc     #0
         sta     hBG2HOFS
+.endif
 @9402:  lda     $5c
         sta     hBG1VOFS
         lda     $5d

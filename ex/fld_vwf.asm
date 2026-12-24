@@ -20,6 +20,20 @@ fld_n           = $ca80                 ; bank $7f: tiles of the map title
 
 ; [ load map title ] (in place of LoadMapTitle; field dp)
 
+; (called from LocGlyph9's bank)
+.a16
+.i16
+LoadNameFar:
+        jsr     LoadName
+        rtl
+RenderFar:
+        jsr     Render
+        rtl
+
+.pushseg
+.segment "ex_ach"
+.a8
+.i16
 .proc FldMapTitleLoad
         php
         phb
@@ -28,29 +42,64 @@ fld_n           = $ca80                 ; bank $7f: tiles of the map title
         lda     $c5
         beq     :+
         stz     $c5
-        bra     Done
+Quit:   jmp     Done
 :       lda     $d1
-        bne     Done                    ; loading the previous map
+        bne     Quit                    ; loading the previous map
         lda     f:$000fe6               ; map title
-        bmi     Done
-        pha
+        bmi     Quit
         lda     f:F9_ON                 ; a new map: its own title (P4,
         beq     :+                      ; MapExt9 +23, 0: none)
-        pla
         lda     f:F9_EXT+23
-        beq     Done
-        pha
-:       pla
+        beq     Quit
         longai
         and     #$00ff
-        tay
+        bra     Title
+; Advance's name of the map, as in the menu (tools/gba_names.py); the SNES
+; title where it has none (until 2026-12-23 always: "2F")
+:       longai
+        lda     f:$001701
+        xba
+        and     #$01ff
+        tax
+        lda     f:LocMap9,x
+        and     #$00ff
+        beq     Snes
+        dec
+        asl
+        tax
+        lda     f:LocGlyph9,x
+        beq     Snes
+        tax                             ; its glyphs -> mv_str
+        shorta
+        lda     #$7f
+        pha
+        plb
+        longa
+        ldy     #0
+:       lda     f:LocGlyph9 & $ff0000,x
+        and     #$00ff
+        cmp     #$00ff
+        beq     :+
+        sta     mv_str,y
+        inx
+        iny
+        iny
+        bra     :-
+:       tya
+        lsr
+        sta     mv_len
+        bra     Name
+Snes:   lda     f:$000fe6
+        and     #$00ff
+Title:  tay
         shorta
         lda     #$7f
         pha
         plb
         longa
         lda     #10                     ; map titles
-        jsr     LoadName
+        jsl     LoadNameFar
+Name:
         stz     mv_px                   ; width -> tiles
         ldy     #0
 :       cpy     mv_len
@@ -80,7 +129,7 @@ fld_n           = $ca80                 ; bank $7f: tiles of the map title
         sta     fld_n
         lda     #MV_POOL0
         sta     mv_tile
-        jsr     Render
+        jsl     RenderFar
         shorta
         lda     #1                      ; show the window
         sta     $e9
@@ -88,6 +137,7 @@ Done:   plb
         plp
         rtl
 .endproc
+.popseg
 
 ; ------------------------------------------------------------------------------
 

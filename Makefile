@@ -62,7 +62,7 @@ $(GBA_BUILD)/dlg.asm: $(GBA_ROM) tools/dlg_map.json tools/dlg_extra.txt tools/gb
 U_NAMES = build/u/item_name.asm build/u/window_gfx.asm build/u/long_names.asm \
 	build/u/menu_text.inc build/u/menu_glyph.bin build/u/menu_labels.asm build/u/battle_text.asm build/u/map_title.asm build/u/item_desc.asm build/u/item_desc9.asm build/u/item_name9.asm build/u/monster_name9.asm
 gba-names: $(U_NAMES)
-$(U_NAMES) &: $(GBA_ROM) tools/gba_names.py tools/gba_text.py tools/text_map.json | $(GBA_FONTS)
+$(U_NAMES) &: $(GBA_ROM) tools/gba_names.py tools/gba_text.py tools/text_map.json tools/gba_field.py docs/notes/map_gba_snes.csv | $(GBA_FONTS)
 	$(PYTHON) -I tools/gba_names.py $(GBA_ROM) build/u
 
 # event scripts with the movie hooks (tools/movie_hooks.txt)

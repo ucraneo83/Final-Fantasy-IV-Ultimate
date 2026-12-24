@@ -20,7 +20,8 @@
 
 .import ExecSound_ext, UpdateCtrlBattle_ext
 .if ULTIMATE
-.import LoadBattleBG9, LoadBattleBGPal9, ResetBBG9, NoteTiles9
+.import SinkScroll9, LoadBattleBG9, LoadBattleBGPal9, ResetBBG9, NoteTiles9
+.export SetMonsterScroll
 .import MonGfx4Pre9, MonGfx3Pre9, MonTile9, ShadowNote9, ShadowDraw9
 .import BtlVwfStart
 .import GaugeInit, BtlGauge
@@ -409,6 +410,11 @@ InitBtlGfx:
         ora     $f28e                   ; wait for monster entry
         ora     $f133                   ; wait for screen mosaic
         bne     @8205
+.if ULTIMATE
+        lda     #$61                    ; the monsters' map 32 rows high from now
+        sta     f:hBG1SC                ; on: its lower half is the text's tiles
+.endif                                  ; (a boss that changes is hidden by a
+                                        ; scroll of 128 lines and more)
         inc     $f44a                   ; enable player input
         rts
 
@@ -3423,7 +3429,11 @@ _03f591:
         bne     @f5f3
 @f5f0:  jsr     _03f609
 @f5f3:  inc     $f133
+.if ULTIMATE
+        jsl     SinkScroll9             ; (ex/battle_bg9.asm)
+.else
         jsl     SetMonsterScroll
+.endif
         ldy     $f408
         cpy     #$ff60
         bne     @f5c1

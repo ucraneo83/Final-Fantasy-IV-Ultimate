@@ -559,7 +559,12 @@ InitItemWindowIRQ:
         stx     hVTIMEL
         lda     #$a1
         sta     hNMITIMEN               ; enable nmi and irq
+.if ULTIMATE
+        lda     #8                      ; 8 pixels left, as the dialogue box
+        sta     hBG3HOFS                ; (its right border was past Advance's
+.else                                   ; 240)
         stz     hBG3HOFS
+.endif
         stz     hBG3HOFS
         lda     #$88
         sta     hBG3VOFS
@@ -587,7 +592,12 @@ update_item_window_irq:
         ldx     #$0008
 @b0e4:  dex
         bne     @b0e4
+.if ULTIMATE
+        lda     #8
+        sta     hBG3HOFS
+.else
         stz     hBG3HOFS                ; scroll to right screen
+.endif
         lda     #$01
         sta     hBG3HOFS
         lda     $bb                     ; dialogue window scroll position
@@ -598,7 +608,12 @@ update_item_window_irq:
 @b0f8:  ldx     #$0008
 @b0fb:  dex
         bne     @b0fb
+.if ULTIMATE
+        lda     #8
+        sta     hBG3HOFS
+.else
         stz     hBG3HOFS                ; scroll to left screen
+.endif
         stz     hBG3HOFS
         lda     $da                     ; item selection window height
         asl3

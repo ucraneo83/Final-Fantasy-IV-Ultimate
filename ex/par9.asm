@@ -91,7 +91,16 @@ Far:    longa
         ora     f:F9_EXT+27
         ora     f:F9_EXT+28
         beq     Van
-        lda     $7a                     ; frames 0, 3 and 5 of 8
+        lda     f:SKY9_TALL             ; the underworld from above: its left and
+        beq     :+                      ; right sides do not meet: 15 of its 16
+        longa                           ; columns, the seam off the screen
+        lda     #0                      ; (scrolled with the map until 2026-12-23)
+        sec
+        sbc     $5a
+        sta     $66
+        lda     #0                      ; (b = 0 for the caller's tay)
+        shorta
+:       lda     $7a                     ; frames 0, 3 and 5 of 8
         and     #7
         beq     Move
         cmp     #3

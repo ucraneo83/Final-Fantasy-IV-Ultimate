@@ -73,7 +73,7 @@ UpdateBabilPal:
 UpdateAnimPal:
 .if ULTIMATE
         lda     f:F9_GFX                ; a map drawn from the GBA: these are
-        beq     @c41a                   ; its colours (its lights are tiles,
+        beq     @c41a                   ; its colours (its lights are Advance's,
         rtl                             ; Anim9Data); until 2026-12-22 the
 .endif                                  ; towers and caves got the SNES's
 @c41a:  lda     $0fdd

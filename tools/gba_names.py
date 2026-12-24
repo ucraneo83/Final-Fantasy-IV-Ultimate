@@ -201,9 +201,9 @@ def font(g, outdir):
 
 
 # Advance names every map (GBA text 2327 + GBA map id, "Not Used n" for the
-# unused ids); the main menu's location window shows the name of the GBA
-# map that the SNES map is (docs/notes/map_gba_snes.csv, high confidence
-# only; others keep the SNES title).
+# unused ids); the main menu's location window and the title on entering a
+# map show the name of the GBA map that the SNES map is drawn from (gba_field's
+# rep_plan; others keep the SNES title).
 LOC_TEXT0 = 2327
 
 
@@ -215,27 +215,25 @@ def slot_of(c):
 def location_names(g, ptrs, dec, enc):
     """LocMap9: per SNES map (512) its name + 1 (0: none); LocName9: the
     names (.faraddr), LocBrk9: where each one's second line starts."""
-    import csv
+    import gba_field as gf
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    best = {}
-    for r in csv.DictReader(open(os.path.join(root, "docs/notes/map_gba_snes.csv"))):
-        if r["confidence"] != "high" or not r["snes_maps"]:
-            continue
-        for m in r["snes_maps"].split():
-            m, k = int(m), int(r["gba"])
-            if m not in best or k < best[m]:
+    rom = gf.Rom(g)
+    best = {}                       # (the maps' plan: with the match of G0 alone the Tower of
+    for m, parts in gf.rep_plan(root, rom, gf.SnesMaps(root), []):      # Zot's second floor was
+        for k, _, _ in parts:                                           # Castle Baron's)
+            k = gf.WIDE[k][0] if k in gf.WIDE else k
+            if k < 345 and not gba_text.decode(g, ptrs[LOC_TEXT0 + k], dec).startswith("Not Used"):
                 best[m] = k
+                break
     names, ids, brks = [], {}, []
     per_map = [0] * 512
     for m in range(512):
         if m not in best:
             continue
         raw = gba_text.decode(g, ptrs[LOC_TEXT0 + best[m]], dec)
-        if raw.startswith("Not Used"):
-            continue
-        # a character's name ({158} + GBA character): "$06 slot", the name
+        # a character's name ({158} + GBA character): "$06 $10 + slot", the name
         # from RAM ($1500 + slot * 6) at draw time (menu/main9.asm ML9Copy)
-        raw = re.sub(r"\{(15[89A-F]|16[0-3])\}", lambda mm: "\x06%c" % chr(0x100 + slot_of(int(mm.group(1), 16) - 0x158)), raw)
+        raw = re.sub(r"\{(15[89A-F]|16[0-3])\}", lambda mm: "\x06%c" % chr(0x110 + slot_of(int(mm.group(1), 16) - 0x158)), raw)
         parts = [re.sub(r" {2,}", " ", re.sub(r"\{[0-9A-F]{3}\}", "", t)).strip() for t in raw.split("{156}")]
         key = tuple(parts)
         if key not in ids:
@@ -268,6 +266,15 @@ def location_names(g, ptrs, dec, enc):
     lines += ["        .addr   LocName9_%d" % k for k in range(len(names))]
     for k, b in enumerate(names):
         lines.append("LocName9_%d:\n        .byte   %s" % (k, ",".join("$%02X" % x for x in b)))
+    lines.append(".popseg")
+    # the same names as glyphs, $FF ends, for the title on entering a map
+    # (ex/fld_vwf.asm); 0: one with a character's name (the SNES title does it)
+    lines += [".pushseg", '.segment "ex_ach"', "LocGlyph9:"]
+    whole = [" ".join(key) for key in ids]
+    assert all(enc[ord(c)] < 0xFF for t in whole for c in t if ord(c) >= 0x20 and ord(c) < 0x100)
+    lines += ["        .addr   %s" % ("0" if "\x06" in t else "LocGlyph9_%d" % k) for k, t in enumerate(whole)]
+    lines += ["LocGlyph9_%d:\n        .byte   %s" % (k, ",".join("$%02X" % enc[ord(c)] for c in t) + ",$FF")
+              for k, t in enumerate(whole) if "\x06" not in t]
     lines.append(".popseg")
     assert len(names) < 255
     print("location names: %d maps, %d names" % (sum(1 for v in per_map if v), len(names)))

@@ -1842,10 +1842,35 @@ _00edf6:
 ; [ event command $d0: shake screen ]
 
 EventCmd_d0:
+.if ULTIMATE
+        lda     $e3
+        bne     :+
+        jsr     ShakeOn
+        jmp     WaitVblankEvent
+:       stz     $e3
+        jmp     WaitVblankEvent
+
+; the shake shows a pixel of the column left of the screen: that column is
+; drawn first, as for a step to the left (it held what was there on the last
+; map: a chest beside the tower's cannons, 2026-12-23)
+ShakeOn:
+        lda     $ab
+        pha
+        lda     #$04                    ; left
+        sta     $ab
+        jsr     UpdateScrollSub
+        jsr     WaitVblankLong          ; (a short frame sends no map)
+        pla
+        sta     $ab
+        lda     #$01
+        sta     $e3
+        rts
+.else
 @ee1c:  lda     $e3
         eor     #$01
         sta     $e3
         jmp     WaitVblankEvent
+.endif
 
 ; ------------------------------------------------------------------------------
 

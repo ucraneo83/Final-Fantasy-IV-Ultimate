@@ -62,6 +62,37 @@ AltId:  .byte   22,0,0,0,17,0,0,18,20,0,0,19,21,0,0,0,0
 
 ;------------------------------------------------------------------------------
 
+; [ the last boss sinks 160 lines ] (SetMonsterScroll; its map is 32 rows high
+; since the monsters' entry: past 128 lines, out of sight, its feet would come
+; back at the top)
+
+.import SetMonsterScroll
+.pushseg
+.segment "ex_portail"
+.a8
+.i16
+.proc SinkScroll9
+        longa
+        lda     f:$7ef408
+        pha
+        beq     :+
+        cmp     #$ff80
+        bcs     :+
+        lda     #$ff80
+        sta     f:$7ef408
+:       shorta
+        jsl     SetMonsterScroll
+        longa
+        pla
+        sta     f:$7ef408
+        lda     #0
+        shorta
+        rtl
+.endproc
+.popseg
+
+;------------------------------------------------------------------------------
+
 ; Monster tiles: each monster type sits at a fixed base tile ($000, $080,
 ; $100 or $180: the formation's mold) with as many tiles as its picture
 ; has, loaded once by LoadMonsterGfx (InitGfx); nothing rewrites tiles
@@ -680,7 +711,7 @@ Used:   phx
         rtl
 .endproc
 
-.export LoadBattleBG9, LoadBattleBGPal9, ResetBBG9, NoteTiles9
+.export SinkScroll9, LoadBattleBG9, LoadBattleBGPal9, ResetBBG9, NoteTiles9
 
 ; ------------------------------------------------------------------------------
 

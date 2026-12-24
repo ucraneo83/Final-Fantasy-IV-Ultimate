@@ -335,8 +335,12 @@ Special_36:
         sta     $0ad0
         sta     $0ad1
         jsr     _00e075
+.if ULTIMATE
+        jsr     ShakeOn
+.else
         lda     #$01
         sta     $e3
+.endif
         lda     #$23
         jsr     PlaySfx
         ldx     #$00c0
@@ -930,8 +934,12 @@ _00c970:
         jsr     _00e075
         lda     #$23
         jsr     PlaySfx
+.if ULTIMATE
+        jsr     ShakeOn
+.else
         lda     #$01
         sta     $e3
+.endif
 @c9b8:  jsr     WaitVblankLong
         jsr     ResetSprites
         jsr     _00da94

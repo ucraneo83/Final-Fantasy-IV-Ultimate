@@ -125,10 +125,11 @@ def load_tileset(rom, ts):
 def load_anims(rom, ts):
     """Tile animations of a GBA tile set (descriptor +8): a list of
     records, each a list of frames (transfers, duration); a transfer is
-    (tiles, graphics resource, source tile, destination tile). Frames: 8-byte
-    transfers (count, resource, source, destination; count = 2 tiles per
-    unit in bits 0-3, bit 4 a flag not used here) until a (duration, flag)
-    pair (flag < $100: 0 next frame, 3 the last)."""
+    (tiles, graphics resource, source tile, destination tile). A frame: its
+    duration, 8-byte transfers (resource, source, destination, tiles), then 0
+    (another frame) or 3 (the last). (Until 2026-12-23 the duration was taken
+    for the tiles and the tiles for the duration: the water at half its speed
+    or less, the falls 12 of their 80 tiles.)"""
     d = rom.u32(TSDESC + 4 * ts) - 0x08000000
     lst = rom.u32(d + 8)
     out = []
@@ -142,12 +143,44 @@ def load_anims(rom, ts):
             break
         p, frames = q - 0x08000000, []
         while len(frames) < 32:
-            tr = []
-            while rom.u16(p + 2) >= 0x100:
-                tr.append(((rom.u16(p) & 15) * 2, rom.u16(p + 2), rom.u16(p + 4), rom.u16(p + 6)))
+            dur, tr = rom.u16(p), []
+            p += 2
+            while rom.u16(p) >= 0x100:
+                tr.append((rom.u16(p + 6), rom.u16(p), rom.u16(p + 2), rom.u16(p + 4)))
                 p += 8
-            dur, flag = rom.u16(p), rom.u16(p + 2)
-            p += 4
+            flag = rom.u16(p)
+            p += 2
+            assert dur % 2 == 0 and flag in (0, 3), (ts, dur, flag)
+            frames.append((tr, dur))
+            if flag == 3:
+                break
+        out.append(frames)
+    return out
+
+
+def load_lights(rom, ts):
+    """Palette animations of a GBA tile set (descriptor +12; the towers' two
+    sets, 15 and 16): a list of records, each a list of frames ([(entry of
+    the palette memory, colours)], duration). A record: 1, its frames'
+    duration, their address; $FF: the end. A frame: (resource, source colour,
+    entry, colours), then 0 (another frame) or 3 (the last)."""
+    d = rom.u32(TSDESC + 4 * ts) - 0x08000000
+    lst, out = rom.u32(d + 12), []
+    if not lst:
+        return out
+    lst -= 0x08000000
+    while rom.g[lst] != 0xFF:
+        dur, p, frames = rom.g[lst + 3], rom.u32(lst + 4) - 0x08000000, []
+        lst += 8
+        assert dur % 2 == 0
+        while True:
+            tr = []
+            while rom.u16(p) >= 0x100:
+                res, src, dst, n = (rom.u16(p + 2 * i) for i in range(4))
+                tr.append((dst, [rom.u16(rom.res(res) + 2 * (src + i)) for i in range(n)]))
+                p += 8
+            flag = rom.u16(p)
+            p += 2
             frames.append((tr, dur))
             if flag == 3:
                 break
@@ -483,11 +516,11 @@ class Converter:
 
     def anims(self, ts):
         if ("anim", ts) not in self.ts_cache:
-            self.ts_cache[("anim", ts)] = load_anims(self.rom, ts)
+            self.ts_cache[("anim", ts)] = load_anims(self.rom, ts), load_lights(self.rom, ts)
         return self.ts_cache[("anim", ts)]
 
-    def assemble(self, k, keys, chest_key, open_key, gfx, pal, fixed=None, reserve=(), anims=(),
-                 extra=()):
+    def assemble(self, k, keys, chest_key, open_key, gfx, pal, fixed=None, reserve=(),
+                 anims=((), ()), extra=()):
         """Metatile ids, 8x8 tiles and the SNES tile set of a grid of cell keys
         ((quads, props), "chest", or an int: a fixed id); fixed: {id: key}
         for those; reserve: more ids no other key gets."""
@@ -522,27 +555,54 @@ class Converter:
         # animated tiles (GBA tile set +8): their own slots, in order, for
         # the animations this map uses (a frame's transfer is then one run)
         used = {w & 0x3FF for q, _ in mt for e in q for w in quad_words(e)}
-        recs = []
-        for frames in anims:
-            dst = {d + i for tr, _ in frames for c, _, _, d in tr for i in range(c)}
-            if dst & used:
-                recs.append((frames, dst))
-        slot = {}
-        for g in sorted(set().union(*[d for _, d in recs])):
-            slot[g] = len(tiles)
-            tiles.append(snes_4bpp(tile_px(gfx, g - 0x200)))
+        tile_anims, lights = anims
+        recs, slot = [], {}
+        for frames in tile_anims:
+            dst = sorted({d + i for tr, _ in frames for c, _, _, d in tr for i in range(c)} & used)
+            if dst:
+                recs.append((frames, set(dst)))
+                for g in dst:
+                    assert g not in slot, "map %d: tile %03x in two animations" % (k, g)
+                    slot[g] = len(tiles)
+                    tiles.append(snes_4bpp(tile_px(gfx, g - 0x200)))
         self.anim_out = []
-        for frames, _ in recs:
-            fr = []
+        for frames, dst in recs:
+            fr, cur = [], {g: tile_px(gfx, g - 0x200) for g in sorted(dst)}
             for tr, dur in frames:
-                xs = []
-                for c, res, src, dst in tr:
+                for c, res, src, to in tr:
                     rp = self.rom.res(res)
-                    data = b"".join(snes_4bpp(tile_px(self.rom.g[rp:rp + 32 * (src + c)], src + i))
-                                    for i in range(c))
-                    xs.append((slot[dst] * 16, data))
-                fr.append((dur, xs))
+                    for i in range(c):
+                        if to + i in cur:
+                            cur[to + i] = tile_px(self.rom.g[rp:rp + 32 * (src + c)], src + i)
+                fr.append((dur, [(slot[min(dst)] * 16, b"".join(snes_4bpp(px) for px in cur.values()))]))
             self.anim_out.append(fr)
+        # its lights: colours (palette row r is Advance's); two copies a frame
+        track = {}                          # (row, colour): its colours, one frame after another
+        for frames in lights:
+            for tr, _ in frames:
+                for dst, cs in tr:
+                    for i, c in enumerate(cs):
+                        track.setdefault(divmod(dst + i, 16), []).append(c)
+            for n in range(0, len(frames[0][0]), 2):
+                self.anim_out.append([(dur, [(0x8000 | 2 * dst, struct.pack("<%dH" % len(cs), *cs))
+                                             for dst, cs in tr[n:n + 2]]) for tr, dur in frames])
+
+        def colour(r, c):
+            """what a palette entry shows: its colour, or a light's colours"""
+            return tuple(track.get((r, c), ())) or pal[r][c]
+
+        def near(src, c, dst):
+            """the entry of row dst nearest to row src's c: a light only for
+            the same light, a still colour never by a light"""
+            def dist(c1, c2):
+                return sum(((c1 >> s & 31) - (c2 >> s & 31)) ** 2 for s in (0, 5, 10))
+            j = next((j for j in range(1, 16) if colour(dst, j) == colour(src, c)), None)
+            if j is None:
+                if (src, c) in track:
+                    self.dark_lights = getattr(self, "dark_lights", 0) + 1
+                j = min((j for j in range(1, 16) if (dst, j) not in track),
+                        key=lambda j: (dist(pal[dst][j], pal[src][c]), j))
+            return j
 
         def row(e):
             return e >> 12 if 1 <= e >> 12 <= 7 else 1
@@ -550,11 +610,9 @@ class Converter:
         def to_row(px, src, dst):
             """px's colours from palette row src to row dst: the same colour
             where dst has it, else the nearest."""
-            def dist(c1, c2):
-                return sum(((c1 >> s & 31) - (c2 >> s & 31)) ** 2 for s in (0, 5, 10))
             m = {0: 0}
             for c in {c for r in px for c in r} - {0}:
-                m[c] = min(range(1, 16), key=lambda j: (dist(pal[dst][j], pal[src][c]), j))
+                m[c] = near(src, c, dst)
             return tuple(tuple(m[c] for c in r) for r in px)
 
         # animated layer B tiles over layer A tiles: each pair gets a tile of
@@ -603,7 +661,7 @@ class Converter:
             def remap(px, src, dst):
                 m = {0: 0}
                 for c in {c for r in px for c in r} - {0}:
-                    j = next((j for j in range(1, 16) if pal[dst][j] == pal[src][c]), None)
+                    j = next((j for j in range(1, 16) if colour(dst, j) == colour(src, c)), None)
                     if j is None:
                         return None
                     m[c] = j
@@ -618,11 +676,9 @@ class Converter:
                 return tuple(tuple(b or a for a, b in zip(r1, r2)) for r1, r2 in zip(pa, qb)), ra
 
             # no exact match: A's colours to the nearest of B's row
-            def dist(c1, c2):
-                return sum(((c1 >> s & 31) - (c2 >> s & 31)) ** 2 for s in (0, 5, 10))
             m = {0: 0}
             for c in {c for r in pa for c in r} - {0}:
-                m[c] = min(range(1, 16), key=lambda j: dist(pal[rb][j], pal[ra][c]))
+                m[c] = near(ra, c, rb)
             self.comp_near = getattr(self, "comp_near", 0) + 1
             return tuple(tuple(b or m[a] for a, b in zip(r1, r2)) for r1, r2 in zip(pa, pb)), rb
 
@@ -1505,7 +1561,9 @@ class AnimTable:
     """Anim9Data (ex/field9.asm TfrBGAnimGfx9): per map, the number of
     animations, then per animation its number of frames and 16 bytes per
     frame: duration, transfers (1-2), then 2 x (vram word address, 24-bit
-    graphics, size). A map refers to its table by offset + 1 (record +24)."""
+    graphics, size); a "vram address" from $8000: colours, $8000 | byte in the
+    palettes. The duration in calls: every second frame. A map refers to its
+    table by offset + 1 (record +24)."""
 
     def __init__(self, packer):
         self.packer, self.data, self.seen = packer, bytearray(), {}
@@ -1519,7 +1577,7 @@ class AnimTable:
             t.append(len(frames))
             for dur, xs in frames:
                 assert 1 <= len(xs) <= 2, len(xs)
-                t += bytes((min(dur, 255), len(xs)))
+                t += bytes((dur // 2, len(xs)))
                 for vram, data in xs + [(0, b"")] * (2 - len(xs)):
                     label = self.packer.add("Anm", data) if data else None
                     refs.append((len(t) + 2, label))
