@@ -7,15 +7,32 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w54 (always this name since w45, so that
-  your saves stay with it; CRC32 `BF5CA441`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w55 (always this name since w45, so that
+  your saves stay with it; CRC32 `7CA7052C`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w53, `0FF6ED26`)
+## Changed since the last ROM (w54, `BF5CA441`)
+
+- The story was stuck after Rubicante (since w50): past the crystal room's
+  trap, the bridge to the Falcon's hangar was a wall. It is open now, and all
+  the other maps were checked for the same fault: none has it.
+- On the floor where the trap drops you, a plain wall at the left sent you to
+  Mysidia. It is a wall again. One on the Moon that led nowhere is, too.
+- Rubicante spoke with Edge's portrait beside his words, and so did the queen
+  of Eblan when she screams. They have none now, as on Advance.
+- The yellow chocobo you ride on the world map is Advance's drawing.
+- Played frame by frame: the upper Tower of Babil, Edge's parents, Rubicante,
+  the trap, the Falcon.
+- Please check: the way from Rubicante to the Falcon.
+- Known: the short fall after the trap has a dark grey background, black on
+  Advance.
+- Load a save made in the game: a save state of an older ROM hangs.
+
+## Changed in w54 (since w53, `0FF6ED26`)
 
 - The vehicles on the world map are Advance's: the Enterprise, the Falcon,
   the hovercraft (also on the Enterprise's hook), the Lunar Whale, the ship,
@@ -27,8 +44,6 @@ Advance port changed or added.
 - Played frame by frame: Baron for the hook, carrying the hovercraft to
   Eblan, its cave and shops, Rubicante and Edge.
 - Please check: any vehicle on the world map, and the opening's Red Wings.
-- Not changed yet: the yellow chocobo you ride on the world map is still the
-  SNES's drawing.
 - Load a save made in the game: a save state of an older ROM hangs.
 
 ## Changed in w53 (since w52, `6B5C7C89`)

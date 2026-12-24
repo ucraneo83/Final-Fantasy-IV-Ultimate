@@ -4,13 +4,14 @@ and the small pictures of the zoomed map are resource 1818 (193 tiles, OBJ
 tiles 16 on, 16 a row) in the colours of 1817; the Red Wings' airship is 2018
 (the Enterprise's 32 tiles; the SNES shows the Enterprise in other colours);
 the ship 1819-1825, the dwarves' tank 1826-1832, the black chocobo in the air
-1464, 1471-1476. All have the SNES's outlines, so each SNES tile has its own.
+1464, 1471-1476; the yellow chocobo 1450, 1451, 1453, 1455, 1456. All have the SNES's outlines, so each SNES tile has its own.
 
   python3 -I tools/gba_vehicle.py <gba rom> <outdir>  -> vehicle9.asm
 
 VehicleGfx9: the SNES's 256 tiles ($30-$12f) as 4bpp; RedWings9: 24 tiles
 that take the ship's place where there is no ship; palettes: VehiclePal9
-(OBJ 7), ShipPal9, TankPal9, ChocoPal9 (OBJ 5, one of them)."""
+(OBJ 7), ShipPal9, TankPal9, ChocoPal9 (OBJ 5, one of them); YellowGfx9, 16
+tiles ($20-$2f), YellowPal9 (OBJ 4)."""
 import os
 import re
 import sys
@@ -118,6 +119,23 @@ def convert(g, root):
     return tiles, red, col, pal(SHIP), pal(TANK), pal(CHOCO), same
 
 
+def yellow(g):
+    """the chocobo to ride: front, back, side, side; its colours ordered as the
+    SNES's palette 4 (black, white, orange, orange, red, yellow, grey), which
+    the explosions of the opening use too"""
+    rom = gf.Rom(g)
+    a = rom.res(1450)
+    c = [rom.u16(a + 2 * k) for k in range(16)]
+    order = [0]
+    for want in (0, 0x7FFF, 0x027F, 0x027F, 0x0179, 0x2FFF, 0x294A):
+        order.append(min((k for k in range(1, 16) if k not in order),
+                         key=lambda k: sum(((c[k] >> b & 31) - (want >> b & 31)) ** 2 for b in (0, 5, 10))))
+    order += [k for k in range(1, 16) if k not in order]
+    new = {k: n for n, k in enumerate(order)}
+    return ([[[new[v] for v in r] for r in tile(g, rom.res(f) + 32 * q)] for f in (1451, 1453, 1455, 1456) for q in range(4)],
+            [0] + [c[k] for k in order[1:]])
+
+
 def main():
     g = open(sys.argv[1], "rb").read()
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -125,10 +143,11 @@ def main():
     low = {n: v for n, v in same.items() if v < 58}
     print("vehicles: %d of 256 tiles from the GBA, outlines unlike the SNES's in: %s" % (len(same), low or "none"))
     out = ["; the world map's vehicles (tools/gba_vehicle.py)", ".pushseg", '.segment "ex_font"']
-    for name, t in (("VehicleGfx9", tiles), ("RedWings9", red)):
+    birds, gold = yellow(g)
+    for name, t in (("VehicleGfx9", tiles), ("RedWings9", red), ("YellowGfx9", birds)):
         out.append(name + ":")
         out += ["        .byte   " + ",".join("$%02x" % v for v in bytes4(px)) for px in t]
-    for name, p in (("VehiclePal9", col), ("ShipPal9", ship), ("TankPal9", tank), ("ChocoPal9", choco)):
+    for name, p in (("VehiclePal9", col), ("ShipPal9", ship), ("TankPal9", tank), ("ChocoPal9", choco), ("YellowPal9", gold)):
         out += [name + ":", "        .word   " + ",".join("$%04x" % v for v in p)]
     out.append(".popseg")
     open(os.path.join(sys.argv[2], "vehicle9.asm"), "w").write("\n".join(out) + "\n")

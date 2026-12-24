@@ -205,6 +205,9 @@ def crawl(ts, parts, space):
     return codes
 
 
+FACES = set(range(0x16D, 0x17B)) | {0x182}      # a speaker's portrait; $17A, $182: none
+
+
 def fit_lines(codes, space):
     """A line past the window (the VWF drops the glyphs beyond 224 px; a
     speaker portrait starts the text at 34 px instead of 4) is broken at its
@@ -293,11 +296,17 @@ def import_dlg(gba_path, map_path, out_path):
             lines = all(0x156 not in c and 0x16C not in c and not any(
                 0x16D <= x <= 0x17A or x == 0x182 for x in c) and
                 ":" not in gba_text.decode(g, ptrs[t], dec_tbl) for c, t in zip(parts, ts))
-            codes = []
+            codes, face = [], False
             for n, c in enumerate(parts):
                 if n:
                     codes += [0x156] if lines else PAGE
+                    # a message of its own starts without a portrait (Rubicante
+                    # spoke with Edge's until 2026-12-23)
+                    if face and next((x for x in c if x not in (0x156, 0x16C)), 0) not in FACES:
+                        codes.append(0x17A)
                 codes += c
+                for x in c:
+                    face = x < 0x17A if x in FACES else face and x != 0x17A
             if ts[0] == CRAWL:
                 codes = crawl(list(ts), parts, enc[32])
             codes = place_cmds(codes, cmds)

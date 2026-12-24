@@ -22,6 +22,10 @@
         longa
         lda     #$2000
         jsr     Send
+        ldx     #$4200                  ; the yellow chocobo (tiles $20-$2f)
+        ldy     #.loword(YellowGfx9)
+        lda     #16 * 32
+        jsr     Send
         lda     f:$001728               ; no ship: the Red Wings' airship in its
         and     #$00ff                  ; place (tiles $60-$77)
         bne     :+
@@ -32,6 +36,8 @@
 :       ldx     #30
 :       lda     f:VehiclePal9,x
         sta     f:$000ebb,x
+        lda     f:YellowPal9,x
+        sta     f:$000e5b,x
         dex
         dex
         bpl     :-

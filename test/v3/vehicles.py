@@ -1,5 +1,5 @@
 """The world map's vehicles are Advance's (tools/gba_vehicle.py): the
-Enterprise, the Falcon, the hovercraft, the Lunar Whale, the black chocobo
+Enterprise, the Falcon, the hovercraft, the Lunar Whale, the chocobos
 standing around the party, the ship, the dwarves' tanks, and the story's
 scenes with them. In video memory their tiles are the GBA's, every sprite
 that shows one has the palette it belongs to, and that palette is the GBA's
@@ -26,8 +26,8 @@ def h(name):
 
 # scene: (event script, pokes once the map is there, tiles that must be seen)
 SCENES = {
-    'parked': ('fefb669e00ff', {0x1712: [1, 100, 157], 0x1718: [1, 104, 157, 0], 0x171C: [1, 100, 160, 0], 0x1720: [1, 104, 160, 0],
-                                0x1724: [1, 102, 161, 0]}, {0x88, 0x58, 0xE8, 0xA0, 0x10C}),
+    'parked': ('fefb669e00ff', {0x170F: [1, 102, 155], 0x1712: [1, 100, 157], 0x1718: [1, 104, 157, 0], 0x171C: [1, 100, 160, 0], 0x1720: [1, 104, 160, 0],
+                                0x1724: [1, 102, 161, 0]}, {0x88, 0x58, 0xE8, 0xA0, 0x10C, 0x28}),
     'ship': ('fec28c1a00e902' + h('131:442') + 'ff', {}, {0x70}),
     'crash': ('fefc643e20e902' + h('139:54') + 'ff', {}, {0x78, 0x70, 0xB8, 0x38}),
     'zot': ('fefb245364e902' + h('102:70') + 'ff', {}, {0x88, 0xE8}),
@@ -43,6 +43,8 @@ def one(rom, name):
     g = open('vanilla_gba/ff4a.gba', 'rb').read()
     tiles, red, col, ship, tank, choco, _ = gv.convert(g, '.')
     four = [gv.bytes4(t) for t in tiles]
+    birds, gold = gv.yellow(g)
+    birds = [gv.bytes4(t) for t in birds]
     reds = [gv.bytes4(t) for t in red]
     e, bad, seen, shot = Retro(CORES['.sfc'], r, 'build/test/v3'), set(), set(), 0
     for f in range(2300):
@@ -59,25 +61,25 @@ def one(rom, name):
         if f < 1440 or f % 5 or W[0x1700] > 2 or max(e.rgb()[2][::97]) < 60:
             continue
         v, pal = bytes(e.vram()), {}
-        for p in (5, 7):
+        for p in (4, 5, 7):
             pal[p] = [W[0xDDB + 32 * p + 2 * i] | W[0xDDC + 32 * p + 2 * i] << 8 for i in range(16)]
         new = False
         for k in range(128):
             y, a = W[0x301 + 4 * k], W[0x303 + 4 * k]
             t, p = W[0x302 + 4 * k] | (a & 1) << 8, a >> 1 & 7
-            if y >= 0xE0 or not 0x30 <= t < 0x130:
+            if y >= 0xE0 or not 0x20 <= t < 0x130 or t < 0x30 and p in (0, 1, 2, 3):
                 continue
             new |= t & ~3 not in seen
             seen.add(t & ~3)
             n = t - 0x30
-            should = 5 if 0x90 <= t < 0xC0 or 0x60 <= t < 0x78 and W[0x1728] else 7
+            should = 4 if t < 0x30 else 5 if 0x90 <= t < 0xC0 or 0x60 <= t < 0x78 and W[0x1728] else 7
             if p != should:
                 bad.add('tile $%02x in palette %d, not %d' % (t & ~3, p, should))
                 continue
             look = v[0x8000 + 32 * t:0x8020 + 32 * t]
-            if look != (reds[n - 48] if 48 <= n < 72 and not W[0x1728] else four[n]):
+            if look != (birds[t - 0x20] if t < 0x30 else reds[n - 48] if 48 <= n < 72 and not W[0x1728] else four[n]):
                 bad.add('tile $%02x is not Advance\'s' % t)
-            have = col if p == 7 else tank if t >= 0xA8 else ship if t < 0x78 else choco
+            have = gold if p == 4 else col if p == 7 else tank if t >= 0xA8 else ship if t < 0x78 else choco
             if pal[p][1:] != have[1:]:
                 bad.add('palette %d is not Advance\'s' % p)
         if new:

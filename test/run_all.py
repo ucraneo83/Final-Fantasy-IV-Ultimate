@@ -83,6 +83,7 @@ add('zot_play', PY + ['test/v3/zot_play.py'], lambda o: '-> ok' in o, after='tro
 add('underworld_play', PY + ['test/v3/underworld_play.py'], lambda o: '-> ok' in o, after='zot_play')
 add('babil_play', PY + ['test/v3/babil_play.py'], lambda o: '-> ok' in o, after='underworld_play')
 add('eblan_play', PY + ['test/v3/eblan_play.py'], lambda o: '-> ok' in o, after='babil_play')
+add('upper_play', PY + ['test/v3/upper_play.py'], lambda o: '-> ok' in o, after='eblan_play')
 add('magic_lists', PY + ['test/v3/magic_lists.py'], lambda o: '-> ok' in o, after='antlion_play')
 add('battle_again', PY + ['test/v3/battle_again.py'], lambda o: '-> ok' in o)
 add('turn_time', PY + ['test/v3/turn_time.py'], lambda o: '-> ok' in o)

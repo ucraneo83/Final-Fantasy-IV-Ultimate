@@ -30,6 +30,10 @@ def rgb(p):
 def advance(rom, conv, k):
     """GBA map k: cell (gx, gy) -> 16 x 16 x 3, 0-31"""
     m = gf.load_map(rom, k)
+    for x0, y0, x1, y1 in gf.STRIPS.get(k, ()):     # moved on purpose: Advance's, a column on
+        for grid in m['layers'] + m['planes']:
+            for row in grid[y0:y1 + 1]:
+                row[x0 - 1:x1] = row[x0:x1 + 1]
     pal, gfx, meta = conv.tileset(m['ts'])
     b = np.frombuffer(gfx[:len(gfx) // 32 * 32], np.uint8).reshape(-1, 8, 4)
     t = np.stack([b & 15, b >> 4], -1).reshape(-1, 8, 8)

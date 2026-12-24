@@ -52,7 +52,11 @@ def one(job):
         if vs.get(s, 0) & 3:
             for t in want & reach(vs, s) - reach(us, s):
                 lost.setdefault(t, s)
-    return mid, sorted((s, t) for t, s in lost.items())
+    # the other way round: an exit or event the SNES's map has in a wall (dead
+    # there) must not answer on ours (a wall of the Tower of Babil sent one to
+    # Mysidia, one on the Moon to no map, until 2026-12-23)
+    dead = [t for t in want if not vs[t] & 7 and us.get(t, 0) & 7]
+    return mid, sorted((s, t) for t, s in lost.items()) + [(None, t) for t in dead]
 
 
 def the_plan():
@@ -86,7 +90,8 @@ def main():
                 if t in KNOWN.get(mid, ()) and '-all' not in sys.argv:
                     continue
                 bad += 1
-                print('BAD  $%03x: from %d,%d no way to %d,%d' % (mid, *s, *t), flush=True)
+                print('BAD  $%03x: ' % mid + ('from %d,%d no way to %d,%d' % (*s, *t) if s else
+                                               '%d,%d is a wall on the SNES' % t), flush=True)
     print('%d maps' % n)
     print('->', '%d BAD' % bad if bad else 'ok')
     sys.exit(bool(bad))
