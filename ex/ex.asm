@@ -164,6 +164,8 @@ VwfBlankGfx:
 .segment "ex_field"
 
 .include "sprite9.asm"
+.include "vehicle9.asm"                 ; the world map's vehicles
+.include "../build/u/vehicle9.asm"
 .segment "ex_field"                     ; (sprite9.asm's data ends in ex_spr*)
 
 ; 32 KB save ram: a 2 KB extension per slot (ex/sram9.asm)

@@ -580,7 +580,7 @@ class Player:
 
     # vehicles in the air: 2 the black chocobo (lands in woods), 4 the
     # Enterprise, 5 the Falcon (field/vehicle.asm); where each stands
-    AT = {2: 0x1713, 4: 0x171D, 5: 0x1721}
+    AT = {2: 0x1713, 3: 0x1719, 4: 0x171D, 5: 0x1721}
 
     def fly(self, gx, gy, tries=60):
         """aboard, to the landing nearest (gx, gy) on foot, and down"""
@@ -627,6 +627,20 @@ class Player:
         if W[0x1704]:
             self.note('route', 'fly%d%d' % (gx, gy), 'vehicle %d did not land' % v)
         return W[0x1704] == 0
+
+    def over(self, gx, gy, tries=40):
+        """in the air, to that very cell"""
+        for _ in range(tries):
+            self.idle(600)
+            W = self.e.wram()
+            dx, dy = gx - W[0x1706], gy - W[0x1707]
+            if not dx and not dy:
+                break
+            dx, dy = (dx + 128) % 256 - 128, (dy + 128) % 256 - 128       # (the world is round)
+            for d in ['right' if dx > 0 else 'left'] * abs(dx) + ['down' if dy > 0 else 'up'] * abs(dy):
+                if not self.w.step(d):
+                    break
+        print('over', self.where(), flush=True)
 
     def aboard(self, v):
         """on foot to vehicle v, and up"""

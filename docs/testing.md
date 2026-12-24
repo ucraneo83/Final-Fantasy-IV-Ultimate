@@ -7,15 +7,31 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w53 (always this name since w45, so that
-  your saves stay with it; CRC32 `0FF6ED26`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w54 (always this name since w45, so that
+  your saves stay with it; CRC32 `BF5CA441`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w52, `6B5C7C89`)
+## Changed since the last ROM (w53, `0FF6ED26`)
+
+- The vehicles on the world map are Advance's: the Enterprise, the Falcon,
+  the hovercraft (also on the Enterprise's hook), the Lunar Whale, the ship,
+  the dwarves' tanks, the black chocobo, and their shadows. They were still
+  the SNES's drawings.
+- The Red Wings have their own airship, white with a red hull, as on Advance.
+  It was the Enterprise in other colours. In the fight between the tanks and
+  the Red Wings, the ship in the middle is now the Enterprise.
+- Played frame by frame: Baron for the hook, carrying the hovercraft to
+  Eblan, its cave and shops, Rubicante and Edge.
+- Please check: any vehicle on the world map, and the opening's Red Wings.
+- Not changed yet: the yellow chocobo you ride on the world map is still the
+  SNES's drawing.
+- Load a save made in the game: a save state of an older ROM hangs.
+
+## Changed in w53 (since w52, `6B5C7C89`)
 
 - Water, waterfalls, lava, torches and machines move at Advance's speed.
   They were wrong on every map since the maps came from Advance: the water

@@ -43,6 +43,7 @@
 .import DecodeSub9, NPCMapIdx9, ResetNPCMap9, F9Refresh
 .import F9_ON: far, SUB_W: far, SUB_H: far, F9_ROW: far, TRIG_RAM: far
 .import F9_BG1: far, FORM9: far, PROP9: far, EVT9_BANK: far, F9_PENDING: far, F9_GFX: far
+.import Vehicles9: far, TankPal: far
 .import HScroll9
 .import EvtStart9, ExtTrigger9, EntryTrig9, RecTrig9, Dash9, DashOff9, DashStep9
 .import AchWorld9, DlgOpen9, FlipAsk9, FlipDone9, FacePull9
@@ -2922,6 +2923,9 @@ LoadVehicleGfx:
         cpy     #$0080
         bne     @976f
         jsl     _15c144
+.if ULTIMATE
+        jsl     Vehicles9               ; Advance's (ex/vehicle9.asm)
+.endif
         rts
 
 ; ------------------------------------------------------------------------------

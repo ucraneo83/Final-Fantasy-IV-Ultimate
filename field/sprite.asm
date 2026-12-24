@@ -448,7 +448,11 @@ _15b4b7:
 ; ------------------------------------------------------------------------------
 
 _15b4f5:
+.if ULTIMATE
+        .byte   $1e,$1e,$1e,$1e
+.else
 @b4f5:  .byte   $1a,$18,$18,$1c
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -608,7 +612,11 @@ DrawTank:
         sta     $0482,y
         lda     VehicleSpriteTbl+3,x
         clc
+.if ULTIMATE
+        adc     #$1a                    ; palette 5: tools/gba_vehicle.py
+.else
         adc     #$18
+.endif
         sta     $0483,y
         inx4
         iny4
@@ -697,7 +705,11 @@ DrawShip:
         sta     $0482,y
         lda     VehicleSpriteTbl+3,x
         clc
+.if ULTIMATE
+        adc     #$1a
+.else
         adc     #$18
+.endif
         sta     $0483,y
         inx4
         iny4
@@ -789,7 +801,11 @@ DrawHover:
         sta     $0482,y
         lda     VehicleSpriteTbl+3,x
         clc
+.if ULTIMATE
+        adc     #$1e                    ; palette 7
+.else
         adc     #$18
+.endif
         sta     $0483,y
         inx4
         iny4
@@ -825,6 +841,28 @@ DrawHover:
 
 ; ??? hovercraft sprite data
 HoverSpriteTbl:
+.if ULTIMATE
+        .byte   $70,$6a,$c0,$2e
+        .byte   $78,$6a,$c1,$2e
+        .byte   $70,$72,$c2,$2e
+        .byte   $78,$72,$c3,$2e
+        .byte   $70,$6a,$c4,$2e
+        .byte   $78,$6a,$c5,$2e
+        .byte   $70,$72,$c6,$2e
+        .byte   $78,$72,$c7,$2e
+        .byte   $70,$6a,$c8,$2e
+        .byte   $78,$6a,$c9,$2e
+        .byte   $70,$72,$ca,$2e
+        .byte   $78,$72,$cb,$2e
+        .byte   $70,$6a,$cc,$2e
+        .byte   $78,$6a,$cd,$2e
+        .byte   $70,$72,$ce,$2e
+        .byte   $78,$72,$cf,$2e
+        .byte   $70,$6a,$2a,$2f
+        .byte   $78,$6a,$2b,$2f
+        .byte   $70,$72,$2c,$2f
+        .byte   $78,$72,$2d,$2f
+.else
 @b816:  .byte   $70,$6a,$c0,$2a
         .byte   $78,$6a,$c1,$2a
         .byte   $70,$72,$c2,$2a
@@ -849,6 +887,7 @@ HoverSpriteTbl:
         .byte   $78,$6a,$2b,$2b
         .byte   $70,$72,$2c,$2b
         .byte   $78,$72,$2d,$2b
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -902,8 +941,13 @@ _15b866:
 ; ------------------------------------------------------------------------------
 
 _15b8c9:
+.if ULTIMATE
+        .byte   $3b,$2e,$3b,$6e,$3a,$2e,$3a,$6e,$39,$2e,$39,$6e,$38,$2e,$38,$6e
+        .byte   $38,$2e,$38,$6e
+.else
 @b8c9:  .byte   $3b,$28,$3b,$68,$3a,$28,$3a,$68,$39,$28,$39,$68,$38,$28,$38,$68
         .byte   $38,$28,$38,$68
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -988,7 +1032,11 @@ DrawEnterprise:
         sta     $046e,y
         lda     VehicleSpriteTbl+3,x
         clc
+.if ULTIMATE
+        adc     #$1e
+.else
         adc     #$18
+.endif
         sta     $046f,y
         inx4
         iny4
@@ -1011,7 +1059,11 @@ DrawEnterprise:
         sta     $047d
         lda     #$2e
         sta     $047e
+.if ULTIMATE
+        lda     #$2f
+.else
         lda     #$21
+.endif
         sta     $047f
 @b9ca:  plb
         rtl
@@ -1099,7 +1151,11 @@ DrawFalcon:
         sta     $045a,y
         lda     VehicleSpriteTbl+3,x
         clc
+.if ULTIMATE
+        adc     #$1e
+.else
         adc     #$1c
+.endif
         sta     $045b,y
         inx4
         iny4
@@ -1175,6 +1231,16 @@ _15bb14:
 
 ; ??? falcon sprite data
 _15bb18:
+.if ULTIMATE
+        .byte   $0c,$fc,$f4,$3e
+        .byte   $0c,$fc,$f5,$3e
+        .byte   $18,$08,$f0,$7e
+        .byte   $18,$08,$f1,$7e
+        .byte   $0d,$0d,$f2,$3e
+        .byte   $0d,$0d,$f3,$3e
+        .byte   $00,$08,$f0,$3e
+        .byte   $00,$08,$f1,$3e
+.else
 @bb18:  .byte   $0c,$fc,$f4,$3c
         .byte   $0c,$fc,$f5,$3c
         .byte   $18,$08,$f0,$7c
@@ -1183,6 +1249,7 @@ _15bb18:
         .byte   $0d,$0d,$f3,$3c
         .byte   $00,$08,$f0,$3c
         .byte   $00,$08,$f1,$3c
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1227,6 +1294,40 @@ _15bb39:
 ; ------------------------------------------------------------------------------
 
 _15bb6a:
+.if ULTIMATE
+        .byte   $68,$72,$42,$2e
+        .byte   $70,$72,$43,$2e
+        .byte   $78,$72,$43,$6e
+        .byte   $80,$72,$42,$6e
+        .byte   $68,$7a,$42,$ae
+        .byte   $70,$7a,$43,$ae
+        .byte   $78,$7a,$43,$ee
+        .byte   $80,$7a,$42,$ee
+        .byte   $68,$72,$40,$2e
+        .byte   $70,$72,$41,$2e
+        .byte   $78,$72,$41,$6e
+        .byte   $80,$72,$40,$6e
+        .byte   $68,$7a,$40,$ae
+        .byte   $70,$7a,$41,$ae
+        .byte   $78,$7a,$41,$ee
+        .byte   $80,$7a,$40,$ee
+        .byte   $68,$72,$3e,$2e
+        .byte   $70,$72,$3f,$2e
+        .byte   $78,$72,$3f,$6e
+        .byte   $80,$72,$3e,$6e
+        .byte   $68,$7a,$3e,$ae
+        .byte   $70,$7a,$3f,$ae
+        .byte   $78,$7a,$3f,$ee
+        .byte   $80,$7a,$3e,$ee
+        .byte   $68,$72,$3c,$2e
+        .byte   $70,$72,$3d,$2e
+        .byte   $78,$72,$3d,$6e
+        .byte   $80,$72,$3c,$6e
+        .byte   $68,$7a,$3c,$ae
+        .byte   $70,$7a,$3d,$ae
+        .byte   $78,$7a,$3d,$ee
+        .byte   $80,$7a,$3c,$ee
+.else
 @bb6a:  .byte   $68,$72,$42,$28
         .byte   $70,$72,$43,$28
         .byte   $78,$72,$43,$68
@@ -1262,6 +1363,7 @@ _15bb6a:
         .byte   $70,$7a,$3d,$a8
         .byte   $78,$7a,$3d,$e8
         .byte   $80,$7a,$3c,$e8
+.endif
 
 ; ------------------------------------------------------------------------------
 

@@ -343,8 +343,9 @@ after G1, or in parallel with G2.
   a variant takes the vanilla path. Data in banks $F8-$FA. Tested: Baron
   town, inn and castle against vanilla. Known: the 3bpp effect tiles
   (tent, HP restore, explosions) borrow palettes 0-4, whose colours 1-7
-  are now the GBA ones; vehicles, the menu's fat chocobo and Namingway and
-  the ending crowd keep the SNES art and palettes.
+  are now the GBA ones; the menu's fat chocobo and Namingway, the ending
+  crowd and the world map's yellow chocobo keep the SNES art and palettes
+  (the other vehicles are the GBA's since w54: tools/gba_vehicle.py).
 
 ## G2 design (2026-12-08)
 

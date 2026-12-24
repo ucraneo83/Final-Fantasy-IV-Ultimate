@@ -88,6 +88,11 @@ build/u/field9.asm: $(GBA_ROM) tools/gba_field.py tools/gba_events.py tools/gba_
 U_DATA += build/u/achieve9.asm build/u/achieve9.inc
 build/u/achieve9.asm build/u/achieve9.inc &: $(GBA_ROM) tools/gen_achievements.py tools/achievements.txt tools/gba_sprites.py tools/gba_monsters.py tools/gba_events.py tools/gba_bestiary.py build/u/menu_glyph.bin battle/data/spell_list_init_jp.asm battle/data/spell_list_learned_jp.asm field/data/event_script_jp.asm
 	$(PYTHON) -I tools/gen_achievements.py $(GBA_ROM) build/u
+# the world map's vehicles (tools/gba_vehicle.py, P4G G5)
+U_DATA += build/u/vehicle9.asm
+build/u/vehicle9.asm: $(GBA_ROM) tools/gba_vehicle.py tools/gba_field.py field/gfx/vehicle_gfx.asm
+	$(PYTHON) -I tools/gba_vehicle.py $(GBA_ROM) build/u
+
 # the characters' sprites (tools/gba_sprites.py, P4G G5)
 U_DATA += build/u/battle_char_pal9.asm build/u/portrait9.asm build/u/sprite9.asm build/u/misc_battle_gfx9.asm
 build/u/battle_char_pal9.asm build/u/portrait9.asm build/u/sprite9.asm build/u/misc_battle_gfx9.asm &: $(GBA_ROM) tools/gba_sprites.py tools/gba_lz.py tools/gba_field.py menu/gfx/portrait_gfx.asm menu/gfx/portrait_pal.asm field/gfx/map_sprite_gfx_jp.asm field/gfx/map_sprite_pal.asm btlgfx/gfx/misc_sprite_gfx_jp.asm

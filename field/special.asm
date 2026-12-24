@@ -3791,7 +3791,11 @@ Special_16:
         stx     $0c
         stx     $0e
         ldy     #$01c0
+.if ULTIMATE
+        lda     #$18                    ; the Enterprise, not a Red Wings' ship (as on
+.else                                   ; Advance: its airship has a place of its own here)
         lda     #$1c
+.endif
         sta     $91
         lda     #$78
         sta     $8f
@@ -3920,6 +3924,23 @@ _00df93:
 ; [ draw tank sprite ??? ]
 
 _00dfc4:
+.if ULTIMATE
+        lda     $8f                     ; Advance's vehicles: OBJ palette 7, the
+        cmp     #$a8                    ; tanks 5; the Red Wings' airship is one
+        bne     :+                      ; of its own, not the Enterprise in red
+        jsl     TankPal                 ; (at the Giant they are on the upper world)
+        lda     #$1a
+        bra     @a
+:       cmp     #$78
+        bne     :+
+        lda     $91
+        cmp     #$1c
+        bne     :+
+        lda     #$60
+        sta     $8f
+:       lda     #$1e
+@a:     sta     $91
+.endif
 @dfc4:  lda     $7a
         and     #$02
         asl3
