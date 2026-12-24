@@ -7,15 +7,39 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w57 (always this name since w45, so that
-  your saves stay with it; CRC32 `9D2F54A0`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w58 (always this name since w45, so that
+  your saves stay with it; CRC32 `871961F9`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w56, `5FA3C1F0`)
+## Changed since the last ROM (w57, `9D2F54A0`)
+
+- The ending, without the movie file (`ff4-ult.msu`): the legend that scrolls
+  before the sun and the planets was unreadable. It is Advance's text now,
+  complete, scrolling as on Advance. The ten seconds of black screen before it
+  are gone.
+- The staff roll: several letters were damaged (H and N looked the same, U was
+  closed, B had no foot). They are whole.
+- After "THE END", a button left the screen black until you pressed another
+  one. The moon appears now, with the Lunar Whale by the Lunar Ruins.
+- From there on, the guards of the coronation stood in every map, and Cecil
+  could not be seen. Both fixed.
+- When Zeromus sinks, his feet came back at the top of the screen, and his
+  spines stayed at the bottom. He goes under completely.
+- Played frame by frame: the way to the Crystal Palace, the whole Lunar
+  Subterrane with its guarded weapons (White Dragon, Dark Bahamut, Plague,
+  Lunasaurs, Ogopogo), Zemus, Zeromus, the ending. With this the story has
+  been played from the opening to "THE END".
+- Please check: the ending, best without the movie file once, and going on
+  after "THE END".
+- Not there yet: Advance's question whether to save the cleared game. For now
+  save on the moon yourself.
+- Load a save made in the game: a save state of an older ROM hangs.
+
+## Changed in w57 (since w56, `5FA3C1F0`)
 
 - A boss could be another monster altogether. After looking at a long item
   list, or a long treasure list, with no random fight in between, the next

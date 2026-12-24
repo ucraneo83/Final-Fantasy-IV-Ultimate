@@ -88,6 +88,8 @@ add('eblan_play', PY + ['test/v3/eblan_play.py'], lambda o: '-> ok' in o, after=
 add('upper_play', PY + ['test/v3/upper_play.py'], lambda o: '-> ok' in o, after='eblan_play')
 add('sealed_play', PY + ['test/v3/sealed_play.py'], lambda o: '-> ok' in o, after='upper_play')
 add('giant_play', PY + ['test/v3/giant_play.py'], lambda o: '-> ok' in o, after='sealed_play')
+add('zemus_play', PY + ['test/v3/zemus_play.py'], lambda o: '-> ok' in o, after='giant_play')
+add('ending_scenes', PY + ['test/v3/ending_scenes.py'], lambda o: '-> ok' in o)
 add('magic_lists', PY + ['test/v3/magic_lists.py'], lambda o: '-> ok' in o, after='antlion_play')
 add('battle_again', PY + ['test/v3/battle_again.py'], lambda o: '-> ok' in o)
 add('turn_time', PY + ['test/v3/turn_time.py'], lambda o: '-> ok' in o)

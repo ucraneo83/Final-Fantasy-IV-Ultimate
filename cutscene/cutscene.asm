@@ -19,6 +19,9 @@
 .include "cutscene_data.asm"
 
 .import ExecSound_ext
+.if ULTIMATE
+.import Verse9Init, Verse9Scroll, VERSE_DELAY, VERSE_TIME, EarthPic9
+.endif
 
 .export SolarSystem1_ext, SolarSystem2_ext, EndCredits_ext
 
@@ -89,10 +92,17 @@ SolarSystem1:
         phd
         lda     #0                      ; cutscene id: 0
         sta     f:$000064
+.if ULTIMATE
+        lda     #<VERSE_TIME            ; until the last line is away
+        sta     f:$00006a
+        lda     #>VERSE_TIME
+        sta     f:$00006b
+.else
         lda     #$e0                    ; cutscene duration: $13e0
         sta     f:$00006a
         lda     #$13
         sta     f:$00006b
+.endif
 
 _d66b:  jsr     InitHWRegs
         jsr     ClearSprites
@@ -113,8 +123,13 @@ _d66b:  jsr     InitHWRegs
         beq     @d69d
 
 ; solar system 1 (prophecy)
+.if ULTIMATE                            ; (the Earth's pictures: tools/earth9.py)
+        ldx     #.loword(-VERSE_DELAY)  ; Advance's flat text (ex/verse9.asm)
+        stx     $66
+.else
         jsr     _13d92d
         jsr     InitHDMA
+.endif
         bra     @d6ab
 
 ; end credits
@@ -131,6 +146,13 @@ _d66b:  jsr     InitHWRegs
 @d6b6:  lda     f:hRDNMI
         bpl     @d6b6
         lda     #$11
+.if ULTIMATE
+        ldx     a:$0063                 ; $64 = 0: the text is on BG3
+        cpx     #$0100
+        bcs     :+
+        lda     #$14
+:
+.endif
         sta     $7d28
         sta     f:hTM
         lda     #$81
@@ -233,6 +255,13 @@ LoadMode7Gfx:
 @d764:  ldx     #$0000                  ; clear all vram
         ldy     #$8000
         jsr     ClearVRAM
+.if ULTIMATE
+        lda     $64
+        bne     :+
+        jsl     Verse9Init
+        rts
+:
+.endif
         phb
         clr_a
         pha
@@ -249,6 +278,9 @@ LoadMode7Gfx:
         sta     $04
 @d787:  clr_ax
 @d789:  lda     f:WindowGfx+1,x         ; convert to mode 7 format
+.if ULTIMATE
+        and     f:WindowGfx,x           ; the GBA letters: color 2 is their shadow
+.endif
         sta     $00
         ldy     #8
 @d792:  asl     $00
@@ -325,7 +357,11 @@ LoadMode7Tiles:
         jmp     @d85d
 
 ; solar system 1 (prophecy)
-@d812:  ldx     #$3d1e
+@d812:
+.if ULTIMATE
+        rts                             ; Verse9Init's
+.endif
+        ldx     #$3d1e
         stx     $7d1b
         ldx     #.loword(ProphecyText)
         stx     $7d19
@@ -1381,7 +1417,11 @@ _13e07d:
         stx     $28
         ldx     $57
         ldy     #$4000
+.if ULTIMATE
+        lda     #^EarthPic9
+.else
         lda     #$7e
+.endif
         jsr     _13e058
         longa
         lda     $57
@@ -1865,6 +1905,13 @@ CutsceneNMI:
         lda     $64
         cmp     #1
         beq     @e449
+.if ULTIMATE
+        cmp     #0
+        bne     :+
+        jsl     Verse9Scroll
+        jmp     @e495
+:
+.endif
         lda     $4a
         and     #$03
         beq     @e3f7

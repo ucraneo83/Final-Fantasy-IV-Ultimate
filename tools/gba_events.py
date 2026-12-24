@@ -19,6 +19,7 @@ Event commands (SNES event bytes, field/event.asm):
                               (world maps: map $FB + world; vehicle 6 = whale)
   ("wait", frames8)           E9 n (n x 8 frames)
   ("special", n)              FD n
+  ("fade",)                   DA (the screen's light, on or off)
   ("add", id)                 E7 id: add character (after FD $BA: only one
                               that left for a trial, FD $C0+id)
   ("song", n)                 FA n
@@ -137,6 +138,8 @@ def cmd_bytes(cmds, gmap, strings_of_map):
                 b += bytes((0xE9, c[1]))
             elif op == "special":
                 b += bytes((0xFD, c[1]))
+            elif op == "fade":
+                b += b"\xda"
             elif op == "add":                           # $E7: add character
                 b += bytes((0xE7, c[1]))
             elif op == "pmove":                         # the player's steps,
@@ -237,7 +240,9 @@ SW_BEAT = {"kain": 0x61, "rosa": 0x62, "rydia": 0x63, "edward": 0x64, "yang": 0x
 # the event goes on after the credits: in the Lunar Whale on the moon, by the
 # Lunar Ruins' entrance (GBA moon 40,7 = SNES 46,59; the world trigger is in
 # field/trigger.asm)
-EVENTS["ending_clear"] = [("warp", 0xFD, 46, 61, 0, 0, 6)]     # (world: x only)
+# (The credits begin on a dark screen; it stayed dark until 2026-12-24, until
+# a button was pressed.)
+EVENTS["ending_clear"] = [("warp", 0xFD, 46, 61, 0, 0, 6), ("fade",)]     # (world: x only)
 
 # Lunar Ruins hubs (GBA scripts 1199-1207; docs/notes/lunar_ruins.md section
 # 4): the save point (8,39), the warp pad (16,39: "Warp?", to the moon by

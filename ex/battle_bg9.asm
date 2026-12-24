@@ -63,8 +63,8 @@ AltId:  .byte   22,0,0,0,17,0,0,18,20,0,0,19,21,0,0,0,0
 ;------------------------------------------------------------------------------
 
 ; [ the last boss sinks 160 lines ] (SetMonsterScroll; its map is 32 rows high
-; since the monsters' entry: past 128 lines, out of sight, its feet would come
-; back at the top)
+; since the monsters' entry: past 122 lines its feet would come back at the
+; top. The lines above the picture show row 240, an empty one, instead.)
 
 .import SetMonsterScroll
 .pushseg
@@ -72,19 +72,25 @@ AltId:  .byte   22,0,0,0,17,0,0,18,20,0,0,19,21,0,0,0,0
 .a8
 .i16
 .proc SinkScroll9
-        longa
-        lda     f:$7ef408
-        pha
-        beq     :+
-        cmp     #$ff80
-        bcs     :+
-        lda     #$ff80
-        sta     f:$7ef408
-:       shorta
         jsl     SetMonsterScroll
         longa
-        pla
-        sta     f:$7ef408
+        phx
+        lda     f:$7ef408               ; - lines
+        beq     Done
+        eor     #$ffff
+        inc
+        cmp     #140                    ; the battlefield's lines
+        bcc     :+
+        lda     #140
+:       tay
+        ldx     #0
+        lda     #240                    ; line n: 240 - n
+Line:   sta     f:$7e7614,x             ; bg 1's v-scroll of this line
+        dec
+        inx4
+        dey
+        bne     Line
+Done:   plx
         lda     #0
         shorta
         rtl

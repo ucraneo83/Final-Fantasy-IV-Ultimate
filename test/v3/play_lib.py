@@ -110,7 +110,7 @@ class Player:
             return
         if W[0x1700] < 3 and self.n % 16 == 0 and max(self.e.rgb()[2]) > 200:
             self.world_tiles(W)
-        if W[0x1700] != 3 or max(self.e.rgb()[2]) < 100:
+        if W[0x1700] != 3 or max(self.e.rgb()[2]) < 100 or W[0x203] == 0x13:   # ($13: the ending's own scenes)
             self.last = None
             self.plain.clear()
             return
@@ -358,7 +358,7 @@ class Player:
         a = ws.picture(self.e)[128:138, 8:176].astype(int)
         if v < 4:
             F['ground'] = a
-        elif 0x78 <= v < 0x100 and F.get('ground') is not None:
+        elif 0x78 <= v < 0xA0 and F.get('ground') is not None:
             self.shifts += 1
             d = (np.abs(a - F['ground']).sum(-1) > 60).mean()
             if d > 0.1:

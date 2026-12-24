@@ -2459,6 +2459,9 @@ Open:   clc
         rtl
 .endproc
 
+.pushseg
+.segment "ex_verse"                     ; (room there)
+
 ; [ the credits are over ] (special $39; a8, i16)
 
 .proc ClearedGame9
@@ -2469,6 +2472,11 @@ Open:   clc
         lda     f:$7e1280+SW_CLEARED/8
         ora     #1 << (SW_CLEARED & 7)
         sta     f:$7e1280+SW_CLEARED/8
+        lda     f:$7e128a               ; the coronation is over: the guards of
+        and     #<~(1 << 6)             ; event switch $56 (field/sprite.asm)
+        sta     f:$7e128a               ; stood in every map, and the party was
+        lda     #0                      ; not seen (event command $c8: dp $d3)
+        sta     f:$7e06d3
         ldx     #0                      ; the party: who beat Zeromus
 Slot:   lda     #0                      ; (b = 0 for tax)
         xba
@@ -2519,6 +2527,7 @@ CharBeat9:
         .byte   0, 0, $61, $63, 0, $64, $62, $65, $66, $67, 0, 0, 0, 0, $68, 0
         .byte   $62, $63, $69, 0, $61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 
+.popseg
 .export RuinGate9, ClearedGame9
 
 ; [ special $bb: the map's entry script runs again once the event is over
