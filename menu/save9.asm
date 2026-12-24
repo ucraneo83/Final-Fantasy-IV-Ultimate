@@ -25,6 +25,10 @@ SV_PORT         = $7fae75               ; 1: whose portraits are in vram: a save
 SV_SAME         = $7fae76               ; 1: the save with the game as it is
 LAST9           = $704800               ; 2 (save ram): the last save written,
                                         ;    and its complement
+SV_CLEARED      = $60                   ; the event switch (ex/field9.asm)
+SV_STAR         = $b5                   ; its tile (tools/gba_names.py STAR)
+CLR9_ANY        = $704802               ; 2 (save ram): $a5, $5a: the Music Player
+                                        ; is in Extra (never cleared, as on Advance)
 SV_PAGE         = 0
 SV_ASK          = 1
 SV_DONE         = 2
@@ -56,6 +60,37 @@ SvSave:
         lda     #0
         sta     f:SV_FADE
         sta     f:SV_PORT
+        jsr     SvRun
+        lda     f:SV_KTITLE
+        sta     f:$000fe6
+        longa
+        lda     f:SV_KMAP
+        sta     f:$7fad8a
+        shorta
+        lda     #0
+        jsr     SvPortraits
+        jsr01   RestorePal1             ; (sent by MainMenuMain)
+        jsr01   UpdateWindowColor_far
+        jmp     I9Leave
+
+; [ the cleared game's (ex/clear9.asm): carry set: saved ]
+
+SaveClear9:
+        lda     #0
+        jsr01   CalcChecksum
+        stx     $17fc
+        jsr01   _01cc38
+        lda     #1
+        sta     f:SV_FADE
+        lda     #$ff
+        sta     f:SV_PORT
+        jsr     SvRun
+        rtl
+
+; [ choose a save; carry set: saved. The game is in $1000 again after ]
+
+SvRun:
+        lda     #0
         sta     f:SV_SAME
         lda     #1
         sta     $1b47
@@ -77,7 +112,9 @@ SvSave:
         lda     $01
         and     #JOY_B
         beq     @loop
-        bra     @leave
+        jsr01   _01cc4e                 ; the game's own data again
+        clc
+        rts
 @a:     lda     f:SV_USED
         sta     f:SV_OVER
         beq     @save
@@ -95,18 +132,9 @@ SvSave:
         lda     $00
         and     #JOY_A
         beq     :-
-@leave: jsr01   _01cc4e                 ; the game's own data again
-        lda     f:SV_KTITLE
-        sta     f:$000fe6
-        longa
-        lda     f:SV_KMAP
-        sta     f:$7fad8a
-        shorta
-        lda     #0
-        jsr     SvPortraits
-        jsr01   RestorePal1             ; (sent by MainMenuMain)
-        jsr01   UpdateWindowColor_far
-        jmp     I9Leave
+        jsr01   _01cc4e                 ; the game's own data again
+        sec
+        rts
 
 ; [ the portraits of save a (0: the game) to vram, unless they are there: the
 ;   screen stays on, without them meanwhile ]
@@ -284,7 +312,14 @@ SvWrite:
 :       sta     f:LAST9
         eor     #$ff
         sta     f:LAST9+1
-        jsr01   CureSfx
+        lda     $f600 + $280 + SV_CLEARED / 8
+        and     #1 << (SV_CLEARED & 7)
+        beq     :+
+        lda     #$a5                    ; a cleared game was saved once
+        sta     f:CLR9_ANY
+        lda     #$5a
+        sta     f:CLR9_ANY+1
+:       jsr01   CureSfx
         rts
 
 ; [ draw page a (SV_PAGE, SV_ASK, SV_DONE) and show it ]
@@ -429,7 +464,7 @@ SvWindows:
         ldx     #SvTLoad - S9Texts
 :       jmp     S9Labels
 
-; [ "Data n/4" in the row x (bg_pos 0,y) ]
+; [ "Data n/4" in the row x (bg_pos 0,y); a star before n: a cleared game ]
 
 SvData:
         phx
@@ -449,7 +484,14 @@ SvData:
         sta     $b600 + bg_pos 27,0,x
         lda     #$84
         sta     $b600 + bg_pos 28,0,x
-        rts
+        lda     f:SV_USED
+        beq     :+
+        lda     $1280 + SV_CLEARED / 8  ; (that save's, in $1000-$17ff)
+        and     #1 << (SV_CLEARED & 7)
+        beq     :+
+        lda     #SV_STAR
+        sta     $b600 + bg_pos 25,0,x
+:       rts
 
 ; [ the eight cells at x (bg_pos): Advance's yellow ]
 

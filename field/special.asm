@@ -13,7 +13,7 @@
 
 .import SolarSystem1_ext, SolarSystem2_ext, EndCredits_ext
 .if ULTIMATE
-.import ClearedGame9
+.import ClearedGame9, ClearSave9
 .endif
 
 ; ------------------------------------------------------------------------------
@@ -46,7 +46,21 @@
 EventCmd_fd:
 @c434:  jsr     GetNextEventByte
 .if ULTIMATE
-        cmp     #$72                    ; ff4u: $72-$bd: the Lunar Ruins
+        cmp     #$b1                    ; ff4u: the cleared game's save page
+        bne     :+                      ; (ex/clear9.asm)
+        jsr     FadeOutMenu
+        jsl     ClearSave9
+        bcs     @title
+        jsr     FadeInMenu
+        rts
+:       cmp     #$b3                    ; and the title
+        bne     :+
+        jsr     FadeOutMenu
+@title: jsl     ClearRAM                ; (as after a lost battle)
+        ldx     #stack+$ff
+        txs
+        jmp     SoftReset
+:       cmp     #$72                    ; ff4u: $72-$bd: the Lunar Ruins
         bcc     :+                      ; (ex/field9.asm RuinSpecial9)
         cmp     #$be
         bcs     :+

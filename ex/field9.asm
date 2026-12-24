@@ -2433,8 +2433,8 @@ Rand:   longa
 
 ; ------------------------------------------------------------------------------
 
-; The cleared game (docs/p4_plan.md R3): after the credits the game goes on
-; on the moon, in the Lunar Whale by the Lunar Ruins, with the GBA's flags:
+; The cleared game (docs/p4_plan.md R3): after the credits come the moon, the
+; doors' messages and the save page (ex/clear9.asm), with the GBA's flags:
 ; cleared (0x988) and "Zeromus beaten with X" (0x989-0x991) for the party.
 
 SW_CLEARED      = $60                   ; event switches (tools/gba_events.py)
@@ -2466,9 +2466,29 @@ Open:   clc
 
 .proc ClearedGame9
         php
-        shorta
         longi
         phx
+        phy
+        longa                           ; the doors open before (ex/clear9.asm)
+        lda     #0
+        sta     f:CLR9_SEEN
+        lda     f:$7e1280+SW_CLEARED/8  ; (switches $60-$69)
+        tay
+        ldx     #0
+Seen:   tya
+        lsr
+        tay
+        bcc     :+
+        lda     f:DoorOf9,x
+        ora     f:CLR9_SEEN
+        sta     f:CLR9_SEEN
+:       inx2
+        cpx     #20
+        bne     Seen
+        shorta
+        lda     #0
+        sta     f:CLR9_SLOT
+        sta     f:CLR9_NO
         lda     f:$7e1280+SW_CLEARED/8
         ora     #1 << (SW_CLEARED & 7)
         sta     f:$7e1280+SW_CLEARED/8
@@ -2496,13 +2516,25 @@ Slot:   lda     #0                      ; (b = 0 for tax)
         shorta
         cpx     #$0140
         bne     Slot
-        lda     #>EV9_ENDING_CLEAR      ; the event goes on with this one
+        lda     f:CLR9_SEEN             ; the event goes on with this one: the
+        lsr                             ; first time with the moon
+        bcs     :+
+        lda     #>EV9_ENDING_CLEAR
         xba
         lda     #<EV9_ENDING_CLEAR
-        jsl     EvtStart9
+        bra     :++
+:       lda     #>EV9_CLEAR_TEXT
+        xba
+        lda     #<EV9_CLEAR_TEXT
+:       jsl     EvtStart9
+        ply
         plx
         plp
         rtl
+
+; switches $60-$69 (cleared, "Zeromus beaten with ...") -> the door's bit
+DoorOf9:
+        .word   1, 2, 4, 8, $100, $40, $80, $80, $20, $10
 
 ; set event switch a (b = 0)
 SetSw:  pha
@@ -2558,8 +2590,24 @@ CharBeat9:
 :       cmp     #$ae
         bne     :+
         jml     Back9                   ; $ae: a step back
-:       cmp     #$b7                    ; ($af-$b6: free)
-        bcc     None
+:       cmp     #$b7
+        bcs     @twin
+        cmp     #$b0                    ; $af-$b5: after THE END (ex/clear9.asm;
+        bcs     :+                      ; $b1, $b3: field/special.asm; $b6: free)
+        jml     ClearMoon9
+:       bne     :+
+        jml     ClearSeal9
+:       cmp     #$b2
+        bne     :+
+        jml     ClearAsk2_9
+:       cmp     #$b4
+        bne     :+
+        jml     ClearAsk9
+:       cmp     #$b5
+        bne     :+
+        jml     ClearBlack9
+:       rtl
+@twin:
         cmp     #$b9
         beq     None                    ; ($b9: free)
         bcs     :+

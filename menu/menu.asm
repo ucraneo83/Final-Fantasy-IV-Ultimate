@@ -35,10 +35,10 @@
 .import Best9Kills, Best9Percent, Best9Name, LongItemName
 .import Best9Hp: far, Best9Stat: far, Best9GilExp: far, Best9Item: far, Best9Kind: far
 .import B9PicEntry: far, B9PicBg: far, B9PicZero: far, B9PicEmptyMap: far
-.import FldMapTitleTbl: far, FldMapTitleBrk: far, LocMap9: far, LocBrk9: far, LocName9: far
+.import FldMapTitleTbl: far, FldMapTitleBrk: far, LocMap9: far, LocBrk9: far, LocWorld9: far, LocName9: far
 .import ItemDescT9: far, ItemOrder9: far, EquipProp9: far
 .importzp BEST9_COUNT
-.export RosterMenu_ext
+.export RosterMenu_ext, ClearSaveMenu_ext
 .endif
 .import ExecSound_ext
 

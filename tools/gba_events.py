@@ -50,6 +50,7 @@ COT_GATES = [
     ("monk", (26, 22), 0x13B1, 719, 0xFC, 0x13B9),
 ]
 
+ASKED = set()     # the yes / no questions' strings: their box opens at once
 EVENTS = {}       # name -> command list
 TRIGGERS = {}     # name -> [(conditions, event name or None)]
 MAP_ENTRY = {}    # GBA map -> trigger name
@@ -181,6 +182,7 @@ def cmd_bytes(cmds, gmap, strings_of_map):
                 b += bytes((0xFA, c[1]))
             elif op == "yesno":
                 _, q, yes, no = c
+                ASKED.add(q)
                 b += bytes((0xF8, strings_of_map(gmap, q)))
                 b += cmd_bytes(yes, gmap, strings_of_map) + b"\xff"
                 b += cmd_bytes(no, gmap, strings_of_map)
@@ -237,12 +239,22 @@ MAP_ENTRY[422] = "ruin_entry"
 SW_CLEARED = 0x60
 SW_BEAT = {"kain": 0x61, "rosa": 0x62, "rydia": 0x63, "edward": 0x64, "yang": 0x65,
            "palom": 0x66, "porom": 0x67, "cid": 0x68, "edge": 0x69}
-# the event goes on after the credits: in the Lunar Whale on the moon, by the
-# Lunar Ruins' entrance (GBA moon 40,7 = SNES 46,59; the world trigger is in
-# field/trigger.asm)
-# (The credits begin on a dark screen; it stayed dark until 2026-12-24, until
-# a button was pressed.)
-EVENTS["ending_clear"] = [("warp", 0xFD, 46, 61, 0, 0, 6), ("fade",)]     # (world: x only)
+# The event goes on after the credits, as on Advance (its scripts 67 and 1128,
+# then its save mode; ex/clear9.asm has the specials): the first time the moon by
+# the Lunar Ruins' entrance (GBA moon 40,7 = SNES 46,59; the world trigger is in
+# field/trigger.asm) with its colours and the dust; then, on black (Advance shows
+# no map either), what has come out, a message per member whose door opens, the
+# question; NO or no save: a second question; then the title.
+CLEAR_MAP = 422
+EVENTS["ending_clear"] = [("warp", 0xFD, 46, 60, 0, 0), ("special", 0xAF),
+                          ("gbawarp", CLEAR_MAP, 14, 15, 2), ("special", 0xB5), ("fade",),
+                          ("text", 4323), ("special", 0xB0)]
+EVENTS["clear_text"] = [("gbawarp", CLEAR_MAP, 14, 15, 2), ("special", 0xB5), ("fade",), ("special", 0xB0)]
+# doors: Cecil, Kain, Rosa, Rydia, Edge, Cid, Yang, the twins, Edward
+for _k in range(9):
+    EVENTS["clear_seal%d" % _k] = [("text", 4324 + _k), ("special", 0xB0)]
+EVENTS["clear_ask"] = [("yesno", 4333, [("special", 0xB1)], [("special", 0xB2)])]
+EVENTS["clear_ask2"] = [("yesno", 4334, [("special", 0xB3)], [("special", 0xB4)])]
 
 # Lunar Ruins hubs (GBA scripts 1199-1207; docs/notes/lunar_ruins.md section
 # 4): the save point (8,39), the warp pad (16,39: "Warp?", to the moon by
@@ -449,6 +461,7 @@ def add_maps(gs, g, t, maps):
 
 # the map each event runs on (its dialogue table)
 EVENT_MAP.update({"cot_entry": 424, "cot_warp": 432, "cot_door": 424, "roster": 424,
-             "ruin_entry": 422, "ending_clear": 422})
+             "ruin_entry": 422})
+EVENT_MAP.update({n: CLEAR_MAP for n in EVENTS if n == "ending_clear" or n.startswith("clear_")})
 EVENT_MAP.update({"cot_gate_" + r[0]: 432 for r in COT_GATES})
 EVENT_MAP.update({"cot_gate_" + r[0] + "_no": 432 for r in COT_GATES})

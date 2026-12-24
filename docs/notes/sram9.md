@@ -8,6 +8,7 @@ the GBA's party change and later extras can keep their data.
 | $70:0000-$1FFF | the four save slots: $1000-$17FF each, as vanilla |
 | $70:2000-$3FFF | each slot's 2 KB extension |
 | $70:4000-$47FF | the live extension (EXT9), read and written in place |
+| $70:4802-$4803 | CLR9_ANY: $A5 $5A once a cleared game was saved (menu/save9.asm; for the Music Player in Extra) |
 | $70:4800-$4801 | LAST9: the last save written (1-4) and its complement (menu/save9.asm: the Load screen opens there) |
 
 Save (menu/save.asm) copies the live extension to the slot's. At game
@@ -47,6 +48,11 @@ Live extension layout:
 | +$74A | 1 | ACH_VER: $A1, else they start anew (another list or order: another number) |
 | +$74B | 1 | ACH_EV: things done, bit 0 the party changed at the Hall of Prayers |
 | +$74C | 1 | ACH_TURN: AchStep9's next check |
-| +$74D | $93 | free |
+| +$74D | 1 | CLR9_SLOT: after THE END, the party's next place for the doors' messages (ex/clear9.asm) |
+| +$74E | 2 | CLR9_SEEN: a bit per door whose message was shown |
+| +$750 | 1 | CLR9_NO: the next yes / no box starts at NO |
+| +$751 | 11 | CLR9_KEEP: the map while the save page is up |
+| +$75C | 1 | CLR9_RES: the page saved |
+| +$75D | $83 | free |
 | +$7E0 | 8 | R9_*: roster menu scratch |
 | +$7FE | 2 | $1BE4 when saved |

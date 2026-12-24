@@ -180,7 +180,8 @@ next entry at its arrival point (the destination's own GBA exit 0).
   Whale on the moon by the Lunar Ruins (46,61), where the world map lets
   it save the cleared game. The entrance: GBA moon (40,7) = SNES (46,59)
   (cell properties of a moon entrance, gba_world.PROP_FROM; a world
-  trigger to $188 (14,15), closed until switch $60: RuinGate9). Tested:
+  trigger to $188 (14,15), closed until switch $60: RuinGate9). (Since
+  w59 the save page follows the credits, as on Advance: ex/clear9.asm.) Tested:
   the credits to the moon with the switches; the entrance closed, then
   open once cleared.
 - R4 ✓ (2026-12-09): the nine hubs (GBA scripts 1199-1207) get the save

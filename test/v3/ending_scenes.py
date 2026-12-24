@@ -164,17 +164,8 @@ def staff():
         if frame(e).max() > 100 and e.wram()[0x1700] == 2:
             break
     check(n < 1000, 'one press: the moon, lit, after %d frames' % n)
-    e.run(200)
-    W = e.wram()
-    check(W[0x1704] == 6 and frame(e).max() > 100, 'in the Lunar Whale')
-    check(not W[0x128A] & 0x40 and not W[0x06D3], 'no guards, the party seen')
-    e.press('a', 4)
-    e.run(500)
-    W = e.wram()
-    oam = [W[0x300 + 4 * i:0x304 + 4 * i] for i in range(128)]
-    here = [o for o in oam if 104 <= o[0] <= 128 and 88 <= o[1] <= 112]
-    check(W[0x1700] == 3 and W[0x1702] == 0x2F and len(here) >= 4, 'and in its cabin (%d sprites)' % len(here))
-    e.frame_png(OUT + 'ending_cabin.png')
+    W = e.wram()                                             # (then: clear_save.py)
+    check(not W[0x128A] & 0x40 and not W[0x06D3], 'no guards, the party not hidden')
     os.remove(rom)
 
 

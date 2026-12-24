@@ -7,15 +7,38 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w58 (always this name since w45, so that
-  your saves stay with it; CRC32 `871961F9`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w59 (always this name since w45, so that
+  your saves stay with it; CRC32 `E5305346`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w57, `9D2F54A0`)
+## Changed since the last ROM (w58, `871961F9`)
+
+- After "THE END" the game goes on as on Advance. The first time, the moon
+  changes its colours and dust rises where the Lunar Ruins come out. Then a
+  message for each member whose door in the ruins opens, "Save cleared game
+  data?", the Save page, and the title.
+- NO, or B on the Save page, asks once more before the title. Answer YES there
+  and the cleared game is lost, as on Advance.
+- A cleared save has a star before its number on the Save and Load pages. It
+  starts on foot before the Crystal Palace; the Lunar Whale is where you left
+  it on the moon. A save you made yourself after the ending in an older ROM
+  has the star too.
+- Beating Zeromus again with other members: no moon scene, and only the doors
+  that were still shut are named.
+- The menu's place window was empty on the world maps. It says "Overworld",
+  "Underworld" or "Moon" now, as on Advance; the Save and Load pages too.
+- In the bonus dungeons, "Warp?" and other questions waited for a button before
+  YES / NO appeared. It appears at once now, as on Advance.
+- Please check: the ending to the end, the save, and loading it.
+- Still different: the YES / NO box is the SNES's (small, at the left; Advance
+  has it at the right, with bigger letters and the hand).
+- Load a save made in the game: a save state of an older ROM hangs.
+
+## Changed in w58 (since w57, `9D2F54A0`)
 
 - The ending, without the movie file (`ff4-ult.msu`): the legend that scrolls
   before the sun and the planets was unreadable. It is Advance's text now,
@@ -35,8 +58,6 @@ Advance port changed or added.
   been played from the opening to "THE END".
 - Please check: the ending, best without the movie file once, and going on
   after "THE END".
-- Not there yet: Advance's question whether to save the cleared game. For now
-  save on the moon yourself.
 - Load a save made in the game: a save state of an older ROM hangs.
 
 ## Changed in w57 (since w56, `5FA3C1F0`)

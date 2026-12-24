@@ -13,7 +13,7 @@
 
 .import ItemName
 .if ULTIMATE
-.import FldListOk9, FldItemName9
+.import FldListOk9, FldItemName9, YesNo9, YesNoAtNo9
 .endif
 
 ; ------------------------------------------------------------------------------
@@ -194,6 +194,13 @@ ShowYesNoWindow:
         lda     #1
         sta     $54
         stz     $8c
+.if ULTIMATE
+        jsl     YesNo9                  ; a box that starts at NO
+        bcc     @adfe                   ; (ex/clear9.asm)
+        jsr     WaitVblankShort
+        jsr     InitDlgIRQ
+        jsl     YesNoAtNo9
+.endif
 @adfe:  jsr     WaitVblankShort
         jsr     InitDlgIRQ
         jsl     ResetButtons

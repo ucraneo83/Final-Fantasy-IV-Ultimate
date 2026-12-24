@@ -217,8 +217,9 @@ capturing each.
     a marked copy of it).
   - Not as Advance: no blinking "PUSH ANY BUTTON", no Continue (it belongs to
     Advance's quicksave).
-  - Test title_menu. Left: E1 (cleared-game data) and E3 (Music Player).
-- E1, captured on Advance (2026-12-21), to build: after "The End", the first
+  - Test title_menu. Left: E3 (Music Player).
+- E1, built 2026-12-24 (w59; ex/clear9.asm, test clear_save), as captured on
+  Advance: after "The End", the first
   time, the moon changes colours, dust rises where the ruins appear, "A new
   dungeon, the Lunar Ruins, has emerged on the moon's surface." Then one
   message for each member whose door opens (GBA text 4324-4332), "Save cleared

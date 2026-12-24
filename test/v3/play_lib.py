@@ -365,9 +365,22 @@ class Player:
                 self.note('shift', int(10 * d), 'something under the battlefield as a boss changes (%d%%)' % (100 * d))
 
     # -- the way --------------------------------------------------------------
+    def revive(self):
+        """nobody left standing (the last one went by the story; help_battle
+        gives the others HP but not their life): as a player does with a tent"""
+        W = self.e.wram()
+        if self.fighting(W) or not self.w.assist or max(self.e.rgb()[2]) < 9:
+            return
+        here = [0x1000 + 64 * k for k in range(5) if W[0x1000 + 64 * k] & 0x3F]
+        if here and all(W[r + 3] & 0x80 for r in here):
+            print('nobody stands: revived at', self.where(), flush=True)
+            for r in here:
+                self.e.poke(r + 3, bytes([W[r + 3] & 0x7F]))
+
     def idle(self, limit=600):
         """battles fought (random ones leave the field's control flag set), then
         events until the player has control"""
+        self.revive()
         listed = 0
         for _ in range(12):
             for k in range(20000):

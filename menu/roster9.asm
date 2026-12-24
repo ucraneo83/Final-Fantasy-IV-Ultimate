@@ -21,6 +21,31 @@ RosterMenu_ext:
         plb
         rtl
 
+; [ the cleared game's save page (ex/clear9.asm), CLR9_RES: saved ]
+
+ClearSaveMenu_ext:
+        phb
+        phd
+        jsr     SaveDlgGfx_far
+        jsr     InitMenu
+        lda     #$7e
+        pha
+        plb
+        lda     #$30                    ; (as GameLoadMenu_main)
+        sta     $c1
+        jsr     SelectBG1
+        jsl     SaveClear9
+        lda     #0
+        rol
+        sta     f:$70475c               ; CLR9_RES
+        jsr     FadeOut
+        jsr     RestoreDlgGfx_far
+        tdc
+        xba
+        pld
+        plb
+        rtl
+
 RosterMenu:
         jsr     InitMenu
         lda     #$7e

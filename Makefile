@@ -92,6 +92,10 @@ build/u/achieve9.asm build/u/achieve9.inc &: $(GBA_ROM) tools/gen_achievements.p
 U_DATA += build/u/flight9.asm
 build/u/flight9.asm: $(GBA_ROM) tools/gba_flight.py tools/gba_lz.py
 	$(PYTHON) -I tools/gba_flight.py $(GBA_ROM) build/u
+# the dust of the Lunar Ruins (tools/gba_dust.py)
+U_DATA += build/u/dust9.asm
+build/u/dust9.asm: $(GBA_ROM) tools/gba_dust.py
+	$(PYTHON) -I tools/gba_dust.py $(GBA_ROM) build/u
 # the legend in the ending (tools/gba_verse.py)
 U_DATA += build/u/verse9.asm
 build/u/verse9.asm: $(GBA_ROM) tools/gba_verse.py tools/gba_font.py tools/gba_text.py

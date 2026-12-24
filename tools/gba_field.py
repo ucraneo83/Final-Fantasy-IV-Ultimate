@@ -2147,7 +2147,7 @@ def main():
     lines.append('.segment "ex_evt9"')
     # each new map's dialogue table (EF n): 24-bit pointers to GBA strings
     import gba_text
-    from gba_dlg import END, put
+    from gba_dlg import CMD_NOKEY, END, put
     ptrs = gba_text.strings(rom.g)
     lines.append("DlgPtrMap9:")
     tables = []
@@ -2162,6 +2162,8 @@ def main():
             b = bytearray()
             for code in gba_text.codes(rom.g, ptrs[sid], END):
                 put(b, code)
+            if sid in ev.ASKED:         # (a key was awaited first, 2026-12-24)
+                put(b, CMD_NOKEY)
             b.append(END)
             tables.append("        .faraddr %s" % packer_text.add("Txt", bytes(b)))
     lines += tables

@@ -124,6 +124,7 @@ def rip_entries(path, prefix):
             for m in re.finditer(prefix + r"_([0-9a-f]{4}):\n((?:\s+\.byte[^\n]*\n)+)", s)}
 
 
+STAR = 0xB5
 GAUGE = 0xB6                                 # (12 kana ids: ex/btl_vwf.asm BtlKanaIds)
 
 
@@ -193,6 +194,10 @@ def font(g, outdir):
     for k, t in enumerate([end, end2] + bars + [full]):
         wgfx[(GAUGE + k) * 16:(GAUGE + k + 1) * 16] = b"".join(
             bytes((int("".join(str(int(c) & 1) for c in r), 2), int("".join(str(int(c) >> 1) for c in r), 2))) for r in t)
+    # the Save and Load screens' star, a cleared game's (menu/save9.asm)
+    star = ["11132111", "11132111", "33333332", "13333321", "11333211", "11323211", "13211321", "12111211"]
+    wgfx[STAR * 16:(STAR + 1) * 16] = b"".join(
+        bytes((int("".join(str(int(c) & 1) for c in r), 2), int("".join(str(int(c) >> 1) for c in r), 2))) for r in star)
     lines = [".list off", "", ".define WindowGfxSize $1000", "", "WindowGfx:", ""]
     for k in range(0, len(wgfx), 16):
         lines.append("        .byte   " + ",".join("$%02x" % x for x in wgfx[k:k + 16]))
@@ -226,8 +231,9 @@ def location_names(g, ptrs, dec, enc):
                 best[m] = k
                 break
     names, ids, brks = [], {}, []
-    per_map = [0] * 512
-    for m in range(512):
+    per_map = [0] * 515                 # (and the worlds: GBA maps 0-2)
+    best.update({512 + k: k for k in range(3)})
+    for m in range(515):
         if m not in best:
             continue
         raw = gba_text.decode(g, ptrs[LOC_TEXT0 + best[m]], dec)
@@ -260,6 +266,7 @@ def location_names(g, ptrs, dec, enc):
     lines = ["", "; the main menu's location names (tools/gba_names.py location_names)",
              ".pushseg", '.segment "ex_menu2"', "LocMap9:"]
     lines += ["        .byte   " + ",".join("%d" % v for v in per_map[k:k + 16]) for k in range(0, 512, 16)]
+    lines.append("LocWorld9:\n        .byte   " + ",".join("%d" % v for v in per_map[512:]))
     lines.append("LocBrk9:")
     lines += ["        .byte   " + ",".join("%d" % v for v in brks[k:k + 16]) for k in range(0, len(brks), 16)]
     lines.append("LocName9:")

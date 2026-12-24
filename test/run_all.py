@@ -90,6 +90,7 @@ add('sealed_play', PY + ['test/v3/sealed_play.py'], lambda o: '-> ok' in o, afte
 add('giant_play', PY + ['test/v3/giant_play.py'], lambda o: '-> ok' in o, after='sealed_play')
 add('zemus_play', PY + ['test/v3/zemus_play.py'], lambda o: '-> ok' in o, after='giant_play')
 add('ending_scenes', PY + ['test/v3/ending_scenes.py'], lambda o: '-> ok' in o)
+add('clear_save', PY + ['test/v3/clear_save.py'], lambda o: '-> ok' in o)
 add('magic_lists', PY + ['test/v3/magic_lists.py'], lambda o: '-> ok' in o, after='antlion_play')
 add('battle_again', PY + ['test/v3/battle_again.py'], lambda o: '-> ok' in o)
 add('turn_time', PY + ['test/v3/turn_time.py'], lambda o: '-> ok' in o)

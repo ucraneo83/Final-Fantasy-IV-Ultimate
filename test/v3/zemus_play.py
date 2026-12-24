@@ -1,6 +1,7 @@
 """The last dungeon: the moon's caves to the Crystal Palace, the Lunar
 Subterrane floor by floor, Zemus, Zeromus (his shade, then the Crystal, his
-sinking) and the whole ending to the moon again; every frame checked
+sinking), the whole ending, the cleared game's save and that save loaded;
+every frame checked
 (test/v3/play_lib.py), and that each fight is the one its event names. Until
 2026-12-24 his feet came back at the top of the screen as he sank, and after
 "THE END" the screen stayed black (ending_scenes.py). Goes on from
@@ -114,7 +115,10 @@ def zeromus():
     CECIL = next(c for c in (W0 & 0x3F for W0 in e.wram()[0x1000:0x1140:64]) if c in (1, 9, 11))
     p.check, p.w.battler.tick = late, turn
     p.go(0x172, [(15, 15)])
-    p.idle(60000)
+    for _ in range(600):                                     # all the way to the cleared game, loaded
+        p.idle(300)
+        if e.wram()[0x128C] & 1 and e.wram()[0x1700] == 2:
+            break
     p.check, p.w.battler.tick, p.w.assist = check, tick, True
     print('fights', ['$%03x' % f for f in seen], 'crystal', used, 'sinking looks', len(wrap), max(wrap or [0]))
     if seen != [0x1B3, 0x1B4, 0x1B7]:
@@ -130,10 +134,18 @@ def after():
     if not W[0x1280 + 0x60 // 8] & 1 or W[0x128A] & 0x40 or W[0x06D3]:
         p.note('route', 'cleared', 'the cleared game: switches %02x %02x, hidden %d' %
                (W[0x128C], W[0x128A], W[0x06D3]))
-    e.press('a', 4)                                          # down, into its cabin
-    e.run(400)
-    p.idle(9000)
-    p.go(0x12F, [(3, 13)])
+    # the presses went on: the doors, YES, the first save (empty), the title, Load
+    # Game (clear_save.py has all that in detail): that save, loaded
+    s = e.sram()
+    if s[0x7FE:0x800] != b'\xe4\x1b' or not s[0x28C] & 1 or (s[0x700], s[0x706], s[0x707]) != (2, 28, 26):
+        p.note('route', 'clear save', 'the cleared game was not saved')
+    if (s[0x724], s[0x727]) != (1, 2):
+        p.note('route', 'whale', 'the Lunar Whale is not on the moon: %s' % s[0x724:0x728].hex())
+    if (W[0x1700], W[0x1706], W[0x1707]) != (2, 28, 26):
+        p.note('route', 'loaded', 'the cleared game is at %s' % p.where())
+    p.world(28, 28)                                          # about, and into the palace
+    p.world(28, 25)
+    p.idle(3000)
 
 
 # stage: what to do from there, then (world, map or None) it must end in
@@ -146,7 +158,7 @@ STAGES = [
     ('zemus3', lambda: down((0x16D, 17, 7), (0x16E, 17, 19), (0x16F, 22, 23), (0x170, 23, 24), (0x171, 6, 20)),
      (3, 0x172)),
     ('zemus4', zeromus, (2, None)),
-    ('zemus5', after, (3, 0x12F)),
+    ('zemus5', after, (3, 0x160)),
 ]
 names = [s[0] for s in STAGES] + ['cleared']
 p.idle()

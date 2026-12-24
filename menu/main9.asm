@@ -78,11 +78,6 @@ MainLoc9:
         lda     #$7e
         pha
         plb
-        lda     f:$001700
-        cmp     #3
-        beq     :+
-        jmp     @done                   ; the world maps: no title
-:
         ldx     #bg_pos 22,19
         longa
         txa
@@ -95,7 +90,15 @@ MainLoc9:
         beq     :+
         jmp     @done                   ; drawn already
 :
-        lda     f:$7fad8a               ; a new map: its own title (field9.asm
+        lda     #0                      ; the worlds: "Overworld", "Underworld",
+        xba                             ; "Moon" (none until 2026-12-24)
+        lda     f:$001700
+        cmp     #3
+        beq     :+
+        tax
+        lda     f:LocWorld9,x
+        bra     @name
+:       lda     f:$7fad8a               ; a new map: its own title (field9.asm
         bne     @new                    ; F9_ON; MapExt9 +23 in F9_EXT, 0: none)
         lda     f:$001701               ; Advance's name of the map (LocMap9,
         and     #1                      ; tools/gba_names.py location_names)
@@ -106,7 +109,7 @@ MainLoc9:
         shorta
         lda     f:LocMap9,x
         beq     @old                    ; none: the SNES title
-        dec
+@name:  dec
         longa
         and     #$00ff
         tax

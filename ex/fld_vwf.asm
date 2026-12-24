@@ -465,4 +465,4 @@ FldIds:
         .include "../build/u/item_desc.asm"
 
 .export FldMapTitleLoad, FldMapTitleTfr, FldItemText, FldItemTiles
-.export FldMapTitleTbl, FldMapTitleBrk, LocMap9, LocBrk9, LocName9   ; (the menu's location window)
+.export FldMapTitleTbl, FldMapTitleBrk, LocMap9, LocBrk9, LocWorld9, LocName9   ; (the menu's location window)

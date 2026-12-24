@@ -180,6 +180,8 @@ VwfBlankGfx:
 .include "dash9.asm"                    ; Advance's dash (after sram9: EXT9)
 .include "bestiary9.asm"                ; Advance's bestiary (EXT9)
 .include "achieve9.asm"                 ; P8: the achievements (EXT9)
+.include "../build/u/dust9.asm"
+.include "clear9.asm"                   ; W3 E1: after THE END (EXT9)
 .segment "ex_field"
 
 ; ------------------------------------------------------------------------------
