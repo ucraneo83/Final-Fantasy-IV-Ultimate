@@ -91,6 +91,8 @@ add('giant_play', PY + ['test/v3/giant_play.py'], lambda o: '-> ok' in o, after=
 add('zemus_play', PY + ['test/v3/zemus_play.py'], lambda o: '-> ok' in o, after='giant_play')
 add('ending_scenes', PY + ['test/v3/ending_scenes.py'], lambda o: '-> ok' in o)
 add('yesno', PY + ['test/v3/yesno.py'], lambda o: '-> ok' in o)
+add('music_player', PY + ['test/v3/music_player.py', 'screen'], lambda o: '-> ok' in o)
+add('music_songs', PY + ['test/v3/music_player.py', 'songs'], lambda o: '-> ok' in o)
 add('clear_save', PY + ['test/v3/clear_save.py'], lambda o: '-> ok' in o)
 add('magic_lists', PY + ['test/v3/magic_lists.py'], lambda o: '-> ok' in o, after='antlion_play')
 add('battle_again', PY + ['test/v3/battle_again.py'], lambda o: '-> ok' in o)

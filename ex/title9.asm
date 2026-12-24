@@ -6,8 +6,9 @@
 ; | Any button on the title: New Game, Load Game and Extra in place of the    |
 ; | copyright line; while nothing is saved the last two are grey and the hand |
 ; | stays off them (as FF6 Ultimate; Advance hides them). Extra: Bestiary,    |
-; | of the save chosen on the Load screen. B there and leaving the bestiary   |
-; | come back to the title. The picture stays the SNES's.                     |
+; | of the save chosen on the Load screen, and once a cleared game was saved  |
+; | the Music Player (ex/music9.asm). Leaving them comes back to the title.   |
+; | The picture stays the SNES's.                                             |
 ; | field/title_jp.asm calls this; menu/load.asm GameLoadMenu does what was   |
 ; | chosen.                                                                   |
 ; | docs/w3_extras_menus_plan.md E2.                                          |
@@ -16,7 +17,8 @@
 ; bank $7f, free in the menus and on the title (menu/shop9.asm, mag9.asm use
 ; what is before)
 TT9_ACT         = $7faeb8               ; chosen: 0 Load Game, 1 New Game,
-                                        ;   2 Bestiary (also menu/load.asm)
+                                        ;   2 Bestiary, 3 Music Player (also
+                                        ;   menu/load.asm)
 TT9_BACK        = $7faeb9               ; 1: back on the title from a menu
 TT9_SUB         = $7faeba               ; 0 the menu, 1 Extra
 TT9_CUR         = $7faebb               ; the cursor
@@ -41,7 +43,9 @@ TT9_PAL         = $0cdb                 ; the palettes sent each frame
 ;   carry set: back from a menu (no long fade) ]
 
 Title9Init:
-        lda     #$80
+        lda     #0                      ; no map's layer A: BG2 is the title's (it
+        sta     f:F9_GFX                ; sat a pixel off after a save indoors was
+        lda     #$80                    ; looked at, or the Music Player)
         sta     hVMAINC
         ldx     #$4000 + TT9_TILES * 16
         stx     hVMADDL
@@ -236,7 +240,8 @@ TitleMenu9:
         jmp     @loop
 @new:   lda     #1
         bra     @act
-@best:  lda     #2
+@best:  lda     f:TT9_CUR                ; Bestiary, Music Player
+        inc2
 @act:   sta     f:TT9_ACT
         rtl
 
@@ -248,13 +253,19 @@ T9Sfx:  lda     #$11                    ; (the menu's cursor sound)
 ; $07 = entries shown
 T9Count:
         lda     f:TT9_SUB
-        bne     @one
+        bne     @extra
         lda     #3
         sta     $07
         rts
-@one:   lda     #1
-        sta     $07
-        rts
+@extra: lda     #1                      ; the Music Player: a cleared game was
+        sta     $07                     ; saved once (menu/save9.asm CLR9_ANY)
+        longa
+        lda     f:$704802
+        cmp     #$5aa5
+        shorta
+        bne     :+
+        inc     $07
+:       rts
 
 ; [ the texts and the hand: sprites 0-31; the copyright's are among them ]
 
@@ -268,15 +279,17 @@ T9Draw:
         jsr     T9Count
         stz     $06                     ; entry
         ldx     #0
-@e:     lda     $07                     ; its line: 194, 202, 210, or 202
-        cmp     #1
+@e:     lda     $07                     ; its line: 194, 202, 210; 202, 210
+        lda     f:TT9_SUB
         beq     :+
+        lda     #8
+:       clc
+        adc     #194
+        sta     $08
         lda     $06                     ; (8 lines apart, as Advance's)
         asl3
-        adc     #194
-        bra     :++
-:       lda     #202
-:       sta     $08
+        adc     $08
+        sta     $08
         lda     f:TT9_SUB                ; its text: 0-2, 3 Bestiary
         beq     :+
         lda     #3
@@ -326,8 +339,9 @@ T9Draw:
 :       inc     $06
         lda     $06
         cmp     $07
-        bne     @e
-        rts
+        beq     :+
+        jmp     @e
+:       rts
 @hand:  lda     $08                     ; four 8 x 8 sprites: 28-31
         dec2
         sta     sprite_ram + 28 * 4 + 1

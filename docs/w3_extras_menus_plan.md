@@ -24,8 +24,8 @@ Plan (E1-E4):
 - E1 cleared-game data: at the ending, Advance's "Save cleared game
   data?" and a save slot holding it (SRAM extension, docs/notes/sram9.md).
 - E2 the title menu: done 2026-12-21, see below (E2).
-- E3 Music Player: the 46 titles (labels by GBA index), up / down, A plays
-  the song (SNES song id table, checked by ear against Advance), B back.
+- E3 Music Player: done 2026-12-24 (w61; ex/music9.asm, tools/gba_music.py;
+  docs/audit_2026-12-21.md has what was measured on Advance).
 - E4 Bestiary from Extras: done with E2.
 - Capture Advance's Extras and Music Player screens first (a GBA save
   with cleared data: find its flag in the GBA save format).
@@ -217,7 +217,7 @@ capturing each.
     a marked copy of it).
   - Not as Advance: no blinking "PUSH ANY BUTTON", no Continue (it belongs to
     Advance's quicksave).
-  - Test title_menu. Left: E3 (Music Player).
+  - Test title_menu.
 - E1, built 2026-12-24 (w59; ex/clear9.asm, test clear_save), as captured on
   Advance: after "The End", the first
   time, the moon changes colours, dust rises where the ruins appear, "A new

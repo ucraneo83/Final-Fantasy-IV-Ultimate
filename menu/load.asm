@@ -17,6 +17,10 @@
 
 ; [ game load menu ]
 
+.if ULTIMATE
+.import MusicPlayer9: far
+.endif
+
 GameLoadMenu:
 @9592:  phb
         phd
@@ -44,6 +48,8 @@ GameLoadMenu:
         lda     #0
         sta     f:$7faeb9               ; (ex/title9.asm TT9_BACK, TT9_ACT)
         lda     f:$7faeb8
+        cmp     #3
+        beq     @music
         dec
         bne     @load
         jsr     InitSRAM                ; New Game
@@ -56,6 +62,8 @@ GameLoadMenu:
         bcc     @back
         jsr     SelectTopChar
         bra     @95c0
+@music: jsl     MusicPlayer9            ; (ex/music9.asm)
+        lda     #1
 @back:  sta     f:$7faeb9
 .else
         jsr     ValidateSRAM

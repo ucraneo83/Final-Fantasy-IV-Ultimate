@@ -133,12 +133,15 @@ for k in 'up up up down down down b'.split():
 ok(seen == [ALL[n] for n in (0, 2, 1, 2, 0, 1, 1)], 'up / down wrap, B: nothing')
 
 # Load Game and back
+seen = bytes(e.rgb()[2])
 press('a', 1, 120)
 png('load')
 ok(title() == () and e.wram()[SLOT] == 3, 'Load Game: the Load screen at the last save')
+e.poke(0x1700, bytes([3, 0, 36]))                                # (as after a save made indoors)
 press('b', 1, 120)
 ok(title() is None, 'B: the title')
 press('b')
+ok(bytes(e.rgb()[2]) == seen, 'the same picture')
 ok(title() == (ALL, 'Load Game'), 'any button: the menu again')
 
 # Extra

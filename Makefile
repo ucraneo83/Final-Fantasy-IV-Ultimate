@@ -96,6 +96,12 @@ build/u/flight9.asm: $(GBA_ROM) tools/gba_flight.py tools/gba_lz.py
 U_DATA += build/u/dust9.asm
 build/u/dust9.asm: $(GBA_ROM) tools/gba_dust.py
 	$(PYTHON) -I tools/gba_dust.py $(GBA_ROM) build/u
+# the Music Player, and the sound program that tells it the channels' levels
+U_DATA += build/u/music9.asm build/u/spc_data9.asm
+build/u/music9.asm: $(GBA_ROM) tools/gba_music.py tools/gba_text.py tools/gba_font.py tools/gba_lz.py
+	$(PYTHON) -I tools/gba_music.py $(GBA_ROM) build/u
+build/u/spc_data9.asm: sound/data/spc_data.asm tools/gba_music.py
+	$(PYTHON) -I tools/gba_music.py --spc sound/data/spc_data.asm $@
 # the legend in the ending (tools/gba_verse.py)
 U_DATA += build/u/verse9.asm
 build/u/verse9.asm: $(GBA_ROM) tools/gba_verse.py tools/gba_font.py tools/gba_text.py

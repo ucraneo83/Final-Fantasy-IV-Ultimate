@@ -197,6 +197,8 @@ VwfBlankGfx:
 ; ------------------------------------------------------------------------------
 
 .include "title9.asm"                  ; W3 E2: the title menu
+.include "../build/u/music9.asm"
+.include "music9.asm"                  ; W3 E3: the Music Player
 .include "mist9.asm"                   ; the mist of Mist's cave
 .include "land9.asm"                    ; the squares one leaves rooms to
 .include "par9.asm"                    ; BG2's scroll: a floor far below

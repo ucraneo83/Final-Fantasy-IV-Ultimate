@@ -7,15 +7,34 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w60 (always this name since w45, so that
-  your saves stay with it; CRC32 `EAC71FB5`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w61 (always this name since w45, so that
+  your saves stay with it; CRC32 `7F08A26F`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w59, `E5305346`)
+## Changed since the last ROM (w60, `EAC71FB5`)
+
+- Advance's Music Player: on the title, Extra, below the Bestiary. As on
+  Advance it is there only once you have saved a cleared game (the question
+  after "THE END", since w59).
+- Up / down choose a title (hold to run through the list), L / R go a page,
+  A plays it from its start, B leaves. While it plays, its title goes by at the
+  top left, the pattern moves with the music and there is a meter for the left
+  and the right of each channel.
+- It fills the SNES's larger screen: 18 titles at once where Advance shows 10,
+  and the SNES's eight channels where Advance has ten.
+- A song can take up to a second to begin (the SNES loads its instruments);
+  what you press meanwhile counts.
+- Fixed: the title's picture was a pixel off after you looked at Load Game with
+  a save made indoors and went back.
+- Please check: the 46 titles by ear, going back to the title, then loading a
+  game as usual.
+- Load a save made in the game: a save state of an older ROM hangs.
+
+## Changed in w60 (since w59, `E5305346`)
 
 - The YES / NO box is Advance's: under the text's right corner, in capitals,
   with the hand pointer. Before, it was the SNES's small box at the left with a
@@ -409,7 +428,7 @@ Fixed, from the play-test of `ff4u_w36`:
   Extra. New Game is no longer on
   the Load screen; B there goes back to the title.
 - Extra: the Bestiary. Choose a save first, as on Advance. The Music Player
-  comes in a later ROM.
+  came with w61.
 - After a game over you are back at the title, no longer at the Load screen.
 - Please check: your older saves through Load Game, New Game, the bestiary of
   two different saves, a game over.

@@ -857,6 +857,10 @@ AddPtrOffset:
 
 ; ------------------------------------------------------------------------------
 
+.if ULTIMATE                            ; (+ command $91, for the Music Player:
+        .include "../build/u/spc_data9.asm" ; tools/gba_music.py, ex/music9.asm)
+.else
         .include "data/spc_data.asm"
+.endif
 
 ; ------------------------------------------------------------------------------
