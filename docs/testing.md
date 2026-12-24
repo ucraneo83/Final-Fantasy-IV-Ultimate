@@ -7,15 +7,27 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w59 (always this name since w45, so that
-  your saves stay with it; CRC32 `E5305346`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w60 (always this name since w45, so that
+  your saves stay with it; CRC32 `EAC71FB5`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w58, `871961F9`)
+## Changed since the last ROM (w59, `E5305346`)
+
+- The YES / NO box is Advance's: under the text's right corner, in capitals,
+  with the hand pointer. Before, it was the SNES's small box at the left with a
+  little arrow. It appears and goes at once, as on Advance.
+- In the inns, the Gil window is at the lower right. "Please come again." and
+  the answer when you cannot pay come in the same window, with the Gil still
+  shown; before, the window closed and opened again.
+- Please check: an inn (YES, NO, and without enough Gil), Namingway, the
+  question in Fabul, Asura and Leviathan.
+- Load a save made in the game: a save state of an older ROM hangs.
+
+## Changed in w59 (since w58, `871961F9`)
 
 - After "THE END" the game goes on as on Advance. The first time, the moon
   changes its colours and dust rises where the Lunar Ruins come out. Then a
@@ -34,8 +46,6 @@ Advance port changed or added.
 - In the bonus dungeons, "Warp?" and other questions waited for a button before
   YES / NO appeared. It appears at once now, as on Advance.
 - Please check: the ending to the end, the save, and loading it.
-- Still different: the YES / NO box is the SNES's (small, at the left; Advance
-  has it at the right, with bigger letters and the hand).
 - Load a save made in the game: a save state of an older ROM hangs.
 
 ## Changed in w58 (since w57, `9D2F54A0`)

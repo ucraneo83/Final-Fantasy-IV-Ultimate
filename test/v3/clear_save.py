@@ -180,7 +180,7 @@ def first():
     g.key('a')
     g.asked(4333, 'the question')
     a = g.pic()
-    check(a[150:].max() < 9 and a[96:150, 80:].max() < 9, 'on black')
+    check(a[136:].max() < 9 and a[96:136, :190].max() < 9, 'on black')
     g.key('b')                                      # NO
     g.asked(4334, 'NO: the second question')
     g.key('a')                                      # (at NO)

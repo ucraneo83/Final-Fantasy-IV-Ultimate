@@ -125,6 +125,7 @@ def rip_entries(path, prefix):
 
 
 STAR = 0xB5
+YN_TILES = [*range(0xCA, 0xD5)]              # (kana, as the others)
 GAUGE = 0xB6                                 # (12 kana ids: ex/btl_vwf.asm BtlKanaIds)
 
 
@@ -159,9 +160,9 @@ def font(g, outdir):
                     p1 |= bit
             rows += [p0 & 0xFF, p1]
         wgfx[tile * 16:tile * 16 + 16] = bytes(rows)
-    # words of the field's yes/no and gil windows, drawn once in the GBA font
-    # (proportional) on kana tiles English does not use
-    for word, tile0, cells in (("Yes", 0xE8, 2), ("No", 0xEA, 2), ("Gil", 0xEC, 2)):
+    # the field's gil window, drawn once in the GBA font (proportional) on kana
+    # tiles English does not use
+    for word, tile0, cells in (("Gil", 0xEC, 2),):
         rows = [[1] * (cells * 8) for _ in range(8)]
         x = 0
         for ch in word:
@@ -184,6 +185,31 @@ def font(g, outdir):
                     p1 |= (v >> 1) << (7 - i)
                 t += bytes((p0, p1))
             wgfx[(tile0 + c) * 16:(tile0 + c + 1) * 16] = t
+    # the YES / NO box (ex/yesno9.asm) in the menus' font, as on Advance: YES 3 x 2 cells, its
+    # letters 4 lines down, NO 2 x 1; the Gil window's top, its frame at the
+    # cells' top (the window font's is 4 lines down)
+    import gba_font
+    _, thin = gba_font.read_font(g, gba_font.FONTS["font_thin"])
+    cells = []
+    for word, w, h, top in (("YES", 3, 2, 4), ("NO", 2, 1, 0)):
+        px, x = [[1] * (8 * w) for _ in range(8 * h)], 0
+        first = min(y for ch in word for y, r in enumerate(thin[enc[ord(ch)]][1]) if any(r))
+        for ch in word:
+            cw, rows = thin[enc[ord(ch)]]
+            for y, r in enumerate(rows):
+                for i, v in enumerate(r):
+                    if v:
+                        px[y - first + top][x + i] = 3 if v == 1 else 2
+            x += cw
+        cells += [[px[8 * r + y][8 * c:8 * c + 8] for y in range(8)] for r in range(h) for c in range(w)]
+    old = lambda t: [[(wgfx[16 * t + 2 * y] >> 7 - x & 1) | (wgfx[16 * t + 2 * y + 1] >> 7 - x & 1) << 1   # noqa: E731
+                      for x in range(8)] for y in range(8)]
+    cells += [old(t)[4:] + old(u)[:4] for t, u in ((0x16, 0x19), (0x17, 0xFF), (0x18, 0x1A))]
+    for t, px in zip(YN_TILES, cells):
+        wgfx[16 * t:16 * t + 16] = b"".join(
+            bytes(sum((r[x] >> p & 1) << 7 - x for x in range(8)) for p in (0, 1)) for r in px)
+    open(os.path.join(outdir, "yesno_tiles.inc"), "w").write(
+        "YN_YES = $%02x\nYN_NO = $%02x\nYN_GTL = $%02x\n" % (YN_TILES[0], YN_TILES[6], YN_TILES[8]))
     # the battle's time gauge (ex/gauge9.asm), as Advance draws it: its ends, the
     # bar 0-8 pixels of 8, the full gauge's line (1 window, 2 frame, 3 edge or bar)
     # (no 3 in the ends on the middle line: there it is the bar's colour)

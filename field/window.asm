@@ -13,7 +13,8 @@
 
 .import ItemName
 .if ULTIMATE
-.import FldListOk9, FldItemName9, YesNo9, YesNoAtNo9
+.import FldListOk9, FldItemName9, YesNo9
+.import YnStep9, YnHand9, YnShut9, YnGone9, YnGilGone9, YnIrq9, YnMore9
 .endif
 
 ; ------------------------------------------------------------------------------
@@ -95,6 +96,11 @@ EventDlg2Ptrs:
 ; [ open gil window ]
 
 OpenGilWindow:
+.if ULTIMATE                            ; (with the box: ex/yesno9.asm YN_GIL)
+        lda     #1
+        sta     f:$7faf37               ; YN_GIL
+        rts
+.else
 @ad16:  jsr     WaitVblankLong
         lda     #$80
         sta     hVMAINC
@@ -156,12 +162,18 @@ OpenGilWindow:
         cpx     #8
         bne     @ad93
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; [ close gil window ]
 
 CloseGilWindow:
+.if ULTIMATE
+        jsr     WaitVblankLong
+        jsl     YnGilGone9
+        rts
+.else
 @adbc:  jsr     WaitVblankLong
         lda     #$80
         sta     $2115
@@ -177,12 +189,66 @@ CloseGilWindow:
         stx     $4305
         jsr     ExecDMA
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; [ show yes/no selection window ]
 
 ShowYesNoWindow:
+.if ULTIMATE                            ; Advance's (ex/yesno9.asm)
+        stz     $8c
+        stz     $8d
+        jsl     YesNo9                  ; one that starts at NO (ex/clear9.asm)
+        bcc     :+
+        inc     $8c
+:       stz     $dc
+@open:  jsr     WaitVblankShort
+        jsr     InitDlgIRQ
+        jsl     YnStep9
+        inc     $dc
+        lda     $dc
+        cmp     #3
+        bne     @open
+        lda     #1
+        sta     $54
+@wait:  jsr     WaitVblankShort
+        jsr     InitDlgIRQ
+        jsl     ResetButtons
+        lda     $02
+        and     #JOY_A
+        beq     @no_a
+        lda     $54
+        bne     @no_a
+        inc     $54
+        bra     @done
+@no_a:  lda     $03
+        and     #JOY_B
+        beq     @no_b
+        lda     $55
+        bne     @no_b
+        inc     $55
+        lda     #1
+        sta     $8c
+        bra     @done
+@no_b:  lda     $01
+        and     #JOY_UP|JOY_DOWN
+        beq     @wait
+        lda     $8c
+        eor     #1
+        sta     $8c
+        jsl     YnHand9
+        jsr     MoveCursor
+        bra     @wait
+@done:  jsr     PlayCursorSfx
+        lda     $8c
+        sta     $db
+        jsl     YnShut9
+        jsr     WaitVblankShort
+        jsr     InitDlgIRQ
+        jsl     YnGone9
+        rts
+.else
 @ade5:  stz     $dc
 @ade7:  jsr     WaitVblankShort
         jsr     InitDlgIRQ
@@ -194,13 +260,6 @@ ShowYesNoWindow:
         lda     #1
         sta     $54
         stz     $8c
-.if ULTIMATE
-        jsl     YesNo9                  ; a box that starts at NO
-        bcc     @adfe                   ; (ex/clear9.asm)
-        jsr     WaitVblankShort
-        jsr     InitDlgIRQ
-        jsl     YesNoAtNo9
-.endif
 @adfe:  jsr     WaitVblankShort
         jsr     InitDlgIRQ
         jsl     ResetButtons
@@ -276,11 +335,13 @@ ShowYesNoWindow:
         sta     $3e
         jsr     CloseYesNoWindow
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
 ; [ transfer yes/no window to vram ]
 
+.if !ULTIMATE
 TfrYesNoWindow:
 @aeab:  lda     #$80
         sta     $2115
@@ -356,6 +417,8 @@ CloseYesNoWindow:
         stx     $4305
         jsr     ExecDMA
         rts
+
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1086,6 +1149,16 @@ InitItemList:
 ; [ open dialogue window ]
 
 OpenDlgWindow:
+.if ULTIMATE
+        lda     $df                     ; open already: the text takes the place
+        cmp     #8                      ; of the one there (the inn's answers, as
+        bne     :+                      ; on Advance)
+        ldx     #0
+        stx     $08f4
+        stz     $de
+        jmp     @b367
+:
+.endif
 @b30b:  lda     $cc
         bne     @b30b
         lda     #$01        ; close map name window
@@ -2017,7 +2090,16 @@ update_dlg_irq:
 .endif
         rts
 ; 2nd irq
-@b73d:  ldx     #8                      ; wait a few cycles
+@b73d:
+.if ULTIMATE
+        cmp     #1
+        beq     :+
+        jsl     YnIrq9                  ; the YES / NO box's
+        bcc     @irqoff
+        rts
+:
+.endif
+        ldx     #8                      ; wait a few cycles
 @b740:  dex
         bne     @b740
 .if ULTIMATE
@@ -2032,6 +2114,12 @@ update_dlg_irq:
         adc     #5
         sta     hBG3VOFS                ; bg3 v-scroll
         stz     hBG3VOFS
+.endif
+.if ULTIMATE
+        jsl     YnMore9                 ; more with a YES / NO box
+        bcc     @irqoff
+        rts
+@irqoff:
 .endif
         lda     #$81
         sta     hNMITIMEN               ; enable nmi (disable irq)

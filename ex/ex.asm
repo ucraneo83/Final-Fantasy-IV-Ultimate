@@ -103,6 +103,8 @@ VwfBlankGfx:
 
 .include "vwf.asm"
 .include "face9.asm"                     ; speaker portraits
+.include "../build/u/yesno_tiles.inc"
+.include "yesno9.asm"                    ; the YES / NO box
 
 ; ------------------------------------------------------------------------------
 

@@ -686,6 +686,8 @@ Full:   shorta
         lda     #0
         sta     f:FACE_FLIP
         sta     f:FACE_HOLD
+        sta     f:YN_ON                 ; (no YES / NO box yet)
+        sta     f:YN_GIL
         rtl
 .endproc
 

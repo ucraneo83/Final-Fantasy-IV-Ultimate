@@ -607,23 +607,6 @@ YesNo9: lda     f:CLR9_NO
         sta     f:CLR9_NO
         rtl
 
-; its hand (in the vblank)
-YesNoAtNo9:
-        inc     $8c
-        ldx     #$28c4
-        stx     hVMADDL
-        lda     #$ff
-        sta     hVMDATAL
-        lda     #$20
-        sta     hVMDATAH
-        ldx     #$2904
-        stx     hVMADDL
-        lda     #$14
-        sta     hVMDATAL
-        lda     #$20
-        sta     hVMDATAH
-        rtl
-
 ; [ special $b1: the save page ] -> carry set: saved
 ;
 ; The save is, as Advance's, on foot before the Crystal Palace.
@@ -688,4 +671,4 @@ YesNoAtNo9:
 .endproc
 
 .popseg
-.export ClearSave9, YesNo9, YesNoAtNo9
+.export ClearSave9, YesNo9

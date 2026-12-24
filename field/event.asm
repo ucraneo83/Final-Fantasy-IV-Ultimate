@@ -1617,6 +1617,36 @@ EventCmd_dc:
         jsr     SetCurrGil
         jsr     OpenGilWindow
         jsr     ShowYesNoWindow
+.if ULTIMATE                            ; the answers in the same window, the
+        lda     $db                     ; Gil there meanwhile, as on Advance
+        beq     @yes
+        lda     #$1b
+        bra     @say
+@yes:
+        jsr     GetCurrGil
+        ldx     $b3
+        lda     $09d5,x
+        asl
+        tax
+        lda     $16a0
+        sec
+        sbc     InnGilTbl,x
+        lda     $16a1
+        sbc     InnGilTbl+1,x
+        lda     $16a2
+        sbc     #$00
+        bcs     @stay
+        lda     #$19
+@say:   sta     $b2
+        jsr     GetDlgPtr1L
+        jsr     OpenDlgWindow
+        jsr     CloseGilWindow
+        jsr     CloseDlgWindow
+        jsr     WaitVblankShort
+        jsr     HideDlgWindow
+        jmp     @ecf3
+@stay:
+.endif
         jsr     CloseGilWindow
         jsr     CloseDlgWindow
         jsr     WaitVblankShort
