@@ -730,8 +730,7 @@ CheckTriggerSub:
 @9c3c:
 .if ULTIMATE
         ldx     #0                      ; the list is at TRIG_RAM (ex/field9.asm)
-        jmp     @9c60
-.endif
+.else
         lda     $1702
         sta     $3d
         stz     $3e
@@ -747,6 +746,7 @@ CheckTriggerSub:
         lda     f:MapTriggersPtrs+1,x
         sta     $3e
         ldx     $3d
+.endif
 @9c60:  lda     f:TRIG,x
         cmp     $1706
         bne     @9c72

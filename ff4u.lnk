@@ -333,6 +333,9 @@ segments {
     ex_spr10: load = bank_6f, type = ro;        # (the map data grows up from bank_40)
     ex_npcpal: load = bank_87, type = ro;
     ex_staff: load = bank_ab, type = ro;         # the staff roll (ex/staff9.asm)
+    ex_vm: load = bank_ac, type = ro;            # R7: scripts with people (ex/vm9.asm)
+    ex_vmd: load = bank_ad, type = ro;           # and (tools/gba_actors.py) their code,
+    ex_vmg0: load = bank_ae, type = ro;          # their pictures
     ex_music: load = bank_aa, type = ro;         # W3 E3: the Music Player (ex/music9.asm)
     ex_menu2: load = bank_88, type = ro;          # W3: the bestiary (menu/bestiary9.asm)       # G5: MapNpc9, NpcSet9, variant lists
     ex_bpic0: load = bank_89, type = ro;         # W3 B5: the bestiary's pictures (tools/gba_bestiary_pic.py)

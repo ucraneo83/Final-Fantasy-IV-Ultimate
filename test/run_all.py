@@ -142,6 +142,7 @@ add('ruin_walk', PY + ['test/v3/ruin_walk.py', '41'], lambda o: 'order ok 41' in
 for t in ('trial_yang_walk', 'trial_rydia_walk', 'trial_edward_walk', 'trial_kain_walk',
           'trial_twins_walk', 'trial_edge_walk'):
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
+add('trial_cecil', PY + ['test/v3/trial_cecil.py', '-j', '3'], lambda o: '-> ok' in o)      # (its rooms, acted)
 add('trial_switches', PY + ['test/v3/trial_switches.py', '--reuse'], lambda o: '-> ok' in o,
     after='trial_yang_walk')
 

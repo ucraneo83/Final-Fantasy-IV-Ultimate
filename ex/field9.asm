@@ -65,6 +65,8 @@ RUIN_LIST       = $704610               ; 41: the run's floors (list entries:
                                         ; a new map's index, or $80 + pool
                                         ; floor)
 RUIN_CLIST      = $704640               ; 12: Cecil's trial
+RUIN_CPOS       = $70464c               ; the party's place in it (its hall comes
+                                        ; five times)
 RUIN_CHESTS     = $704660               ; 32: per-run chest flags (pool floors)
 RUIN_POOLS      = $704680               ; 64: the pools, shuffled
 RUIN_CUR        = $7046c0               ; 11: each pool's next unused entry
@@ -2174,16 +2176,28 @@ Main:   inx
 Cecil:  lda     f:RuinCPlan9
         sta     $19
         stz     $1a
+        lda     #0
+        xba
+        lda     f:RUIN_CPOS             ; where the last way out led
+        cmp     #12
+        bcs     :+
+        tax
+        lda     f:RUIN_CLIST,x
+        cmp     $18
+        beq     CMain
+:       ldx     #0                      ; (into the trial: its first hall)
 :       lda     f:RUIN_CLIST,x
         cmp     $18
-        beq     :+
+        beq     CMain
         inx
         cpx     $19
         bcc     :-
         rts
-:       inx
+CMain:  txa
+        sta     f:RUIN_CPOS
+        inx
         cpx     $19
-        bcs     Done
+        bcs     CDone
         lda     f:RUIN_CLIST,x
 ; a = the next entry: its id ($1702), index, the floor the id then shows
 Next:   bmi     Pool
@@ -2201,6 +2215,8 @@ Pool:   and     #$7f
         lda     #F9_FIRST+F9_VIRT
         sta     $1b
         pla
+        bra     :+
+CDone:  rts
 :       sta     f:RUIN_NEXT
 ; its arrival point
         lda     #0
@@ -2279,6 +2295,12 @@ RUIN_TMP        = $7046e0               ; 2 words: scratch
         shorta
         lda     f:RUIN_NEXT             ; exit 0: the next floor
         sta     f:RUIN_SEL
+        lda     f:F9_EXT+29
+        cmp     #2
+        bne     Done
+        lda     f:RUIN_CPOS             ; of Cecil's trial
+        inc
+        sta     f:RUIN_CPOS
 Done:   longa
         plx
         pla
@@ -2609,7 +2631,7 @@ CharBeat9:
 :       rtl
 @twin:
         cmp     #$b9
-        beq     None                    ; ($b9: free)
+        beq     Yes                     ; $b9: a script's question: yes
         bcs     :+
         sbc     #$b6                    ; (carry clear: n - $b7)
         jml     TwinDest9               ; $b7/$b8: the other twin (ex/sram9.asm)
@@ -2639,6 +2661,9 @@ CharBeat9:
         plx
         plp
 None:   rtl
+Yes:    lda     #1
+        sta     f:V_RES | $700000       ; (ex/vm9.asm)
+        rtl
 .endproc
 
 ; [ special $a6 / $a7: the party floats / stops floating ] (GBA ops 95 / 8D

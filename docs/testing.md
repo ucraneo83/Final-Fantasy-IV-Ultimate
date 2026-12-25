@@ -7,15 +7,34 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w62 (always this name since w45, so that
-  your saves stay with it; CRC32 `F4C8A26C`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w63 (always this name since w45, so that
+  your saves stay with it; CRC32 `6E352FF2`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w61, `7F08A26F`)
+## Changed since the last ROM (w62, `F4C8A26C`)
+
+- New: Cecil's trial in the Lunar Ruins, whole, with its people. It opens as on
+  Advance: in a cleared game, with Cecil in the party, by the door under his
+  portrait. A hall, then five of twelve rooms (others each time), then the throne.
+  Each room is a small scene; what Cecil does there counts, and the reward at the
+  throne depends on it.
+- The rooms: a soldier who leaves his post to you, a creature on a bridge, a lost
+  apple, a burglar, bullies in a village, a broken vase, a grave, a sleeping man
+  with a golden pan, runaway chocobos, a castle under attack, a guard whose wife is
+  having a baby, someone in the water.
+- People walk, turn, wait and speak as on Advance, and the picture follows whom it
+  follows there. They walk at the speed of the SNES's own scenes (Advance runs all
+  its scenes a quarter faster).
+- Please check: every room you meet, what you did and what happened; the menu and
+  a battle in the middle of a room (the people must be there afterwards).
+- The other trials still play without their people: they come next.
+- Load a save made in the game: a save state of an older ROM hangs.
+
+## Changed in w62 (since w61, `7F08A26F`)
 
 - The staff roll in the ending is Advance's: its own names (the original staff
   comes at the end), flat, before the stars, at Advance's speed. It still ends
@@ -791,10 +810,11 @@ Movies, in story order:
 ## Not done yet (no need to report)
 
 - The four Advance bug fixes.
-- Cave of Trials (Mt. Ordeals) and the Lunar Ruins: the character trials of
-  Kain, Edge, Edward, Palom and Porom, Rydia and Yang pass their tests;
-  Cecil, Cid and Rosa, the event floors, the Ruins' shops and Zeromus EG are
-  not finished (W6-W8).
+- The trials of Kain, Edge, Edward, Palom and Porom, Rydia and Yang, the Cave of
+  Trials and the special floors play without their people: only the texts, battles
+  and rewards are there. Cecil's is whole.
+- Cid's and Rosa's trials, the special floors' scenes, the Ruins' shops and Zeromus
+  EG are not finished.
 - With other members in the party: what Advance's people say about them (some 35
   lines) and what those members say in the last scenes (some 90).
 - Mysidia's Elder announcing the Cave of Trials (the cave is open without it).

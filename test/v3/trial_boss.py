@@ -1,6 +1,7 @@
 """R5: each trial's last battle, from its translated trigger (boss room).
 
-  python3 test/v3/trial_boss.py            # all nine
+  python3 test/v3/trial_boss.py            # all but those run by their own
+                                           # scripts (Cecil's: trial_cecil.py)
   python3 test/v3/trial_boss.py yang rosa  # some
 
 For a trial, the event that sets its done switch is found in
@@ -17,6 +18,7 @@ import sys
 sys.path.insert(0, 'test')
 sys.path.insert(0, 'tools')
 from retro import Retro, CORES  # noqa: E402
+import gba_actors as ga  # noqa: E402
 import gba_events as ge  # noqa: E402
 import gba_field as gf  # noqa: E402
 
@@ -169,5 +171,6 @@ def run(who):
     return ok
 
 
-fails = [w for w in ([a for a in sys.argv[1:] if not a.startswith('-')] or list(ge.TRIALS)) if not run(w)]
+fails = [w for w in ([a for a in sys.argv[1:] if not a.startswith('-')] or
+                  [t for t, ms in ge.TRIALS.items() if not set(ms) & ga.VM_MAPS]) if not run(w)]
 print('failed:', fails or 'none')

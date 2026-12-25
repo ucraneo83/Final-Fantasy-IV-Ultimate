@@ -43,6 +43,12 @@ NPCScriptPtrs:
 ; [ check npcs ]
 
 CheckNPCs:
+.if ULTIMATE
+        lda     f:V9_ON                 ; a new map's own people: spoken to
+        dec                             ; in Vm9Main
+        bne     @ba0a
+        rts
+.endif
 @ba0a:  lda     $1705       ; facing direction
         sta     $08
         asl
@@ -217,6 +223,9 @@ _00bb63:
 ; [ draw npcs ]
 
 DrawNPCs:
+.if ULTIMATE
+        jsl     Vm9Draw                 ; those of a map with its own script
+.endif
 @bb68:  lda     $08fe
         bne     @bb6e
         rts
@@ -924,6 +933,11 @@ _00c11b:
 ; [ reload npcs ]
 
 ReloadNPCs:
+.if ULTIMATE
+        jsl     Vm9Tiles                ; carry set: a new map's own people
+        bcc     @c11f
+        rts
+.endif
 @c11f:  stz     $ae
         ldx     $09d1
         stx     $09cf

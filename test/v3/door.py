@@ -30,9 +30,9 @@ I0 = ROM.find(OPENING)
 assert I0 > 0
 S = g.SnesMaps('.')
 # $02B Baron Castle (one door), $000 Baron, $006 (four door pictures: ids
-# $70-$73), $194 Cecil's trial (a new map, GBA 362: its exit 0 leads to the
-# run's next floor, which a test warp has not built: leaving is not checked)
-MAPS = [int(a, 16) for a in sys.argv[1:]] or [0x02B, 0x000, 0x006, 0x194]
+# $70-$73), $1A8 Cid's trial (a new map, GBA 382). Cecil's trial, whose people
+# move by Advance's scripts, tries its door itself: trial_cecil.py, whole.
+MAPS = [int(a, 16) for a in sys.argv[1:]] or [0x02B, 0x000, 0x006, 0x1A8]
 
 
 def boot(mid, x, y):

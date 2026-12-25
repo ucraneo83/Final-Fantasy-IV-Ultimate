@@ -45,6 +45,7 @@ EXT9_SIG        = $07fe
         php
         shorta
         longi
+        jsl     Vm9Reset                ; (no scene runs: ex/vm9.asm)
         lda     $17fb
         beq     New
         lda     $1a3c

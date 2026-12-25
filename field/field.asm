@@ -51,6 +51,9 @@
 .import ExitHalf9, LandRec9, LandPush9, SubBattleRate9, SubBattleGrp9, SubBattles9, SubBattlesHi9
 .import SubRate9, SubGrp9, RunChestCheck9, RunChestSet9, RuinBuild9, RuinExit9, RuinGate9
 .import DlgPtrNew9, RuinSpecial9
+.import Vm9Load, Vm9Again, Vm9Main, Vm9Draw, Vm9Tiles, V9_ON: far
+.export MovePlayer, CheckPlayerMoveSub, DrawPlayerSub, DrawNPCs, ResetSprites
+.export UpdateCaveWaterGfx, InitBG1Tilemap, InitBG2Tilemap, WaitVblankLong, PlaySfx
 .export MapProp, MapTileProp, MapTileset, LoadBGGfx, LoadMapPal
 .export LoadBGAnimGfx, TfrBGAnimGfx, MapTriggers1, MapTriggersPtrs
 FLD_ID8 = $7fca88                       ; bit 8 of $08FB (ex/items.asm)
@@ -353,7 +356,15 @@ MainLoop:
         bne     @8135
 @8135:  jmp     @80af
 ; sub-map
-@8138:  jsr     CheckTriggerSub
+@8138:
+.if ULTIMATE
+        jsl     Vm9Main                 ; a scene runs (ex/vm9.asm): it did all
+        bcc     :+
+        jsr     RunExt9                 ; (its event, if it has one)
+        jmp     @80af
+:
+.endif
+        jsr     CheckTriggerSub
         lda     $cd
         beq     @8142
         jmp     LoadMap
@@ -751,6 +762,9 @@ LoadSubMap:
 .endif
         jsr     InitBG1Tilemap
         jsr     InitNPCs
+.if ULTIMATE
+        jsl     Vm9Load                 ; a new map's own script and people
+.endif
 ; fallthrough
 
 ; ------------------------------------------------------------------------------
@@ -761,6 +775,7 @@ ReloadSubMap:
 @8452:  jsr     InitMapRAM
 .if ULTIMATE
         jsl     F9Refresh
+        jsl     Vm9Again
 .endif
         lda     #$17
         sta     $212c

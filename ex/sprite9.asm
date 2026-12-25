@@ -448,6 +448,7 @@ Old:    lda     $07
 ; [ field nmi, before the sprites: up to 3 steps' tiles ] (db = 0)
 
 .proc StepNmi9
+        jsl     Vm9Nmi                  ; people come in mid-scene
         lda     f:STEP_QH
         cmp     f:STEP_QT
         bne     :+
@@ -537,6 +538,22 @@ Done:   ply
         lda     $1001,x
         and     #$1f
         tax
+        lda     f:$001700               ; a scene's own leader (ex/vm9.asm)
+        cmp     #3
+        bne     :+
+        lda     f:V_ON | $700000
+        cmp     #1
+        bne     :+
+        lda     f:V_LOOK | $700000
+        beq     :+
+        dec
+        tax
+        lda     $06
+        cmp     #$0e                    ; (a mini, a toad, a pig: as he is)
+        bcs     :+
+        txa
+        sta     $06
+:
         lda     f:PlayerPalTbl,x
         sta     $1c
         lda     $06

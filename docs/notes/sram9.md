@@ -10,6 +10,7 @@ the GBA's party change and later extras can keep their data.
 | $70:4000-$47FF | the live extension (EXT9), read and written in place |
 | $70:4802-$4803 | CLR9_ANY: $A5 $5A once a cleared game was saved (menu/save9.asm; for the Music Player in Extra) |
 | $70:4800-$4801 | LAST9: the last save written (1-4) and its complement (menu/save9.asm: the Load screen opens there) |
+| $70:5000-$58FF | the people and scripts of a new map (ex/vm9.asm VM_RAM; nothing to keep in a save) |
 
 Save (menu/save.asm) copies the live extension to the slot's. At game
 start (StartExt9, after the load menu; not in the slot preview, which the
@@ -28,6 +29,7 @@ Live extension layout:
 | +$602 | 2 | RUIN_RNG: the shuffle's random state |
 | +$610 | 41 | RUIN_LIST: the run's floors (a new map's index, or $80 + pool floor) |
 | +$640 | 12 | RUIN_CLIST: Cecil's trial |
+| +$64C | 1 | RUIN_CPOS: the party's place in it |
 | +$660 | 32 | RUIN_CHESTS: per-run chest flags of the pool floors |
 | +$680 | 64 | RUIN_POOLS: the pools, shuffled |
 | +$6C0 | 11 | RUIN_CUR: each pool's next entry |

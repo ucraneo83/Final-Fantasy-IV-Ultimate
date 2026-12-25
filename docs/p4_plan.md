@@ -351,3 +351,61 @@ next entry at its arrival point (the destination's own GBA exit 0).
   field item window lists, names and counts 9-bit items. Ops 6C / 6F
   (cutscene / door animation frames) and 70 (inside move scripts) need
   nothing. test/v3/trial_keys.py (key, wrong).
+
+## 2026-12-24: the new maps have no people (found while starting Cecil's trial)
+
+Every new map ($17F and up: the Cave of Trials, the hubs, the nine trials, the
+pool floors) uses the empty NPC list (tools/gba_field.py empty_npc_list, "A4 adds
+the NPCs": never done). tools/gba_script.py keeps triggers, battles, flags, texts
+and warps; the objects (ops 65 / 66), their walks (41, 3B, 49, 4B, 44), waits (37),
+sounds (78) and the camera are dropped. So the six trials that "pass" (Kain, Edge,
+Edward, the twins, Rydia, Yang) play without their actors. Seen side by side:
+maps 352, 355, 391, 404, $08FE = 0 on all.
+
+Plan: run Advance's own scripts instead of translating them (R7). 141 scripts,
+75,590 bytes (three banks), 113 commands, 27 natives; the handlers are at
+0x0F3B98 + 8 n + 4 (Thumb pointers).
+- A script engine on the SNES (ex/vm9.asm): a main context and one per object
+  (op 41 starts an object's own script, op 44 waits for it), a step a frame, run
+  from the field's main loop; messages, battles and warps by the SNES's routines.
+  Op 37 n waits n * 0.8 frames (its counter: + 10 a frame up to n * 8).
+- Actors in the SNES's 12 NPC slots ($08FF + 15 n), with Advance's sprites. Most
+  maps place fewer than 12 objects; 415 (27), 480 (18), 352 (17), 374 (16) reuse
+  slots by what is near.
+- Flags stay the SNES switches of tools/gba_switches.json; variables in EXT9.
+Order: Cecil (361-376), Rosa (413-415), Cid (350, 377-383), then the six others on
+the same engine, the pool floors' events and shops, Zeromus EG (420 / 421), and
+Mysidia's Hall (script 471).
+
+### R7, first part: the engine, and Cecil's trial (2026-12-25)
+
+ex/vm9.asm runs a map's own GBA script; tools/gba_actors.py compiles it (only
+what the script can reach, the common scripts it calls included). VM_MAPS lists
+the maps that have it; the others keep tools/gba_script.py's translation.
+
+- Contexts: the leader's own script, each person's (up to 29), the map's, a
+  talk's: 64-byte records at $705100 (globals at $705000; save ram, as the live
+  extension: the menu wipes one half of what is free in $7F, big battles the other). A round a frame, from the field's main loop (Vm9Main); the
+  map's script comes last, so it sees at once whose script just ended.
+- What the SNES does better stays its own: messages, questions, gifts, battles,
+  warps and map patches are ordinary events (EvtPtr9, "vm<map>_<n>"). A script that
+  comes to one stops the round and the main loop runs it. Not from inside the
+  engine: the stack (256 bytes) does not take it.
+- A warp or a battle waits until its script stops for the frame (the flags set
+  after op 03 / 7F count). After a scripted battle the map's script starts over.
+- Op 00 (the player is held) ends with op 01 or with the script that gave it.
+- A script (op 41) gives the person back the way it looked before; op 4B says
+  another, op 49 turns it now.
+- Op 70: the screen follows someone. The SNES scrolls with its leader, so he
+  becomes the camera (hidden) and is drawn as a person where he stood.
+- Op 64: the leader looks like someone (Cecil the paladin, whoever leads); it
+  stays from map to map until one without a script.
+- Time: a walk of speed 4 is 1 pixel a frame and "wait n" n frames, as in the
+  SNES's scenes (Advance runs all of it 1.25 times as fast).
+- People: 16 x 16, up to 12 on the screen; their tiles go in the npc slots of
+  vram, one per kind of person (up to 8 pictures); a map's four object palettes
+  hold its people's own GBA colours (merged by palette15 if there are more).
+- Songs: GBA number - $97 is the Music Player's order (one more off from $B4, two
+  from $BA); sound effects have the same numbers in both games.
+
+Left out on purpose: the fade ops 5D / 58 (the SNES's warp has its own).

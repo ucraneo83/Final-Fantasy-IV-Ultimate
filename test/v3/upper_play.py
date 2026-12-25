@@ -39,11 +39,17 @@ def floors():
 
 
 def parents():
-    """a scripted fight: it ends by itself"""
-    p.w.assist = False
+    """a scripted fight: it ends by itself. (The help stays on for the way there:
+    on 2026-12-25 two Coeurls and two Lamias met on it left one alive.)"""
+    check = p.check
+
+    def there():
+        check()
+        p.w.assist = p.w.assist and p.w.pos() != (0xAC, 14, 20)
+    p.check = there
     rooms((0xAC, 14, 20))
     p.idle(60000)
-    p.w.assist = True
+    p.check, p.w.assist = check, True
 
 
 def rubicante():

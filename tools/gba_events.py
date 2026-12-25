@@ -371,12 +371,17 @@ def warp_dests():
 def add_translated(g):
     """Translate the trial maps' GBA scripts into EVENTS / TRIGGERS /
     MAP_TILES / MAP_ENTRY (once; tools/gba_field.py calls it first)."""
+    import sys
+    import gba_actors
     import gba_script as gs
     if TRANSLATE_WARN:
         return
     for who, maps in TRIALS.items():
         t = gs.Translator(g, FIXED_FLAGS)
-        add_maps(gs, g, t, maps)
+        for k in maps:                          # with their people (ex/vm9.asm)
+            if k in gba_actors.VM_MAPS and gs.map_script_id(g, k):
+                gba_actors.compile_map(g, t, sys.modules[__name__], k)
+        add_maps(gs, g, t, [k for k in maps if k not in gba_actors.VM_MAPS])
         if who == "kain":
             add_kain_hub(gs, g, t)
         if who == "palom":                      # the L/R swap is on (ex/sram9.asm)
