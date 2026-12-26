@@ -132,6 +132,8 @@ for i, (k, a, name) in enumerate(CHECK):
     for full in (False, True):
         fresh()
         give(i, full)
+        if k == 'WORLD':                            # (looked for one frame in 16: the next one)
+            e.poke(0x67A, b'\x0f')
         if k in ('WORLD', 'MAP'):                   # (a place: looked at on the way; the state is only
             e.run(3)                                # poked, not a real place: no menu there)
             r.append(got())

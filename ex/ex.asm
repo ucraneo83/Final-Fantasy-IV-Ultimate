@@ -199,11 +199,20 @@ VwfBlankGfx:
 ; ------------------------------------------------------------------------------
 
 .include "title9.asm"                  ; W3 E2: the title menu
+.include "grad9.asm"                   ; the windows' gradient
+.include "../build/u/intro9.asm"
+.include "intro9.asm"                  ; Advance's opening film
 .include "../build/u/music9.asm"
 .include "music9.asm"                  ; W3 E3: the Music Player
 .include "vm9.asm"                     ; the new maps' scripts and people
+.include "cid9.asm"                    ; Cid's trial, on the overworld
 .include "mist9.asm"                   ; the mist of Mist's cave
 .include "land9.asm"                    ; the squares one leaves rooms to
 .include "par9.asm"                    ; BG2's scroll: a floor far below
 .include "gauge9.asm"                  ; the battle's time gauges
 .include "effpal9.asm"                 ; the colours of the SNES-drawn effects
+.include "pose9.asm"                    ; the new monsters' pictures and scenes
+.include "grim9.asm"                    ; the new monsters' pictures and scenes
+.include "cmd9.asm"                    ; the trials' prizes: the commands they change
+.include "eff9.asm"                     ; Advance's spells and attacks
+.include "cast9.asm"                   ; the last scenes with another party

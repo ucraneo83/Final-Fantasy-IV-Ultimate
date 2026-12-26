@@ -2126,6 +2126,14 @@
 "cells": 6,
 "gba": 2713
 },
+"E9_MANUAL_STR": {
+"cells": 12,
+"gba": 2810
+},
+"E9_FULL_STR": {
+"cells": 12,
+"gba": 2809
+},
 "E9_REMOVE_STR": {
 "cells": 6,
 "gba": 2794
@@ -2512,6 +2520,30 @@
 "gba": 2694,
 "line": 0
 },
+"TR9_FOUND_STR": {
+"cells": 12,
+"gba": 2283
+},
+"TR9_LEFT_STR": {
+"cells": 14,
+"gba": 2282,
+"line": 0
+},
+"TR9_ANY_STR": {
+"cells": 10,
+"gba": 2282,
+"line": 2
+},
+"TR9_KEY1_STR": {
+"cells": 14,
+"gba": 2280,
+"line": 0
+},
+"TR9_KEY2_STR": {
+"cells": 14,
+"gba": 2280,
+"line": 1
+},
 "TREASURE_EXCHANGE_STR": {
 "cells": 8,
 "gba": 2279
@@ -2547,53 +2579,9 @@
 "en": "Yes",
 "from_gba": 1799
 },
-"ROSTER_TITLE_STR": {
-"cells": 14,
-"en": "Choose the party"
-},
-"ROSTER_IN_STR": {
-"cells": 7,
-"en": "In party"
-},
-"ROSTER_OUT_STR": {
-"cells": 7,
-"en": "Waiting"
-},
-"ROSTER_KAIN_STR": {
-"cells": 6,
-"en": "Kain"
-},
-"ROSTER_ROSA_STR": {
-"cells": 6,
-"en": "Rosa"
-},
-"ROSTER_RYDIA_STR": {
-"cells": 6,
-"en": "Rydia"
-},
-"ROSTER_EDGE_STR": {
-"cells": 6,
-"en": "Edge"
-},
-"ROSTER_CID_STR": {
-"cells": 6,
-"en": "Cid"
-},
-"ROSTER_YANG_STR": {
-"cells": 6,
-"en": "Yang"
-},
-"ROSTER_EDWARD_STR": {
-"cells": 6,
-"en": "Edward"
-},
-"ROSTER_PALOM_STR": {
-"cells": 6,
-"en": "Palom"
-},
-"ROSTER_POROM_STR": {
-"cells": 6,
-"en": "Porom"
+"ROSTER_WHO_STR": {
+"cells": 9,
+"gba": 4335
 },
 "CFG9_ACTIVE_STR": {
 "cells": 5,
@@ -2683,6 +2671,101 @@
 "cells": 14,
 "gba": 2792,
 "line": 0
+},
+"CFG9_V0A_STR": {
+"cells": 15,
+"gba": 2776,
+"line": 0
+},
+"CFG9_V0B_STR": {
+"cells": 15,
+"gba": 2776,
+"line": 1
+},
+"CFG9_V1A_STR": {
+"cells": 15,
+"gba": 2777,
+"line": 0
+},
+"CFG9_V1B_STR": {
+"cells": 15,
+"gba": 2777,
+"line": 1
+},
+"CFG9_V2A_STR": {
+"cells": 15,
+"gba": 2779,
+"line": 0
+},
+"CFG9_V2B_STR": {
+"cells": 15,
+"gba": 2779,
+"line": 1
+},
+"CFG9_V3A_STR": {
+"cells": 15,
+"gba": 2781,
+"line": 0
+},
+"CFG9_V3B_STR": {
+"cells": 15,
+"gba": 2781,
+"line": 1
+},
+"CFG9_V3C_STR": {
+"cells": 15,
+"gba": 2781,
+"line": 2
+},
+"CFG9_V4A_STR": {
+"cells": 15,
+"gba": 2784,
+"line": 0
+},
+"CFG9_V4B_STR": {
+"cells": 15,
+"gba": 2784,
+"line": 1
+},
+"CFG9_V4C_STR": {
+"cells": 15,
+"gba": 2784,
+"line": 2
+},
+"CFG9_V5A_STR": {
+"cells": 15,
+"gba": 2783,
+"line": 0
+},
+"CFG9_V5B_STR": {
+"cells": 15,
+"gba": 2783,
+"line": 1
+},
+"CFG9_V5C_STR": {
+"cells": 15,
+"gba": 2783,
+"line": 2
+},
+"CFG9_V6A_STR": {
+"cells": 15,
+"gba": 2786,
+"line": 0
+},
+"CFG9_V6B_STR": {
+"cells": 15,
+"gba": 2786,
+"line": 1
+},
+"CFG9_V7A_STR": {
+"cells": 15,
+"gba": 2787,
+"line": 0
+},
+"CFG9_V7B_STR": {
+"cells": 15,
+"gba": 2787,
+"line": 1
 },
 "CFG9_KEEP_STR": {
 "cells": 4,

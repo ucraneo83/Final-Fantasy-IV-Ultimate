@@ -36,9 +36,10 @@ def down(*way):
         if p.w.pos()[0] != m:
             p.note('route', 'down%x' % m, 'not on $%03x' % m)
             return
-        if (x, y) in people():
-            p.go(m, [(x, y + 1)])
-            p.talk('up', 30000)
+        for _ in range(4):                                   # (a random battle may take one A)
+            if p.w.pos()[0] == m and (x, y) in people():
+                p.go(m, [(x, y + 1)])
+                p.talk('up', 30000)
         p.go(m, [(x, y)])
         p.idle(9000)
 

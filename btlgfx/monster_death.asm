@@ -81,12 +81,18 @@ MonsterDeath:
         bra     @e960
 @e940:  jsr     _02e8dd
         jsr     UpdateBG1Tiles
+.if ULTIMATE
+        jsl     Final9                  ; (Zeromus, or Zeromus EG: ex/grim9.asm)
+.else
         ldy     $1800
         cpy     #$01b7
+.endif
         bne     @e969
         lda     $38e6
         bne     @e969
+.if !ULTIMATE                           ; (Advance: not behind the waves)
         inc     $f4a1
+.endif
         jsr     LoadMonsterTiles
         jsr     TfrRightMonsterTiles
         jsl     _03f591

@@ -1949,7 +1949,7 @@ Done:   plp
 ShopTypeTbl9:
         .byte   0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1
         .byte   1,1,2,2,2,2,0,1,2,2,0,1,0,1,2,2
-        .byte   1,2,2,0,2,2,2,0,1,2,0,2,2,2,2,2
+        .byte   1,2,2,0,2,2,2,0,1,2,0,1,2,2,2,2
 
 ; [ Fat Chocobo: carry set if pair y ($1340) holds inventory pair x's item
 ;   (bit 8 too) and the sum fits in 99 ]
@@ -2093,6 +2093,8 @@ Dmg:    and     #$bfff
         longa
         bne     Cap
 Died:   longa
+        jsl     Deathless9              ; ex/pose9.asm
+        bcs     Cap
         shorta
         inc     a:$3907                 ; targets that died
         longa
@@ -2257,50 +2259,6 @@ Put:    sta     a:$3945
         rtl
 .endproc
 
-; [ Cmd_01: carry set and a = the summon attack if the item used (slot
-;   $26d5) is a Grimoire ($11D-$125: Lunar Odin, Leviathan, Asura, Shiva,
-;   Ifrit, Ramuh, Titan, Bahamut, Dragon; interim: the SNES summons'
-;   attacks) ]
-.a8
-.proc Grimoire9
-        php
-        phx
-        longa
-        lda     a:$26d5
-        sec
-        sbc     #$321a
-        cmp     #$00c0
-        bcs     No
-        tax
-        lda     f:BQ_USE,x
-        sta     f:BQ_T
-        sec
-        sbc     #$011d
-        cmp     #9
-        bcs     No
-        tax
-        lda     f:BQ_T                  ; its name in the name window
-        sta     f:BV_ITEM9
-        shorta
-        lda     f:GrimoireAtk,x
-        plx
-        plp
-        sec
-        rtl
-No:     longa                           ; not a Grimoire: no 9-bit name
-        lda     #0
-        sta     f:BV_ITEM9
-        shorta
-        plx
-        plp
-        clc
-        rtl
-.endproc
-
-GrimoireAtk:
-        .byte   $58,$59,$5a,$52,$54,$53,$55,$5d,$56
-
-.export Grimoire9
 .export BtlApplyHp9, HpDiffA4, AtkHpSat, ObjMaxSat, AtkHp3945, TgtMax3945, TgtCur3945
 
 ; ------------------------------------------------------------------------------
@@ -2346,6 +2304,8 @@ GFX9_OWN        = $7fcb90               ; 1: the monster being loaded uses Monst
         cpx     #3
         bne     :-
         plx
+        lda     #0
+        xba                             ; (b = 0)
         plp
         rtl
 .endproc
@@ -2371,14 +2331,15 @@ GFX9_OWN        = $7fcb90               ; 1: the monster being loaded uses Monst
         iny
         cpy     #8
         bne     :-
-        plp
-        rtl
+        bra     Out
 Hi:     lda     f:MonsterPosHi9,x
         sta     a:$29a5,y
         inx
         iny
         cpy     #8
         bne     Hi
+Out:    lda     #0
+        xba                             ; (b = 0)
         plp
         rtl
 .endproc
@@ -2407,6 +2368,8 @@ Hi:     lda     f:MonsterPosHi9,x
 .proc LoadMonster9
         lda     #0
         sta     f:AI9
+        dec                             ; (either list)
+        sta     f:MOON9
         lda     $bc
         beq     No
         phx
@@ -2443,7 +2406,16 @@ Hi:     lda     f:MonsterPosHi9,x
         plx
         sec
         rtl
-No:     clc
+No:     phx                             ; an original: whose actions are its?
+        lda     $bb
+        longa
+        and     #$00ff
+        tax
+        shorta
+        lda     f:MonMoon9,x
+        sta     f:MOON9
+        plx
+        clc
         rtl
 .endproc
 
@@ -2643,7 +2615,10 @@ Own:    shorta
 :       pla
         clc
         adc     #$b8                    ; ex_mgfx0
-        rtl
+        cmp     #$bb                    ; ex_mgfx3 (the banks between are full)
+        bcc     :+
+        sbc     #$bb-$9f
+:       rtl
 .endproc
 
 ; [ loader: palette index a into BG palette x (as LoadMonsterPal);
@@ -2693,6 +2668,7 @@ Own:    shorta
         ply
         plx
         plp
+        jsl     MorePals9               ; (three palettes: ex/pose9.asm)
         sec
         rtl
 .endproc
@@ -2730,10 +2706,16 @@ Own:    shorta
 AI9             = $7fcb92               ; 1: the monster being set up is $1xx
 THR_HI          = $7fcb93               ; AI HP threshold bits 16-23
 STEAL_HI        = $7fcb94               ; $80: the item being stolen is $1xx
+MOON9           = $7fcb96               ; the original monster being set up:
+                                        ; 1 moon's actions, 0 earth's, $ff
+                                        ; the battle's place decides
 MSG_HI          = $7fcb95               ; 1: message variable 3 is item $1xx
                                         ; (cleared once shown, btl_vwf.asm)
 
+.pushseg
+.segment "ex_ai9"
         .include "../build/u/ai9.asm"
+.popseg
 
 .a8
 .i16
@@ -2761,11 +2743,22 @@ MSG_HI          = $7fcb95               ; 1: message variable 3 is item $1xx
         rtl
 .endproc
 
+; the SNES goes by the place ($38ef); Advance gave each monster its own
+; script, and its new battles mix moon and earth monsters. -> z: earth's
+.proc AiMoon
+        lda     f:MOON9
+        bpl     :+
+        lda     a:$38ef
+:       rtl
+.endproc
+
 .proc AiSelAction
         lda     f:AI9
         bne     :++
-        ldy     #.loword(AIAction1)
-        lda     a:$38ef                 ; moon battles: AIAction2
+        jsl     AiMoon
+        php
+        ldy     #.loword(AIAction1)     ; the moon's: AIAction2
+        plp
         beq     :+
         ldy     #.loword(AIAction2)
 :       lda     #^AIAction1
@@ -2821,6 +2814,95 @@ MSG_HI          = $7fcb95               ; 1: message variable 3 is item $1xx
         rtl
 .endproc
 
+.pushseg
+.segment "ex_ai9"
+; [ $a9: bit 7 set / clear, + $80 the switch (tools/gba_ai.py AI_FLAGS) ]
+; x: where in the monster's script ($3839 its turn, $3659 a counter): done
+; once, it becomes "add 0 to variable 0" (the pictures' part knows no $f8)
+.proc AiSwitch
+        lda     a:$3838,x
+        cmp     #$f8
+        bne     :+
+        lda     a:$3839,x
+        cmp     $a9
+        bne     :+
+        lda     #$f4
+        sta     a:$3838,x
+        stz     a:$3839,x
+        bra     Do
+:       lda     a:$3658,x
+        cmp     #$f8
+        bne     Do
+        lda     #$f4
+        sta     a:$3658,x
+        stz     a:$3659,x
+Do:     lda     $a9                     ; (Zeromus EG's: ex/grim9.asm)
+        cmp     #$7e
+        beq     Zeg
+        cmp     #$7d
+        bne     :+
+Zeg:    jml     ZegAi9
+:       phx
+        lda     $a9
+        and     #$07
+        tax
+        lda     #0
+        sec
+:       rol
+        dex
+        bpl     :-
+        pha                             ; its bit
+        lda     $a9
+        and     #$7f
+        lsr3
+        clc
+        adc     #$10
+        xba
+        lda     #0
+        xba
+        tax
+        pla
+        bit     $a9
+        bpl     Off
+        ora     a:$1280,x
+        bra     :+
+Off:    eor     #$ff
+        and     a:$1280,x
+:       sta     a:$1280,x
+        plx
+        rtl
+.endproc
+
+.export AiSwitch
+
+; [ $a9 set: a battle won without the party's dance ] (the SNES's list, and
+; Advance's own: $08 in its record of 725, 726, 728, 745)
+.proc NoWinAnim9
+        phx
+        php
+        stz     $a9
+        longa
+        longi
+        ldx     #0
+:       lda     f:List,x
+        beq     Out
+        cmp     a:$1800
+        beq     Yes
+        inx
+        inx
+        bra     :-
+Yes:    shorta
+        inc     $a9
+Out:    plp
+        plx
+        rtl
+List:   .word   $00eb,$00f5,$00f0,$00fa,$01a9,$00fe,$00f3,$01b4,$01b7
+        .word   $02d5,$02d6,$02d8,$02e9,0
+.endproc
+
+.export NoWinAnim9
+.popseg
+
 ; [ AICond_01: threshold x / 2 -> $ad (16 bits), THR_HI (bits 16-23) ]
 .proc AiHpThr
         php
@@ -2872,7 +2954,7 @@ Hi:     sta     f:THR_HI
 
 .export AddMonsterXP, AddMonsterGil, GilOfSlot, GfxPropBuf, NameHiSlot, MonNameByte
 
-.export AiSelScript, AiSelCondScript, AiSelAction, AiRdScript, AiRdCondScript
+.export AiMoon, AiSelScript, AiSelCondScript, AiSelAction, AiRdScript, AiRdCondScript
 .export AiRdCond, AiRdAct1, AiRdAct2, AiHpThr, AiHpGe
 
 ; ------------------------------------------------------------------------------

@@ -55,7 +55,11 @@ TreasureMenu:
         inx
         dec     $45
         bne     @d7b0
+.if ULTIMATE
+        jsl     TreasMenu9              ; Advance's screen (menu/treas9.asm)
+.else
         jsr     _01d7f2
+.endif
         jsr     FadeOut
         stz     $1bc6
         jsr     RestoreDlgGfx_far

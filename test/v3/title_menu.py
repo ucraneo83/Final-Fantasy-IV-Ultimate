@@ -141,6 +141,10 @@ e.poke(0x1700, bytes([3, 0, 36]))                                # (as after a s
 press('b', 1, 120)
 ok(title() is None, 'B: the title')
 press('b')
+for f in range(300):                                            # (the crystal sparkles: at the same moment)
+    if bytes(e.rgb()[2]) == seen:
+        break
+    e.run()
 ok(bytes(e.rgb()[2]) == seen, 'the same picture')
 ok(title() == (ALL, 'Load Game'), 'any button: the menu again')
 

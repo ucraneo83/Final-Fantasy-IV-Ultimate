@@ -7,15 +7,123 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w63 (always this name since w45, so that
-  your saves stay with it; CRC32 `6E352FF2`: the changes below). It is
+- `ff4-ult.sfc`: the ROM, version w66 (always this name since w45, so that
+  your saves stay with it; CRC32 `3B12EB27`: the changes below). It is
   an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
 - `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
   must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
   does not load this 8 MB ROM yet: black screen; bsnes untested). Without
   them the game plays normally, just without movies.
 
-## Changed since the last ROM (w62, `F4C8A26C`)
+## Changed since the last ROM (w65, `D0202272`)
+
+- New: Advance's blue windows. Every window goes from light blue at its top to dark blue
+  at its bottom: menus, dialogue boxes, the names of places, shops, battles. Measured on
+  Advance, color by color. The Window Color setting works as there (R, G, B from 0 to 7;
+  the first color is Advance's: R 0, G 0, B 5). A save with the old dark blue gets it too.
+- New: Advance's opening film at power-on, three minutes: "Square Enix presents", text over
+  a sea of clouds, scenes on the maps, with its song. Any button goes to the title. The
+  title left alone for half a minute plays it again, as there. With the movie files next
+  to the ROM the PSP's opening plays at power-on, as before, and this one only when the
+  title waits.
+- New: Config as on Advance: A on a row puts the hand on its value and explains it; A keeps
+  the value, B does not. Left and right on the row still change it at once.
+- New: Advance's treasure screen, when the bag is full: "Found treasure.", Take all / End,
+  what each item is, a question if something would be left.
+- New: with a full bag, Best Equip. says "Please equip manually." and Remove says
+  "Inventory is full.". Before there was only a buzz.
+- Battles in the water caves and on the way to the moon's core have the background of the
+  ground you stand on: water in the water, rock beside it.
+- Zeromus: the friends' prayers follow who is in your party.
+- Some people had each other's lines (the pub in Tomra, the dwarves' castle, Agart, Troia's
+  frog, Baron's locked shops, Edward in bed ...): as on Advance.
+- Fixed: Cid's trial had the overworld's random battles whenever you walked. Advance has
+  none there.
+- Please check: the windows in every menu and in battle, above all while boxes open and
+  close and pages turn; the opening film to its end once; the treasure screen after a
+  battle with a full bag.
+- Load a save made in the game: a save state of an older ROM hangs.
+
+## Changed in w65 (since w64, `FFD6C419`)
+
+- Fixed: a spell that your Reflect throws back onto a boss counts as a hit on him: he
+  answers it, and changes his form when he should (Milon, Zeromus ...). The SNES's game
+  only looked at whom you had aimed at. As on Advance.
+- Fixed: after Golbez in the dwarves' castle, Teleport from the throne room led to the
+  Crystal he had just taken, back in its place, and past the whole Sealed Cave. This one
+  is in every ROM so far, and in the SNES's game.
+- Fixed: after 64 stairs and doors on foot without ever leaving, the way out led to a
+  place made of rubbish. The list of floors no longer starts over.
+- Fixed: in w64 most weapons struck without a sound (swords, spears, katanas, staves,
+  hammers, axes): lost with Advance's new slashes. Every weapon's blow was measured on
+  Advance and sounds as there; two have a sound of their own (item $29, the axe $3E).
+- The sounds of the spells were measured on Advance, one by one: seven attacks have its
+  other sound (Flood among them), some come before or after the first picture as there,
+  and two of Edge's and the monsters' attacks that had lost their sound have it again.
+- Asura on a monster (Grimoire LA): her faces and no more, as on Advance.
+- Fixed: in four treasure rooms the chests looked like pots. As on Advance now: chests
+  that open, pots that stay as they are.
+- Please check: any boss who changes form, with Reflect on your party and spells thrown
+  at yourselves; Teleport and Exit deep in a dungeon; the spells' sounds.
+
+## Changed in w64 (since w63, `6E352FF2`)
+
+- New: Rosa's trial, whole. A town at peace, then lights fall on it. She heals the
+  wounded by speaking to them: 13 people, for Rosa's own MP (Esuna 20, Cure 3).
+  The three lights around her come closer as time runs out: a little more than a
+  minute and a half. Five of those who lie or stand about are no townspeople: they
+  attack. How many she heals decides the gift.
+- New: Cid's trial, whole. He flies people across the world map and each is in a
+  hurry (80, 60, 40, 35 and 30 seconds; no clock is shown, as on Advance). Land by
+  the town, walk in. Only those five towns have a way in, and there is no way back
+  into the ruins before the end. All five in time: the Fiery Hammer.
+- Both open as Cecil's does: a cleared game, the hero in the party, the door under
+  the portrait in the Lunar Ruins.
+- Fights in the Lunar Ruins, the trials and the Cave of Trials have Advance's
+  background, by the floor and even the ground you stand on. Before, all of them
+  had the same grey cave.
+- Please check: in Rosa's trial, whether you can heal all 13 in time, and the menu
+  and a fight in the middle; in Cid's, each flight, a wrong town, a save made on the
+  way, and that your own airships are where you left them afterwards.
+- New: the other six trials (Kain, Edward, Rydia, Yang, Palom and Porom, Edge) are
+  whole too, with their people, scenes, puzzles and rewards. Before they were bare
+  rooms with a battle at the end.
+- New: the Cave of Trials has its village (shops, an inn, shelves of books) and its
+  gates. The Lunar Ruins' floors have what Advance has on them: the merchant, the
+  chests that fight, the numbers on the floor, the bombs, the dragon and the rest.
+- New: the bottom of the Lunar Ruins. Zeromus EG speaks, fights and says farewell;
+  before, the floor was there and nothing happened on it. The first time you enter
+  the Ruins a voice tells what they are.
+- New: the Hall of Prayers as on Advance once all five are together on the moon.
+  Those who are not with you wait there; speak to one and choose who gives way.
+  A message on the moon tells you that it is open.
+- New: people's words follow who is in the party (31 of them: Rosa's mother, the
+  Land of Summons, Eblan, Yang's wife ...), and so do the last scenes and the ending
+  if Edward, Yang, Palom, Porom or Cid went to the core.
+- The 48 new battles were each put beside Advance's: what the monsters do, their
+  numbers, pictures, songs and lines. Several acted like another monster before.
+- Small: the developers' sign in the dwarves' castle; walls and stairs of the
+  two-level maps are Advance's cell by cell (some could be walked through).
+- Please check: a trial with its hero from the door to the reward; changing members
+  in the Hall, then the ending with some of the five; a full run of the Ruins.
+- New: Advance's own drawings of the spells and enemy attacks (fire, ice, the wave,
+  Holy, Bio, Flare, Quake's rift ...), with its colours, its light on the scenery and
+  the tint on who is hit, at its speed. Reflect as on Advance: the blue wall, then the
+  whole spell on the other side.
+- New: the summons with Advance's shows: Shiva's icy field, Ifrit running through his
+  fire, Ramuh's tree of lightning, Titan's rift, Leviathan's wave, Mega Flare ... The
+  field goes black or half dark as there. Odin is the SNES's (the same on both).
+- New: weapons in Advance's colours, and its slashes, claw marks, staff stars and
+  hammer blows; the thrown axe and the boomerang leave their golden cut. The new
+  weapons too.
+- Fixed: in battle, names in the item list came out mixed ("KO er Staff") when the
+  list was scrolled while other text was being written. That one is old: it was in
+  every ROM so far.
+- Please check: spells on several targets and on you, every summon, the phone's speed; a long
+  item list in battle, scrolled fast up and down; a fight with each kind of weapon.
+- Load a save made in the game: a save state of an older ROM hangs.
+
+## Changed in w63 (since w62, `F4C8A26C`)
 
 - New: Cecil's trial in the Lunar Ruins, whole, with its people. It opens as on
   Advance: in a cleared game, with Cecil in the party, by the door under his
@@ -31,8 +139,6 @@ Advance port changed or added.
   its scenes a quarter faster).
 - Please check: every room you meet, what you did and what happened; the menu and
   a battle in the middle of a room (the people must be there afterwards).
-- The other trials still play without their people: they come next.
-- Load a save made in the game: a save state of an older ROM hangs.
 
 ## Changed in w62 (since w61, `7F08A26F`)
 
@@ -784,7 +890,7 @@ know it. A save state or a save file next to the spot saves a lot of time.
 | 2 | All dialogue | The Advance English script, in the Advance font, with the Advance names (Cecil, Rosa, Rydia, Edward, Yang, Palom, Porom, Edge, FuSoYa...). Long lines must not run off the window; pages must not cut words. |
 | 3 | Menus | Advance item, spell, equipment and class names in full, in the Advance font: items, magic, equipment, status, order, save, shops, Namingway, Fat Chocobo. |
 | 4 | Battle | Advance names and messages; monster names in full. Battle backgrounds are the Advance pictures: look for garbage tiles, seams or wrong colours, mostly in boss battles and battles with several kinds of monsters. |
-| 5 | Shops | The Advance stock and prices. New Advance items show their full names. Four SNES shops (3, 12, 25, 32) have no equal Advance shop: if a shop's stock looks wrong, say which town. |
+| 5 | Shops | The Advance stock and prices. New Advance items show their full names. If a shop's stock looks wrong, say which town. |
 | 6 | Maps | Most maps use the Advance art. 67 still use the SNES art (known); report any map whose tiles look broken or mixed. |
 | 7 | Movies (MSU-1) | Each scene below plays its PSP movie instead of the SNES cutscene, then the story goes on. Report a movie that plays at the wrong moment, twice, or not at all, and any scene that is skipped. |
 | 8 | Mysidia, Hall of Prayers, after the Giant of Babil | Stepping into the altar room opens the party menu (Kain, Rosa, Rydia, Edge, Cid, Yang, Edward, Palom, Porom): A moves a character in or out, B leaves. Characters keep their level and equipment. Returning characters who were never with you come back at the SNES levels (Advance's returning levels: not done). |
@@ -798,24 +904,16 @@ Movies, in story order:
 | Travel to the Tower of Zot | ZOT |
 | Leviathan attacks the ship | Leviathan |
 | The Magma Rock opens the hole at Agart | Volcano |
-| Tanks against the Red Wings, underworld | Crash (placement to confirm) |
+| Tanks against the Red Wings, underworld | Crash |
 | Cid's bomb seals the underworld passage | Cid |
 | The Lunar Whale rises (Mysidia) | LunarWhale |
 | The Lunar Whale flies to the moon and back | moon / Earth |
 | The Falcon drills its way up | Drill |
-| The Giant of Babil (three parts) | Bubil 1-3 (placement to confirm) |
+| The Giant of Babil (three parts) | Bubil 1-3 |
 | To the moon after the Giant | moon |
 | Ending | Misidia (solar system), END (the moon departs) |
 
 ## Not done yet (no need to report)
 
-- The four Advance bug fixes.
-- The trials of Kain, Edge, Edward, Palom and Porom, Rydia and Yang, the Cave of
-  Trials and the special floors play without their people: only the texts, battles
-  and rewards are there. Cecil's is whole.
-- Cid's and Rosa's trials, the special floors' scenes, the Ruins' shops and Zeromus
-  EG are not finished.
-- With other members in the party: what Advance's people say about them (some 35
-  lines) and what those members say in the last scenes (some 90).
-- Mysidia's Elder announcing the Cave of Trials (the cave is open without it).
-- World map sprites and vehicles keep the SNES look (W5).
+Nothing that we know of: all of Advance's content, menus, pictures and sounds that belong
+to this project are in. What you find is news to us: please report it.

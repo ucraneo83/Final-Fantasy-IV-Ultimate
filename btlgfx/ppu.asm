@@ -453,7 +453,11 @@ UpdateBG1Tiles:
 @8d3f:  phx
         txa
         sta     $02
+.if ULTIMATE
+        jsl     Slot9                   ; ($ff: not to be seen, ex/pose9.asm)
+.else
         lda     $29b5,x
+.endif
         cmp     #$ff
         beq     @8d9a
         sta     $0a
@@ -461,7 +465,7 @@ UpdateBG1Tiles:
         lda     $29b1,x
         jsr     GetMonsterGfxPropPtr
 .if ULTIMATE
-        lda     f:GFXBUF
+        jsl     BossSmall9              ; (small or a toad: drawn as any other)
 .else
         lda     f:MonsterGfxProp,x
 .endif
@@ -509,7 +513,12 @@ UpdateBG1Tiles:
         inx
         cpx     #8
         bne     @8d3f
-@8da1:  jsl     DrawGhostChars
+@8da1:
+.if ULTIMATE
+        jsl     Ghost9                  ; (and palettes by the tile)
+.else
+        jsl     DrawGhostChars
+.endif
         jmp     UpdateMonsterSizes
 
 ; ------------------------------------------------------------------------------
@@ -1040,6 +1049,9 @@ InitPal:
         inx
         cpx     #$0020
         bne     @90c4
+.if ULTIMATE
+        jsl     GradColor9              ; the windows' shades (ex/grad9.asm)
+.endif
         ldx     $16aa
         stx     $ed52
         stx     $ed5a

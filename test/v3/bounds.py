@@ -4,6 +4,7 @@ Baron's river took its record for an exit; the third time the party stood at
 0, 0 of nowhere). Every map drawn from the GBA, by its cells' levels as
 field/move.asm reads them; then the river itself.
   python3 -I test/v3/bounds.py [rom]"""
+import os
 import subprocess
 import sys
 from multiprocessing import Pool
@@ -91,7 +92,7 @@ def river(path):
 
 if __name__ == '__main__':
     bad = n = 0
-    with Pool(3) as p:
+    with Pool(int(os.environ.get('FF4_JOBS', 3))) as p:
         for mid, step, edge in p.imap_unordered(one, list(gf.rep_plan('.', rom, snes, [])), 4):
             n += 1
             for what, cells in (('a hidden treasure one steps on', step), ('ground that leads off the map', edge)):

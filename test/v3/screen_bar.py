@@ -31,7 +31,7 @@ for f in range(1700):
         e.press('start' if f < 1300 else 'a')
     e.run()
 e.run(30)
-e.frame_png(OUT + '/screen_bar.png')
+e.frame_png(OUT + '/screen_bar.png', flat=True)
 im = Image.open(OUT + '/screen_bar.png').convert('RGB')
 lines = range(16, 160)
 lit = lambda xs: sum(1 for y in lines for x in xs if sum(im.getpixel((x, y))) > 24)  # noqa: E731

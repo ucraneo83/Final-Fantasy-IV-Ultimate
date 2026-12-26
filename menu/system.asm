@@ -304,6 +304,9 @@ ClearText:
 ; [ update window color ]
 
 UpdateWindowColor:
+.if ULTIMATE
+        jsl     GradColor9              ; the windows' shades (ex/grad9.asm)
+.endif
 @fed6:  ldx     $16aa       ; window color
         stx     $a002
         stx     $a00a

@@ -72,6 +72,11 @@ MoonBattleGrp:
 ; [ check random battle ]
 
 CheckBattle:
+.if ULTIMATE
+        lda     f:$70475d               ; Cid's trial (CID_ON, ex/cid9.asm): none, as on
+        beq     @8b3c                   ; Advance (its world 350 has a routine that says no)
+        rts
+.endif
 @8b3c:  lda     $1704
         bne     @8b56
         lda     $a2
@@ -271,7 +276,8 @@ UpdateBattleParams:
 .if ULTIMATE
         lda     f:FLD_B10               ; event special $f0: battle 512 + n
         beq     :+
-        lda     #2
+        eor     #$03                    ; (1: 512 + n; 2: n, on a new map)
+        and     #$02
         sta     $1801
         lda     #0
         sta     f:FLD_B10

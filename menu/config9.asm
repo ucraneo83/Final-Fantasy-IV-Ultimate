@@ -8,7 +8,9 @@
 ; | Advance's B Button Dsh. was ON / OFF), Cursor Pos.                          |
 ; | (Default / Keep), Window Color (R, G, B: 0-7), Bestiary. The value in use |
 ; | is white, the others grey; the row's help is in the window at the bottom; |
-; | up / down move (wrapping), left / right change, B leaves. The SNES rows   |
+; | up / down move (wrapping), left / right change, B leaves. A: the hand goes |
+; | to the value, which has a help of its own; A keeps it, B does not. The SNES |
+; | rows                                                                       |
 ; | Advance does not have (Sound, Controller) are gone; their settings keep   |
 ; | their values. In place of ConfigMenuSelect (config.asm).                  |
 ; +----------------------------------------------------------------------------+
@@ -25,6 +27,8 @@ CFG9_T0         = $1b52                 ; scratch (not the menu's direct page
 CFG9_T1         = $1b53                 ; $42-$45: UpdateCtrl reads $43-$44 as
 CFG9_T2         = $1b54                 ; its button map index, so a value
 CFG9_T3         = $1b55                 ; left in $44 scrambled the buttons)
+CFG9_SEL        = $1b56                 ; the value the hand is at (Cfg9Value)
+CFG9_BLINK      = $1b57
 CFG9_BAR        = $70                   ; OBJ tiles $170-$175 (vram $5700)
 
 ; attribute bytes of bg1 (15, y) (buffer $7e:b600 + y * 64 + x * 2 + 1), on
@@ -72,6 +76,21 @@ Cfg9DrawMain:
         ldy     #.loword(Cfg9KeyWindow)
         jsr     DrawWindow
         jsl     Btn9Config              ; its buttons (menu/btn9.asm)
+        ldx     #0                      ; the widest text of each place that has
+@wide:  phx                             ; several, once: the others take its tiles
+        longa                           ; (until 2026-12-26 each wider one took new
+        lda     f:Cfg9WideTbl,x         ; ones, and the first labels' were gone)
+        tay
+        shorta
+        jsr     DrawPosText
+        plx
+        inx2
+        cpx     #CFG9_WIDE * 2
+        bne     @wide
+        ldy     #.loword(Cfg9TitleWindow)
+        jsr     DrawWindow
+        ldy     #.loword(Cfg9TitleText)
+        jsr     DrawPosText
         ldx     #0
 @lab:   phx                             ; the labels and fixed values
         longa
@@ -122,6 +141,9 @@ Cfg9Loop:
         jsr     Cfg9Color               ; Window Color: R, G, B
         jsr     Cfg9Release
         jmp     @loop
+:       bcs     :+
+        jsr     Cfg9Value               ; Battle Mode .. Cursor Pos.: the value
+        jmp     @loop
 :       cmp     #6
         bne     @no_a
         jsl     Bestiary9               ; Bestiary (bestiary9.asm; it leaves
@@ -166,6 +188,212 @@ Cfg9Loop:
 :       lda     #$01
         jsr     Cfg9Change
         jmp     @loop
+
+; [ the row's value, as on Advance: the hand goes there (the row's blinks), the
+;   window above has the row's name, the one below what the value does; A: it
+;   is the one from now on, B: it is not ]
+
+Cfg9Value:
+        ldy     #.loword(Cfg9TitleWindow)
+        jsr     DrawWindow
+        lda     CFG9_ROW
+        asl
+        jsr     Tax16
+        longa
+        lda     f:Cfg9RowTbl,x
+        tay
+        shorta
+        jsr     DrawPosText
+        jsr     Cfg9Get
+        sta     CFG9_SEL
+        jsr     Cfg9ValHelp
+        jsr     Cfg9Release             ; (the A that opened it)
+@loop:  lda     CFG9_ROW                ; the hand before the value
+        asl4
+        clc
+        adc     #$36
+        xba
+        lda     CFG9_SEL
+        ldy     CFG9_ROW                ; (its low byte: rows 1 and 2 have six)
+        jsr     @where
+        ldy     #$0300
+        jsr     Cfg9Hand
+        inc     CFG9_BLINK              ; .. and the row's
+        lda     CFG9_ROW
+        asl4
+        clc
+        adc     #$36
+        xba
+        lda     CFG9_BLINK
+        and     #$02
+        beq     :+
+        lda     #$f0
+        xba
+:       lda     #$08
+        ldy     #$0304
+        jsr     Cfg9Hand
+        jsr     TfrSpritesVblank
+        jsr     TfrBG1Tiles
+        jsr     UpdateCtrlMenu
+        lda     $01
+        and     #JOY_B
+        bne     @out
+        lda     $00
+        and     #JOY_A
+        bne     @keep
+        lda     $01
+        and     #JOY_LEFT
+        beq     :+
+        lda     CFG9_SEL
+        beq     :+
+        dec     CFG9_SEL
+        jsr     Cfg9ValHelp
+:       lda     $01
+        and     #JOY_RIGHT
+        beq     @loop
+        jsr     @six
+        lda     #1
+        bcc     :+
+        lda     #5
+:       cmp     CFG9_SEL
+        beq     @loop
+        inc     CFG9_SEL
+        jsr     Cfg9ValHelp
+        bra     @loop
+@keep:  jsr     Cfg9Set
+@out:   lda     #$f0
+        sta     $0305
+        ldy     #.loword(Cfg9TitleWindow)
+        jsr     DrawWindow
+        ldy     #.loword(Cfg9TitleText)
+        jsr     DrawPosText
+        jsr     Cfg9Help
+        jsr     Cfg9Colors
+        jmp     Cfg9Release
+; carry set: the row has 1-6
+@six:   lda     CFG9_ROW
+        dec
+        cmp     #2
+        bcs     :+
+        sec
+        rts
+:       clc
+        rts
+; a = a value -> its hand's x (b kept)
+@where: xba
+        pha
+        xba
+        pha
+        jsr     @six
+        pla
+        bcs     :+
+        asl     a                       ; two: 7 cells apart
+        asl     a
+        asl     a
+        sta     CFG9_T0
+        asl     a
+        asl     a
+        asl     a
+        sec
+        sbc     CFG9_T0
+        bra     :++
+:       asl4                            ; six: 2 cells
+:       clc
+        adc     #15 * 8 - 16
+        sta     CFG9_T0
+        pla
+        xba
+        lda     CFG9_T0
+        rts
+
+; [ a hand at x = a, y = b, in the sprites from y ]
+
+Cfg9Hand:
+        longa
+        tax
+        tdc
+        shorta
+        jmp     DrawCursor
+
+; [ the row's value ]
+
+Cfg9Get:
+        lda     CFG9_ROW
+        bne     :+
+        lda     $16be
+        bra     @bit
+:       cmp     #1
+        bne     :+
+        lda     $16ac
+        rts
+:       cmp     #2
+        bne     :+
+        lda     $16ad
+        rts
+:       cmp     #3
+        bne     :+
+        lda     f:DASH9_CFG
+        bra     @bit
+:       lda     $16b7
+@bit:   and     #$01
+        rts
+
+; [ .. is CFG9_SEL now ]
+
+Cfg9Set:
+        lda     CFG9_ROW
+        cmp     #1
+        beq     @speed
+        cmp     #2
+        beq     @msg
+        jsr     Cfg9Get                 ; (the others: turned if it is not)
+        cmp     CFG9_SEL
+        beq     :+
+        jmp     Cfg9Change
+:       rts
+@speed: lda     CFG9_SEL
+        sta     $16ac
+        rts
+@msg:   lda     CFG9_SEL
+        sta     $16ad
+        rts
+
+; [ what the value does ]
+
+Cfg9ValHelp:
+        ldy     #.loword(Cfg9HelpWindow)
+        jsr     DrawWindow
+        lda     CFG9_ROW                ; a help for each value, but one for 1-6
+        jsr     Tax16
+        lda     f:Cfg9ValFirst,x
+        cpx     #1
+        beq     :+
+        cpx     #2
+        beq     :+
+        clc
+        adc     CFG9_SEL
+:       sta     CFG9_T0
+        asl
+        clc
+        adc     CFG9_T0
+        asl
+        jsr     Tax16                   ; three lines, the last one first (a line
+        lda     #3                      ; clears the row above its own)
+@line:  pha
+        phx
+        longa
+        lda     f:Cfg9ValTbl,x
+        beq     :+
+        tay
+        shorta
+        jsr     DrawPosText
+:       shorta
+        plx
+        inx2
+        pla
+        dec
+        bne     @line
+        rts
 
 ; [ change the row's value by a (+1 / -1) ]
 
@@ -674,6 +902,33 @@ CH4B:   def_ptxt 3,25,{CFG9_H4B_STR,0}
 CH5A:   def_ptxt 3,23,{CFG9_H5A_STR,0}
 CH6A:   def_ptxt 3,23,{CFG9_H6A_STR,0}
 
+; .. of each value
+CV0A:  def_ptxt 3,23,{CFG9_V0A_STR,0}
+CV0B:  def_ptxt 3,25,{CFG9_V0B_STR,0}
+CV1A:  def_ptxt 3,23,{CFG9_V1A_STR,0}
+CV1B:  def_ptxt 3,25,{CFG9_V1B_STR,0}
+CV2A:  def_ptxt 3,23,{CFG9_V2A_STR,0}
+CV2B:  def_ptxt 3,25,{CFG9_V2B_STR,0}
+CV3A:  def_ptxt 3,23,{CFG9_V3A_STR,0}
+CV3B:  def_ptxt 3,24,{CFG9_V3B_STR,0}
+CV3C:  def_ptxt 3,25,{CFG9_V3C_STR,0}
+CV4A:  def_ptxt 3,23,{CFG9_V4A_STR,0}
+CV4B:  def_ptxt 3,24,{CFG9_V4B_STR,0}
+CV4C:  def_ptxt 3,25,{CFG9_V4C_STR,0}
+CV5A:  def_ptxt 3,23,{CFG9_V5A_STR,0}
+CV5B:  def_ptxt 3,24,{CFG9_V5B_STR,0}
+CV5C:  def_ptxt 3,25,{CFG9_V5C_STR,0}
+CV6A:  def_ptxt 3,23,{CFG9_V6A_STR,0}
+CV6B:  def_ptxt 3,25,{CFG9_V6B_STR,0}
+CV7A:  def_ptxt 3,23,{CFG9_V7A_STR,0}
+CV7B:  def_ptxt 3,25,{CFG9_V7B_STR,0}
+; the rows' names in the window above
+CN0:    def_ptxt 3,2,{BATTLE_MODE_STR,0}
+CN1:    def_ptxt 3,2,{BATTLE_SPEED_STR,0}
+CN2:    def_ptxt 3,2,{BATTLE_MSG_STR,0}
+CN3:    def_ptxt 3,2,{CFG9_DASH_STR,0}
+CN4:    def_ptxt 3,2,{CURSOR_POS_STR,0}
+
 ; the level digits (CopyText: one row) and their places (R, G, B)
 CD0:    .byte   $80,0
 CD1:    .byte   $81,0
@@ -739,6 +994,16 @@ Cfg9FixedTbl:
 Cfg9HelpTbl:
         .addr   CH0A, CH0B, CH1A, 0, CH2A, CH2B, CH3A, CH3B
         .addr   CH4A, CH4B, CH5A, 0, CH6A, 0
+CFG9_WIDE = 4
+Cfg9WideTbl:
+        .addr   CN1, CV0A, CV5B, CV2B
+Cfg9RowTbl:
+        .addr   CN0, CN1, CN2, CN3, CN4
+Cfg9ValFirst:
+        .byte   0, 2, 3, 4, 6
+Cfg9ValTbl:
+        .addr   0, CV0B, CV0A, 0, CV1B, CV1A, 0, CV2B, CV2A, CV3C, CV3B, CV3A
+        .addr   CV4C, CV4B, CV4A, CV5C, CV5B, CV5A, 0, CV6B, CV6A, 0, CV7B, CV7A
 Cfg9DigitTbl:
         .addr   CD0, CD1, CD2, CD3, CD4, CD5, CD6, CD7
 Cfg9DigitPos:

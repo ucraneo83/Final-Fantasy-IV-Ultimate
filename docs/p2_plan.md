@@ -41,8 +41,10 @@ Formations are still to be located (expected identical).
 4. The Sealed Cave glitch.
 5. A visual bug that made some spells look different when reflected.
 
-Status: 1 (Aim) done; 2-5 wait for their exact descriptions (the user
-can paste the wiki section or allow the wiki's host).
+Status: 1 (Aim) done; 5 done 2026-12-26 (a bounced spell is shown whole on the other
+side, ex/eff9.asm Eff9Back); 2 is not in this ROM (J 1.1: he strikes by himself, measured);
+3 done 2026-12-26 (battle/retal.asm); 4 done 2026-12-26: Teleport after Golbez's scene and
+the list of 64 floors (ex/dash9.asm).
 
 Bugs said to remain in Advance (not fixed here either): Yang's HP stops
 growing at level 60 (fixed only in the EU release, unconfirmed), the back

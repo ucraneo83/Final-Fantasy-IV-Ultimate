@@ -52,6 +52,8 @@ NEW_MONSTERS = 59                             # GBA monsters 224-282 -> $100-$13
 CMD = [4352, 4354, 4356, 4359, 4360, 4353, 4355, 4361, 4365, 4367, 4366, 4357,
        4358, 4362, 4363, 4364, 4369, 4368, 4370, 4376, 4371, None, 4372, 4373,
        4374, 4375, 4382, 4383, 4378, 4377, None, None]
+# 32 on: with the prizes of the trials (ex/cmd9.asm CmdAlias9), items $116-$11C
+CMD9 = [4387, 4389, 4390, 4388, None, 4391, None]
 # SNES class -> GBA class name (the GBA list is in character order)
 CLASS = [3227, 3228, 3230, 3232, 3233, 3229, 3234, 3235, 3236, 3239, 3231, 3240,
          3237, 3238]
@@ -403,7 +405,7 @@ def main():
                 ent.append(encode_field(name(t) if isinstance(t, int) else t, size))
         return ent
     ent = fixed("BattleCmdName", "menu/text/battle_cmd_name_jp.asm", 32, 5, CMD)
-    long_tables["LongCmdName"] = CMD
+    long_tables["LongCmdName"] = CMD + CMD9
     open(os.path.join(outdir, "battle_cmd_name.asm"), "w").write(
         asm_table("BattleCmdName", ent, "battle command names").replace(
             ".list off\n", ".list off\n\n.define BattleCmdNameSize $00A0\n.define BattleCmdNameArrayLength 32\n", 1))
@@ -501,6 +503,7 @@ def main():
     # VWF's codes: SNES codes, "$04 lo hi" GBA glyph, "$06 t" a variable
     # (t: 0/1 number $359a/$359d, 2 character in battle, 3 item, 4 spell or
     # attack, $10 + n the name of character n); $00 ends
+    import gba_ai
     gba_party = [0, 1, 5, 2, 9, 3, 4, 6, 7, 8, 10, 11]   # {158}.. -> SNES name
     enc = {ch: code for code, ch in dec.items()}
     lines = ["; GBA battle messages and dialogue (tools/gba_names.py)", ""]
@@ -510,10 +513,13 @@ def main():
         jp = rip_entries(jp_file, jp_label)
         n = len(jp)
         lines.append(label + ":")
-        lines += ["        .faraddr %s_%d" % (label, i) for i in range(n)]
-        for i in range(n):
-            ent = tm[sec].get(str(i))
-            jpvars = [jp[i][k + 1] & 0x7F for k in range(len(jp[i]) - 1) if jp[i][k] == 0x06]
+        extra = gba_ai.MSG_EXTRA if sec == "battle_dlg" else [0x1FF]     # (the new monsters': $BA ..; Deadly's: 59)
+        assert n == (186 if sec == "battle_dlg" else 59)
+        lines += ["        .faraddr %s_%d" % (label, i) for i in range(n + len(extra))]
+        lines += [".pushseg", '.segment "ex_ai9"']
+        for i in range(n + len(extra)):
+            ent = tm[sec].get(str(i)) if i < n else {"gba": [extra[i - n]]}
+            jpvars = [] if i >= n else [jp[i][k + 1] & 0x7F for k in range(len(jp[i]) - 1) if jp[i][k] == 0x06]
             out = bytearray()
             if ent and sec == "battle_msg" and i == 30:
                 out += bytes((0x06, 0, SNES_CODE["/"], 0x06, 1))
@@ -535,6 +541,7 @@ def main():
                         out += bytes((0x04, enc[ord(tok)] & 0xFF, enc[ord(tok)] >> 8))
             out.append(0)
             lines.append("%s_%d:\n        .byte   %s" % (label, i, ",".join("$%02X" % x for x in out)))
+        lines.append(".popseg")
     open(os.path.join(outdir, "battle_text.asm"), "w").write("\n".join(lines) + "\n")
     # map titles (text_map: GBA index or our English), SNES codes / $04
     lines = ["; map titles (tools/gba_names.py)", "", "FldMapTitleTbl:"]
@@ -685,7 +692,7 @@ def main():
     for i in range(0x48):
         b = b"".join(desc_bytes(x) for x in wrap(spell(i), 208)) + b"\xff"
         lines.append("MagDesc9_%02X:\n        .byte   %s" % (i, ",".join("$%02X" % x for x in b)))
-    lines += [".popseg", "", ".export MagDesc9, MagDescT9, Title9Gfx, Title9X", ".pushseg", '.segment "ex_menu2"']
+    lines += [".popseg", "", ".export MagDesc9, MagDescT9, Title9Gfx, Title9X", ".pushseg", '.segment "ex_title9"']
     # the title menu's texts (ex/title9.asm): the thin font, 8 tiles each, OBJ
     # tiles with colour 1 the ink, 2 the shadow
     gly = open(os.path.join(os.path.dirname(outdir), "gba", "font_thin.gly"), "rb").read()

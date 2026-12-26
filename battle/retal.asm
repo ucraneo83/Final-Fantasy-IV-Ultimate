@@ -14,6 +14,23 @@
 ; [ do retaliation ]
 
 DoRetal:
+.if ULTIMATE
+; a spell the party's Reflect threw back: the monsters it fell on react, as on Advance
+; (the SNES only looked at whom it was cast on: a boss kept his form)
+@c16c:  lda     $34c4
+        bmi     @c172
+        lda     $3523       ; (attack.asm clears it before every act)
+        bne     @c172
+        rts
+@c172:  lda     #$02
+        jsr     ExecBtlGfx
+        lda     $34c4
+        bpl     :+
+        lda     $34c5
+        bra     :++
+:       lda     $3523
+:       sta     $38b2
+.else
 @c16c:  lda     $34c4
         bmi     @c172
         rts
@@ -21,6 +38,7 @@ DoRetal:
         jsr     ExecBtlGfx
         lda     $34c5
         sta     $38b2
+.endif
 @c17d:  lda     $3877
         bne     @c187
         lda     $38b2
@@ -254,7 +272,11 @@ DoRetal:
         bcc     @c3ab
         cmp     #$f4
         bcc     @c3c5
+.if ULTIMATE
+        cmp     #$f9                    ; ($f8: ai.asm ChangeBattleVar)
+.else
         cmp     #$f8
+.endif
         bcs     @c3c6
         phx
         pha

@@ -64,7 +64,7 @@ def note(t, s):
         e.frame_png('build/test/v3/pool/gauge_bad_%02d.png' % len(bad))
 
 
-for f in range(4400):
+for f in range(6000):
     if f in (900, 1100, 1300):
         e.press('start' if f < 1300 else 'a')
     if f == 1330:
@@ -92,7 +92,7 @@ for f in range(4400):
         e.poke(0x2087, b'\0\0')
     if t < 100:
         continue
-    if t > 2600 or W[0x1700] == 9:
+    if t > 4000 or W[0x1700] == 9:
         break
     tb = bytes(W[0x1FE20:0x1FE20 + 61])
     key = tb[:5] + tb[6:10] + b''.join(tb[10 + 10 * r:13 + 10 * r] + tb[15 + 10 * r:20 + 10 * r] for r in range(5)) + tb[60:]
@@ -143,12 +143,13 @@ for f in range(4400):
                  same(a, x, y0 + 12 * r, g) for r, g in enumerate(want))
         looks[where] += 1
         late[where] = 0 if ok else late.get(where, 0) + 1
-        if late[where] == 5:                                 # (the map goes out every few frames)
+        if late[where] == 7:                                 # (a row waits its turn, then for time in a
+                                                             # vblank: 21 frames at most; 1120 pictures)
             note(t, '%s window: not %s' % (where, want))
         if ok and looks[where] in (40, 200):
             e.frame_png('build/test/v3/pool/gauge_%s_%d.png' % (where, looks[where]))
 print('pictures %s; widths seen %d, yellow %s' % (looks, len([s for s in seen if s >= 0]), -1 in seen))
-good = not bad and looks['main'] > 100 and looks['target'] > 20 and len(seen) > 8 and -1 in seen
+good = not bad and looks['main'] > 100 and looks['target'] > 20 and len(seen) > 16 and -1 in seen
 print('\n'.join(bad))
 print('->', 'ok' if good else 'BAD')
 sys.exit(not good)

@@ -291,6 +291,9 @@ DoFightCmd:
         beq     @c6e4       ; branch if not using jump or focus
         asl     $3902
         rol     $3903       ; attack power +100%
+.if ULTIMATE
+        jsl     PowerHit9               ; Deadly (ex/cmd9.asm)
+.endif
 @c6e4:  lda     $2684
         and     #$80
         beq     @c6f1       ; branch if cursed
@@ -323,8 +326,12 @@ DoFightCmd:
 @c730:  lda     $2705
         and     #$08
         beq     @c73d       ; branch if not using focus
+.if ULTIMATE
+        jsl     PowerDef9
+.else
         lsr     $3905       ; defense -100%
         ror     $3904
+.endif
 @c73d:  lda     $2683
         and     #$30
         beq     @c74d       ; branch if attacker is not toad or mini
@@ -343,6 +350,9 @@ DoFightCmd:
         lda     $26ae       ; set crit bonus
         sta     $3901
         jsr     CalcDmg
+.if ULTIMATE
+        jsl     JumpHit9                ; Dbl Jmp
+.endif
         lda     $2699
         and     #$40
         bne     @c7b0       ; branch if attack has drain element

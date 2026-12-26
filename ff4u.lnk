@@ -281,7 +281,7 @@ segments {
     btlgfx_code3: load = bank_01, type = ro, start = $01e300;
     btlgfx_code: load = bank_02, type = ro, align = $80;
     battle_code: load = bank_03, type = ro, align = $80;
-    btlgfx_code2: load = bank_03, type = ro, start = $03f280;
+    btlgfx_code2: load = bank_03, type = ro, start = $03f300;
     sound_code: load = bank_04, type = ro;
     sound_data: load = bank_04, type = ro, start = $04c000;
     title_gfx: load = bank_08, type = ro;
@@ -334,8 +334,23 @@ segments {
     ex_npcpal: load = bank_87, type = ro;
     ex_staff: load = bank_ab, type = ro;         # the staff roll (ex/staff9.asm)
     ex_vm: load = bank_ac, type = ro;            # R7: scripts with people (ex/vm9.asm)
-    ex_vmd: load = bank_ad, type = ro;           # and (tools/gba_actors.py) their code,
+    ex_vmd0: load = bank_ad, type = ro;          # and (tools/gba_actors.py CODE_ROOM) their code,
+    ex_vmd1: load = bank_a3, type = ro;
+    ex_vmd2: load = bank_bf, type = ro;
+    ex_vmd3: load = bank_a2, type = ro;
+    ex_vmd4: load = bank_9b, type = ro;
+    ex_vmd5: load = bank_b5, type = ro;
+    ex_vmd6: load = bank_4b, type = ro;
     ex_vmg0: load = bank_ae, type = ro;          # their pictures
+    ex_vmg1: load = bank_af, type = ro;
+    ex_vmg2: load = bank_bc, type = ro;
+    ex_vmg3: load = bank_bd, type = ro;
+    ex_vmg4: load = bank_bb, type = ro;
+    ex_vmg5: load = bank_be, type = ro;
+    ex_vmg6: load = bank_a1, type = ro;
+    ex_vmg7: load = bank_b0, type = ro;
+    ex_vmg8: load = bank_b2, type = ro;
+    ex_vmg9: load = bank_9c, type = ro;
     ex_music: load = bank_aa, type = ro;         # W3 E3: the Music Player (ex/music9.asm)
     ex_menu2: load = bank_88, type = ro;          # W3: the bestiary (menu/bestiary9.asm)       # G5: MapNpc9, NpcSet9, variant lists
     ex_bpic0: load = bank_89, type = ro;         # W3 B5: the bestiary's pictures (tools/gba_bestiary_pic.py)
@@ -441,13 +456,40 @@ segments {
     ex_flight: load = bank_6e, type = ro;       # Earth and the moon (tools/gba_flight.py)
     ex_dlgptr: load = bank_a4, type = ro;
     ex_trg9: load = bank_a3, type = ro;         # R5: extended trigger scripts (tools/gba_field.py)
+    ex_eff: load = bank_4f, type = ro;            # Advance's battle effects (tools/gba_effects.py)
+    ex_eff0: load = bank_50, type = ro;
+    ex_eff1: load = bank_51, type = ro;
+    ex_eff2: load = bank_52, type = ro;
+    ex_eff3: load = bank_53, type = ro;
+    ex_eff4: load = bank_54, type = ro;
+    ex_eff5: load = bank_55, type = ro;
+    ex_eff6: load = bank_56, type = ro;
+    ex_eff7: load = bank_57, type = ro;
+    ex_eff8: load = bank_58, type = ro;
+    ex_eff9: load = bank_59, type = ro;
+    ex_eff10: load = bank_5a, type = ro;
+    ex_eff11: load = bank_5b, type = ro;
+    ex_eff12: load = bank_5c, type = ro;
+    ex_eff13: load = bank_5d, type = ro;
+    ex_eff14: load = bank_5e, type = ro;
+    ex_eff15: load = bank_5f, type = ro;
+    ex_eff16: load = bank_60, type = ro;
+    ex_eff17: load = bank_61, type = ro;
+    ex_eff18: load = bank_62, type = ro;
+    ex_eff19: load = bank_63, type = ro;
+    ex_eff20: load = bank_64, type = ro;
+    ex_eff21: load = bank_65, type = ro;
+    ex_eff22: load = bank_66, type = ro;
+    ex_eff23: load = bank_67, type = ro;
+    ex_cast: load = bank_4a, type = ro;           # the last scenes' lines for another party (tools/gba_cast.py)
     ex_dlg0: load = bank_a5, type = ro;
     ex_dlg1: load = bank_a6, type = ro;
     ex_dlg2: load = bank_a7, type = ro;
     ex_dlg3: load = bank_a8, type = ro;
     ex_dlg4: load = bank_a9, type = ro;
     ex_evt9e: load = bank_b5, type = ro;        # R5: extended events (tools/gba_field.py)
-    ex_txt9: load = bank_b1, type = ro;         # R5: the new maps' GBA strings (tools/gba_field.py; bank_a9 got full)
+    ex_txt9_0: load = bank_b1, type = ro;         # R5: the new maps' GBA strings (tools/gba_field.py; bank_a9 got full)
+    ex_txt9_1: load = bank_a3, type = ro;
     ex_dlg5: load = bank_aa, type = ro;
     ex_dlg6: load = bank_ab, type = ro;
     ex_dlg7: load = bank_ac, type = ro;
@@ -461,12 +503,44 @@ segments {
     ex_dlg15: load = bank_b4, type = ro;
     ex_menu: load = bank_b6, type = ro;
     ex_ach: load = bank_b0, type = ro;            # P8: the achievements (ex/achieve9.asm)
+    ex_grad: load = bank_ab, type = ro;           # the windows' gradient (ex/grad9.asm)
+    ex_title9: load = bank_32, type = ro;         # the title menu's texts (tools/gba_names.py)
+    ex_intro: load = bank_79, type = ro;         # Advance's opening film (ex/intro9.asm, tools/gba_intro.py)
+    ex_intro_l0: load = bank_76, type = ro;
+    ex_intro_l1: load = bank_77, type = ro;
+    ex_intro_l2: load = bank_78, type = ro;
+    ex_intro0: load = bank_64, type = ro;
+    ex_intro1: load = bank_65, type = ro;
+    ex_intro2: load = bank_66, type = ro;
+    ex_intro3: load = bank_67, type = ro;
+    ex_intro4: load = bank_68, type = ro;
+    ex_intro5: load = bank_69, type = ro;
+    ex_intro6: load = bank_6a, type = ro;
+    ex_intro7: load = bank_6b, type = ro;
+    ex_intro8: load = bank_6c, type = ro;
+    ex_intro9: load = bank_6d, type = ro;
+    ex_intro10: load = bank_70, type = ro;
+    ex_intro11: load = bank_71, type = ro;
+    ex_intro12: load = bank_72, type = ro;
+    ex_intro13: load = bank_73, type = ro;
+    ex_intro14: load = bank_74, type = ro;
+    ex_intro15: load = bank_75, type = ro;
+    ex_intro16: load = bank_7a, type = ro;
+    ex_intro17: load = bank_7b, type = ro;
+    ex_intro18: load = bank_7c, type = ro;
+    ex_intro19: load = bank_7d, type = ro;
+    ex_intro20: load = bank_4c, type = ro;
+    ex_intro21: load = bank_4d, type = ro;
+    ex_intro22: load = bank_4e, type = ro;
     ex_portail: load = bank_49, type = ro;        # the portraits with ailments (portrait9.asm)
     ex_items: load = bank_b7, type = ro;
+    ex_ai9:   load = bank_9e, type = ro;
+    ex_lunar0: load = bank_9c, type = ro;        # the Grimoires' summons (tools/gba_lunar.py)
+    ex_lunar1: load = bank_9e, type = ro;
     ex_mgfx0: load = bank_b8, type = ro;
     ex_mgfx1: load = bank_b9, type = ro;
     ex_mgfx2: load = bank_ba, type = ro;
-    ex_mgfx3: load = bank_bb, type = ro;
+    ex_mgfx3: load = bank_9f, type = ro;
     ex_mgfx4: load = bank_bc, type = ro;
     ex_mgfx5: load = bank_bd, type = ro;
     ex_mgfx6: load = bank_be, type = ro;

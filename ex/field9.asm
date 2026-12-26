@@ -81,6 +81,33 @@ F9_SET_PAL      = $0a00
 
 .a8
 .i16
+; [ the leader's cell, properties in $1e ]: the top cell of an Advance stair is
+; the upper level whichever way he came ($10), its foot the lower one ($20); a
+; cell of both would let him step off its side (on to the lake of the Cave of
+; Trials, until 2026-12-25)
+.a8
+.i16
+.proc StairLevel9
+        lda     f:F9_ON
+        dec
+        bne     No
+        lda     $1e
+        and     #$30
+        beq     No
+        cmp     #$20
+        lda     #2
+        bcc     :+
+        lda     #1
+:       pha
+        lda     $1e
+        and     #$fc
+        ora     $01,s
+        sta     $1e
+        pla
+No:     rtl
+.endproc
+.export StairLevel9
+
 .proc CopyLong9
         ldy     #0
 :       lda     [$18],y
@@ -446,10 +473,54 @@ Tset:   jsr     RuinPatch9              ; the Lunar Ruins' exit 0
 ; $0EDB (tile properties), $7F:4800 (tile formation).
 
 .a8
+; the Hall of Prayers and the foot of Mt. Ordeals after the Giant's fall: Advance's
+; own maps (tools/gba_field.py HALL). $1701, $1702, $1706, $1707: map, cell
+.i16
+.proc Reroute9
+        lda     $1701
+        lsr
+        bcs     No
+        lda     f:$001280+(RR_SW_FALLEN>>3)
+        and     #1<<(RR_SW_FALLEN&7)
+        beq     No
+        lda     $1702
+        cmp     #$17
+        beq     Hall
+        cmp     #$da
+        beq     Hall
+        cmp     #$84
+        bne     No
+        ldx     #RR_FOOT_OPEN           ; the path is there
+        lda     f:$001280+(RR_SW_PATH>>3)
+        and     #1<<(RR_SW_PATH&7)
+        bne     Foot
+        ldx     #RR_FOOT_SHUT           ; it is about to open
+        lda     f:$001280+(RR_SW_CLOUD>>3)
+        and     #1<<(RR_SW_CLOUD&7)
+        beq     No
+Foot:   inc     $1707
+        bra     Put
+Hall:   lda     f:$001800               ; (not in the prayer of the last battle)
+        cmp     #$b4
+        bne     :+
+        lda     f:$001801
+        cmp     #1
+        beq     No
+:       ldx     #RR_HALL
+        inc     $1706
+        inc     $1707
+Put:    txa
+        sta     $1702
+        lda     #1
+        sta     $1701
+No:     rts
+.endproc
+
 .proc LoadMapProp9
         php
         shorta
         longi
+        jsr     Reroute9
         jsl     F9Refresh
         lda     f:F9_ON
         bne     New
@@ -693,7 +764,10 @@ New:    php
         lda     #0                      ; backdrop (colour 0): black, as
         sta     f:$7e0cdb               ; the GBA's map borders
         sta     f:$7e0cdc
+        jsl     Vm9Colors               ; (its scenes tint them)
+        lda     #0
         xba                             ; b = 0 for the caller
+        lda     #0
         plp
         rtl
 .endproc
@@ -718,13 +792,15 @@ ANIM9_N         = $7faf70               ; animations left
 ANIM9_NF        = $7faf71               ; frames of this animation
 ANIM9_B         = $7faf72               ; its frame 0 (Anim9Data offset)
 SKY9_TALL       = $7faf74               ; Bg2Sky9: the background is 32 rows high
+SKY9_AT         = $7faf75               ; 24: the background (SkyAt9), 0 none
 
 .a8
 .proc LoadBGAnimGfx9
         lda     f:F9_GFX
         bne     :+
         jml     LoadBGAnimGfx
-:       php
+:       jsl     FogMap9                 ; (vm9.asm: Rydia's fog on BG2)
+        php
         shorta
         longi
         ldx     #0
@@ -880,6 +956,8 @@ Tiles:  lda     #$80
         sta     f:hBG2HOFS
         xba
         sta     f:hBG2HOFS
+        jsl     Wave9                   ; (vm9.asm: a scene's ripple)
+        jsl     Fog9
         lda     #0
         xba
         lda     #0
@@ -990,13 +1068,9 @@ Done:   plp
 ; a G2 background (Bg2Sky9) beside BG1's layout too: x $80-$bf of 64 rows,
 ; its 32 x 32 copied to 64 x 64 (B2Ring reads (x & 63, y & 63))
 SkyCopy:
-        lda     f:F9_ON
+        jsl     SkyAt9
         bne     :+
-        lda     f:F9_EXT+26
-        ora     f:F9_EXT+27
-        ora     f:F9_EXT+28
-        bne     :++
-:       rts
+        rts
 :       lda     #1
         sta     f:B2SKY
         jsr     Bg2Sky9
@@ -1163,6 +1237,30 @@ B2NB    = $9fb0                         ; runs being built
 B2T     = $9fb1                         ; word: temporary
 B2LAY   = $5c71 + $80                   ; layer A: + y * $100 + x
 
+; [ the metatile at column a, row B2T ] (past the map's edges: what is outside
+; it, not its other end, as RowIn9 in field/tilemap.asm; a floor far below goes on)
+.a8
+.i16
+.proc B2Cell
+        sta     B2T+1
+        lda     a:.loword(PAR9)
+        bne     In
+        lda     B2T
+        ora     B2T+1
+        and     #$c0
+        beq     In
+        lda     a:.loword(PAR9X)
+        rts
+In:     lda     B2T
+        and     #$3f
+        xba
+        lda     B2T+1
+        and     #$3f
+        tax
+        lda     B2LAY,x
+        rts
+.endproc
+
 ; [ a row of B2CNT metatiles of layer A from (B2MX, B2MY) ] (a8 i16, db $7F)
 
 .a8
@@ -1170,14 +1268,11 @@ B2LAY   = $5c71 + $80                   ; layer A: + y * $100 + x
 .proc B2Row
         stz     B2I
 Mt:     lda     B2MY
-        and     #$3f
-        xba
+        sta     B2T
         lda     B2MX
         clc
         adc     B2I
-        and     #$3f
-        tax
-        lda     B2LAY,x
+        jsr     B2Cell
         longa
         and     #$00ff
         asl
@@ -1233,12 +1328,9 @@ Line:   stx     B2OFF
 Mt:     lda     B2MY
         clc
         adc     B2I
-        and     #$3f
-        xba
+        sta     B2T
         lda     B2MX
-        and     #$3f
-        tax
-        lda     B2LAY,x
+        jsr     B2Cell
         longa
         and     #$00ff
         asl
@@ -1591,11 +1683,7 @@ Col:    lda     [$18],y
         ora     f:B2PTR+1
         ora     f:B2PTR+2
         bne     :+
-        lda     f:F9_ON                 ; a G2 background (a ship's sky)
-        bne     Done
-        lda     f:F9_EXT+26
-        ora     f:F9_EXT+27
-        ora     f:F9_EXT+28
+        jsl     SkyAt9                  ; a G2 background (a ship's sky)
         beq     Done
 :       jsr     B2Ring
 Done:   plp
@@ -1604,23 +1692,59 @@ Done:   plp
 
 .export Bg2Restore9
 
+; [ the background behind the map, repeated ] (z: none): RepExt9 +26, a new map's
+; NewSky9 -> SKY9_AT (x kept)
+
+.a8
+.i16
+.proc SkyAt9
+        lda     f:F9_ON
+        bne     New
+        lda     f:F9_EXT+26
+        sta     f:SKY9_AT
+        lda     f:F9_EXT+27
+        sta     f:SKY9_AT+1
+        lda     f:F9_EXT+28
+        sta     f:SKY9_AT+2
+        bra     Test
+New:    phx
+        longa
+        lda     f:F9_IDX
+        and     #$00ff
+        pha
+        asl
+        clc
+        adc     1,s
+        tax
+        pla
+        lda     f:NewSky9,x
+        sta     f:SKY9_AT
+        shorta
+        lda     f:NewSky9+2,x
+        sta     f:SKY9_AT+2
+        lda     #0
+        xba
+        plx
+Test:   lda     f:SKY9_AT
+        ora     f:SKY9_AT+1
+        ora     f:SKY9_AT+2
+        rtl
+.endproc
+.export SkyAt9
+
 .a8
 .i16
 .proc Bg2Sky9
-        lda     f:F9_ON
-        beq     :+
-        rts
-:       lda     f:F9_EXT+26
-        sta     $18
-        lda     f:F9_EXT+27
-        sta     $19
-        lda     f:F9_EXT+28
-        sta     $1a
-        ora     $19
-        ora     $18
+        jsl     SkyAt9
         bne     :+
         rts
-:       lda     [$18]
+:       lda     f:SKY9_AT
+        sta     $18
+        lda     f:SKY9_AT+1
+        sta     $19
+        lda     f:SKY9_AT+2
+        sta     $1a
+        lda     [$18]
         sta     $1b                     ; width
         ldy     #1
         lda     [$18],y
@@ -2077,15 +2201,50 @@ Done:   pla
 
 ; ------------------------------------------------------------------------------
 
+; [ a sign on a vanilla map ] (field/npc.asm: he looks at nobody) -> a: its
+; dialogue (bank 2), 0 none. The developers' in the dwarves' castle ($129).
+.a8
+.proc Sign9
+        lda     f:$001705
+        bne     No
+        lda     f:F9_ON
+        dec
+        beq     No
+        lda     f:$001701
+        beq     No
+        lda     f:$001702
+        cmp     #$29
+        bne     No
+        lda     f:$001706
+        cmp     #4
+        bne     No
+        lda     f:$001707
+        cmp     #15
+        bne     No
+        lda     #176
+        rtl
+No:     lda     #0
+        rtl
+.endproc
+.export Sign9
+
 ; [ per-run chests ] ($08fc = treasure index; a8, i16)
 ; Carry clear: not a pool floor (the vanilla flags apply). Carry set: a =
 ; the flag (check), or its old value after setting it (set); b = 0.
 
 .proc RunChestCheck9
         jsr     RunBit
-        bcc     :+
+        bcc     :++
+        pha
+        lda     f:F9_EXT+28
+        cmp     #2
+        beq     Over
+        pla
         and     f:RUIN_CHESTS,x
-        beq     Set
+        bra     :+
+Over:   pla                             ; (a vanilla map's own chests: overworld half)
+        and     f:$0012a0,x
+:       beq     Set
         lda     #1
 Set:    sec
 :       rtl
@@ -2095,6 +2254,10 @@ Set:    sec
         jsr     RunBit
         bcc     :+
         pha
+        lda     f:F9_EXT+28
+        cmp     #2
+        beq     Over
+        lda     $01,s
         and     f:RUIN_CHESTS,x
         sta     $07
         pla
@@ -2103,6 +2266,15 @@ Set:    sec
         lda     $07
         sec
 :       rtl
+Over:   lda     $01,s
+        and     f:$0012a0,x
+        sta     $07
+        pla
+        ora     f:$0012a0,x
+        sta     f:$0012a0,x
+        lda     $07
+        sec
+        rtl
 .endproc
 
 ; -> carry set and x = byte, a = mask on a pool floor; else carry clear
@@ -2148,9 +2320,11 @@ No:     clc
         sta     $1f
 ; this map's entry
         lda     f:F9_IDX
+        cmp     #F9_FORTUNE             ; (the room after floor 474's questions)
+        beq     :+
         cmp     #F9_VIRT
-        bcc     :+
-        lda     f:RUIN_SEL
+        bcc     :++
+:       lda     f:RUIN_SEL
         ora     #$80
 :       sta     $18
 ; find it in the list
@@ -2463,8 +2637,12 @@ SW_CLEARED      = $60                   ; event switches (tools/gba_events.py)
 
 ; [ moon world entrance: a = destination ] -> carry set: closed
 
+; (first Cid's trial: ex/cid9.asm)
 .proc RuinGate9
-        cmp     #$88                    ; the Lunar Ruins' entrance ($188)
+        jsl     CidGate9
+        bcc     :+
+        rtl
+:       cmp     #$88                    ; the Lunar Ruins' entrance ($188)
         bne     Open
         pha
         lda     f:$7e1700
@@ -2511,6 +2689,8 @@ Seen:   tya
         lda     #0
         sta     f:CLR9_SLOT
         sta     f:CLR9_NO
+        lda     #$5a                    ; (ex/vm9.asm V_CLR)
+        sta     f:$7059ee
         lda     f:$7e1280+SW_CLEARED/8
         ora     #1 << (SW_CLEARED & 7)
         sta     f:$7e1280+SW_CLEARED/8
@@ -2615,7 +2795,7 @@ CharBeat9:
 :       cmp     #$b7
         bcs     @twin
         cmp     #$b0                    ; $af-$b5: after THE END (ex/clear9.asm;
-        bcs     :+                      ; $b1, $b3: field/special.asm; $b6: free)
+        bcs     :+                      ; $b1, $b3: field/special.asm)
         jml     ClearMoon9
 :       bne     :+
         jml     ClearSeal9
@@ -2628,7 +2808,7 @@ CharBeat9:
 :       cmp     #$b5
         bne     :+
         jml     ClearBlack9
-:       rtl
+:       jml     CidStart9               ; $b6: Cid's trial (ex/cid9.asm)
 @twin:
         cmp     #$b9
         beq     Yes                     ; $b9: a script's question: yes
@@ -2885,8 +3065,10 @@ P9_DRAW         = $70470a
         jsr     PatchBit9               ; x: its byte, a: its bit
         ora     f:PATCH_MASK,x
         sta     f:PATCH_MASK,x
-        pla
-        ldx     #1                      ; on screen too
+        lda     f:V_LOADING | $700000   ; (a map that is about to show)
+        eor     #1
+        tax
+        pla                             ; x 1: on screen too
         jsr     PatchOne9
         ply
         plx
@@ -3013,6 +3195,7 @@ Done:   pla
         sec
         sbc     f:P9_K
         inc                             ; -1..16 -> 0..17
+        and     #$7f                    ; (the scroll is 11 bits)
         cmp     #18
         bcs     Off1
         longa
@@ -3024,6 +3207,8 @@ Done:   pla
         sec
         sbc     f:P9_K
         inc                             ; -1..14 -> 0..15
+        and     #$7f                    ; (above the map's edge too: until
+                                        ; 2026-12-25 not drawn there)
         cmp     #16
         bcc     :+
 Off1:   rts

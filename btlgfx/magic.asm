@@ -125,6 +125,9 @@ LoadSummonGfx:
         shorta0
         lda     #^SummonGfxPtrs
         jsr     Load3bppGfx
+.if ULTIMATE
+        jsl     LunarGfx9               ; (a Grimoire's: ex/grim9.asm)
+.endif
         pla
         asl
         tax
@@ -171,7 +174,16 @@ DoItemMagicAnim:
         pla
         jmp     AfterMagicAnim
 @eafd:  pla
-@eafe:  dec
+@eafe:
+.if ULTIMATE
+        pha
+        jsl     Eff9                    ; Advance's drawings (ex/eff9.asm)
+        pla
+        bcc     :+
+        jmp     @eb51
+:
+.endif
+        dec
         longa
         asl2
         tax
@@ -517,6 +529,17 @@ _02ed0d:
 
 ; [  ]
 
+.if ULTIMATE
+EffTint9:                               ; a: which colour (ex/eff9.asm)
+        jsr     _02ed0d
+        rtl
+EffPlain9:
+        jsr     DisableTargetPalEffect
+        rtl
+
+.export EffTint9, EffPlain9
+.endif
+
 _02ed35:
 @ed35:  lda     #$00
         jsr     _02ed0d
@@ -735,7 +758,14 @@ MagicAnim_0b:
         lda     #$ff
         sta     $f320
         stz     $f2d0
+.if ULTIMATE
+        jsl     SumFx9                  ; Advance's (ex/eff9.asm)
+        bcs     :+
+.endif
         jsr     MagicAnim_00
+.if ULTIMATE
+:
+.endif
         jmp     AfterMagicAnim
 
 ; ------------------------------------------------------------------------------
@@ -829,7 +859,14 @@ MagicAnim_11:
         sta     $f2d0
         lda     #$08
         sta     $f326
+.if ULTIMATE
+        jsl     SumFx9                  ; Advance's (ex/eff9.asm)
+        bcs     :+
+.endif
         jsr     MagicAnim_00
+.if ULTIMATE
+:
+.endif
         jsl     IfritAnim
         jmp     AfterMagicAnim
 
@@ -855,6 +892,11 @@ MagicAnim_13:
 
 MagicAnim_14:
 @ef36:  jsl     SylphAnim
+.if ULTIMATE
+        bcc     :+
+        jmp     AfterMagicAnim          ; (Advance has it all in one)
+:
+.endif
         jsr     MagicAnim_00
         jsr     ResetAnimSpritesLarge
         jsr     AfterMagicAnim
@@ -905,6 +947,12 @@ MagicAnim_18:
 MagicAnim_19:
 @ef80:  jsl     AsuraAnim_far
         jsr     AfterMagicAnim
+.if ULTIMATE
+        jsl     SumFx9
+        bcc     :+
+        rts
+:
+.endif
         jmp     MagicAnim_00
 
 ; ------------------------------------------------------------------------------
@@ -1237,11 +1285,16 @@ DarkenBattleBG:
         inx
         cpx     #$0040
         bne     @f232
+.if ULTIMATE
+        jsl     DarkN9                  ; (ex/eff9.asm: black for some summons)
+        tax
+.else
         lda     $1802                   ; battle bg id
         and     #$1f
         tax
         lda     f:DarkenBattleBGTbl,x
         tax
+.endif
 @f249:  jsr     WaitFrame
         jsr     DecBattleBGPal
         dex
@@ -1280,11 +1333,16 @@ LightenBattleBG:
         bne     @f27f
         rts
 @f27f:  stz     $f487
+.if ULTIMATE
+        jsl     DarkN9                  ; (ex/eff9.asm: black for some summons)
+        tax
+.else
         lda     $1802                   ; battle bg id
         and     #$1f
         tax
         lda     f:DarkenBattleBGTbl,x
         tax
+.endif
 @f28d:  jsr     WaitFrame
         txa
         sta     $02
@@ -1802,12 +1860,14 @@ UpdateShakeMonstersOnly:
 
 ; unused
 
+.if !ULTIMATE                           ; (its bytes: ex/eff9.asm's doors above)
 _02f5c3:
 @f5c3:  lda     $1813
         and     #$07
         tax
         jsr     UpdateShakeMonstersAndBG
         rtl
+.endif
 
 ; ------------------------------------------------------------------------------
 

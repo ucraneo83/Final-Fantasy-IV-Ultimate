@@ -528,7 +528,18 @@ Advance:
         inc     $1a
         longa
 :       pla
-        rts
+        cmp     #$07f3                  ; one of several lines (ex/cast9.asm)
+        bcc     :++
+        beq     :+
+        cmp     #$07f4
+        bne     :++
+        jsl     CastJump9
+        shorta
+        jmp     GetCode
+:       jsl     CastAlt9
+        shorta
+        jmp     GetCode
+:       rts
 .endproc
 
 ; [ read the next code without moving the pointer ] (a16 in and out)

@@ -28,10 +28,12 @@
 .import MonPos9
 .endif
 .import BtlTypesHi, SameTypeXY, TypeHiBc, LoadMonster9, MonsterHpHi
-.import AddMonsterXP, AddMonsterGil, GilOfSlot, Grimoire9, BattlePropByte
+.import SelfEnd9, Sung9, AddMonsterXP, AddMonsterGil, GilOfSlot, Grimoire9, TwinName9, PowerHit9, PowerDef9, PowerMsg9, JumpHit9, Miracle9, Twins9, Chant9
+.import Plunder9, Follow9, Script9, GrimHit9, ZegSong9, Bomb9, BombMsg9, MonAgi9, MonStat9, BattlePropByte
 .import KillCount9
-.import AiSelScript, AiSelCondScript, AiSelAction, AiRdScript, AiRdCondScript
-.import AiRdCond, AiRdAct1, AiRdAct2, AiHpThr, AiHpGe, DropSet9, DropPut
+.import AiSelScript, AiSelCondScript, AiMoon, AiSelAction, AiRdScript, AiRdCondScript
+.import Sing9, AutoCmd9
+.import AiRdCond, AiRdAct1, AiRdAct2, AiSwitch, NoWinAnim9, AiHpThr, AiHpGe, DropSet9, DropPut
 .import StealItem9, StealProxy9, STEAL_HI: far, MSG_HI: far
 .export AIScript, AICondScript, AICond, AIAction1, AIAction2, AICondHP, MonsterItems
 .import GaugeTimer
@@ -41,6 +43,7 @@
 .export Battle_ext, Battle_ext2, UpdateEquip_ext
 .if ULTIMATE
 .export MonsterXP, MonsterGil
+.export PlayBattleSong
 .endif
 
 ; ------------------------------------------------------------------------------
@@ -443,8 +446,15 @@ InitBattle:
         beq     @822d                   ; branch if no battle music
         tax
         lda     f:BattleSongTbl,x
+.if ULTIMATE
+        jsl     PlayBattleSong
+        bra     :+
+@822d:  jsl     ZegSong9                ; (ex/grim9.asm)
+:       lda     #$03
+.else
         jsl     PlayBattleSong
 @822d:  lda     #$03                    ; battle graphics $03: init battle graphics
+.endif
         jsr     ExecBtlGfx
         jmp     BattleMain
 
@@ -1140,6 +1150,9 @@ BattleMain:
         lda     $352e
         cmp     #$02
         bne     @8684                   ; branch if not an attack
+.if ULTIMATE
+        jsl     Sung9                   ; ex/pose9.asm
+.endif
         jsr     DoRetal
 @8684:  jmp     @85d9
 
@@ -1343,11 +1356,16 @@ CheckBattleList:
 ; [ check if victory animation is disabled ]
 
 CheckWinAnim:
+.if ULTIMATE
+        jsl     NoWinAnim9              ; ex/items.asm
+        rts
+.else
 @8803:  ldx     #.loword(NoWinAnimTbl)
         stx     $ab
         lda     #^NoWinAnimTbl
         sta     $ad
         jmp     CheckBattleList
+.endif
 
 ; ------------------------------------------------------------------------------
 

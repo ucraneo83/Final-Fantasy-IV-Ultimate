@@ -9,23 +9,12 @@ import runpy
 import sys
 sys.path[:0] = ['test', 'test/v3', 'tools']
 import retro  # noqa: E402
-from gba_lz import lz77  # noqa: E402
 
-G = open('vanilla_gba/ff4a.gba', 'rb').read()
-D = lz77(G, 0x3D2D84)[8:]
-GREY = {1: 31, 2: 28, 3: 23, 4: 15, 5: 9, 6: 0, 9: 26, 10: 25, 11: 21}
-PIC = []                                                    # A, B, L, R: 16 x 16, None or 0-31
-for b in range(4):
-    p = [[None] * 16 for _ in range(16)]
-    for t in range(4):
-        for q in range(64):
-            c = D[32 * (4 + 4 * b + t) + q // 2] >> 4 * (q & 1) & 15
-            if c:
-                p[t // 2 * 8 + q // 8][t % 2 * 8 + q % 8] = GREY[c]
-    PIC.append(p)
+from btn_pics import PIC, TILE  # noqa: E402
+
 LR = {('L', 8, 0), ('R', 232, 0)}
 KEYS = {('A', 180, 189), ('B', 180, 205)}
-BTN = {'status_screen': LR | {('A', 164, 205)}, 'equip_screen': LR, 'magic_screen': LR | KEYS, 'items_screen': KEYS,
+BTN = {'status_screen': LR | {('A', 164, 205)}, 'equip_screen': LR | {('A', 220, 152)}, 'magic_screen': LR | KEYS, 'items_screen': KEYS,
        'config_menu': KEYS,
        'save_screen': {('A', 180, 77), ('B', 180, 101), ('A', 228, 133)}, 'shop_screen': {('A', 228, 197)},
        'fat_name': {('L', 8, 103), ('R', 168, 103), ('A', 192, 117), ('B', 192, 133)},
@@ -82,7 +71,6 @@ def look(e):
 
 
 PEND = {}
-TILE = None
 
 
 def run(self, n=1, *a, **k):
@@ -91,18 +79,6 @@ def run(self, n=1, *a, **k):
     return r
 
 
-def planar(b, t):
-    o = bytearray(32)
-    to = {None: 0, 31: 2, 0: 1, 28: 9, 23: 10, 15: 11, 9: 12, 26: 13, 25: 14, 21: 15}
-    for y in range(8):
-        for x in range(8):
-            c = to[PIC[b][t // 2 * 8 + y][t % 2 * 8 + x]]
-            for pl in range(4):
-                o[(pl >> 1) * 16 + y * 2 + (pl & 1)] |= (c >> pl & 1) << (7 - x)
-    return bytes(o)
-
-
-TILE = planar(0, 2)
 R.run = run
 
 

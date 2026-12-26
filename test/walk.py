@@ -81,6 +81,8 @@ def max_party(e, gear=True, status=True):
 
 
 class Walker:
+    shops = False                                # (True: a scene that does not end is left with B)
+
     def __init__(self, e, log=print, battles=False, assist=False):
         """battles: False sets the map's encounter rate (F9_EXT + 26) to 0
         before each step (a route test, not a battle test). assist: in a
@@ -89,6 +91,7 @@ class Walker:
         self.e, self.log, self.battles, self.assist = e, log, battles, assist
         from battle import Battler
         self.battler = Battler(e)                # (a plan: self.battler.plan)
+        self.never = ()
         self.answer = 'a'                        # events' pages, a yes / no
 
     def help_battle(self, W):
@@ -100,10 +103,11 @@ class Walker:
             if m < 5 and W[b + 9] | W[b + 10]:
                 self.e.poke(b + 7, (9999).to_bytes(2, 'little') * 2)
                 self.e.poke(b + 0x1B, bytes([16, 99]))
-            elif m >= 5 and hp:
+            elif m >= 5 and (hp or W[b + 0x71]):
                 self.e.poke(b + 0x28, b'\x00\x00')
-                if hp > 1:
+                if hp > 1 or W[b + 0x71]:        # (+$71: bits 16-23, ex/items.asm HP_HI)
                     self.e.poke(b + 7, b'\x01\x00')
+                    self.e.poke(b + 0x71, b'\x00')
 
     def pos(self):
         W = self.e.wram()
@@ -136,16 +140,22 @@ class Walker:
                     i -= 1
                     calm = 0
                     continue
-            if W[0x6D5] and not W[0x6B1]:
+            if W[0x6D5] and not W[0x6B1] and not self.scene():
                 calm += 1
                 if calm >= 6:
                     return True
             else:
                 calm = 0
-                if i % 6 == 5:                   # (answer: 'b' says no to a
-                    self.e.press(self.answer, 4)  # yes / no, turning pages too)
+                if i % 6 == 5:                   # (answer: 'b' says no to a yes / no, turning pages too)
+                    # (a shop: out of it again)
+                    self.e.press('b' if self.shops and i >= 60 and i // 30 % 2 else self.answer, 4)
             self.e.run(4)
         return False
+
+    def scene(self):
+        """A new map's own script (ex/vm9.asm) is not ready, or has the leader."""
+        s = self.e.sram()
+        return s[0x5000] == 1 and (not s[0x5002] or s[0x5001])
 
     def path(self, gx, gy, blocked=()):
         """Avoiding trigger cells; through them if there is no other way."""
@@ -159,7 +169,8 @@ class Walker:
         w, h = W[EXT], W[EXT + 1]
         _, x0, y0 = self.pos()
         p = self.props(W, x0, y0)[0]
-        z0 = W[0x6D2] & 3 if p & 4 else p & 3    # field dp $0600: $d2 = $06d2
+        lev = lambda p: (2 if p & 0x10 else 1 if p & 0x20 else p & 3) if W[0x1CBA0] == 1 else p & 3   # (StairLevel9)
+        z0 = W[0x6D2] & 3 if p & 4 else lev(p)   # field dp $0600: $d2 = $06d2
         start = (x0, y0, z0)
         prev = {start: None}
         q = deque([start])
@@ -175,12 +186,14 @@ class Walker:
                 n = (c[0] + dx, c[1] + dy)
                 if not (0 <= n[0] < w and 0 <= n[1] < h) or n in blocked:
                     continue
+                if n in self.never and n != (gx, gy):       # (cells that take him elsewhere)
+                    continue
                 p0, p1 = self.props(W, *n)
                 if not p0 & 7 or not (p0 & 4 or p0 & c[2]):
                     continue
                 if avoid and p1 & 0x80 and n != (gx, gy):   # no trigger on the way
                     continue
-                s = (n[0], n[1], c[2] if p0 & 4 else p0 & 3)
+                s = (n[0], n[1], c[2] if p0 & 4 else lev(p0))
                 if s in prev:
                     continue
                 prev[s] = c

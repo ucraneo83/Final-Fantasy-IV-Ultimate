@@ -24,7 +24,14 @@ HOOK0 = 0x60
 LINES = {(0x47, 86): ("ef03", "ef0a"), (0x84, 13): ("f0a4", "f6a7"),
          (0x48, 671): ("f191", "f6a8"), (0x83, 791): ("f191", "f6a9"), (0x45, 64): ("f191", "f6aa"),
          (0xB6, 4): ("f0a4", "f6ab"), (0xE7, 1255): ("f199", "f6ac"),
+         (0xDC, 7): ("f018", "f6af"),           # the way down in the moon's palace
+         (0x1F, 0): ("f005", "f6b0"), (0x20, 0): ("f005", "f6b0"),     # Baron's locked shops
          (0xE7, 1520): ("f667", "f6ad"), (0xE7, 1808): ("f667", "f6ad")}
+
+# and what Advance alone says, put in: (event, offset): (what is there, what comes before it).
+# $E6: on the moon with all five: members may be changed at the Hall of Prayers
+# $D3: what Cecil says to the dance
+MORE = {(0xE6, 1014): ("fefd13", "f6ae"), (0xD3, 72): ("fff198", "f6b1")}
 
 
 def load_hooks(path):
@@ -63,6 +70,11 @@ def main():
         b = blocks[ev][2]
         assert b[off] == 0xFD and b[off + 1] == special, (ev, off, b[off:off + 2].hex())
         b[off + 1] = HOOK0 + k
+    for (ev, off), (old, new) in MORE.items():
+        b = blocks[ev][2]
+        assert b[off:off + len(old) // 2].hex() == old, (ev, off, b[off - 8:off + 8].hex())
+        assert all(e != ev or o < off for e, o, *_ in hooks), ev
+        b[off:off] = bytes.fromhex(new)
     out, pos = [], 0
     for ev in sorted(blocks, key=lambda e: blocks[e][0]):
         s, e, b = blocks[ev]

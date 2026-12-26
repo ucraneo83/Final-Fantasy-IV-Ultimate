@@ -276,6 +276,10 @@ LoadEnemyCharTiles:
 
 ; [  ]
 
+.if ULTIMATE
+SumRun9:                                ; (ex/eff9.asm)
+.export SumRun9
+.endif
 _01f313:
 @f313:  jsr     _01f33c
         rtl
@@ -345,8 +349,15 @@ _01f367:
 GoblinAnim:
 @f371:  jsr     SummonEntry
         jsr     _01f317
+.if ULTIMATE
+        jsl     SumFx9                  ; Advance's (ex/eff9.asm)
+        bcs     :+
+.endif
         jsr     PlayMagicSfx_near
         jsr     _01f367
+.if ULTIMATE
+:
+.endif
         jsr     SummonExit
         rtl
 
@@ -365,8 +376,15 @@ BombAnim:
 
 ChocoboAnim:
 @f388:  inc     $f327
+.if ULTIMATE
+        jsl     SumFx9                  ; Advance's (ex/eff9.asm)
+        bcs     :+
+.endif
         jsr     PlayMagicSfx_near
         jsr     _01f367
+.if ULTIMATE
+:
+.endif
         stz     $f326
         stz     $f327
         rtl
@@ -964,8 +982,15 @@ _01f75f:
 CockatriceAnim:
 @f7f4:  jsr     SummonEntry
         jsr     _01f317
+.if ULTIMATE
+        jsl     SumFx9                  ; Advance's (ex/eff9.asm)
+        bcs     :+
+.endif
         clr_a
         jsl     DoMagicAnim_far
+.if ULTIMATE
+:
+.endif
         jsr     SummonExit
         rtl
 
@@ -1042,6 +1067,15 @@ DrawShivaSnowSprites:
 
 ShivaAnim:
 @f884:  jsr     SummonEntry
+.if ULTIMATE
+        lda     #$08
+        sta     $f326
+        jsl     SumFx9                  ; Advance's (ex/eff9.asm)
+        bcc     :+
+        jsr     SummonExit
+        rtl
+:
+.endif
         jsr     PlayMagicSfx_near
         lda     #$08
         sta     $f326
@@ -1134,8 +1168,15 @@ RamuhAnim:
 @f942:  jsr     SummonEntry
         lda     #$08
         sta     $f326
+.if ULTIMATE
+        jsl     SumFx9                  ; Advance's (ex/eff9.asm)
+        bcs     :+
+.endif
         clr_a
         jsl     DoMagicAnim_far
+.if ULTIMATE
+:
+.endif
         jsr     SummonExit
         rtl
 
@@ -1147,8 +1188,15 @@ TitanAnim:
 @f953:  jsr     SummonEntry
         lda     #$08
         sta     $f326
+.if ULTIMATE
+        jsl     SumFx9                  ; Advance's (ex/eff9.asm)
+        bcs     :+
+.endif
         lda     #$07
         jsl     DoMagicAnim_far
+.if ULTIMATE
+:
+.endif
         jsr     SummonExit
         rtl
 
@@ -1253,6 +1301,13 @@ _01f9a7:
 
 MistDrgnAnim:
 @f9eb:  jsr     SummonEntry
+.if ULTIMATE
+        jsl     SumFx9                  ; Advance's (ex/eff9.asm)
+        bcc     :+
+        jsr     SummonExit
+        rtl
+:
+.endif
         clr_ax
 @f9f0:  lda     $1900,x     ; rng table
         sta     $f133,x
@@ -1326,6 +1381,14 @@ IfritAnim:
 SylphAnim:
 @fa7e:  stz     $f326
         stz     $f485
+.if ULTIMATE
+        jsl     SumFx9                  ; Advance's (ex/eff9.asm)
+        bcc     :+
+        lda     #$10
+        sta     $f326
+        rtl
+:
+.endif
         jsr     PlayMagicSfx_near
         ldx     #$0078
 @fa8a:  jsr     WaitFrame_near
@@ -1337,6 +1400,9 @@ SylphAnim:
         bne     @fa8a
         lda     #$10
         sta     $f326
+.if ULTIMATE
+        clc
+.endif
         rtl
 
 ; ------------------------------------------------------------------------------
@@ -1354,6 +1420,12 @@ OdinSummonAnim:
         jsr     _01f33c
         dex
         bne     @fab1
+.if ULTIMATE
+        lda     $38ed                   ; (a Grimoire's only hurts them)
+        bpl     :+
+        rtl
+:
+.endif
         lda     #$62
         sta     f:hBG1SC
         clr_a
@@ -1617,11 +1689,19 @@ _01fcb6:
         bne     @fcc4
         jsl     SetMonsterScroll
         lda     #$2c
+.if ULTIMATE
+        jsl     OdinFrame9              ; (the Lunar one: ex/pose9.asm)
+.else
         jsl     _02cc5e
+.endif
         ldx     #$0010
         jsr     SummonWaitX
         lda     #$2a
+.if ULTIMATE
+        jsl     OdinFrame9              ; (the Lunar one: ex/pose9.asm)
+.else
         jsl     _02cc5e
+.endif
         ldx     $34c4
         stx     $f466
         jsl     MagicHitCharAnim
@@ -1670,7 +1750,14 @@ _01fd22:
 ; [ leviathan summon animation ]
 
 LeviathanAnim:
-@fd53:  jsr     PlayMagicSfx_near
+@fd53:
+.if ULTIMATE
+        jsl     SumFx9                  ; Advance's (ex/eff9.asm)
+        bcc     :+
+        rtl
+:
+.endif
+        jsr     PlayMagicSfx_near
         jsr     ResetAnimSpritesLarge_near
         jsr     _01fb1b
         jsr     _01fc51
@@ -1700,9 +1787,16 @@ BahamutAnim:
         jsr     SummonWaitX
         lda     #$08
         sta     $f326
+.if ULTIMATE
+        jsl     SumFx9                  ; Advance's (ex/eff9.asm)
+        bcs     :+
+.endif
         jsr     ResetAnimSpritesLarge_near
         jsr     PlayMagicSfx_near
         jsl     MegaflareAnim
+.if ULTIMATE
+:
+.endif
         jsr     ResetAnimSpritesLarge_near
         rtl
 

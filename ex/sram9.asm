@@ -57,7 +57,8 @@ EXT9_SIG        = $07fe
         longa
         sta     f:EXT9+$7f8             ; (scratch: the slot offset)
         plp
-        bra     LoadExt9
+        jsl     LoadExt9
+        jml     CidLoad9                ; (saved in Cid's trial: ex/cid9.asm)
 New:    plp
         jmp     ClearExt9
 .endproc
@@ -339,6 +340,29 @@ Slot:   .byte   0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
         .byte   0,1,2,3,4,6,12,13
 .endproc
 
+; [ character a, kept out of the party, is well again ] (ex/vm9.asm, op 8B)
+.proc RestoreKept9
+        php
+        shorta
+        longi
+        xba
+        lda     #0
+        xba
+        jsr     KeptOfs9
+        beq     :+
+        longa
+        lda     f:EXT9+9,x
+        sta     f:EXT9+7,x
+        lda     f:EXT9+$0d,x
+        sta     f:EXT9+$0b,x
+        lda     #0
+        sta     f:EXT9+3,x
+        sta     f:EXT9+5,x
+:       plp
+        rtl
+.endproc
+.export RestoreKept9
+
 ; ------------------------------------------------------------------------------
 
 ; The Lunar Ruins' trials take members out of the party and put them back
@@ -488,6 +512,8 @@ Build:  clc
         sta     f:TWIN_EVT+1            ; FD $C0+n: leaves
         txa
         sta     f:TWIN_EVT+5            ; FD $BA, E7 n: comes back
+        sta     f:$705004               ; (V_LOOK, ex/vm9.asm: who leads there, his class
+                                        ; + 1, which is 8 or 9 again)
         lda     #$fd
         sta     f:TWIN_EVT
         sta     f:TWIN_EVT+2
@@ -580,36 +606,6 @@ Find:   lda     $1000,y
         rts
 Got:    sec
         rts
-.endproc
-
-; [ is roster row a in the party? ] -> carry
-
-.proc RosterIn9
-        php
-        shorta
-        longi
-        phy
-        phx
-        pha
-        lda     #0
-        xba
-        pla
-        tax
-        lda     f:RosterId9,x
-        jsr     FindChar9
-        plx
-        ply
-        bcs     :+
-        lda     #0
-        xba
-        plp
-        clc
-        rtl
-:       lda     #0
-        xba
-        plp
-        sec
-        rtl
 .endproc
 
 ; [ menu start: roster characters never kept get a record (CharProp) ]
@@ -726,61 +722,126 @@ Eq:     longa
         rts
 .endproc
 
-; [ roster row a: in the party -> kept; kept -> in the party (a free slot) ]
+; the menu "Replace who?" (menu/roster9.asm). SW_NEW: $1140, the sixth place,
+; holds the one who waits; what was there meanwhile in SW_KEEP
+SW_NEW          = $1140
+SW_KEEP         = $7fcd40               ; 64 (the battle's scenes', ex/pose9.asm)
 
-.proc RosterToggle9
+; [ who was spoken to (variable $2D of the Hall's script: Advance's number) takes
+;   the sixth place ] -> carry: he waits
+.proc SwapOpen9
+        php
+        shorta
+        longi
+        lda     #0
+        xba
+        lda     f:$7050da               ; ex/vm9.asm V_VAR + 2 * $2d
+        cmp     #14
+        bcs     None
+        tax
+        lda     f:Who,x
+        beq     None
+        jsr     KeptOfs9
+        beq     None
+        ldy     #0
+:       lda     SW_NEW,y
+        phx
+        tyx
+        sta     f:SW_KEEP,x
+        plx
+        lda     f:EXT9,x
+        sta     SW_NEW,y
+        inx
+        iny
+        cpy     #64
+        bne     :-
+        lda     #0
+        xba
+        plp
+        sec
+        rtl
+None:   lda     #0
+        xba
+        plp
+        clc
+        rtl
+Who:    .byte   0,20,16,17,14,0,5,7,8,9,18,0,0,17       ; Advance's number -> id
+.endproc
+
+; [ he and the member in slot a change places ]
+.proc SwapWith9
         php
         shorta
         longi
         pha
+        longa
+        and     #$00ff
+        asl6
+        tax
+        shorta
+        ldy     #0
+:       lda     $1000,x
+        pha
+        lda     SW_NEW,y
+        sta     $1000,x
+        pla
+        sta     SW_NEW,y
+        inx
+        iny
+        cpy     #64
+        bne     :-
         lda     #0
         xba
         pla
-        tax
-        lda     f:RosterId9,x
-        pha
-        jsr     FindChar9
-        pla
-        bcc     Join
-        jsl     PartyStore9             ; leave: kept by the Hall
-        bra     Done
-Join:   sta     f:R9_ID
-        lda     f:R9_ID
-        jsr     KeptOfs9
-        beq     Done                    ; nothing kept
-        lda     #0
-        jsr     FindChar9               ; a free slot (id 0)
-        bcc     Done
-        phy
-        lda     #$40
-        sta     f:R9_K
-:       lda     f:EXT9,x
-        sta     $1000,y
-        inx
-        iny
-        lda     f:R9_K
-        dec
-        sta     f:R9_K
-        bne     :-
-        longa
-        txa
-        sec
-        sbc     #$40
-        tax
-        shorta
-        lda     #0
-        sta     f:EXT9,x                ; no longer kept
-        jsl     AchRoster9              ; ("New Faces": a friend called back; until
-                                        ; 2026-12-22 it was told as one left)
-        longa
-        pla                             ; slot offset -> slot index
-        lsr6
-        shorta
         jsl     UpdateEquip_ext         ; the stats from the equipment
-Done:   lda     #0
+        lda     #0
         xba
         plp
         rtl
 .endproc
 
-.export RosterIn9, RosterSeed9, RosterToggle9
+; [ the menu closes: who waits now is kept, nobody in the party is ]
+.proc SwapClose9
+        php
+        shorta
+        longi
+        ldy     #0                      ; the party's: no longer kept
+L:      lda     $1000,y
+        and     #$1f
+        beq     :+
+        jsr     KeptOfs9
+        beq     :+
+        lda     #0
+        sta     f:EXT9,x
+        jsl     AchRoster9              ; ("New Faces": a friend called back)
+:       longa
+        tya
+        clc
+        adc     #$0040
+        tay
+        shorta
+        cpy     #$0140
+        bne     L
+        lda     SW_NEW
+        and     #$1f
+        beq     Back
+        jsr     KeptOfs9
+        ldy     #0
+:       lda     SW_NEW,y
+        sta     f:EXT9,x
+        inx
+        iny
+        cpy     #64
+        bne     :-
+Back:   ldx     #63
+:       lda     f:SW_KEEP,x
+        sta     SW_NEW,x
+        dex
+        bpl     :-
+        lda     #0
+        xba
+        plp
+        rtl
+.endproc
+
+.export SwapOpen9, SwapWith9, SwapClose9, RosterSeed9

@@ -179,6 +179,9 @@ _eec7:  sta     $ef88       ; set flash color components
 
 SpecialAnim_ad:
 @eee1:  jsr     SpecialAnim_ab
+.if ULTIMATE
+        jsl     NextForm9               ; ex/pose9.asm
+.endif
         jsl     UpdateBG1Tiles_far
         jsl     ModifyBG1Tiles
         lda     #$59

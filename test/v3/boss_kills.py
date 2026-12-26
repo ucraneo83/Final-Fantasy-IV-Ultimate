@@ -2,6 +2,7 @@
 real battle (ex/bestiary9.asm KillCount9): each boss's own formation, fought
 by a strong party.
   python3 -I test/v3/boss_kills.py [rom]"""
+import os
 import re
 import subprocess
 import sys
@@ -78,7 +79,7 @@ for name, mon in want:
     c += [512 + k for k in range(len(b9) // 8) if has(b9[8 * k:8 * k + 8], snes, hi9[512 + k])]
     jobs += [(name, mon, f) for f in (c[-1:] if mon != 187 else c[1:])]        # (187's first: the duel Edge loses)
 bad = 0
-with ThreadPoolExecutor(4) as ex:
+with ThreadPoolExecutor(int(os.environ.get('FF4_JOBS', 4))) as ex:
     R = ex.map(lambda j: subprocess.run(['python3', '-I', __file__, ROM, str(j[1]), str(j[2]), '-one'],
                                              capture_output=True, text=True), jobs)
     for (name, mon, form), r in zip(jobs, R):

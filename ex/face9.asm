@@ -550,7 +550,13 @@ Last:   lda     $08
         cmp     #7
         bne     Out
         ldx     #7
+        lda     f:$7059e8               ; (V_FOG, vm9.asm: palettes 4-7 are in it)
+        beq     :+
+        ldx     #3
         lda     $08
+        asl4
+        sta     $08
+:       lda     $08
 :       asl
         bcc     Got
         dex
@@ -708,6 +714,9 @@ Full:   shorta
         bcs     Out
         lda     #4
         sta     f:FACE_HOLD
+        lda     f:FACE_WANT             ; whoever is behind its portrait goes now: the
+        beq     Out                     ; box loses its priority there with the next nmi
+        jsr     UnderFace9              ; (a hat was seen in it for a frame, 2026-12-25)
 Out:    rtl
 .endproc
 

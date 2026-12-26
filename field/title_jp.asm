@@ -40,7 +40,14 @@ ShowTitle:
         sta     $1e01
         jsl     ExecSound_ext
 .if ULTIMATE
-@song:
+@song:  longa
+        lda     #0
+        sta     f:TT9_IDLE
+        tdc
+        xba
+        shorta
+TT9_IDLE        = $7f6ffe               ; 2: frames without a button (in the maps' buffer)
+TT9_WAIT        = 1860                  ; Advance's
 .endif
         jsl     InitHWRegs
         lda     #3
@@ -289,6 +296,23 @@ ShowTitle:
 .endif
         bne     @8802                   ; branch if a button is pressed
         stz     $54
+.if ULTIMATE
+        longa                           ; left alone for half a minute: Advance's
+        lda     f:TT9_IDLE              ; opening film (ex/intro9.asm), and the
+        inc                             ; title anew
+        sta     f:TT9_IDLE
+        cmp     #TT9_WAIT
+        tdc
+        xba
+        shorta
+        bcc     @idle
+        lda     #0
+        jsr     FadeOut
+        jsr     ScreenOff
+        jsl     Intro9
+        jmp     ShowTitle
+@idle:
+.endif
         jmp     @8809
 @8802:  lda     $54
         bne     @8809

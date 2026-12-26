@@ -133,7 +133,11 @@ TimerEffect_03:
 .endif
         jsr     Lsr_3
         sta     $a9
+.if ULTIMATE
+        jsl     Bomb9                   ; (ex/grim9.asm)
+.else
         lda     $a9
+.endif
         bne     @a92d
         inc     $a9
 @a92d:  shorta0
@@ -145,6 +149,10 @@ TimerEffect_03:
         lda     $aa
         sta     $34d5,x
         jsr     ApplyDmg
+.if ULTIMATE
+        jsl     BombMsg9                ; (nothing is said of Bahamut's)
+        bcs     :+
+.endif
         lda     #$f8        ; display text
         sta     $33c2
         lda     #$03        ; battle message
@@ -153,6 +161,9 @@ TimerEffect_03:
         sta     $34ca
         lda     #$05        ; battle graphics $05: graphics script
         jsr     ExecBtlGfx
+.if ULTIMATE
+:
+.endif
         jsr     UpdateDead
         lda     #$11        ; battle graphics $11: display damage numerals
         jsr     ExecBtlGfx

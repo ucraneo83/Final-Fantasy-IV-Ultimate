@@ -866,7 +866,11 @@ PushMapStack:
 .endif
         cpx     #$00c0
         bcc     @9d2f
+.if ULTIMATE
+        jsl     WayFull9                ; -> x
+.else
         ldx     #0
+.endif
 @9d2f:  stx     $172c
         plx
         rts
@@ -894,8 +898,13 @@ CheckTriggerWorld:
         lda     $1704
         bne     @9d5b
         inc     $1a02
-@9d5b:  lda     $1704
+@9d5b:
+.if ULTIMATE
+        jsl     CidShip9                ; (not in Cid's trial)
+.else
+        lda     $1704
         cmp     #$04
+.endif
         bne     @9d81
         lda     $06b7
         cmp     #$10

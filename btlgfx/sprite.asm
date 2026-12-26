@@ -1647,6 +1647,12 @@ DrawWeaponHit:
         bne     @e643
         rts
 @e643:  stz     $f0c1                   ; disable hit sprite update
+.if ULTIMATE
+        jsl     Hit9Draw                ; one of Advance's (ex/eff9.asm)
+        bcc     :+
+        rts
+:
+.endif
         lda     $f0c7
         bne     @e650
 

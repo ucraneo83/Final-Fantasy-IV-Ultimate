@@ -353,7 +353,12 @@ _ad78:  stz     $38e7
         bra     @b019
 @b017:  lda     #$21
 @b019:  sta     $2051,x     ; do nothing
-@b01c:  jsr     ExecCmd
+@b01c:
+.if ULTIMATE
+        stz     $3522               ; nothing thrown back yet
+        stz     $3523
+.endif
+        jsr     ExecCmd
         clr_a
         lda     $38b3
         bne     @b042
@@ -375,6 +380,9 @@ _ad78:  stz     $38e7
         jsr     AddRetal
 @b04a:  jsr     UpdateDead
         stz     $38e4
+.if ULTIMATE
+        jsl     Script9                 ; (ex/cmd9.asm)
+.endif
         clr_ax
 @b052:  lda     $33c2,x     ; copy graphics script to buffer
         sta     $289c,x
@@ -388,6 +396,12 @@ _ad78:  stz     $38e7
         jsr     ExecBtlGfx
         lda     #$0b        ; battle graphics $0b: draw monster names
         jsr     ExecBtlGfx
+.if ULTIMATE
+        jsl     Follow9                 ; a second part of the same act
+        bcc     :+
+        jmp     _ad78
+:
+.endif
         lda     $390a
         bne     @b09d       ; return if no retaliation ???
         stz     $d6
@@ -685,10 +699,19 @@ UpdateDead:
 ; [ add attack to retaliation stack ]
 
 AddRetal:
+.if ULTIMATE
+@b288:  lda     $34c5
+        bit     $34c4
+        bmi     :+
+        lda     $3523       ; those a spell was thrown back on (retal.asm)
+        beq     @b2d6
+:       sta     $a9
+.else
 @b288:  lda     $34c4
         bpl     @b2d6       ; return if character target
         lda     $34c5       ; targets mask
         sta     $a9
+.endif
         clr_ax
 
 ; start of monster loop

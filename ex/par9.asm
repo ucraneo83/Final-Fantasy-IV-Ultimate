@@ -29,6 +29,14 @@ PAR9            = $7f9ff2               ; $40 + oy; 0: BG2 scrolls with BG1
 .proc Bg2Split9
         lda     f:F9_GFX
         beq     No
+        lda     f:$7059e8               ; (V_FOG: it stands still, vm9.asm)
+        beq     :+
+        ldx     #0
+        stx     $5e
+        stx     $60
+        sec
+        rtl
+:
         lda     f:B2PTR
         ora     f:B2PTR+1
         ora     f:B2PTR+2
@@ -83,13 +91,9 @@ Far:    longa
 
 .a8
 .proc SkyStep9
-        lda     f:F9_ON
-        bne     Van
         lda     f:F9_GFX
         beq     Van
-        lda     f:F9_EXT+26
-        ora     f:F9_EXT+27
-        ora     f:F9_EXT+28
+        jsl     SkyAt9
         beq     Van
         lda     f:SKY9_TALL             ; the underworld from above: its left and
         beq     :+                      ; right sides do not meet: 15 of its 16

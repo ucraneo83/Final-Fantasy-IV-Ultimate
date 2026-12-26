@@ -57,31 +57,7 @@ MAP_ENTRY = {}    # GBA map -> trigger name
 MAP_TILES = {}    # GBA map -> [(x, y, trigger name)]
 MAP_PROPS = {}    # GBA map -> {(x, y): (byte0, byte1)} property overrides
 
-# Cave of Trials entrance (GBA map 424, script 1119): "!?", "Step inside
-# if you wish to test yourself", once.
-EVENTS["cot_entry"] = [("text", 0x13AF), ("text", 0x13B0), ("set", SW_COT_SEEN)]
-TRIGGERS["cot_entry"] = [([SW_COT_SEEN], "cot_entry"), ([], None)]
-MAP_ENTRY[424] = "cot_entry"
-
-# B8 gates (script 1127): the role's character in the party (GBA op 97) ->
-# "To approach me..." and the battle, then the reward; otherwise the gate's
-# refusal ("I wish to test... You are forbidden to enter."). The gates are
-# tiles stepped on until the GBA sprites are imported (G5).
-for role, (x, y), msg, form, item, got in COT_GATES:
-    name = "cot_gate_" + role
-    EVENTS[name] = [("text", 0x13B7), ("battle", form), ("text", got),
-                    ("give", item + NEW_ITEM_SHIFT), ("set", SW_COT_GATE[role])]
-    EVENTS[name + "_no"] = [("text", msg)]
-    TRIGGERS[name] = [([SW_COT_GATE[role], ("party", JOB[role])], name),
-                      ([SW_COT_GATE[role]], name + "_no"), ([], None)]
-    MAP_TILES.setdefault(432, []).append((x, y, name))
-
-# B8 pads: the left one is a save point, the right one warps to the surface
-# (GBA: map 423 (14, 12), the Mt. Ordeals entry; SNES $84, overworld half).
-# TODO A5 / G2: the SNES position on $84.
-EVENTS["cot_warp"] = [("yesno", 0x13B8, [("warp", 0x84, 13, 11, 2, 0)], [])]
-TRIGGERS["cot_warp"] = [([], "cot_warp")]
-MAP_TILES[432].append((20, 16, "cot_warp"))
+# (its entrance 424 and its last floor 432 keep Advance's own scripts: ex/vm9.asm)
 MAP_PROPS[432] = {(18, 16): (0x0B, 0x00)}       # save point (SNES event $76)
 
 
@@ -137,6 +113,10 @@ def cmd_bytes(cmds, gmap, strings_of_map):
                 b += bytes((0xFE, m, (d << 6) | x, y, (0x80 if half else 0) | veh))
             elif op == "wait":
                 b += bytes((0xE9, c[1]))
+            elif op == "shop":
+                b += bytes((0xED, c[1]))
+            elif op == "raw":
+                b += c[1]
             elif op == "special":
                 b += bytes((0xFD, c[1]))
             elif op == "fade":
@@ -209,22 +189,26 @@ def trigger_bytes(name, event_index):
     return bytes(b)
 
 
-# Mt. Ordeals foot (SNES $84 drawn from GBA 423): the Cave of Trials door
-# (GBA 13,11 = SNES 13,10) leads to the entrance (GBA 424 = $17F, 7,18)
-# once the Giant of Babil has fallen (switch $48, set by event $E6). The
-# door is drawn from the start; before that it does nothing.
+# Once the Giant of Babil has fallen (switch $48, set by event $E6) the Hall of
+# Prayers and the foot of Mt. Ordeals are Advance's own maps with their scripts
+# (gba_field.py HALL): who is not in the party waits there and joins; then the path
+# to the Cave of Trials opens. Their ways out, and the Cave's door:
 SW_GIANT = 0x48
-EVENTS["cot_door"] = [("warp", 0x7F, 7, 18, 0, 1)]
-TRIGGERS["cot_door"] = [([("set", SW_GIANT)], "cot_door"), ([], None)]
-SNES_TILES = {0x84: [(13, 10, "cot_door")]}     # vanilla maps' extra triggers
-
-# Mysidia's Hall of Prayers (SNES $17 / $DA, GBA 110): after the Giant of
-# Babil, the way into the altar room (5,5; on the GBA, the Hall's entry
-# script) opens the party change (special $BE: menu/roster9.asm).
-EVENTS["roster"] = [("special", 0xBE)]
-TRIGGERS["roster"] = [([("set", SW_GIANT)], "roster"), ([], None)]
-SNES_TILES[0x17] = [(5, 5, "roster")]
-SNES_TILES[0xDA] = [(5, 5, "roster")]
+SNES_TILES = {}                                 # vanilla maps' extra triggers
+SKIP_EXITS = set()                              # (GBA map, exit index) not converted
+EVENT_MAP = {}
+for _n, _k, _exits, _cells, _to in (
+        ("hall_out", 110, (0,), [(6, 13)], ("warp", 0x88, 11, 5, 2, 0)),
+        ("foot_up", 111, (0,), [(19, 10)], ("warp", 0x85, 10, 24, 0, 0)),
+        ("foot_out", 111, (1,), [(20, 32), (21, 32), (20, 33), (21, 33)], ("warp", 0xFB, 218, 200, 0, 0)),
+        ("path_up", 423, (0,), [(19, 10)], ("warp", 0x85, 10, 24, 0, 0)),
+        ("path_out", 423, (1,), [(20, 32), (21, 32), (20, 33), (21, 33)], ("warp", 0xFB, 218, 200, 0, 0)),
+        ("cot_door", 423, (2,), [(13, 11)], ("gbawarp", 424, 7, 18, 0))):
+    EVENTS[_n] = [_to]
+    EVENT_MAP[_n] = _k
+    TRIGGERS[_n] = [([], _n)]
+    MAP_TILES.setdefault(_k, []).extend(c + (_n,) for c in _cells)
+    SKIP_EXITS |= {(_k, x) for x in _exits}
 
 # Lunar Ruins entrance (GBA 422, script 1208): every entry starts a new run
 # (special $BD: the floor lists shuffled, per-run state cleared). The
@@ -271,7 +255,7 @@ HUBS = [
     # GBA hub, who, portrait string, trial entry (GBA map, x, y) or None
     (351, "kain", 0x15A4, (352, 17, 28)),
     (361, "cecil", 0x15A7, (362, 7, 24)),
-    (377, "cid", 0x15A9, None),             # Cid's trial: GBA world 350 (R5)
+    (377, "cid", 0x15A9, None),             # Cid's trial: GBA world 350
     (384, "edge", 0x15A3, (385, 13, 41)),
     (390, "edward", 0x15A5, (391, 16, 30)),
     (397, "palom", 0x15A8, (398, 22, 43)),  # Palom and Porom
@@ -279,37 +263,23 @@ HUBS = [
     (416, "rydia", 0x15A6, (417, 29, 57)),
     (418, "yang", 0x15A2, (419, 17, 58)),
 ]
-SKIP_EXITS = set()                          # (GBA map, exit index) not converted
-EVENT_MAP = {}
 for hub, who, portrait, entry in HUBS:
+    # (since 2026-12-25 Advance's own script runs there, ex/vm9.asm: its pads, its
+    # portrait in the way of the door while that is shut; only the way in is here)
     n = "ruin_hub%d" % hub
-    EVENTS[n + "_warp"] = [("yesno", 0x13B8, [("warp", 0xFD, 45, 59, 0, 0)], [])]
-    TRIGGERS[n + "_warp"] = [([], n + "_warp")]
-    EVENTS[n + "_sealed"] = [("text", portrait), ("text", 0x15A1)]
-    blocks = [([("set", SW_DONE[who])], n + "_sealed")]
-    if entry:
-        EVENTS[n + "_open"] = [("special", 0xBC), ("gbawarp", entry[0], entry[1], entry[2], 0)]
-        if who == "palom":
-            party = [("party", CLASS["palom"]), ("party", CLASS["porom"])]
-            blocks += [([("set", SW_BEAT["palom"])] + party, n + "_open"),
-                       ([("set", SW_BEAT["porom"])] + party, n + "_open")]
-        elif who == "cecil":
-            blocks += [([("set", SW_CLEARED), ("party", CLASS["cecil"])], n + "_open")]
-        else:
-            blocks += [([("set", SW_BEAT[who]), ("party", CLASS[who])], n + "_open")]
+    blocks = []
+    if entry or who == "cid":                 # (Cid's: the overworld, ex/cid9.asm)
+        EVENTS[n + "_open"] = [("special", 0xBC)] + (
+            [("gbawarp", entry[0], entry[1], entry[2], 0)] if entry else [("special", 0xB6), ("warp", 0xFB, 221, 97, 0, 0)])
         EVENT_MAP[n + "_open"] = hub
-    blocks.append(([], n + "_sealed"))
-    TRIGGERS[n + "_door"] = blocks
-    MAP_TILES.setdefault(hub, []).extend([(16, 39, n + "_warp"), (12, 34, n + "_door")])
+        if who != "kain":                       # (his script does it: he goes alone)
+            TRIGGERS[n + "_door"] = [([], n + "_open")]
+            MAP_TILES.setdefault(hub, []).append((12, 34, n + "_door"))
     MAP_PROPS[hub] = {(8, 39): (0x0B, 0x00)}             # save point
     SKIP_EXITS.add((hub, 1))
-    EVENT_MAP.update({n + "_warp": hub, n + "_sealed": hub})
 # the bottom floor (GBA 420, script 1216): save point (7,26), warp pad (7,38)
-EVENTS["ruin_bottom_warp"] = [("yesno", 0x13B8, [("warp", 0xFD, 45, 59, 0, 0)], [])]
-TRIGGERS["ruin_bottom_warp"] = [([], "ruin_bottom_warp")]
-MAP_TILES.setdefault(420, []).append((7, 38, "ruin_bottom_warp"))
+# (and the pad, 7,38, by its script)
 MAP_PROPS[420] = {(7, 26): (0x0B, 0x00)}
-EVENT_MAP["ruin_bottom_warp"] = 420
 WARP_RESOLVE = None                         # set by tools/gba_field.py
 
 # R5: the trials' map scripts, translated (tools/gba_script.py). Fixed
@@ -317,12 +287,16 @@ WARP_RESOLVE = None                         # set by tools/gba_field.py
 # per trial (its maps): a trial's per-run flags share switches $A0-$DF with
 # the other trials' (a trial is played through once entered: the door's
 # event clears them, special $BC)
-TRIALS = {"kain": range(352, 361), "cecil": range(362, 377), "cid": range(378, 384),
-          "edge": range(385, 390), "edward": range(391, 397), "palom": range(398, 413),
-          "rosa": (414, 415), "rydia": (417,), "yang": (419,)}
+TRIALS = {"kain": range(351, 361), "cecil": range(361, 377), "cid": range(377, 384),
+          "edge": range(384, 390), "edward": range(390, 397), "palom": range(397, 413),
+          "rosa": (413, 414, 415), "rydia": (416, 417), "yang": (418, 419)}
+import gba_actors  # noqa: E402
+TRIALS.update({"floor%d" % ks[0]: ks for ks in gba_actors.FLOORS})      # (and the ruins' floors, the same way)
 FIXED_FLAGS = {0x988: SW_CLEARED}
 FIXED_FLAGS.update({0x989 + i: SW_BEAT[w] for i, w in enumerate(
     ("kain", "rosa", "rydia", "edward", "yang", "palom", "porom", "cid", "edge"))})
+FIXED_FLAGS.update({0x8F8: SW_COT_SEEN, 0x8F2: SW_COT_GATE["bard"], 0x8F3: SW_COT_GATE["black"],
+                    0x8F4: SW_COT_GATE["white"], 0x8F5: SW_COT_GATE["engineer"], 0x8F6: SW_COT_GATE["monk"]})
 FIXED_FLAGS.update({0x9BC + i: SW_DONE[w] for i, w in enumerate(
     ("cid", "edge", "edward", "yang", "palom", "rosa", "kain", "cecil", "rydia"))})
 TRANSLATE_WARN = []
@@ -341,6 +315,10 @@ EVENT_MAP["twin_swap"] = 398
 # no auto (entry) events: Cid's towns warp to his world map (GBA 350, not
 # imported) when the trial's time runs out
 NO_AUTO = set(range(378, 383))
+# his world's ways into the towns (GBA world exits, 0x0F2258), and the deck
+for _k, _x, _y, _d in ((378, 16, 29, 0), (379, 15, 30, 0), (380, 16, 26, 0), (381, 17, 31, 0), (382, 17, 32, 0), (383, 5, 10, 2)):
+    EVENTS["cid_%d" % _k] = [("gbawarp", _k, _x, _y, _d)]
+    EVENT_MAP["cid_%d" % _k] = _k
 
 
 def flat(cmds):
@@ -382,8 +360,6 @@ def add_translated(g):
             if k in gba_actors.VM_MAPS and gs.map_script_id(g, k):
                 gba_actors.compile_map(g, t, sys.modules[__name__], k)
         add_maps(gs, g, t, [k for k in maps if k not in gba_actors.VM_MAPS])
-        if who == "kain":
-            add_kain_hub(gs, g, t)
         if who == "palom":                      # the L/R swap is on (ex/sram9.asm)
             global TWIN_SW
             TWIN_SW = t.switch(0x95E)
@@ -397,26 +373,6 @@ def add_translated(g):
     for k, lst in PATCHES.items():
         assert len(lst) <= PATCH_MAX, "map %d: %d patches" % (k, len(lst))
     TRANSLATE_WARN.append("done")
-
-
-def add_kain_hub(gs, g, t):
-    """Kain's hub (GBA 351, script 1199; t: his trial's translator, for
-    its flags): he goes in alone (the door's tile handler: the others leave,
-    ops 74) and they come back when he returns (0xA08, set by the trial's
-    last room: the entry runs the return handler, ops 72)."""
-    s = gs.Script(g, 1199)
-    t.sid, t.auto, t.fallgoto = 1199, False, set()
-
-    def one(p):
-        t.budget = 3000
-        (_, cmds), = t.handler(s, p, [])
-        return gs.strip_place(cmds)[0]
-    n = "ruin_hub351"
-    EVENTS[n + "_open"] = [("special", 0xBC)] + one(0x73)
-    EVENTS[n + "_back"] = one(0x159)
-    EVENT_MAP[n + "_back"] = 351
-    TRIGGERS[n + "_back"] = [([("set", t.switch(0xA08))], n + "_back"), ([], None)]
-    MAP_ENTRY[351] = n + "_back"
 
 
 def add_maps(gs, g, t, maps):
@@ -465,8 +421,5 @@ def add_maps(gs, g, t, maps):
             MAP_ENTRY[k] = "gs%d_entry" % k
 
 # the map each event runs on (its dialogue table)
-EVENT_MAP.update({"cot_entry": 424, "cot_warp": 432, "cot_door": 424, "roster": 424,
-             "ruin_entry": 422})
+EVENT_MAP.update({"ruin_entry": 422})
 EVENT_MAP.update({n: CLEAR_MAP for n in EVENTS if n == "ending_clear" or n.startswith("clear_")})
-EVENT_MAP.update({"cot_gate_" + r[0]: 432 for r in COT_GATES})
-EVENT_MAP.update({"cot_gate_" + r[0] + "_no": 432 for r in COT_GATES})

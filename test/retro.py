@@ -74,6 +74,21 @@ POLL_CB = C.CFUNCTYPE(None)
 STATE_CB = C.CFUNCTYPE(C.c_int16, C.c_uint, C.c_uint, C.c_uint, C.c_uint)
 
 
+def _limit():
+    """FF4_JOBS=n in the environment: no test runs more than n emulators at a time
+    (this machine is shared), whatever its own pool asks for."""
+    n = int(os.environ.get('FF4_JOBS', 0))
+    if n:
+        from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+        for c in (ProcessPoolExecutor, ThreadPoolExecutor):
+            def init(self, max_workers=None, *a, _old=c.__init__, **k):
+                _old(self, min(n, max_workers or n), *a, **k)
+            c.__init__ = init
+
+
+_limit()
+
+
 class Retro:
     def __init__(self, core, rom, sysdir="build/test", system=None):
         os.makedirs(sysdir, exist_ok=True)
@@ -87,6 +102,15 @@ class Retro:
         self.held = set()
         self.regions = []                   # (start, len, ptr) from the core's memory map
         self.count = 0
+        self.skip_film = core == _SNES      # False: see it
+        self.boot = 0                       # the frame of the last reset
+        self.flat = core == _SNES           # rgb(): the windows' gradient as one blue (_plain)
+        reset = self.lib.retro_reset
+
+        def again():
+            reset()
+            self.boot, self.skip_film = self.count, core == _SNES
+        self.lib.retro_reset = again
         self.audio_peak = 0                 # largest |sample| since reset
         self._cbs = [ENV_CB(self._env), VIDEO_CB(self._video),
                      AUDIO_CB(lambda l, r: None),
@@ -146,9 +170,16 @@ class Retro:
     def _state(self, port, device, index, id_):
         return 1 if port == 0 and device == 1 and id_ in self.held else 0
 
+    FILM = range(126, 129)              # Advance's opening film (ex/intro9.asm) starts by then: START
+
     def run(self, n=1):
         for _ in range(n):
-            self.lib.retro_run()
+            if self.skip_film and self.count - self.boot in self.FILM:
+                held, self.held = self.held, self.held | {BUTTONS["start"]}
+                self.lib.retro_run()
+                self.held = held
+            else:
+                self.lib.retro_run()
             self.count += 1
 
     def press(self, btn, frames=6):
@@ -192,6 +223,7 @@ class Retro:
 
     def load_state(self, path):
         """Load a savestate made by save_state (the ROM may be a newer build)."""
+        self.skip_film = False
         data = open(path, "rb").read()
         buf = C.create_string_buffer(data, len(data))
         if not self.lib.retro_unserialize(buf, C.c_size_t(len(data))):
@@ -199,6 +231,23 @@ class Retro:
 
     def vram(self):
         return self._mem(MEM_VIDEO_RAM)
+
+    def _plain(self, r, g, b):
+        """The windows' 16 shades (ex/grad9.asm; its save ram $7F02) as the one colour they had
+        before, which the tests look for; gradient.py sees them as they are (flat = False)."""
+        s = self._mem(0)
+        if len(s) < 0x8000:
+            return r, g, b
+        shades = np.frombuffer(bytes(s[0x7F02:0x7F22]), '<u2')
+        base = (s[0x7F00] | s[0x7F01] << 8) ^ 0xA55A
+        if not shades.any() or base > 0x7FFF:
+            return r, g, b
+        lut = np.zeros(32768, bool)
+        lut[shades & 0x7FFF] = lut[base] = True
+        m = lut[(b.astype(int) << 10 | g.astype(int) >> 3 << 5 | r)]
+        r, g, b = r.copy(), g.copy(), b.copy()
+        r[m], g[m], b[m] = 0, 0, 12
+        return r, g, b
 
     def rgb(self):
         """The last frame as (width, height, RGB bytes)."""
@@ -213,6 +262,8 @@ class Retro:
                 else:
                     r, g, b = v >> 10 & 0x1F, v >> 5 & 0x1F, v & 0x1F
                     g = g << 3 | g >> 2
+                if self.flat:
+                    r, g, b = self._plain(r, g, b)
                 return w, h, np.stack((r << 3 | r >> 2, g, b << 3 | b >> 2), -1).astype(np.uint8).tobytes()
         out = bytearray()
         for y in range(h):
@@ -231,8 +282,11 @@ class Retro:
                 out += bytes((r, g, b))
         return w, h, bytes(out)
 
-    def frame_png(self, path):
+    def frame_png(self, path, flat=False):
+        """as it is drawn; flat: as rgb() gives it to the tests"""
+        was, self.flat = self.flat, self.flat and flat
         w, h, px = self.rgb()
+        self.flat = was
         write_png(path, w, h, px)
 
 

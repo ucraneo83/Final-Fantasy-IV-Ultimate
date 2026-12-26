@@ -216,8 +216,13 @@ if PART != 'songs':
     ok(S1[:0x800] == S0[:0x800] and S1[0x2000:0x2800] == S0[0x2000:0x2800] and S1[0x4800:0x4804] == S0[0x4800:0x4804],
        'the save untouched')
     press('start')
-    a, b = menu[2], e.rgb()[2]
-    diff = sum(1 for k in range(0, len(a), 3) if a[k:k + 3] != b[k:k + 3])
+    a, diff = menu[2], 1
+    for f in range(300):                    # (the crystal sparkles: at the same moment)
+        b = e.rgb()[2]
+        diff = sum(1 for k in range(0, len(a), 3) if a[k:k + 3] != b[k:k + 3]) if bytes(a) != bytes(b) else 0
+        if not diff:
+            break
+        e.run()
     ok(diff == 0, 'the title and its menu as before (%d pixels)' % diff)
     press('up')
     e.press('a', 3)

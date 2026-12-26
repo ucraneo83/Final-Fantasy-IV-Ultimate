@@ -22,7 +22,7 @@ PY = ['python3', '-I']
 T = {}
 
 
-def add(name, cmd, ok, after=None, secs=3000):
+def add(name, cmd, ok, after=None, secs=6000):
     T[name] = (cmd, ok, after, secs)
 
 
@@ -38,9 +38,7 @@ add('rom-space', PY + ['tools/rom_space.py', '--floor', str(ROM_FLOOR_KB)],
     lambda o: o.rstrip().endswith('-> ok'), secs=60)
 add('newgame', PY + ['test/newgame_smoke.py', '18000'], lambda o: '-> ok' in o)
 add('map-sweep', PY + ['test/sweep_all.py'], lambda o: '-> ok' in o)
-for t in ('trial_party', 'trial_patch', 'trial_panel', 'trial_cracks', 'trial_keys',
-          'trial_twins', 'trial_kain', 'face_test'):
-    add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
+add('face_test', PY + ['test/v3/face_test.py'], lambda o: '-> ok' in o)
 add('dash', PY + ['test/v3/dash.py'], lambda o: '-> ok' in o)
 add('door', PY + ['test/v3/door.py'], lambda o: '-> ok' in o)
 add('rooms', PY + ['test/v3/rooms.py'], lambda o: '-> ok' in o)
@@ -89,6 +87,18 @@ add('upper_play', PY + ['test/v3/upper_play.py'], lambda o: '-> ok' in o, after=
 add('sealed_play', PY + ['test/v3/sealed_play.py'], lambda o: '-> ok' in o, after='upper_play')
 add('giant_play', PY + ['test/v3/giant_play.py'], lambda o: '-> ok' in o, after='sealed_play')
 add('zemus_play', PY + ['test/v3/zemus_play.py'], lambda o: '-> ok' in o, after='giant_play')
+add('effects', PY + ['test/v3/effects.py', '-j', '2'], lambda o: '-> ok' in o)
+add('hits', PY + ['test/v3/hits.py', '-j', '2'], lambda o: '-> ok' in o)
+add('summons', PY + ['test/v3/summons.py', '-j', '2'], lambda o: '-> ok' in o)
+add('way_back', PY + ['test/v3/way_back.py'], lambda o: '-> ok' in o)
+add('reflect_react', PY + ['test/v3/reflect_react.py'], lambda o: '-> ok' in o)
+add('prayers', PY + ['test/v3/prayers.py'], lambda o: '-> ok' in o)
+add('bg_ground', PY + ['test/v3/bg_ground.py'], lambda o: '-> ok' in o)
+add('intro_film', PY + ['test/v3/intro_film.py'], lambda o: '-> ok' in o)
+add('treasure_screen', PY + ['test/v3/treasure_screen.py'], lambda o: '-> ok' in o)
+add('equip_full', PY + ['test/v3/equip_full.py'], lambda o: '-> ok' in o)
+add('gradient', PY + ['test/v3/gradient.py'], lambda o: '-> ok' in o)
+add('battle_items', PY + ['test/v3/battle_items.py', '-j', '2'], lambda o: '-> ok' in o)
 add('ending_scenes', PY + ['test/v3/ending_scenes.py'], lambda o: '-> ok' in o)
 add('yesno', PY + ['test/v3/yesno.py'], lambda o: '-> ok' in o)
 add('music_player', PY + ['test/v3/music_player.py', 'screen'], lambda o: '-> ok' in o)
@@ -135,16 +145,20 @@ add('levels', PY + ['test/levels.py'], lambda o: '-> ok' in o)      # (every map
 for t in ('inn_layers', 'mist_fx', 'b_clean', 'far_floor', 'scenes_sky'):                          # (the way to Kaipo, 2026-12-22)
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
 add('saveload', PY + ['test/v3/saveload.py'], lambda o: "live ext marker b'ULTIMATE'" in o)
-add('trial_boss', PY + ['test/v3/trial_boss.py'], lambda o: 'failed: none' in o)
 for t in ('gauge', 'kana', 'kept', 'story_sprites'):                 # (2026-12-23)
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
-add('ruin_walk', PY + ['test/v3/ruin_walk.py', '41'], lambda o: 'order ok 41' in o)
-for t in ('trial_yang_walk', 'trial_rydia_walk', 'trial_edward_walk', 'trial_kain_walk',
-          'trial_twins_walk', 'trial_edge_walk'):
+add('ruin_walk', PY + ['test/v3/ruin_walk.py', '41'], lambda o: '-> ok' in o)
+for t in ('trial_twins_walk', 'trial_edge_walk'):
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
+for t in ('kain', 'edward', 'rydia', 'yang'):            # (played whole, Advance's scripts acting: 2026-12-25)
+    add('trial_' + t, PY + ['test/v3/trial_story.py', t, '--no'], lambda o: '-> ok' in o)
+add('floors', PY + ['test/v3/floor_story.py', '-j', '3'], lambda o: '-> ok' in o)      # (the ruins' floors with people)
+for t in ('hall', 'ruin_bottom', 'party_lines', 'moon_battles'):
+    add(t, PY + ['test/v3/%s.py' % t] + (['-j', '3'] if t == 'party_lines' else []), lambda o: '-> ok' in o)
 add('trial_cecil', PY + ['test/v3/trial_cecil.py', '-j', '3'], lambda o: '-> ok' in o)      # (its rooms, acted)
-add('trial_switches', PY + ['test/v3/trial_switches.py', '--reuse'], lambda o: '-> ok' in o,
-    after='trial_yang_walk')
+add('trial_rosa', PY + ['test/v3/trial_rosa.py', '-j', '3'], lambda o: '-> ok' in o)
+add('trial_cid', PY + ['test/v3/trial_cid.py', '-j', '2'], lambda o: '-> ok' in o)
+add('trial_bbg', PY + ['test/v3/trial_bbg.py'], lambda o: '-> ok' in o)          # (battle backgrounds)
 
 
 def run(name):

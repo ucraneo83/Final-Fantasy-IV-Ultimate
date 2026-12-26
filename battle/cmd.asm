@@ -244,6 +244,9 @@ Cmd_17:
 .endif
         lda     #$1d        ; <item>を　ぬすんだ (stole item)
         sta     $34ca
+.if ULTIMATE
+        jsl     Plunder9                ; (ex/cmd9.asm)
+.endif
         rts
 
 ; ------------------------------------------------------------------------------
@@ -593,7 +596,12 @@ Cmd_20:
         bne     @e582
 @e57e:  lda     #$5e
         bra     @e59b
-@e582:  jsr     Rand
+@e582:
+.if ULTIMATE
+        jsl     Twins9                  ; Double Meteor
+        bcs     @e59b
+.endif
+        jsr     Rand
         cmp     #$ff
         bcc     @e591
         lda     #$11
@@ -656,6 +664,9 @@ Cmd_20:
         sta     $26d2
         inc     $355d
         jsr     DoMagicAttack
+.if ULTIMATE
+        jsl     TwinName9
+.endif
 @e611:  rts
 
 ; ------------------------------------------------------------------------------
@@ -925,7 +936,11 @@ Cmd_0d:
         lda     #$1f
         sta     $2051,x
         jsr     AddMsg2
+.if ULTIMATE
+        jsl     PowerMsg9
+.else
         lda     #$39
+.endif
         sta     $34ca
         rts
 
@@ -989,15 +1004,23 @@ Cmd_0c:
 ; [ battle command $0b: pray ]
 
 Cmd_0b:
-@e855:  jsr     Rand
+@e855:
+.if ULTIMATE
+        jsl     Miracle9                ; (the White Ring's)
+        bcc     :+
+        beq     :++
+        bra     :+++
+:
+.endif
+        jsr     Rand
         cmp     #$80
         bcc     @e866
-        jsr     AddMsg2
+:       jsr     AddMsg2
         lda     #$10
         sta     $34ca
         bra     @e86e
 @e866:  lda     #$0e
-        sta     $26d2
+:       sta     $26d2
         jsr     DoMagicAttack
 @e86e:  lda     #$0b
         sta     $34c8       ; set command name
@@ -1080,14 +1103,26 @@ Cmd_1c:
 ; [ battle command $08: sing ]
 
 Cmd_08:
-@e903:  lda     $2683
+@e903:
+.if ULTIMATE
+        jsl     Sing9                   ; ex/pose9.asm
+.else
+        lda     $2683
         and     #$20
+.endif
         beq     @e913
         lda     #$0b
         sta     $34ca
         lda     #$19
         bra     @e944
-@e913:  jsr     Rand
+@e913:
+.if ULTIMATE
+        jsl     Chant9                  ; (the Harmonious Ring's)
+        bcc     :+
+        rts
+:
+.endif
+        jsr     Rand
         cmp     #$c0
         bcc     @e923
         lda     #$00
@@ -1456,11 +1491,8 @@ Cmd_01:
         lda     $26d2
         pha
 .if ULTIMATE
-        jsl     Grimoire9               ; carry: a = its summon's attack
-        bcc     :+
-        jsr     FixedSummon
-        bra     @ebfa
-:
+        jsl     Grimoire9               ; carry: all is set for it (ex/grim9.asm)
+        bcs     @ebfa
 .endif
         lda     $26d2
         cmp     #$ca        ; summon book (call)
@@ -1503,31 +1535,6 @@ Cmd_01:
 ; ------------------------------------------------------------------------------
 
 ; [ choose a random summon ]
-
-.if ULTIMATE
-; [ Grimoire (ff4u): summon attack a, all monsters (Asura: the party) ]
-FixedSummon:
-        pha
-        lda     #$e5
-        sta     $33c4
-        inc     $38ed
-        inc     $3584
-        pla
-        sta     $26d2
-        sta     $33c5
-        cmp     #$5a                    ; Asura: the party
-        bne     :+
-        stz     $ce
-        stz     $26d3
-        lda     #$f8
-        sta     $26d4
-        rts
-:       lda     #$80
-        sta     $ce
-        lda     #$ff
-        sta     $26d3
-        rts
-.endif
 
 RandSummon:
 @ec12:  lda     #$e5

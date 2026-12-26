@@ -373,7 +373,7 @@ Plan: run Advance's own scripts instead of translating them (R7). 141 scripts,
   maps place fewer than 12 objects; 415 (27), 480 (18), 352 (17), 374 (16) reuse
   slots by what is near.
 - Flags stay the SNES switches of tools/gba_switches.json; variables in EXT9.
-Order: Cecil (361-376), Rosa (413-415), Cid (350, 377-383), then the six others on
+Order: Cecil (361-376) (done), Rosa (413-415) (done), Cid (350, 377-383) (done), then the six others on
 the same engine, the pool floors' events and shops, Zeromus EG (420 / 421), and
 Mysidia's Hall (script 471).
 
@@ -409,3 +409,47 @@ the maps that have it; the others keep tools/gba_script.py's translation.
   from $BA); sound effects have the same numbers in both games.
 
 Left out on purpose: the fade ops 5D / 58 (the SNES's warp has its own).
+
+### R7, second part: Rosa's and Cid's trials (2026-12-25)
+
+- Tints (ops 4E, 4F, 50, 59): a map's own colours are kept (V_PALS, Vm9Colors) and
+  multiplied, colour * factor / 31 per channel, as Advance does; op 50 is 16 steps
+  of n frames. The background only: people keep their colours.
+- Poses (op 38): a picture past the walking ones (table 0x0E5696). For the leader a
+  sheet of his own (his pictures from the seventh on) is drawn as a person's.
+- Op 43: what a person says from now on. Op 4D: turns there, a quarter at a time.
+  Ops 9E / 9F: MP; twenty "is it n?" in a row are one "has he less". Flag 0x100: he
+  is upstairs (before the front layer). Ids 0-$0D with no person: the leader.
+- Native 0xF4: three lights around the leader, 128 frames a turn, variable $2E / 375
+  pixels away. The variable is the time: it runs four frames in five here (walks take
+  1.25 times as long). It outlives a fight, as on Advance (tried there).
+- More kinds of people than the 12 slots of vram: those near the screen have them.
+  Once Rosa leads, the other three leaders' palettes serve her people (7 in all).
+- Cid's world is the overworld itself (ex/cid9.asm): GBA map 350 is a copy of it with
+  five ways in and script 66. From special $B6 to the return to the ruins the
+  vehicles and the way out ($172C ..) are kept aside; it can be saved on the way.
+- A sky behind a new map (tools/gba_field.py NEW_SKY, SkyAt9): Cid's deck (383).
+
+Left: the nine hubs' own scripts (351, 361, 377, 384, 390, 397, 413, 416, 418): a
+dark tint 0x06EE and no flames until the hero is there, the light that takes the
+party out, Cid's words after his fall (377: 0x248); then the six other trials.
+
+### R7, third part: all the rest (2026-12-26)
+
+- The six other trials, the hubs, the Cave of Trials and every floor with something on
+  it run Advance's scripts (tools/gba_actors.py: MAPS from HUBS and FLOORS). The
+  translation of 2026-12-09 to 12-24 (tools/gba_script.py into SNES events) is used by
+  nothing any more but the switches' table; its tests are gone (trial_kain, trial_*_walk
+  of four heroes, trial_keys, panel, cracks, patch, twins, party, boss, switches, roster).
+- Levels: plane 1 = 2 is a stair up, plane 2 = 3 a stair down; else one keeps his.
+  tools/gba_field.py walk_levels gives a cell bits 0-1 (free on), 2 (bridge), 4 / 5 (up,
+  down); ex/field9.asm StairLevel9.
+- Hall of Prayers (471, GBA 110), the foot of Mt. Ordeals (480, GBA 111 and 423): maps of
+  their own; Reroute9 takes the party there once switch $48 (all five on the moon) is
+  set. $84's two chests keep their flags (EXT9 +28 = 2).
+- Shops: op 71 n opens list n - 2; 33-43 are new; shop 41 has nine things.
+- Who is in the party: text code $7F3 n, then n records (place, class twice, distance),
+  $7F4 distance (ex/cast9.asm, tools/gba_cast.py).
+- The bottom: 420 (Zeromus EG, battle 728), then 421 after him. 422's script asks for
+  the voice once; after THE END the scene uses the same map and V_CLR keeps it quiet.
+- Script banks: tools/gba_actors.py CODE_ROOM (ex_vmd0-6), 31 KB left.

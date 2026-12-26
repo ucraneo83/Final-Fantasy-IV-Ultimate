@@ -618,6 +618,7 @@ CmdAnim_1e:
 
 ; character attacker
 @c494:  jsr     _02c28d
+@dive:
         lda     $49
         asl
         tax
@@ -662,6 +663,12 @@ CmdAnim_1e:
         sbc     #$08
         sta     $f134
         bne     @c4d3
+.if ULTIMATE
+        jsl     DblJump9                ; (ex/cmd9.asm)
+        bcc     :+
+        jmp     @dive
+:
+.endif
         lda     $efc5,x
         sta     $f111
         lda     $efc6,x
@@ -1117,8 +1124,12 @@ CmdAnim_01:
         lda     #$0c
         jsr     _02c280
         jsr     GetNextGfxScriptByte
+.if ULTIMATE
+        jsl     ItemAnim9               ; (ex/grim9.asm)
+.else
         tax
         lda     f:ItemMagicAnim,x
+.endif
         cmp     #$48
         bne     @c7d4
         lda     #$60
@@ -1137,7 +1148,12 @@ CmdAnim_01:
         lda     #$02
         sta     $f480
         jmp     DoItemAnim
-@c7e7:  lda     f:ItemMagicAnim,x
+@c7e7:
+.if ULTIMATE
+        jsl     ItemAnim9x
+.else
+        lda     f:ItemMagicAnim,x
+.endif
         beq     @c7f0
         jsr     DoItemMagicAnim
 @c7f0:  rts

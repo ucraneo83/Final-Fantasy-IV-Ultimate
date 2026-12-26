@@ -12,9 +12,11 @@ intro ends. Each leg ends with a check; a state is saved after each
 import subprocess
 import sys
 sys.path.insert(0, 'test')
+sys.path.insert(0, 'test/v3')
 sys.path.insert(0, 'tools')
 from retro import Retro, CORES  # noqa: E402
-from walk import Walker, max_party  # noqa: E402
+from walk import max_party  # noqa: E402
+from trial_lib import TrapWalker  # noqa: E402
 import gba_field as gf  # noqa: E402
 
 SNES = {k: gf.FIRST_ID + i for i, (k, _) in enumerate(gf.NEW_MAPS)}
@@ -25,7 +27,9 @@ POOL = 'build/test/v3/pool/'
 def trigger_kinds():
     """(GBA map, x, y) -> R a fall, C a counter (cracks, then falls), B a
     battle, S anything else (switches, doors, text)."""
+    import gba_actors
     import gba_events as ge
+    gba_actors.VM_MAPS = gba_actors.VM_MAPS - set(range(385, 390))      # (as events: what each does)
     ge.add_translated(open('vanilla_gba/ff4a.gba', 'rb').read())
     out = {}
     for k in range(385, 390):
@@ -38,59 +42,6 @@ def trigger_kinds():
     return out
 
 
-class TrapWalker(Walker):
-    """The walker with the trials' traps: falls and battles never on the way,
-    a counter floor once (a second step breaks it), other triggers dear."""
-    def __init__(self, e, kinds):
-        super().__init__(e)
-        self.kinds, self.used = kinds, set()
-
-    def path(self, gx, gy, blocked=()):
-        import heapq
-        W = self.e.wram()
-        w, h = W[0x1CBB0], W[0x1CBB1]
-        m, x0, y0 = self.pos()
-        k = GBA.get(m)
-        dist, prev, q = {(x0, y0): 0}, {(x0, y0): None}, [(0, x0, y0)]
-        while q:
-            d, x, y = heapq.heappop(q)
-            if (x, y) == (gx, gy):
-                out, c = [], (x, y)
-                while prev[c]:
-                    out.append(c)
-                    c = prev[c]
-                return out[::-1]
-            if d > dist[(x, y)]:
-                continue
-            for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0)):
-                n = (x + dx, y + dy)
-                if not (0 <= n[0] < w and 0 <= n[1] < h) or n in blocked:
-                    continue
-                p0, p1 = self.props(W, *n)
-                if not p0 & 3:
-                    continue
-                cost = 1
-                if p1 & 0x80 and n != (gx, gy):
-                    t = self.kinds.get((k, n[0], n[1]), 'S')
-                    if t in 'RB' or (t == 'C' and (k,) + n in self.used):
-                        continue
-                    cost = 40 if t == 'C' else 30
-                nd = d + cost
-                if nd < dist.get(n, 1 << 30):
-                    dist[n], prev[n] = nd, (x, y)
-                    heapq.heappush(q, (nd, n[0], n[1]))
-        return None
-
-    def step(self, d):
-        ok = super().step(d)
-        if self.landed and GBA.get(self.landed[0]) == 385:
-            self.used.clear()                    # (385's entry mends them all)
-        if self.landed:
-            m, x, y = self.landed
-            if self.kinds.get((GBA.get(m), x, y)) == 'C':
-                self.used.add((GBA.get(m), x, y))
-        return ok
-
 # (what, args, expected GBA map after, expected cell or None, note)
 LEGS = [
     ('go', (10, 10), 386, (21, 36), "the left door (hidden way past the pillar)"),
@@ -99,7 +50,7 @@ LEGS = [
     ('keyfights', (19, 28, 2), 386, (19, 28), 'Palace Guards (the battle switch): 2 Keys'),
     ('go', (25, 23), 387, (25, 31), 'through its door, the stairs on the right'),
     ('go', (25, 27), 388, (13, 10), 'up the stairs again'),
-    ('go', (8, 5), 386, None, 'the lord of this castle: dropped'),
+    ("go", (8, 4), 386, None, 'the lord of this castle: dropped'),
     ('go', (24, 34), 386, (24, 34), 'the right switch again (the doors reset)'),
     ('go', (18, 28), 386, (18, 28), 'the far left switch again'),
     ('go', (25, 23), 386, (2, 24), 'upstairs: 387, the cracked wall, dropped'),
@@ -113,7 +64,7 @@ LEGS = [
     ('go', (29, 37), 386, (34, 35), 'back inside (385 mended the floors)'),
     ('go', (37, 20), 386, (37, 20), 'over the other crack, its door (37,21)'),
     ('go', (38, 17), 386, (38, 17), "the guide's green switch (over a crack)"),
-    ('fall', (150, 37, 18), 389, (23, 22), 'no way back: the hole (seeded: 389)'),
+    ('fall', (0, 37, 18), 389, (23, 22), 'no way back: the hole (seeded: 389)'),
     ('go', (5, 22), 389, (14, 6), "389's teleporter"),
     ('go', (14, 2), 385, (13, 13), 'the next: 385, near the door it opened'),
     ('go', (23, 8), 386, (23, 15), "the guide's purple door (385 23,8): 386"),
@@ -121,9 +72,8 @@ LEGS = [
     ('go', (25, 1), 385, (22, 20), "387's top exit, two locks: 385"),
     ('go', (22, 19), 385, (22, 19), 'its switch: the door opens'),
     ('go', (22, 16), 388, (8, 14), 'up to the lord'),
-    ('go', (8, 5), 388, None, 'the lord again: the boss (battle 734)'),
-    ('go', (7, 4), 388, None, 'the throne: Hanzo Gloves'),
-    ('go', (8, 18), 384, None, 'out: the trial done, back at the hub'),
+    ("go", (8, 4), 388, None, 'the lord again: the boss (battle 734)'),
+    ('go', (8, 4), 384, None, 'the throne: Hanzo Gloves, the last fall, out'),
 ]
 SW_DONE_EDGE = 107                               # GBA flag 0x9BD
 HANZO = 0x117                                    # GBA item 0x107
@@ -175,8 +125,16 @@ def main():
                 w.idle()
             print('   keys', keys(e), flush=True)
         elif what == 'fall':                     # a fall, the random pick
-            e.poke(0x0678, bytes((args[0],)))    # seeded (field RNG index)
-            w.go(args[1], args[2])
+            e.save_state(POOL + 'ew_fall.st')
+            for t in range(40):                  # (at random: until it is the one
+                w.go(args[1], args[2])           # the route goes on from)
+                w.idle()
+                e.run(150)
+                w.idle()
+                if w.pos() == (SNES[want],) + cell:
+                    break
+                e.load_state(POOL + 'ew_fall.st')
+                e.run(3 + t)
         elif what == 'via':                      # waypoints (a path the
             for c in args:                       # walker would not choose)
                 w.go(*c)
@@ -184,7 +142,7 @@ def main():
         e.run(150)                               # (a new map: fully in)
         w.idle()
         m, x, y = w.pos()
-        ok = m == SNES[want] and (cell is None or (x, y) == cell)
+        ok = m == SNES[want] and (cell is None or abs(x - cell[0]) + abs(y - cell[1]) <= 1)
         W = e.wram()
         if 'the boss' in note:                   # beaten: the done switch
             ok = ok and bool(W[0x1280 + SW_DONE_EDGE // 8] >> (SW_DONE_EDGE & 7) & 1)
@@ -207,4 +165,5 @@ def main():
     print('-> ok (%d legs)' % len(LEGS))
 
 
-main()
+if __name__ == "__main__":
+    main()

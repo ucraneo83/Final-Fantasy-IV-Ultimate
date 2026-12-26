@@ -101,6 +101,24 @@ Btn9Config:
         jsr     B9BtnForget             ; (no ResetSprites follows)
         rtl
 
+; [ "Replace who?" (menu/roster9.asm): (A) Confirm, (B) Cancel; the page's
+;   ResetSprites was before ]
+
+Btn9Roster:
+        jsr     B9BtnOff
+        lda     #23
+        sta     B9_LINE
+        lda     #23
+        ldy     #.loword(B9L_A)
+        jsr     B9Button
+        lda     #26
+        sta     B9_LINE
+        lda     #23
+        ldy     #.loword(B9L_B)
+        jsr     B9Button
+        jsr     B9BtnForget
+        rtl
+
 ; [ a button (y: its letter, B9L_A...) before the text in column a + 1 of line
 ;   B9_LINE: 12 pixels wide, its middle on the letters' ]
 

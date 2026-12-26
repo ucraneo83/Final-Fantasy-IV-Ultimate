@@ -109,4 +109,124 @@ Walk:   lda     $7b
         rtl
 .endproc
 
-.export Dash9, DashOff9, DashStep9, DASH9_CFG
+; [ an event starts ] (field/event.asm): the way back ($172c, 3 bytes a floor from $172e:
+; what Teleport and the ways out go by) and the map it starts on
+WAY9_OFS        = $7f9c74               ; $172c then
+WAY9_MAP        = $7f9c75               ; $1702
+WAY9_HALF       = $7f9c76               ; $1701; $ff: a world map
+WAY9_CUT        = $7f9c77               ; floors the last clean-up took off,
+WAY9_CMAP       = $7f9c7e               ; .. on this map ($1702),
+WAY9_COFS       = $7f9c7f               ; .. and what was left ($172c)
+
+.a8
+.proc EvtBegin9
+        jsl     DashOff9                ; advance: events move at their own speed
+        pha
+        php
+        shorta
+        lda     f:$00172c
+        sta     f:WAY9_OFS
+        lda     f:$001702
+        sta     f:WAY9_MAP
+        jsr     Half9
+        sta     f:WAY9_HALF
+        plp
+        pla
+        rtl
+.endproc
+
+.proc Half9                             ; -> a: which half of the maps, $ff: a world
+        lda     f:$001700
+        cmp     #3
+        beq     :+
+        lda     #$ff
+        rts
+:       lda     f:$001701
+        and     #1
+        rts
+.endproc
+
+; [ and ends ]: on the map where it began, the way back is as it was. Every map a scene
+; shows is put on it; most scenes take them off again (special $1d), the one with Golbez
+; in the dwarves' castle did not: Teleport led to the Crystal he had just taken, back in
+; its place, and past the whole Sealed Cave. a and the flags are lost
+.proc EvtEnd9
+        jsr     Half9
+        cmp     #$ff
+        beq     Done
+        cmp     f:WAY9_HALF
+        bne     Done
+        lda     f:$001702
+        cmp     f:WAY9_MAP
+        bne     Done
+        lda     f:WAY9_OFS
+        cmp     f:$00172c
+        bcs     Done                    ; (no longer than it was)
+        sta     f:WAY9_COFS
+        lda     f:$001702
+        sta     f:WAY9_CMAP
+        lda     #0
+        sta     f:WAY9_CUT
+:       lda     f:$00172c               ; one by one
+        sec
+        sbc     #3
+        sta     f:$00172c
+        lda     f:WAY9_CUT
+        inc
+        sta     f:WAY9_CUT
+        lda     f:WAY9_COFS
+        cmp     f:$00172c
+        bcc     :-
+        sta     f:$00172c
+Done:   rtl
+.endproc
+
+; [ special $1d: a floor is taken off ]. Two scenes do it for the one before them (the Dark
+; Elf's): what EvtEnd9 has already taken off is not taken off again
+.proc WayPop9
+        lda     f:WAY9_OFS
+        cmp     f:$00172c
+        bcc     Pop                     ; (this scene's own)
+        lda     f:WAY9_CUT
+        beq     Pop
+        lda     f:$001702
+        cmp     f:WAY9_CMAP
+        bne     Pop
+        lda     f:$00172c
+        cmp     f:WAY9_COFS
+        bne     Pop
+        lda     f:WAY9_CUT
+        dec
+        sta     f:WAY9_CUT
+        rtl
+Pop:    lda     f:$00172c
+        sec
+        sbc     #3
+        sta     f:$00172c
+        rtl
+.endproc
+
+; [ the way back is full ] (64 floors: PushMapStack) -> x = $172c. The SNES began again at
+; 0, and the next way out led to a place made of whatever lies before the list. Here the
+; second floor is forgotten; the first, the world outside, stays
+.a8
+.i16
+.proc WayFull9
+        php
+        phb
+        longa
+        pha
+        phy
+        ldx     #$1734
+        ldy     #$1731
+        lda     #$00bd-4                ; $1734-$17ed, one floor down
+        mvn     #$7e,#$7e
+        ply
+        pla
+        plb
+        plp
+        ldx     #$00bd
+        rtl
+.endproc
+
+.export EvtBegin9, EvtEnd9, WayPop9, WayFull9, Dash9, DashOff9, DashStep9, DASH9_CFG

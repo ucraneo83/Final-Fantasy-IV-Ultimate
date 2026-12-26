@@ -31,7 +31,7 @@ offsets count from the block start; a glyph is width, bytes per row, then
 | PSP image | `vanilla_psp/ff4cc.iso` (USA, En/Ja/Fr, CRC32 `44D6551B`); `tools/psp_iso.py` lists and extracts it. 16 movies in `PSP_GAME/USRDIR/movie`; the sequels' data (*Interlude*, *The After Years*) is in `PAC1.BIN`: P9/P10, only after the base game is finished. |
 | Converter | **Done.** `tools/psp_movie.py` (PSMF demux: raw H.264 + ATRAC3plus in OMA) and `tools/movie_convert.py` (FF3 Ultimate's format): all 16 movies, 251 MB `.msu` + PCM tracks. |
 | Player | **Ported** from FF3 Ultimate (`ex/movie.asm`, bank `$A3`). |
-| Opening | **Hooked**: the PSP opening plays at power-on before the title (MSU-1 audio, Start skips). |
+| Opening | **Hooked**: the PSP opening plays at power-on before the title (MSU-1 audio, Start skips). Without the movie files, and whenever the title is left alone, Advance's own opening film (ex/intro9.asm). |
 | Ending and 13 scene movies | **Hooked** in place of their cutscene specials (tools/movie_hooks.txt, tools/event_patch.py, MovieSpecial); without MSU-1 the original specials run. Tested: a Babil movie from a patched event. Placement of the Babil and Crash movies to confirm in play-tests (P7). |
 
 ## GBA ROM survey (first pass)
@@ -70,13 +70,13 @@ events start them with `FD F0, EC n`.
 
 | kind | what | units | imported | partial | kept SNES | missing | tested / seen |
 |---|---|---|---|---|---|---|---|
-| new_map | GBA-only maps (Cave of Trials, Lunar Ruins, ...) | 139 | 139 | 0 | 0 | 0 | 38 / 0 |
-| map_art | vanilla maps drawn with their GBA art | 383 | 316 | 0 | 67 | 0 | 351 / 0 |
-| map_string | GBA strings shown by the new maps' events | 583 | 583 | 0 | 0 | 0 | 0 / 0 |
+| new_map | GBA-only maps (Cave of Trials, Lunar Ruins, ...) | 142 | 142 | 0 | 0 | 0 | 20 / 0 |
+| map_art | vanilla maps drawn with their GBA art | 383 | 334 | 0 | 49 | 0 | 0 / 0 |
+| map_string | GBA strings shown by the new maps' events | 813 | 813 | 0 | 0 | 0 | 0 / 0 |
 | new_item | the GBA's new items | 73 | 73 | 0 | 0 | 0 | 0 / 0 |
 | new_monster | the GBA's new monsters | 59 | 59 | 0 | 0 | 0 | 0 / 0 |
-| formation | the GBA's formations 512-750 | 239 | 239 | 0 | 0 | 0 | 0 / 0 |
-| shop | GBA shops | 43 | 42 | 1 | 0 | 0 | 0 / 0 |
+| formation | the GBA's formations 512-750 | 242 | 242 | 0 | 0 | 0 | 0 / 0 |
+| shop | GBA shops | 44 | 44 | 0 | 0 | 0 | 0 / 0 |
 | battle_bg | GBA battle backgrounds | 22 | 21 | 0 | 0 | 1 | 0 / 0 |
 | movie | PSP movies (MSU-1) | 15 | 15 | 0 | 0 | 0 | 0 / 0 |
 | gba_string | every GBA string (dialogue, names, battle, menus) | not reported yet (no generator yet) | | | | | |
@@ -84,8 +84,7 @@ events start them with `FD F0, EC n`.
 | bestiary | bestiary entries | not reported yet (no generator yet) | | | | | |
 | music_room | Music Room tracks | not reported yet (no generator yet) | | | | | |
 
-- map_art kept snes: 20-21, 27, 34-35, 41, 47, 56, 75, 77-79, 83, 104, 106-107, 109-110, ... (SNES art)
-- shop partial: 41 (more than 8 items: key items dropped)
+- map_art kept snes: 27, 34-35, 41, 107, 109-110, 124-125, 130, 149, 155, 174-175, 177-180, 184, ... (SNES art)
 - battle_bg missing: 21 (no SNES background uses it (GBA 21: a house))
 
 To check:

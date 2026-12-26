@@ -540,9 +540,11 @@ Done:   ply
         tax
         lda     f:$001700               ; a scene's own leader (ex/vm9.asm)
         cmp     #3
-        bne     :+
-        lda     f:V_ON | $700000
-        cmp     #1
+        beq     @scene
+        lda     f:CID_ON                ; (on the world: Cid's trial, cid9.asm)
+        bra     @own
+@scene: lda     f:V_ON | $700000
+@own:   cmp     #1
         bne     :+
         lda     f:V_LOOK | $700000
         beq     :+
@@ -610,6 +612,7 @@ Out:    longa
         ldx     #$0100                  ; OBJ palettes 0-3
         ldy     #64
         jsl     Tint9                   ; (mist9.asm)
+        jsl     Vm9Pals
         lda     #0
         xba
         plp

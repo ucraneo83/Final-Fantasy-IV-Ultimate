@@ -647,6 +647,9 @@ DoWeaponAnim:
         lda     f:WeaponAnimTbl+1,x
         sta     $01
         jsr     @d187
+.if ULTIMATE
+        jsl     Hit9Tail
+.endif
         jsr     ResetAnimSpritesLarge
         inc     $4e
         lda     $4e
@@ -795,8 +798,10 @@ ThrowAnim2:
         jsr     CalcTrajectory
         jsr     ResetAnimSpritesLarge
         stz     $52
+.if !ULTIMATE                           ; (Advance: the throw alone is heard)
         lda     #$7c
         jsr     PlaySfx
+.endif
         jsr     _02d2ce
         jsr     _02d343
         ldx     $f111                   ; reverse trajectory
@@ -883,6 +888,10 @@ _02d343:
 @d343:  lda     $34c7
         and     #$08
         bne     @d36f                   ; return if attack missed
+.if ULTIMATE
+        jsl     Hit9Throw               ; Advance's (ex/eff9.asm)
+        bcs     @d36f
+.endif
         ldx     $f113
         stx     $0344
         lda     #$a0
@@ -1582,6 +1591,10 @@ WeaponAnim_03:
 ; [ load weapon palette ]
 
 LoadWeaponPal:
+.if ULTIMATE
+        jsl     WeapPal9                ; Advance's (ex/eff9.asm)
+        rts
+.else
 @d8a0:  phx
         longa
         asl4
@@ -1596,6 +1609,7 @@ LoadWeaponPal:
         bne     @d8ad
         plx
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -1606,6 +1620,32 @@ LoadWeaponAnim:
         asl2
         tax
         shorta0
+.if ULTIMATE
+        jsl     Hit9Load                ; Advance's colours; a = its drawing, carry set:
+        php                             ; its hit is Advance's too (ex/eff9.asm)
+        jsr     LoadWeaponGfx
+        plp
+        bcc     @theirs
+        jsl     Hit9Tiles
+        lda     $53
+        cmp     #$08
+        bcs     @own                    ; (rods, thrown ones: set by their animation)
+        ldx     #4                      ; the blow's sound, by its kind (as LoadHitGfx)
+@snd:   cmp     f:HitKind9-1,x
+        beq     @set
+        dex
+        bne     @snd
+@set:   lda     f:HitSfx9,x
+        sta     $f4a0
+        bra     @own
+@theirs:
+        lda     $53
+        jsr     LoadHitGfx
+@own:   lda     f:$7fce0c               ; Advance's of this very weapon (Hit9Snd)
+        beq     :+
+        sta     $f4a0
+:
+.else
         lda     f:WeaponAnimProp+1,x
         jsr     LoadWeaponGfx
         lda     f:WeaponAnimProp+2,x
@@ -1615,9 +1655,17 @@ LoadWeaponAnim:
         jsr     LoadWeaponPal
         lda     f:WeaponAnimProp+3,x
         sta     $4f
+.endif
         rts
 
 ; ------------------------------------------------------------------------------
+
+.if ULTIMATE
+HitKind9:                               ; (HitSfx9: the others', then these)
+        .byte   $04,$05,$06,$07
+HitSfx9:
+        .byte   $07,$77,$79,$78,$0e
+.endif
 
 ; [ load hit graphics ]
 

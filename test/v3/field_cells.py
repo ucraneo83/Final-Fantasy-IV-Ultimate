@@ -4,8 +4,7 @@ over layer A), so that a mistake of the conversion shows:
   - each cell looks like Advance's: mean difference at most LIMIT of 255
     (two layers merged in one tile may miss a colour);
   - a cell with no Advance picture (rooms it leaves out) is counted;
-  - KNOWN: the chests of a map have one picture here (Advance has pots and
-    chests side by side), or are the SNES's own; rooms Advance leaves out.
+  - KNOWN: chests that are the SNES's own; rooms Advance leaves out.
   python3 -I test/v3/field_cells.py [-t tools] [map ...]"""
 import os
 import subprocess
@@ -18,8 +17,8 @@ sys.path.insert(0, TOOLS)
 import numpy as np  # noqa: E402
 import gba_field as gf  # noqa: E402
 
-LIMIT, JOBS = 12, 4
-KNOWN = {0x037: 3, 0x049: 13, 0x062: 2, 0x064: 4, 0x06F: 1, 0x075: 2, 0x0F7: 10, 0x106: 4, 0x14C: 1}
+LIMIT, JOBS = 12, int(os.environ.get('FF4_JOBS', 4))
+KNOWN = {0x129: 1, 0x049: 13, 0x06F: 1, 0x075: 2, 0x0F7: 10, 0x14C: 1}
 
 
 def rgb(p):

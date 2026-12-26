@@ -28,6 +28,7 @@
 .import VwfStartMap, VwfStartE1L, VwfStartE1H, VwfStartE2
 .import FldMapTitleLoad, FldMapTitleTfr, FldItemText, FldItemTiles
 .import VwfDecodePage, VwfTfrText, VwfNmi9, DlgIrqTop9, DlgIrqBtm9, TfrSprites9, DlgHofs9, FaceMain9, FaceTail9, Blend9, InitHWMist9, Clear9, Flight9, Space9
+.import Intro9: far, GradFld9: far, GradColor9: far
 .import PlayMovie_ext, VwfProphecy, ProphecyFade9, MovieSpecial, VwfReloadVram
 .import GiveItem9, TakeItem9, FldSelId8, F7Check9
 .import LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9
@@ -45,15 +46,16 @@
 .import F9_BG1: far, FORM9: far, PROP9: far, EVT9_BANK: far, F9_PENDING: far, F9_GFX: far
 .import Vehicles9: far, TankPal: far
 .import HScroll9
-.import EvtStart9, ExtTrigger9, EntryTrig9, RecTrig9, Dash9, DashOff9, DashStep9
+.import EvtBegin9, EvtEnd9, WayPop9, WayFull9, EvtStart9, ExtTrigger9, EntryTrig9, RecTrig9, Dash9, DashOff9, DashStep9
 .import AchWorld9, DlgOpen9, FlipAsk9, FlipDone9, FacePull9
 .import IsDoor9, DOOR9_OPEN: far, SkyStep9, Bg2Split9, Bg2Stream9, TfrBg2Stream9, Bg2Restore9
 .import ExitHalf9, LandRec9, LandPush9, SubBattleRate9, SubBattleGrp9, SubBattles9, SubBattlesHi9
 .import SubRate9, SubGrp9, RunChestCheck9, RunChestSet9, RuinBuild9, RuinExit9, RuinGate9
 .import DlgPtrNew9, RuinSpecial9
-.import Vm9Load, Vm9Again, Vm9Main, Vm9Draw, Vm9Tiles, V9_ON: far
+.import CidWorld9: far, CidShip9: far, CidClass9: far, BattleBg9: far, Vm9Load, Vm9Again, Vm9Main, Vm9Draw, Vm9Tiles, V9_ON: far
+.import StairLevel9, CastNpc9, Sign9
 .export MovePlayer, CheckPlayerMoveSub, DrawPlayerSub, DrawNPCs, ResetSprites
-.export UpdateCaveWaterGfx, InitBG1Tilemap, InitBG2Tilemap, WaitVblankLong, PlaySfx
+.export UpdateCaveWaterGfx, InitBG1Tilemap, InitBG2Tilemap, UpdateScrollSub, WaitVblankLong, PlaySfx
 .export MapProp, MapTileProp, MapTileset, LoadBGGfx, LoadMapPal
 .export LoadBGAnimGfx, TfrBGAnimGfx, MapTriggers1, MapTriggersPtrs
 FLD_ID8 = $7fca88                       ; bit 8 of $08FB (ex/items.asm)
@@ -212,6 +214,9 @@ Reset:
 .if ULTIMATE
         lda     #0                      ; FF4 Ultimate: PSP opening movie
         jsl     PlayMovie_ext           ; (MSU-1; returns at once without it)
+        lda     f:MOVIE_PLAYED          ; without it: Advance's own film
+        bne     SoftReset
+        jsl     Intro9
 .endif
 .if ULTIMATE
 SoftReset:
@@ -310,6 +315,13 @@ MainLoop:
 ; world map
 @80cc:  lda     #7
         sta     hBGMODE
+.if ULTIMATE
+        jsl     CidWorld9               ; Cid's trial (ex/cid9.asm)
+        bcc     :+
+        jsr     RunExt9
+        jmp     @80af
+:
+.endif
         jsr     CheckTriggerWorld
         lda     $e0
         beq     @80db
@@ -1160,7 +1172,7 @@ BattleMosaicTbl:
 ExecBattle:
 @8959:
 .if ULTIMATE
-        jsl     Clear9                  ; (no mist: ex/mist9.asm)
+        jsl     BattleBg9               ; (Advance's background; no mist)
 .endif
         ldx     $1800
         cpx     #$01b7
@@ -1180,6 +1192,11 @@ ExecBattle:
         lda     $1701
         cmp     #$01
         bne     @8993                   ; branch if not an underground/moon map
+.endif
+.if ULTIMATE
+        lda     f:$7fcba0               ; F9_ON: Advance's floors: $1702 is a number
+        cmp     #1                      ; of their own
+        beq     @8993
 .endif
         lda     $1702
         cmp     #$5a                    ; cave bahamut maps
@@ -2348,6 +2365,9 @@ FieldNMI:
         stz     $c4
         jmp     @92db
 @92d7:  jsl     TfrPal
+.if ULTIMATE
+        jsl     GradFld9                ; the windows' gradient (ex/grad9.asm)
+.endif
 @92db:  jsl     UpdateZoomHDMA
         lda     $7e
         beq     @92e8                   ; branch if not short vblank
@@ -3228,6 +3248,9 @@ LoadWindowPal:
         inx
         cpx     #$0020
         bne     @c229
+.if ULTIMATE
+        jsl     GradColor9
+.endif
         ldx     $16aa
         stx     $0cdd
         rtl

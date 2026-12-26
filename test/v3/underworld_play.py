@@ -80,6 +80,12 @@ def king():
     p.talk('up', 60000)
     if 17 not in party():
         p.note('route', 'king', 'Rydia has not joined')
+    # the way back is as before the scene: until 2026-12-26 Teleport led from here to the
+    # Crystal that Golbez had just taken, back in its place (ex/dash9.asm EvtEnd9)
+    W = e.wram()
+    way = [W[0x172E + k] for k in range(0, W[0x172C], 3)]
+    if way != [0xFC, 0x07, 0x08]:
+        p.note('route', 'way back', 'after Golbez it is %s' % ' '.join('%02x' % m for m in way))
 
 
 # stage: what to do from there, then (world, map or None) it must end in

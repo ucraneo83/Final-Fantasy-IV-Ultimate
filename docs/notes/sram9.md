@@ -10,7 +10,11 @@ the GBA's party change and later extras can keep their data.
 | $70:4000-$47FF | the live extension (EXT9), read and written in place |
 | $70:4802-$4803 | CLR9_ANY: $A5 $5A once a cleared game was saved (menu/save9.asm; for the Music Player in Extra) |
 | $70:4800-$4801 | LAST9: the last save written (1-4) and its complement (menu/save9.asm: the Load screen opens there) |
-| $70:5000-$58FF | the people and scripts of a new map (ex/vm9.asm VM_RAM; nothing to keep in a save) |
+| $70:5000-$59FF | the people and scripts of a new map (ex/vm9.asm VM_RAM; nothing to keep in a save) |
+| $70:5A00-$5BFF | Cid's trial: the way out, the world's colours in a flash (ex/cid9.asm) |
+| $70:5C00-$5DFF | two sets of lines of a waking ripple (ex/vm9.asm Wave) |
+| $70:6000-$61FF | every colour while a scene goes white (ex/vm9.asm Whiten) |
+| $70:5E00-$5E27 | the party's HP, MP and status before a mock fight (CKeephp) |
 
 Save (menu/save.asm) copies the live extension to the slot's. At game
 start (StartExt9, after the load menu; not in the slot preview, which the
@@ -55,6 +59,19 @@ Live extension layout:
 | +$750 | 1 | CLR9_NO: the next yes / no box starts at NO |
 | +$751 | 11 | CLR9_KEEP: the map while the save page is up |
 | +$75C | 1 | CLR9_RES: the page saved |
-| +$75D | $83 | free |
+| +$75D | 1 | CID_ON: Cid's trial goes on (ex/cid9.asm) |
+| +$75E | 1 | CID_GO: the town just entered |
+| +$780 | 1 | CHILD9: 17 while Rydia is a child in her trial's fog (ex/vm9.asm Become) |
+| +$760 | 2 | CID_WAIT: frames |
+| +$762 | 29 | CID_KEEP: the vehicles ($170F-$172B) before it |
+| +$77F | $61 | free |
 | +$7E0 | 8 | R9_*: roster menu scratch |
 | +$7FE | 2 | $1BE4 when saved |
+
+## $70:6800-$7FFF (made anew whenever needed, never saved)
+
+| Address | What |
+|---|---|
+| $6800-$71FF | the window gradient's colours for hdma: 5 x 16 shades x 8 lines x 4 bytes (ex/grad9.asm GR9_BLK) |
+| $7200-$7EFF | the menus' tables: 2 x 4 x $1A0 |
+| $7F00-$7FD3 | its variables |

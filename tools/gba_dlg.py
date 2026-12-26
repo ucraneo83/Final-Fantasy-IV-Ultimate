@@ -345,8 +345,24 @@ def import_dlg(gba_path, map_path, out_path):
             used[i] += len(b)
         return labels[key]
 
+    import gba_cast                             # the last scenes: by who is there
+    cast = {}
+    names = {"%s:%s" % (b, k): v for b in ("e1", "e2") for k, v in m[b].items()}
+    names.update(("map:%s:%s" % (i, k), v) for i, e in m["map"].items() for k, v in e.items())
+    party = gba_cast.party_lines(g, names)
+    print("dialogues by who is in the party: %d" % len(party))
+
     def ref(entry, key=None):
         cmds = snes_cmds.get(key, ())
+        if key in gba_cast.LINES:
+            assert not cmds, key
+            if key not in cast:
+                cast[key] = ("DlgCast_%d" % len(cast), gba_cast.compose(g, key, lambda t: text([t])))
+            return cast[key][0]
+        if key in party:
+            if key not in cast:
+                cast[key] = ("DlgCast_%d" % len(cast), gba_cast.whole(party[key], lambda ts: text(ts, cmds)))
+            return cast[key][0]
         if entry:
             return label(entry, cmds)
         if key in extra:
@@ -415,6 +431,10 @@ def import_dlg(gba_path, map_path, out_path):
     lines.append("VwfDigits:")
     lines.append("        .byte   " + ",".join("$%02x" % x for x in digits))
     lines.append(".export ItemNamePtr, VwfDigits")
+    lines.append('.segment "ex_cast"')
+    for name, b in cast.values():
+        lines.append(name + ":")
+        lines += ["        .byte   " + ",".join("$%02x" % x for x in b[i:i + 32]) for i in range(0, len(b), 32)]
     for i, bank in enumerate(banks):
         lines.append('.segment "ex_dlg%d"' % i)
         for name, b in bank:

@@ -61,7 +61,7 @@ if '-one' in sys.argv:
 ROM = ARGS[0] if ARGS else 'rom/ff4u.sfc'
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 J = [(r, n, t) for n in FIGHTS for r, t in ((ROM, 'u'), ('rom/ff4-jp1.sfc', 'j'))]
-with ThreadPoolExecutor(4) as ex:
+with ThreadPoolExecutor(int(os.environ.get('FF4_JOBS', 4))) as ex:
     R = list(ex.map(lambda j: subprocess.run(['python3', '-I', __file__, j[0], '%x' % j[1], j[2], '-one'],
                                              capture_output=True, text=True), J))
 G = []

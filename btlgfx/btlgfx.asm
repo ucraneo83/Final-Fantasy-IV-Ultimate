@@ -24,12 +24,19 @@
 .export SetMonsterScroll
 .import MonGfx4Pre9, MonGfx3Pre9, MonTile9, ShadowNote9, ShadowDraw9
 .import BtlVwfStart
+.import GradBtl9: far, GradColor9: far
 .import GaugeInit, BtlGauge
 .import BtlVwfPost, BtlVwfNmi, BtlSpanMonster, BtlSpanItem, BtlSpanAttack
 .import BtlSpanMagic, BtlSpanCmd
 .import BtlListInv, BtlListDown, BtlListUp, BtlListMagic
 .import BtlNamePrep, BtlMsgPrep, BtlDlgPrep, BtlListEquip, BtlSpanStatus
 .import BtlInvKindX, BtlInvKindY, BtlHandKindX, BtlSameHandInv, BtlQtyFlag
+.export WeaponAnimProp, AnimPal, DarkenBattleBGTbl
+.import WeapPal9, Eff9, EffPutN9, SumFx9, DarkN9, Hit9Tiles, Hit9Throw, Hit9Load, Hit9Draw, Hit9Tail
+.export ExecTfr_far, PlayMagicSfx_far, ResetAnimSpritesLarge_far, MagicHitCharAnim
+.import DblJump9, Final9, LunarGfx9, BossSmall9, ItemAnim9, ItemAnim9x, OdinFrame9, PosePre9, PoseCmd9, Slot9, Ghost9, NextForm9
+.export UpdateBG1Tiles_far, ModifyBG1Tiles, BossTransition_far, PlaySfx_far, WaitFrame_far, TfrLeft9, MagicAnim9, TfrRight9, _02cc5e
+.export UpdateShakeMonstersOnly, DisableShakeBG_far, DrawGhostChars
 .import GfxPropBuf, NameHiSlot, MonNameByte, BattlePropByte, GfxSize9, GfxBank9, GfxPal9
 .import BossByte0, BossByte1, BossByte2, BossTmPtr, GfxSize06, GfxSize00
 GFXBUF = $7fcb8c                        ; (ex/items.asm)
@@ -618,6 +625,9 @@ BattleNMI:
         jsr     DrawListArrows
         jsr     UpdateTargetCursors
         jsr     UpdateCharSprites
+.if ULTIMATE
+        jsl     EffPutN9                ; an effect's sprites (ex/eff9.asm)
+.endif
         jsr     DrawWeaponHit
         jsr     DrawWeaponSprite
         jsr     UpdateAnimSprites
@@ -964,6 +974,7 @@ Mult16:
 ; +++$22 = +$1c * +$1e
 ; unused
 
+.if !ULTIMATE
 Mult16_2:
 @85a7:  phx
         longa
@@ -990,6 +1001,7 @@ Mult16_2:
         shorta
         plx
         rts
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -2071,7 +2083,11 @@ ExecGfxScript:
         clr_ax              ; zero if no targets found
 @bf17:  txa
         sta     $49         ; target id
+.if ULTIMATE
+        jsl     PosePre9                ; its other picture first (ex/pose9.asm)
+.else
         lda     $34c2
+.endif
         bpl     @bf4f       ; branch if character attacker
         lda     $ed4e
         and     #$10
@@ -2863,6 +2879,18 @@ _02cc69:
 
 ; [  ]
 
+.if ULTIMATE
+TfrLeft9:
+        jsr     TfrLeftMonsterTiles
+        rtl
+MagicAnim9:
+        jsr     DoItemMagicAnim
+        rtl
+TfrRight9:
+        jsr     TfrRightMonsterTiles
+        rtl
+.endif
+
 BossTransition_far:
 @cc99:  pha
         jsr     TfrLeftMonsterTiles
@@ -2879,6 +2907,11 @@ BossTransition_far:
 ;   g: boss frame id
 
 GfxScriptCmd_f0:
+.if ULTIMATE
+        jsl     PoseCmd9                ; a new monster's (ex/pose9.asm)
+        bcc     @cca2
+        rts
+.endif
 @cca2:  stz     $f482
         jsr     GetNextGfxScriptByte
 
@@ -4661,6 +4694,7 @@ InitHDMA:
         sta     $4374
 .if ULTIMATE
         jsl     GaugeInit               ; (ex/gauge9.asm: one more)
+        jsl     GradBtl9                ; (.. and the windows' gradient: ex/grad9.asm)
 .else
         lda     #$87        ; enable hdma
 .endif

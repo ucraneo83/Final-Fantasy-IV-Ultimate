@@ -143,7 +143,11 @@ DisableCmdStatusTbl:
 ; ------------------------------------------------------------------------------
 
 ; battle commands for each character class (22 * 5 bytes)
+.if ULTIMATE
+        .include "../build/u/class_cmd.asm"
+.else
 @fd55:  .include .sprintf("data/class_cmd_%s.asm", LANG_SUFFIX)
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -266,9 +270,12 @@ NoFanfareTbl:
 ; ------------------------------------------------------------------------------
 
 ; battles with no victory animation
+.if ULTIMATE                            ; (ex/items.asm NoWinAnim9)
+.else
 NoWinAnimTbl:
 @fe76:  .word   $00eb,$00f5,$00f0,$00fa,$01a9,$00fe,$00f3,$01b4,$01b7
         .byte   $ff
+.endif
 
 ; ------------------------------------------------------------------------------
 

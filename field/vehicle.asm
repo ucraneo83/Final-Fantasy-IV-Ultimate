@@ -187,6 +187,9 @@ UpdateLocalTiles:
 ; current tile -> +$a1
         inc     $1a
         jsr     GetTileProp
+.if ULTIMATE
+        jsl     StairLevel9             ; (ex/field9.asm)
+.endif
         ldx     $1e
         stx     $a1
         lda     $06

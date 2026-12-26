@@ -56,6 +56,10 @@ DOOR_IDS, DOOR_OPEN = (0x70, 0x71, 0x72, 0x73), (0x6F, 0x6E, 0x6D, 0x6C)
 # gates (GBA scripts 144, 145).
 SECRET_PATCH = {0x024: [(5, 17, 18, 1, 2, 2, 8), (5, 17, 29, 1, 2, 2, 8)],
                 0x018: [(158, 13, 2, 1, 2, 2, 696)], 0x01A: [(160, 21, 2, 1, 2, 2, 712)]}      # (618, 647)
+# things Advance draws as an object on a vanilla map's wall: GBA map: (x, y, its
+# object's picture). The dwarves' castle: the developers' sign (script 232);
+# read by ex/field9.asm Sign9
+SIGN = {236: (5, 15, 0xEA)}
 SECRET = 0x60            # event $D5: block $60-$63 becomes $64-$67
 SYNTH_R = 7              # G2: cells around a room the GBA leaves out that are
                          # drawn from the SNES layout (Converter.compose)
@@ -66,6 +70,10 @@ COT = [(m, 0x085) for m in range(424, 433)]                 # Cave of Trials
 LR = [(422, 0x167)] + [(m, 0x167) for m in range(351, 422)]  # Lunar Ruins
 # the Lunar Ruins' side rooms (reached by normal exits from pool floors)
 SIDE = [(m, 0x167) for m in (454, 455, 469, 470, 471, 472, 491, 492, 493, 494, 475)]
+# three places as Advance has them once the Giant has fallen, with its own scripts
+# (ex/field9.asm Reroute9 takes the party there): the Hall of Prayers with those who
+# wait (SNES $17 / $DA), the foot of Mt. Ordeals ($84) as the path opens, and with it
+HALL = [(110, 0x017), (111, 0x084), (423, 0x084)]
 # the Lunar Ruins' random floors: pools 0-9 (docs/notes/lunar_ruins.md),
 # all behind one virtual id (VIRT_ID): F9_IDX = N_REAL + the floor's index
 POOLS = 0x0EBE14
@@ -73,9 +81,9 @@ POOL_MAPS = [433, 434, 435, 436, 437, 439, 440, 443, 444, 445, 446, 447, 448, 44
              451, 441, 452, 438, 453, 459, 458, 442, 457, 456, 477, 476, 466, 480, 465,
              473, 460, 468, 481, 461, 464, 463, 474, 495, 490, 462, 483, 467, 489, 479,
              482, 478]
-N_REAL = len(COT) + len(LR) + len(SIDE)
+N_REAL = len(COT) + len(LR) + len(SIDE) + len(HALL)
 VIRT_ID = FIRST_ID + N_REAL
-NEW_MAPS = COT + LR + SIDE + [(m, 0x167) for m in POOL_MAPS]
+NEW_MAPS = COT + LR + SIDE + HALL + [(m, 0x167) for m in POOL_MAPS]
 RUN_CHESTS = 256         # per-run chest flags of the pool floors (EXT9, ex/field9.asm)
 # floor plans: 24-byte records (docs/notes/lunar_ruins.md section 3)
 PLAN_MAIN, PLAN_CECIL = 0x0EBE44, 0x0EC054
@@ -439,7 +447,7 @@ def par_bytes(par, fill=0):
     return (par[0] & 0xFF, 0x40 + par[1]) if par else (fill, 0)
 
 
-def walk_levels(m, seeds):
+def walk_levels(m, seeds, arrive=False, moves=()):
     """A map of two levels (flags bit 3): Advance keeps the party's level;
     plane 1 is what stops it on level 1, plane 2 on level 2 (1: a wall; 0 and
     the rest: free); a 2 in plane 1 leads to level 2, a 3 in plane 2 back to
@@ -449,14 +457,19 @@ def walk_levels(m, seeds):
     and the walls beside them open.)"""
     from collections import deque
     P1, P2 = m["planes"]
+    A, B = m["layers"]
     w, h = m["w"], m["h"]
     seen, q = set(), deque()
+    fill = Counter((A[y][x], B[y][x]) for y in range(h) for x in range(w)
+                   if x in (0, w - 1) or y in (0, h - 1)).most_common(1)[0][0]
 
-    def enter(x, y, lv):
+    def enter(x, y, lv, start=False):
         if not (0 <= x < w and 0 <= y < h):
             return
         a, b = P1[y][x], P2[y][x]
         if (a == 1 if lv == 1 else b == 1) or 0x20 <= a < 0x40 or 0x20 <= b < 0x40:
+            return
+        if arrive and not start and b < 0x10 and (A[y][x], B[y][x]) == fill:    # (round the map: nothing there)
             return
         if lv == 1 and a == 2:
             lv = 2
@@ -464,10 +477,29 @@ def walk_levels(m, seeds):
             lv = 1
         if (x, y, lv) not in seen:
             seen.add((x, y, lv))
-            q.append((x, y, lv))
+            if (x, y) not in swept:
+                q.append((x, y, lv))
+    swept = {c for c, _ in moves}               # (from there the script takes him on)
+    first = set()
     for x, y in seeds:
-        if 0 <= x < w and 0 <= y < h:
-            enter(x, y, 2 if P1[y][x] == 1 else 1)
+        if not (0 <= x < w and 0 <= y < h):
+            continue
+        near = [(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)) if 0 <= x + dx < w and 0 <= y + dy < h]
+        if arrive and P1[y][x] == 1 and any(P1[b][a] != 1 for a, b in near):
+            first.add((x, y))                   # a scene puts him on a wall: he steps
+            for a, b in near:                   # off it on level 1 (Edge's castle)
+                enter(a, b, 1)
+        else:
+            enter(x, y, 2 if P1[y][x] == 1 else 1, True)
+    for (x, y), steps in moves:                 # a script takes him on, walls or not
+        lv = 2 if P1[y][x] in (1, 2) else 1
+        for dx, dy in steps:
+            x, y = x + dx, y + dy
+            if 0 <= x < w and 0 <= y < h:
+                lv = 2 if P1[y][x] == 2 else 1 if P2[y][x] == 3 else lv
+        if 0 <= x < w and 0 <= y < h:           # (down a waterfall from a 2: on level 2
+            enter(x, y, 2 if P1[y][x] == 1 or lv == 2 and P2[y][x] >= 0x10 else 1)      # where there is
+                                                # an upper floor, else on 1: seen on Advance)
     for y in range(h):
         for x in range(w):
             if 0x40 <= P1[y][x] < 0x80:
@@ -481,7 +513,73 @@ def walk_levels(m, seeds):
     out = {}
     for x, y, lv in seen:
         out[(x, y)] = out.get((x, y), 0) | (3 if P1[y][x] == 2 or P2[y][x] == 3 else lv)
+    for c in first:
+        out[c] = out.get(c, 0) | 1
+    for x, y in out if arrive else ():          # the stairs: one stands on 2 upstairs, on 3
+        if P1[y][x] == 2 or P2[y][x] == 3:      # downstairs, whichever way he came (vehicle.asm
+            out[(x, y)] = (P1[y][x] != 1) | (P2[y][x] != 1) << 1 | (0x10 if P1[y][x] == 2 else 0x20)    # StairLevel9)
+    if arrive:                                  # a walkway over a path: he keeps his level
+        both = {c for c, b in out.items() if b == 3 and P1[c[1]][c[0]] != 2 and P2[c[1]][c[0]] != 3}
+        while both:                             # on it (the SNES's bridge bit)
+            run = [both.pop()]
+            for x, y in run:
+                for c in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if c in both:
+                        both.discard(c)
+                        run.append(c)
+            near = {out.get((x + dx, y + dy), 0) for x, y in run for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))}
+            if {1, 2} <= near:
+                for c in run:
+                    out[c] = 7
     return out
+
+
+def script_walks(rom, k):
+    """[(a trigger's cell, the steps its script then walks the leader)] of new map k."""
+    import gba_script as gs
+    sid = gs.map_script_id(rom.g, k)
+    if not sid:
+        return []
+    ops, out = gs.Script(rom.g, sid).ops, []
+    u16 = lambda b, i: b[i] | b[i + 1] << 8  # noqa: E731
+
+    def run(p):                                 # to the end of what runs at once
+        while p in ops:
+            op, a, p = ops[p]
+            yield op, a
+            if op in (0xA5, 0x05, 0x1E, 0x1F):
+                return
+    way = {0: (0, -1), 2: (1, 0), 4: (0, 1), 6: (-1, 0)}
+    for op, a, _ in ops.values():
+        if op != 0x67:
+            continue
+        steps = []
+        for op2, a2 in run(u16(a, 4)):
+            if op2 == 0x41 and u16(a2, 0) == 0x8000 and u16(a2, 4) == 0xFFFF:
+                for op3, a3 in run(u16(a2, 2)):
+                    if op3 == 0x3B:
+                        steps += [way[a3[1] & 6]] * a3[2]
+        if steps:
+            out.append(((a[0], a[1]), steps))
+    return out
+
+
+def arrivals(rom, _seen={}):
+    """{new map: the cells the party comes in at}: the ruins' own way in (exit 0's
+    record), the exits of the other new maps, the scripts' warps."""
+    if not _seen:
+        import gba_events as ev
+        for k, _ in NEW_MAPS:
+            _seen.setdefault(k, set())
+        for k, _ in NEW_MAPS:
+            for to, x, y in {e[:3] for e in map_exits(rom, k)[0]}:
+                if to in _seen:
+                    _seen[to].add((x, y))
+        for to, cells in ev.warp_dests().items():
+            if to in _seen:
+                _seen[to] |= cells
+        _seen[474].add((11, 10))
+    return _seen
 
 
 def snes_entrances(root):
@@ -877,6 +975,34 @@ class Converter:
                                if (x, y, a[2], a[3], a[4], a[5] | a[6] << 8) not in own[k]]
         return [e[1:] for e in SECRET_PATCH.get(mid, ()) if e[0] == k] + own[k]
 
+    def hang(self, k, q, pal, gfx, srcs):
+        """The sign of GBA map k over its wall's cell q -> (the cell, the
+        graphics with its four tiles), in the wall's own colours. They take the
+        place of tiles no room of the map has."""
+        used = {(w & 0x3FF) - 0x200 for _, _, _, m, quads in srcs for ra, rb in zip(*m["layers"])
+                for a, b in zip(ra, rb) for e in quads(a, b) for w in quad_words(e)}
+        for rec in load_anims(self.rom, srcs[0][3]["ts"]):
+            for tr, _ in rec:
+                for n, _, _, dst in tr:
+                    used |= {t for d in (dst, dst - 0x200) for t in range(d, d + n)}
+        spare = [t for t in range(len(gfx) // 32 - 1, 0, -1) if t not in used]
+        g, r = self.rom.g, self.rom.u16(0x0D6CB8 + 4 * (28 + SIGN[k][2]))
+        p = self.rom.res(r)
+        own = struct.unpack("<16H", g[p:p + 32])
+        out, gfx = [], bytes(gfx)
+        rgb = lambda c: (c & 31, c >> 5 & 31, c >> 10 & 31)
+        for i, e in enumerate(q):
+            e = e[1] if isinstance(e, tuple) else e
+            under = flip(tile_px(gfx, (e & 0x3FF) - 0x200), e >> 10 & 1, e >> 11 & 1)
+            wall = pal[e >> 12 & 7]
+            over = tile_px(g[self.rom.res(r + 1) + 32 * i:][:32], 0)
+            near = lambda c: min(range(1, 16), key=lambda n: sum((a - b) ** 2 for a, b in zip(rgb(wall[n]), rgb(own[c]))))
+            px = [[near(o) if o else u for o, u in zip(ro, ru)] for ro, ru in zip(over, under)]
+            t = spare[i]
+            gfx = gfx[:32 * t] + bytes(row[x] | row[x + 1] << 4 for row in px for x in range(0, 8, 2)) + gfx[32 * t + 32:]
+            out.append(0x200 + t | e & 0xF000 | (e & PRIO if e & PRIO else 0))
+        return tuple(out), gfx
+
     def compose(self, mid, parts, snes, extra=(), bg=None, split=False, walk_only=False):
         """G2: the picture of vanilla map mid from GBA maps. parts: (k, dx,
         dy), GBA cell (gx, gy) at SNES (gx - dx, gy - dy), the first part's
@@ -947,6 +1073,8 @@ class Converter:
                         voids.append((x, y))
                         continue
                     q = quads(A[gy][gx], B[gy][gx])
+                    if SIGN.get(k, ())[:2] == (gx, gy):
+                        q, gfx0 = self.hang(k, q, pal0, gfx0, srcs)
                     for px, py, pl, pw, ph, src in self.secret_patches(mid, k):
                         if 0 <= gx - px < pw and 0 <= gy - py < ph:
                             nm = self.rom.g[patch_src(src) + (gy - py) * pw + gx - px]
@@ -961,18 +1089,26 @@ class Converter:
                             open_pic[(si, a, b)] = opens[(x, y)]
                     drawn[(x, y)] = (si, A[gy][gx], B[gy][gx])
                     split_of[(x, y)] = quads.split(A[gy][gx], B[gy][gx])
+                    if SIGN.get(k, ())[:2] == (gx, gy):     # (on the upper layer there is)
+                        qa, qb = split_of[(x, y)]
+                        split_of[(x, y)] = (tuple(a if b else s & ~PRIO for a, b, s in zip(qa, qb, q)),
+                                            tuple(b and s | b & PRIO for b, s in zip(qb, q)))
                     b0, b1 = cell_props(p1, p2)
                     b1 &= 0x7F                  # GBA exits/chests: no trigger
+                    pot = False
                     if 0x20 <= p1 < 0x40 or 0x20 <= p2 < 0x40:
                         ci = (p1 if 0x20 <= p1 < 0x40 else p2) - 0x20
-                        if chest_key is None:
+                        c = m["chests"][ci] if ci < len(m["chests"]) else None
+                        pot = bool(c) and not c["open"]     # (it looks the same afterwards)
+                        if chest_key is None and not pot:
                             chest_key = (q, (0, 0x80))
-                            c = m["chests"][ci] if ci < len(m["chests"]) else None
                             if c:
                                 a, b = A[gy][gx], B[gy][gx]
                                 la, lb = (c["open"], b) if c["layer"] == 1 else (a, c["open"])
                                 open_key = (quads(la, lb), (0, 0x80))
                     sb0, sb1, kind = info.get((x, y), (0, 0, None))
+                    if pot and kind == "chest":     # a pot of Advance's where the SNES has
+                        kind = "treasure"           # a chest: its own picture, for good
                     b0 |= sb0 & 0x08            # save point
                     if two is not None:         # two levels: free on one is
                         b0 = b0 & ~7 | (3 if (p1 != 1 or p2 != 1) and sb0 & 3   # free if
@@ -1208,7 +1344,7 @@ class Converter:
         P1, P2 = m["planes"]
         enc = rom.u32(MAPT + 28 * k + 24) != 0     # random battles here
         quads = make_quads(m, meta, gfx, self.legacy)
-        two = walk_levels(m, ()) if m["flags"] & 8 else {}
+        two = walk_levels(m, arrivals(rom)[k], True, script_walks(rom, k)) if m["flags"] & 8 else {}
 
         # cells -> metatile keys
         keys = [[None] * w for _ in range(h)]
@@ -1221,6 +1357,8 @@ class Converter:
                 a, b = A[gy][gx], B[gy][gx]
                 p1, p2 = P1[gy][gx], P2[gy][gx]
                 q = quads(a, b)
+                if not m["flags"] & 8 and p2 < 0x20:    # (one level: what a map keeps of
+                    p2 = 0                      # another in plane 2 is nothing: 465)
                 pr = cell_props(p1, p2, enc)
                 if (gx, gy) in two and pr[1] & 0x80 == 0:
                     pr = (two[(gx, gy)], 0x40 if enc else 0)
@@ -1230,12 +1368,16 @@ class Converter:
                 xi = p1 - 0x40 if 0x40 <= p1 < 0x80 else (p2 - 0x40 if 0x40 <= p2 < 0x80 else -1)
                 if xi >= 0:
                     exit_cells.append((xi, x, y))
+                    pr = (pr[0] | NO_WANDER, pr[1]) # (nobody strolls into a way out)
                 if ci >= 0 and ci not in chest_cells:
                     chest_cells[ci] = (x, y)
-                if ci >= 0:
+                c = m["chests"][ci] if 0 <= ci < len(m["chests"]) else None
+                if c and not c["open"]:                 # a pot: no other picture later
+                    keys[y][x] = (q, (0, 0x80))
+                    split_of[(x, y)] = quads.split(a, b)
+                elif ci >= 0:
                     if chest_key is None:
                         chest_key = (q, pr)
-                        c = m["chests"][ci] if ci < len(m["chests"]) else None
                         if c:
                             la, lb = (c["open"], b) if c["layer"] == 1 else (a, c["open"])
                             open_key = (quads(la, lb), pr)
@@ -1315,11 +1457,18 @@ class Converter:
         par = None
         if split and m["flags"] & 0x20:
             bg2_keys, par = far_keys(m, quads, w, h), (x0, y0)
+        bg_keys, bg_dim = [], None              # the sky behind it (as compose)
+        if k in NEW_SKY:
+            d = rom.dec(NEW_SKY[k])
+            bg_dim = struct.unpack_from("<HH", d)
+            bq = make_quads({"flags": 1}, meta, gfx)
+            bg_keys = [(bq(d[4 + i], 0), (0, 0)) for i in range(bg_dim[0] * bg_dim[1])]
         self.over = 0 if m["flags"] & 4 else 0x2000
         layout, gfx_out, tset, nmeta, ntiles, warn = self.assemble(
             k, keys, chest_key, open_key, gfx, pal, fixed, DOOR_IDS[2:], anims=self.anims(m["ts"]),
-            extra=[key for cells in patched for _, _, key in cells] + bg2_keys)
+            extra=[key for cells in patched for _, _, key in cells] + bg2_keys + bg_keys)
         bg2lay = bytes(self.ids[key] for key in bg2_keys) if split else None
+        bg2 = bytes(bg_dim) + bytes(self.ids[key] for key in bg_keys) if bg_dim else None
         patched = [[(x, y, self.ids[key]) for x, y, key in cells] for cells in patched]
         a = MAPT + 28 * k
         ep = rom.u32(a + 8) - 0x08000000
@@ -1329,13 +1478,9 @@ class Converter:
         return dict(k=k, w=w, h=h, gfx=gfx_out, tset=tset, layout=layout, anim=self.anim_out,
                     nmeta=nmeta, ntiles=ntiles, warn=warn, chests=m["chests"], patched=patched,
                     crop=(x0, y0), chest_cells=chest_cells, exit_cells=exit_cells,
-                    exits=exits, doors=len(pairs), bg2lay=bg2lay, par=par)
+                    exits=exits, doors=len(pairs), bg2lay=bg2lay, par=par, bg2=bg2)
 
 
-# GBA maps outside the new areas that exits lead to: SNES map (overworld
-# half), x, y. 423 is the GBA's copy of Mt. Ordeals' entryway (SNES $84).
-# TODO A5: the Cave of Trials door on SNES $84 (position to place).
-OUTSIDE = {423: (0x84, 13, 11)}
 DIRS = {0: 0, 1: 1, 2: 2, 3: 3, 4: 2}
 
 
@@ -1351,7 +1496,7 @@ def triggers(c, conv_maps, snes_id, report):
     exits (x, y, dest, dir << 6 | x, y)."""
     from gba_data import NEW_ITEM_FIRST, NEW_ITEM_SHIFT
     out, nchest = [], 0
-    for ci in sorted(c["chest_cells"]):
+    for ci in sorted(c["chest_cells"], reverse=c["k"] in (111, 423)):    # (as SNES $84 has them)
         if ci >= len(c["chests"]):
             continue
         x, y = c["chest_cells"][ci]
@@ -1373,8 +1518,6 @@ def triggers(c, conv_maps, snes_id, report):
         if d in snes_id:
             x0, y0 = conv_maps[d]["crop"]
             dest, ex, ey = snes_id[d] & 0xFF, ex - x0, ey - y0
-        elif d in OUTSIDE:
-            dest, ex, ey = OUTSIDE[d]
         else:
             report.append("map %d: exit %d to GBA map %d skipped" % (c["k"], xi, d))
             continue
@@ -1444,8 +1587,7 @@ def snes_triggers(root, mid):
 # walkable cells and screenshots): SNES id: [(GBA map, dx, dy)] with GBA
 # cell (gx, gy) at SNES (gx - dx, gy - dy)
 EXTRA_REP = {
-    0x084: [(423, 0, 1)],       # Mt. Ordeals, foot (GBA 111 + the Cave of
-                                # Trials door: gba_events.SNES_TILES)
+    0x084: [(111, 0, 1)],       # Mt. Ordeals, foot
     0x07e: [(81, 3, -1)],       # Mt. Ordeals
     0x080: [(84, 0, -1)],       # Mt. Hobs, the far side
     0x081: [(82, 4, 0)],
@@ -1503,6 +1645,8 @@ CRUSH, CRUSH_W, CRUSH_H = 0x102DC, 13, 12
 CRUSH_ROOMS = (((0, 16), 0x2DC), ((16, 16), 0x2DD), ((16, 0), 0x2DE))
 BG2_REP = {0x08a: CRUSH, 0x0c0: SKY, 0x0c4: SKY, 0x0a3: SKY, 0x0a4: SKY, 0x0a5: SKY, 0x0d0: SKY,
            0x0d7: SKY, 0x0c6: UNDERWORLD, 0x0d8: UNDERWORLD}
+
+NEW_SKY = {383: SKY}     # new maps with one: Cid's airship (its script's op 6B)
 
 COPIES_FROM = 327        # GBA maps from here on are later copies of places
                          # (Lunar Ruins illusions, epilogue): only used for a
@@ -1691,7 +1835,7 @@ def encounters(rom, root, conv_maps, snes_id):
     """SubBattleRate9 / SubBattleGrp9 (512, by 9-bit map id) and
     SubBattles9 / SubBattlesHi9 (groups x 8 slots): the vanilla tables plus
     one group per new map (its GBA encounter list: the first record).
-    Hi: 1 = formation 512 + n (FLD_B10)."""
+    Hi: 1 = formation 512 + n (FLD_B10), 2 = n itself on a new map."""
     rate = bytearray(rip_table(root + "/field/data/sub_battle_rate.asm")[:512])
     grp = bytearray(rip_table(root + "/field/data/sub_battle_grp.asm")[:512])
     groups = rip_table(root + "/field/data/sub_battles.asm")[:80 * 8]
@@ -1705,10 +1849,10 @@ def encounters(rom, root, conv_maps, snes_id):
         p -= 0x08000000
         forms = tuple(rom.u16(p + 2 * j) for j in range(8))
         if forms not in seen:
-            assert all(f >= 256 for f in forms), (k, forms)   # half 1 maps
+            assert all(f >= 256 for f in forms) or max(forms) < 256, (k, forms)
             seen[forms] = len(lo) // 8
             lo += bytes(f & 0xFF for f in forms)
-            hi += bytes(1 if f >= 512 else 0 for f in forms)
+            hi += bytes(1 if f >= 512 else 2 if f < 256 else 0 for f in forms)
         rate[mid] = rom.u16(p + 16)
         grp[mid] = seen[forms]
     assert len(lo) // 8 <= 256
@@ -1769,6 +1913,7 @@ def ruin_tables(rom, conv_maps):
     for p in pools:
         ofs.append(len(data))
         data += [entry(m) for m in p]
+    lines += ["F9_FORTUNE = %d" % index[475]]
     lines += ["RuinPoolOfs9:", "        .byte   " + ",".join("%d" % v for v in ofs),
               "RuinPoolLen9:", "        .byte   " + ",".join("%d" % len(p) for p in pools),
               "RuinPoolData9:", "        .byte   " + ",".join("$%02x" % v for v in data),
@@ -1780,12 +1925,19 @@ def ruin_tables(rom, conv_maps):
         for t, v in plan:
             for m in ([v] if t == "map" else pools[v]):
                 kind[m] = kd
+    kind[475] = 1                       # (the end of floor 474: ex/field9.asm)
     # arrival on each new map: its own exit 0's target (x, y, dir)
     arr = ["RuinArrive9:"]
     for k, _ in NEW_MAPS:
         c = conv_maps.get(k)
-        if c is None or not c["exits"]:
-            x, y, d = (c["w"] // 2, c["h"] - 3, 0) if c else (0, 0, 0)
+        if c is None:
+            x, y, d = 0, 0, 0
+        elif not c["exits"] and k != 474:
+            x, y, d = c["w"] // 2, c["h"] - 3, 0
+        elif not c["exits"]:            # (its record is there, no cell uses it)
+            ep = rom.u32(MAPT + 28 * k + 8) - 0x08000000
+            to, ex, ey, face = struct.unpack_from("<HBBB", rom.g, ep)
+            x, y, d = ex - c["crop"][0], ey - c["crop"][1], DIRS.get(face, 2)
         else:
             _, ex, ey, face = c["exits"][0]
             x, y, d = ex - c["crop"][0], ey - c["crop"][1], DIRS.get(face, 2)
@@ -1819,6 +1971,39 @@ def map_prop(path, mid):
     s = s[s.index("MapProp:") if "MapProp:" in s else 0:]
     b = bytes(int(x, 16) for x in re.findall(r"\$([0-9a-fA-F]{2})", s[s.index(".byte"):]))
     return b[13 * mid:13 * mid + 13]
+
+
+# the song of each new map (Advance's numbers, read from it as it plays on the
+# map, 2026-12-25; the maps' own scripts start them): gba_actors.song
+MAP_SONG = {k: s for s, ks in {
+    0x98: (*range(361, 365),),
+    0x99: (370, 371, 413, 480,),
+    0x9A: (*range(353, 360), 375, *range(378, 383), 414, 465, 468, 481, 490, 495,),
+    0xA0: (372,),
+    0xA1: (373,),
+    0xA2: (366, 395, 396, 417, 422, *range(425, 432), 438, 439, 444, 445, 447, *range(451, 456), *range(459, 465), 466, 467, 478, 489,),
+    0xA6: (*range(391, 395),),
+    0xA7: (351,),
+    0xA8: (390, *range(398, 401), 402, 403, 405, 406, *range(408, 411), 412, 432, 474,),
+    0xA9: (365, 448, 458,),
+    0xAA: (418, 419,),
+    0xAB: (374, 376, 415,),
+    0xAC: (352, 368, 433, *range(469, 473), 476, *range(491, 495),),
+    0xAE: (377, 383,),
+    0xAF: (367, 369, *range(385, 389), 477,),
+    0xB1: (475,),
+    0xB2: (397, 401, 404,),
+    0xB5: (384,),
+    0xB7: (441, 450,),
+    0xB9: (483,),
+    0xBA: (440,),
+    0xBC: (407, 411, 479,),
+    0xBE: (389, 416, 449, 457,),
+    0xC1: (360, 424, *range(434, 438),),
+    0xC2: (442, 443, 446, 456, 482,),
+    0xC8: (420, 421, 473,),
+}.items() for k in ks}
+MAP_SONG.update({110: 0xB0, 111: 0xA9, 423: 0xA9})
 
 
 def empty_npc_list(path):
@@ -1976,6 +2161,7 @@ def main():
     enc = encounter_groups(rom, conv_maps)
     ruin_lines, ruin_kind = ruin_tables(rom, conv_maps)
     new_bg2 = []                    # per new map: its layer A layout (BG2)
+    new_sky = []                    # and the sky behind it (SkyAt9)
     new_par = []                    # and where a floor far below lies (par9.asm)
     for i, (k, tmpl) in enumerate(NEW_MAPS):
         mid = FIRST_ID + min(i, N_REAL)
@@ -1986,15 +2172,18 @@ def main():
             props.append(None)
             exts.append(None)
             new_bg2.append("0")
+            new_sky.append("0")
             continue
         new_bg2.append(packer.add("Lay", c["bg2lay"]) if c.get("bg2lay") else "0")
+        new_sky.append(packer.add("Bg2", c["bg2"]) if c.get("bg2") else "0")
         new_par.append(par_bytes(c.get("par")))
         trig, nchest = triggers(c, conv_maps, snes_id, report)
         for x, y, tname in ev.MAP_TILES.get(k, []):
             x0, y0 = c["crop"]
             trig += trig_record(x - x0, y - y0, tr_index[tname])
         entry = tr_index[ev.MAP_ENTRY[k]] + 1 if k in ev.MAP_ENTRY else 0
-        if (run_chest if pool else treasure) + nchest > (RUN_CHESTS if pool else 0x100):
+        old = k in (111, 423)                   # its chests are SNES $84's (HALL)
+        if not old and (run_chest if pool else treasure) + nchest > (RUN_CHESTS if pool else 0x100):
             report.append("map %d: no treasure flags left, chests dropped" % k)
             trig = trig[5 * nchest:]
             nchest = 0
@@ -2007,15 +2196,21 @@ def main():
         p[2] = 1                   # tileset id: one without animations
         p[3] = npc_list            # A4 adds the NPCs
         p[4] = 0x80                # outside: metatile 0, impassable
+        p[7] = __import__('gba_actors').song(MAP_SONG[k])
         p[8] = 0                   # BG2: empty
-        p[9] = 0
+        p[9] = 0x80 if c.get("bg2") else 0     # (a sky moves by itself, as SNES $C0's)
         p[10] = 0
         if (k, tmpl) in COT:
             title = 128 + 2 + (k - 425) if k >= 425 else 0   # B1-B8
         else:
             title = 128                                      # Lunar Ruins
-        p[11] = 0x00 if title else 0x80   # title from MapExt9 +23
-        if pool:                      # per-run flags (EXT9)
+        # title from MapExt9 +23; none on the way through a trial (Advance, 2026-12-25)
+        if (k, tmpl) in HALL:
+            title = 0
+        p[11] = 0x00 if title and (k < 351 or k > 421 or k in __import__('gba_actors').HUBS) else 0x80
+        if old:
+            p[12] = map_prop(mprop, tmpl)[12]
+        elif pool:                    # per-run flags (EXT9)
             p[12] = run_chest
             run_chest += nchest
         else:
@@ -2026,7 +2221,7 @@ def main():
         n0 = sum(1 for xi, _, _ in c["exit_cells"] if xi == 0)
         assert len(trig) <= 0x400, "map %d: %d trigger records (TRIG_MAX)" % (k, len(trig) // 5)
         exts.append((c["w"], c["h"], g, len(c["gfx"]), t, lay, nchest, tr, len(trig), half,
-                     entry, k, title, animtab.add(c["anim"])) + enc.get(k, (0, 0)) + (int(pool),)
+                     entry, k, title, animtab.add(c["anim"])) + enc.get(k, (0, 0)) + (2 if old else int(pool),)
                     + ((ruin_kind[k], nchest, n0) if k in ruin_kind and n0 else (0, 0, 0)))
         report.append("%03x gba %d: %dx%d, %d metatiles, %d tiles, %d chests, %d triggers%s%s" % (
             mid, k, c["w"], c["h"], c["nmeta"], c["ntiles"], nchest, len(trig) // 5,
@@ -2124,7 +2319,7 @@ def main():
     lines.append("; treasures, entry trigger script + 1 (high byte), 0, triggers (24-bit),")
     lines.append("; their size, exit half, entry trigger script + 1 (low byte), title")
     lines.append("; (FldMapTitleTbl, 0: none), Anim9Data + 1,")
-    lines.append("; encounter rate, encounter group, 1 = per-run chests (pool floor),")
+    lines.append("; encounter rate, encounter group, 1 = per-run chests (pool floor), 2 = the overworld half's,")
     lines.append("; Lunar Ruins list (1 main, 2 Cecil's), exit 0: first record, records")
     lines.append("MapExt9:")
     for e in exts:
@@ -2147,13 +2342,14 @@ def main():
     lines += ['.segment "ex_rep"', "; per new map (F9_IDX): its layer A layout on BG2 (0: merged)",
               "NewBg2_9:"]
     lines += ["        .faraddr %s" % v for v in new_bg2]
+    lines += ["NewSky9:"] + ["        .faraddr %s" % v for v in new_sky]
     lines += ["NewPar9:"] + ["        .byte   %d,%d" % v for v in new_par]
     lines += ["MapRep9:"]
     for j in range(0, 512, 16):
         lines.append("        .word   " + ",".join("$%04x" % v for v in rep_index[j:j + 16]))
     lines += rep_lines
     lines += animtab.lines()
-    lines += ['.segment "ex_field"']
+    lines += ['.segment "ex_dlgptr"']           # (ex_field got full)
     lines += ["", "; extended events and trigger scripts (tools/gba_events.py)", "EvtPtr9:"]
     lines += ["        .faraddr F9Evt_%s" % n for n in ev_names]
     lines += ["EV9_%s = %d" % (n.upper(), i) for n, i in ev_index.items()]
@@ -2169,12 +2365,17 @@ def main():
         for cells in c["patched"]:
             patch_lines.append("        .byte   %d" % len(cells) + "".join(
                 ",%d,%d,$%02x" % cell for cell in cells))
-    lines += patch_lines
+    lines += patch_lines + ['.segment "ex_field"']
     lines.append("TwinPreset9:")                    # the twins' swap (ex/sram9.asm)
     for gm, gx, gy in ev.TWIN_PRESETS:
         m, x, y, half = warp_resolve(gm, gx, gy)
         lines.append("        .byte   $%02x,%d,%d,%d,0" % (m, half, x, y))
     lines.append("TWIN_SW = $%02x" % ev.TWIN_SW)
+    import gba_switches
+    perm = gba_switches.load()[0]
+    for name, v in (("HALL", snes_id[110]), ("FOOT_SHUT", snes_id[111]), ("FOOT_OPEN", snes_id[423]),
+                    ("SW_FALLEN", ev.SW_GIANT), ("SW_CLOUD", perm[0x8E9]), ("SW_PATH", perm[0x8EA])):
+        lines.append("RR_%s = $%02x" % (name, v & 0xFF))
     lines.append("ExtTrig9Ptrs:")
     lines += ["        .faraddr F9Trg_%s" % n for n in tr_names]
     # the scripts (24-bit pointers): events in ex_evt9e, trigger scripts in
@@ -2222,9 +2423,9 @@ def main():
     lines.append("F9DlgNone:")
     lines.append("        .faraddr F9DlgNone")
     lines.append(".export EvtPtr9, ExtTrig9Ptrs, DlgPtrMap9")
-    # strings (GBA text: build output only), in ex_txt9 (R5: ex_evt9 is full)
-    lines.append('.segment "ex_txt9"')
-    binary("field9_text.bin", packer_text.banks, None)
+    # strings (GBA text: build output only), in ex_txt9_* (R5: ex_evt9 is full)
+    # (two banks since 2026-12-25)
+    binary("field9_text.bin", packer_text.banks, "ex_txt9_")
     lines.append('.segment "ex_evt9"')        # (ex/ex.asm goes on in this segment)
     lines += [".pushseg", '.segment "ex_portail"']
     lines.append("Land9:                  ; map, half, x, y -> x, y (ex/land9.asm)")
@@ -2235,7 +2436,8 @@ def main():
     print("%d exits land as on Advance, not as on the SNES" % len(land))
     open(outdir + "/field9.asm", "w").write("\n".join(lines) + "\n")
     import gba_actors
-    vm, note = gba_actors.assemble(rom.g, NEW_MAPS, ev_index, lambda k: conv_maps[k]["crop"])
+    vm, note = gba_actors.assemble(rom.g, NEW_MAPS, ev_index, lambda k: conv_maps[k]["crop"], ev.PATCHES)
+    vm += gba_actors.battle_bgs(rom.g, NEW_MAPS)
     open(outdir + "/vm9.asm", "w").write("\n".join(vm) + "\n")
     for d, path in kept:
         pickle.dump(d, open(path + ".new", "wb"))

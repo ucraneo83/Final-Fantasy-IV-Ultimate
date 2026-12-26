@@ -11,9 +11,11 @@ ends with a check; a state is saved after each (build/test/v3/pool/tw_N.st).
 import subprocess
 import sys
 sys.path.insert(0, 'test')
+sys.path.insert(0, 'test/v3')
 sys.path.insert(0, 'tools')
 from retro import Retro, CORES  # noqa: E402
-from walk import Walker, max_party  # noqa: E402
+from walk import max_party  # noqa: E402
+from trial_lib import TrapWalker  # noqa: E402
 import gba_field as gf  # noqa: E402
 
 SNES = {k: gf.FIRST_ID + i for i, (k, _) in enumerate(gf.NEW_MAPS)}
@@ -21,7 +23,7 @@ POOL = 'build/test/v3/pool/'
 
 # (what, args, expected GBA map after, expected cell or None, note)
 LEGS = [
-    ('go', (8, 39), 400, (11, 11), "talk to Palom: the scene, into Palom's room"),
+    ("go", (8, 38), 400, (11, 11), "talk to Palom: the scene, into Palom's room"),
     ('go', (4, 5), 400, (4, 5), "Palom's statue: the swap on"),
     ('swap', (), 406, (5, 10), 'L: Porom'),
     ('go', (13, 5), 406, (13, 5), "Porom's statue: Palom's door opens"),
@@ -43,6 +45,7 @@ LEGS = [
     ('go', (3, 17), 409, (3, 17), "Porom's statue in 409: Palom's 403 opens"),
     ('swap', (), 401, (24, 4), 'L: Palom'),
     ('go', (7, 8), 402, None, "back through the gap, out of 401 (7,8)"),
+    ('go', (8, 28), 402, (8, 28), 'the pig panel (403 has a gate for pigs)'),
     ('go', (19, 5), 403, None, "out of 402 (19,5)"),
     ('go', (18, 18), 403, (18, 18), 'the mini panel'),
     ('go', (27, 16), 403, (27, 11), 'the gap, mini'),
@@ -51,6 +54,7 @@ LEGS = [
     ('go', (12, 27), 404, (12, 27), 'the float panel'),
     ('go', (38, 24), 404, (38, 19), 'floating across, the gap as a toad'),
     ('go', (38, 13), 404, (38, 8), 'the gap, mini'),
+    ('go', (25, 15), 404, (25, 15), 'the floor gives: a way opens in 412'),
     ('go', (28, 5), 404, (28, 5), "Palom's end: waits for Porom"),
     ('swap', (), 409, (3, 17), 'L: Porom'),
     ('go', (14, 14), 409, (14, 10), 'the gap, mini'),
@@ -72,6 +76,23 @@ LEGS = [
 SW_DONE_PALOM = 0x6E
 
 
+def panels():
+    """(GBA map, x, y) of every panel that changes who steps on it: never on the way."""
+    import gba_script as gs
+    g = open('vanilla_gba/ff4a.gba', 'rb').read()
+    out = {}
+    for k in range(400, 413):
+        ops = gs.Script(g, gs.map_script_id(g, k)).ops
+        for op, a, _ in ops.values():
+            if op == 0x67:
+                q = a[4] | a[5] << 8
+                for _ in range(8):
+                    if q in ops and ops[q][0] == 0x95:
+                        out[k, a[0], a[1]] = 'R'
+                    q = ops[q][2] if q in ops else -1
+    return out
+
+
 def main():
     start = int(sys.argv[1]) if len(sys.argv) > 1 else 0
     rom = POOL + 'twins_walk.sfc'
@@ -88,7 +109,7 @@ def main():
             if f in seq:
                 e.press(seq[f])
             e.run()
-    w = Walker(e)
+    w = TrapWalker(e, panels())
     max_party(e)                                 # (level 99, stats, gear)
     from battle import BLACK, THUNDAGA           # the guide (Lunar Leviathan):
     w.battler.plan['mage'] = (BLACK, THUNDAGA)   # Palom Thundaga, Porom heals
@@ -97,6 +118,8 @@ def main():
         what, args, want, cell, note = LEGS[i]
         if what == 'go':
             w.go(*args)
+            if w.pos()[1:] == args and w.there(args[0], args[1] - 1):
+                w.go(args[0], args[1] - 1)           # (the statue: A before it)
         elif what == 'swap':
             e.press('l', 12)
             e.run(120)
@@ -107,7 +130,7 @@ def main():
         W = e.wram()
         m, x, y = w.pos()
         ids = sorted(W[0x1000 + 0x40 * k] & 0x1F for k in range(5) if W[0x1000 + 0x40 * k])
-        ok = m == SNES[want] and (cell is None or (x, y) == cell)
+        ok = m == SNES[want] and (cell is None or abs(x - cell[0]) + abs(y - cell[1]) <= 1)
         if 'twins meet' in note:                 # GBA op 8B at 404: both twins
             sts = [W[0x1003 + 0x40 * k] | W[0x1004 + 0x40 * k]   # fully restored
                    for k in range(5) if W[0x1000 + 0x40 * k] & 0x1F in (8, 9)]

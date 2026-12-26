@@ -35,12 +35,12 @@ SH_LEFT         = $1b72                 ; scratch
 SH_LAST         = $1b73                 ; 2: the item the marks are for
 SH_NEXT         = $1b75                 ; the next mark to work out (5: done)
 SH_SCROLLS      = $1b76                 ; rows scrolled since the page was drawn
-SH_FAT          = $1b77                 ; 1 Fat Chocobo, 2 Namingway (fat9.asm)
+SH_FAT          = $1b77                 ; 1 Fat Chocobo, 2 Namingway (fat9.asm), 3 treasure (treas9.asm)
 SH_BASE         = $1b78                 ; 2: the list sold from ($1440), kept in
 SH_LINE         = $1b7a                 ; its first text line
 SH_CNT          = $1b7b                 ; its places
-SH_NOW          = $7fae88               ; 10: the party's attack, defense now
-SH_IDS          = $7fae78               ; 16: the stock's ids
+SH_NOW          = $7faea0               ; 10: the party's attack, defense now
+SH_IDS          = $7fae78               ; 18: the stock's ids
 SHM_BAR         = 0
 SHM_BUY         = 1
 SHM_BUYQ        = 2
@@ -143,7 +143,10 @@ ShAnySprites:
 :       dec
         bne     :+
         jmp     FtSprites
-:       jmp     NmSprites
+:       dec
+        bne     :+
+        jmp     NmSprites
+:       jmp     TrSprites
 
 ; [ one frame ]
 
@@ -630,6 +633,14 @@ ShStock:
         iny2
         cpy     #16
         bne     @i
+        lda     $1a00                   ; one shop has nine things
+        and     #$00ff
+        cmp     #41
+        bne     @x
+        lda     #ShopNinth9
+        sta     f:SH_IDS+16
+        shorta
+        inc     SH_N
 @x:     shorta
         rts
 

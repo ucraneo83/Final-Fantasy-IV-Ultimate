@@ -579,6 +579,12 @@ ChangeMonsterStat:
 ;        v: value
 
 ChangeBattleVar:
+.if ULTIMATE
+        cmp     #$f8                    ; (Advance's monsters: a story switch)
+        bne     @b877
+        jsl     AiSwitch                ; ex/items.asm
+        rts
+.endif
 @b877:  sec
         sbc     #$f4
         tay

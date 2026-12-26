@@ -1015,6 +1015,8 @@ B9PicSave:
 .a8
 B9PicLeave:
         lda     #0
+        jsl     GradMode9
+        lda     #0
         sta     f:hBGMODE
         lda     #$62
         sta     f:hBG1SC
@@ -1055,6 +1057,8 @@ B9PicLeave:
 
 .a8
 B9PicLoad:
+        lda     #1                      ; (the windows' gradient: ex/grad9.asm)
+        jsl     GradMode9
         lda     #$09                    ; mode 1, BG3 in front
         sta     f:hBGMODE
         lda     #$74                    ; BG1: the monster (in front of BG2)
@@ -1343,6 +1347,7 @@ B9Win:
         shorta
         lda     $34
         sta     $2f
+        jsl     GradWin9                ; (ex/grad9.asm)
         jsl     B9W_WinTiles
         rts
 

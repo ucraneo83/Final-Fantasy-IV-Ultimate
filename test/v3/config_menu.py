@@ -6,7 +6,7 @@ Castle ($02A), the menu (X), Config (6 down), then:
   level and A keeps it: $16aa's red up; again, right on G and B (cancel):
   $16aa as before
 And the screen shows Advance's rows (shots build/test/v3/pool/config9.png,
-config9_color.png).
+config9_color.png). Then the values as on Advance: A, left / right, A (kept) or B (not).
 
   python3 -I test/v3/config_menu.py [rom]"""
 import ctypes as C
@@ -79,7 +79,34 @@ ok_col = ((col1 & 31) > (col0 & 31) and (col1 >> 5 & 31) == (col0 >> 5 & 31)
 print('dash bit %d -> %d %s; battle speed %d -> %d %s; window colour $%04x -> $%04x, cancelled $%04x %s' % (
     dash0, dash1, 'ok' if ok_dash else 'FAIL', speed0, speed1, 'ok' if ok_speed else 'FAIL',
     col0, col1, col2, 'ok' if ok_col else 'FAIL'))
+# Advance's way: A, the hand goes to the value, A keeps it, B does not
+SEL = 0x1B56
+press('up', 5)                                    # row 0: Battle Mode
+steps = [e.wram()[0x16be]]
+press('a', wait=40)
+press('right', wait=40)
+steps.append((e.wram()[SEL], e.wram()[0x16be]))
+press('b', wait=40)
+steps.append(e.wram()[0x16be])
+press('a', wait=40)
+press('right', wait=40)
+press('a', wait=40)
+steps.append(e.wram()[0x16be])
+press('down')                                     # Battle Speed: to 6, no further
+press('a', wait=40)
+press('right', 7, 30)
+press('a', wait=40)
+steps.append(e.wram()[0x16ac])
+press('down', 2)                                  # Auto-Dash off
+press('a', wait=40)
+press('left', wait=40)
+e.frame_png(OUT + '/config9_value.png')
+press('a', wait=40)
+steps.append(sram(CFG) & 1)
+frames += menu_frames.broken(e.vram())
+ok_step = steps == [0, (1, 0), 0, 1, 5, 0]
+print('the value step', steps, 'ok' if ok_step else 'FAIL')
 print('broken window frames (Config, Window Color):', frames or 'none')
-good = ok_dash and ok_speed and ok_col and not frames
+good = ok_dash and ok_speed and ok_col and ok_step and not frames
 print('->', 'ok' if good else 'FAIL')
 sys.exit(0 if good else 1)

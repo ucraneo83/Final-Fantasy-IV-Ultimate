@@ -25,6 +25,7 @@ from PIL import Image, ImageDraw  # noqa: E402
 from retro import Retro, CORES  # noqa: E402
 import walk  # noqa: E402
 import walk_steps_lib as ws  # noqa: E402
+from btn_pics import TILE  # noqa: E402
 
 OUT = 'build/test/v3/pool/'
 FACE_SHOWN = 0x1AF55
@@ -105,7 +106,7 @@ class Player:
         self.calm += 1                                       # (a flash is not the end of a fight)
         if self.calm > 30:
             self.fight = None
-        if self.treasure():                                  # (the menu's screen)
+        if self.treasure() or self.plain_blue():             # (the menu's screen)
             self.last = None
             return
         if W[0x1700] < 3 and self.n % 16 == 0 and max(self.e.rgb()[2]) > 200:
@@ -124,10 +125,19 @@ class Player:
             return False
         a = ws.picture(self.e)                               # (and in the picture, one blue)
         return a.shape[0] >= 216 and a[204, 150, 2] > 40 and a[204, 150, :2].max() < 16 and \
-            len({bytes(a[y, x]) for y in (210, 212) for x in (150, 175, 200, 225)}) == 1
+            all(len({bytes(a[y, x]) for x in (150, 175, 200, 225)}) == 1 for y in (210, 212))   # (a gradient)
 
     def treasure(self):
-        """the treasure screen after a battle (nothing else is that blue)"""
+        """the treasure screen after a battle: a menu's tiles in vram (a map may leave them there) and
+        the first window's frame, lines 1 and 29 (until 2026-12-26 by its one blue: it has a gradient
+        now, and in a fade no colour is the same)"""
+        if bytes(self.e.vram()[0x8E40:0x8E60]) != TILE:
+            return False
+        a = ws.picture(self.e).astype(int)                   # (grey, the frame's, in any fade)
+        return all(np.ptp(a[y, 12]) < 9 and a[y, 12].min() > 0 and (a[y, 12:232] == a[y, 12]).all() for y in (1, 29))
+
+    def plain_blue(self):
+        """a screen of one blue: the prophecy's, nobody stands on it"""
         a = ws.picture(self.e)
         c = a[60, 200]
         return c[2] > 60 and c[0] < 30 and c[1] < 30 and (a[::7, ::7] == c).all(-1).mean() > 0.55
@@ -424,8 +434,8 @@ class Player:
                         and self.w.path(*x) is None:
                     print('no way to', x, 'from', self.where())
                     break
-                if self.w.pos() == last and asides < 2:      # (then it is a door, or a wall)
-                    self.aside(*x)
+                if self.w.pos() == last and asides < 8:      # (then it is a door, or a wall)
+                    self.aside(*x, 150 + 150 * asides)
                     asides += 1
                 last = self.w.pos()
         self.idle()
@@ -433,7 +443,7 @@ class Player:
         print('from %03x ->' % m, self.where(), flush=True)
         return self.w.pos()
 
-    def aside(self, gx, gy):
+    def aside(self, gx, gy, wait=150):
         """someone in a dead end ahead comes out only when the party makes room
         (a dwarf in a stairwell, 2026-12-23): some cells back, and a wait"""
         m, x, y = self.w.pos()
@@ -443,7 +453,7 @@ class Player:
         if far:
             self.w.go(*min(far)[1], tries=1)
             self.idle()
-            self.e.run(150)
+            self.e.run(wait)
 
     def leave(self, m):
         """out of a room by the door to the map before (property byte 1, bit

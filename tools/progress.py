@@ -26,7 +26,8 @@ import os
 import re
 import sys
 
-STATES = ["missing", "kept_snes", "partial", "imported"]      # worst first
+STATES = ["missing", "unused", "kept_snes", "partial", "imported"]    # worst first; unused: Advance
+                                                        # itself never shows it
 OUT = "build/progress"
 
 # Per game: every kind of content unit of the source, with who reports it
@@ -42,10 +43,10 @@ KINDS = {
         ("shop", "GBA shops", "tools/gba_data.py"),
         ("battle_bg", "GBA battle backgrounds", "tools/gba_battle_bg.py"),
         ("movie", "PSP movies (MSU-1)", "tools/event_patch.py"),
-        ("gba_string", "every GBA string (dialogue, names, battle, menus)", None),
-        ("event_script", "GBA event scripts of the vanilla maps", None),
-        ("bestiary", "bestiary entries", None),
-        ("music_room", "Music Room tracks", None),
+        ("gba_string", "every GBA string (dialogue, names, battle, menus)", "tools/gba_count.py"),
+        ("event_script", "GBA event scripts a player can start: their lines", "tools/gba_count.py"),
+        ("bestiary", "bestiary entries", "tools/gba_count.py"),
+        ("music_room", "Music Player titles", "tools/gba_count.py"),
     ],
 }
 
@@ -118,7 +119,7 @@ def tested(game):
     sweep = "build/test/v3/audit/sweep/all.txt"
     if game == "ff4" and res.get("map-sweep", {}).get("ok") and os.path.exists(sweep):
         for line in open(sweep):
-            m = re.match(r"(\w+) start (\d+),(\d+) at \((\d+), (\d+)\) after \d+,\d+ map (\w+)", line)
+            m = re.search(r"([0-9a-f]{3}) start (\d+),(\d+) at \((\d+), (\d+)\) after \d+,\d+ map (\w+)", line)
             if m:
                 mid = int(m.group(1), 16)
                 mp = bytes.fromhex(m.group(6))
@@ -155,7 +156,7 @@ def report(game):
     for kind, desc, who in KINDS[game]:
         k = m.get(kind)
         if k is None:
-            rows.append("| %s | %s | not reported yet%s | | | | | |" % (
+            rows.append("| %s | %s | not reported yet%s | | | | | | |" % (
                 kind, desc, " (%s)" % who if who else " (no generator yet)"))
             continue
         units = dict(k["units"])
@@ -164,17 +165,17 @@ def report(game):
         count = {st: [u for u, (x, _) in units.items() if x == st] for st in STATES}
         tt = [u for u in units if u in t.get(kind, {})]
         ss = [u for u in units if u in s.get(kind, {})]
-        rows.append("| %s | %s | %d | %d | %d | %d | %d | %d / %d |" % (
+        rows.append("| %s | %s | %d | %d | %d | %d | %d | %d | %d / %d |" % (
             kind, desc, len(units), len(count["imported"]), len(count["partial"]),
-            len(count["kept_snes"]), len(count["missing"]), len(tt), len(ss)))
+            len(count["kept_snes"]), len(count["unused"]), len(count["missing"]), len(tt), len(ss)))
         checks += ["- %s: %s" % (kind, c) for c in k["check"]]
-        for st in ("missing", "partial", "kept_snes"):
+        for st in ("missing", "partial", "kept_snes", "unused"):
             if count[st]:
                 why = sorted({units[u][1] for u in count[st] if units[u][1]})
                 notes.append("- %s %s: %s%s" % (kind, st.replace("_", " "), ranges(count[st]),
                                                  " (%s)" % "; ".join(why[:3]) if why else ""))
-    head = ["| kind | what | units | imported | partial | kept SNES | missing | tested / seen |",
-            "|---|---|---|---|---|---|---|---|"]
+    head = ["| kind | what | units | imported | partial | kept SNES | unused | missing | tested / seen |",
+            "|---|---|---|---|---|---|---|---|---|"]
     if checks:
         notes += ["", "To check:"] + checks
     return head + rows, notes

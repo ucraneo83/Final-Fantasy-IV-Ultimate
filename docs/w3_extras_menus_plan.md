@@ -49,7 +49,7 @@ Plan (E1-E4):
   For next level, then Ability (Strength, Agility, Stamina, Intellect,
   Spirit) and Attack / Precision / Defense / Evasion / Magic Defense /
   Magic Evasion with multipliers.
-- Quicksave: not ported (docs/plan.md P5).
+- Quicksave: not ported (docs/plan.md P5; the user again, 2026-12-26).
 
 Plan (L1-L6): L1 main menu (right column: commands with Advance's names,
 location window, play time / gil), L2 party blocks, L3 Items (bar,

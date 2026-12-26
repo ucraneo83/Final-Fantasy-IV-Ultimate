@@ -37,7 +37,7 @@ for f in range(2500):
     if f in seq:
         e.press(seq[f])
     e.run()
-e.frame_png(OUT + '/deck.png')
+e.frame_png(OUT + '/deck.png', flat=True)
 from PIL import Image  # noqa: E402
 scr = np.asarray(Image.open(OUT + '/deck.png').convert('RGB'), float)
 g = open('vanilla_gba/ff4a.gba', 'rb').read()

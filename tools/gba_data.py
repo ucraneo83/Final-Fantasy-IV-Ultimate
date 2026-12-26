@@ -253,6 +253,7 @@ def item_mask9(g, outdir, proxies, eq):
 
 
 SHOPS = 0x0F0EEC        # GBA shops: u16 lists (kind, items..., $FF)
+SHOPS_FIRST = 0x0F0ED4  # the first two of them, in no order of the SNES's
 
 
 def price_byte(p):
@@ -266,13 +267,14 @@ def price_byte(p):
 
 def shops9(g, outdir, notes=None):
     """ShopTbl9: 48 shops x 8 u16 ids ($FFFF ends): SNES shops 0-32 and
-    43-47 as ripped, GBA shops 33-42 (new; GBA ids $FC+ -> + $10; key
-    items dropped first past 8). ItemPriceU24: 24-bit prices of ids 0-511."""
+    44-47 as ripped, GBA shops 33-43 (new; GBA ids $FC+ -> + $10; the
+    ninth thing of the one shop with nine: ShopNinth9; a script's op 71 says
+    the number + 2, two old lists stand before the first). ItemPriceU24: 24-bit prices of ids 0-511."""
     src = open("menu/data/shop_prop_jp.asm").read()
     snes = [bytes(int(x, 16) for x in re.findall(r"\$([0-9a-f]{2})", m))
             for m in re.findall(r"^ShopProp_[0-9a-f]{4}:\n((?:\s+\.byte[^\n]*\n)+)", src, flags=re.M)]
     o, gba, cur = SHOPS, [], []
-    while len(gba) < 43:
+    while len(gba) < 44:
         v = struct.unpack_from("<H", g, o)[0]
         o += 2
         if v == 0xFF:
@@ -282,34 +284,39 @@ def shops9(g, outdir, notes=None):
             cur.append(v)
     out = []
     if notes:
-        # GBA shops 0-42 by content: the GBA renumbered the SNES shops (its
+        # GBA shops 0-43 by content: the GBA renumbered the SNES shops (its
         # 0-32 are the SNES 0-32 stocks in another order, some twice); the
         # SNES events open SNES 0-32, the translated GBA maps' events GBA
-        # 33-42 (in the unused SNES slots 33-42)
+        # 33-43 (in the unused SNES slots 33-43)
         S = [sorted(b for b in snes[j] if b != 0xFF) for j in range(33)]
-        G = [sorted(i + NEW_ITEM_SHIFT if i >= NEW_ITEM_FIRST else i for i in st[1:]) for st in gba]
-        notes.total("shop", range(len(gba)))
+        first, o = [[]], SHOPS_FIRST            # the two lists before (the SNES's odd ones, 3 and 12)
+        while o < SHOPS:
+            v = struct.unpack_from("<H", g, o)[0]
+            o += 2
+            first[-1:] = [first[-1], []] if v == 0xFF else [first[-1] + [v]]
+        assert len(first) == 3 and not first[2], first
+        G = [sorted(i + NEW_ITEM_SHIFT if i >= NEW_ITEM_FIRST else i for i in st[1:]) for st in first[:2] + gba]
+        notes.total("shop", range(len(G)))
         for k, ids in enumerate(G):
-            if 33 <= k <= 42:
-                notes.set("shop", k, "imported" if len(ids) <= 8 else "partial",
-                          "" if len(ids) <= 8 else "more than 8 items: key items dropped")
+            if 33 <= k - 2 <= 43:
+                notes.set("shop", k, "imported")
             elif ids in S:
                 notes.set("shop", k, "imported", "the stock of SNES shop %d" % S.index(ids))
             else:
                 notes.set("shop", k, "kept_snes", "stock differs from every SNES shop")
         for j, st in enumerate(S):
-            if st not in G:
+            if st not in G and j not in (25, 32):       # (no event opens those two)
                 near = max(range(len(G)), key=lambda k: len(set(st) & set(G[k])) - 0.1 * len(set(st) ^ set(G[k])))
                 notes.check("shop", "SNES shop %d has no equal GBA shop (closest GBA %d: +%s -%s): "
                             "what does the GBA town open instead?" % (
                                 j, near, " ".join("%x" % x for x in sorted(set(G[near]) - set(st))) or "none",
                                 " ".join("%x" % x for x in sorted(set(st) - set(G[near]))) or "none"))
     for k in range(48):
-        if 33 <= k <= 42:
+        if 33 <= k <= 43:
             ids = [i + NEW_ITEM_SHIFT if i >= NEW_ITEM_FIRST else i for i in gba[k][1:]]
-            while len(ids) > 8:
-                key = [i for i in ids if 0xEC <= i < 0x100]
-                ids.remove(key[-1] if key else ids[-2])
+            if len(ids) > 8:
+                assert k == 41 and len(ids) == 9, (k, ids)
+                ninth = ids.pop()
         else:
             ids = [b for b in snes[k] if b != 0xFF]
         out.append(ids + [0xFFFF] * (8 - len(ids)))
@@ -327,7 +334,8 @@ def shops9(g, outdir, notes=None):
     lines += ["", "; prices of ids $000-$1FF, 24-bit (the SNES ones as ItemPrice encodes them)",
               "ItemPriceU24:"]
     lines += ["        .faraddr " + ",".join("$%06x" % min(x, 0xFFFFFF) for x in pr[k:k + 8]) for k in range(0, 512, 8)]
-    lines.append(".export ShopTbl9, ItemPriceU24")
+    lines.append("ShopNinth9 = $%04x                   ; shop 41's ninth thing" % ninth)
+    lines.append(".export ShopTbl9, ItemPriceU24, ShopNinth9")
     open(os.path.join(outdir, "shop9.asm"), "w").write("\n".join(lines) + "\n")
 
 
@@ -358,7 +366,7 @@ def snes_optional(rec):
     return out
 
 
-def ai9(outdir, scripts, csets, conds, acts, new_hp):
+def ai9(rom, outdir, scripts, csets, conds, acts, new_hp):
     """ai9.asm: the new monsters' AI (tools/gba_ai.py): AIScript9,
     AICondScript9, AICond9, AIAction9 ($FF-terminated lists, as the SNES
     tables) and AICondHP9 (thresholds 17+, 24 bits: low words, high bytes)."""
@@ -375,6 +383,8 @@ def ai9(outdir, scripts, csets, conds, acts, new_hp):
     lines += ["AICondHP9:"] + ["        .word   $%04x" % (v & 0xFFFF) for v in new_hp] + ["        .word   0"]
     lines += ["AICondHPHi9:", "        .byte   " + ",".join("$%02x" % (v >> 16) for v in new_hp + [0])]
     lines.append(".export AIScript9, AICondScript9, AICond9, AIAction9, AICondHP9, AICondHPHi9")
+    from gba_ai import moon_table
+    lines += ["", "MonMoon9:", "        .byte   " + ",".join("%d" % v for v in moon_table(rom))]
     open(os.path.join(outdir, "ai9.asm"), "w").write("\n".join(lines) + "\n")
 
 
@@ -401,7 +411,8 @@ def monsters9(g, outdir):
     """Records for the GBA's new monsters (ids $100-$13A): level, boss flag,
     HP (24 bits), XP, gil, attack / defense / magic defense / agility,
     elements and statuses, spell power and creature type from the GBA;
-    defense is the nearest SNES stat entry (the GBA keeps no evasion);
+    MonsterStat9 / MonsterAgi9 have the GBA's own attack, defenses and
+    agility (the records' indices into the SNES tables are only near them);
     the AI scripts, the drop set and the graphics are still a "proxy"
     SNES monster's (similar HP and attack) until their import (M1)."""
     prop = rip_records("battle/data/monster_prop_jp.asm", "MonsterProp")
@@ -416,8 +427,9 @@ def monsters9(g, outdir):
     import math
     import gba_ai
     scripts, csets, conds, acts, ai_refs, new_hp, notes = gba_ai.build(g)
-    ai9(outdir, scripts, csets, conds, acts, new_hp)
+    ai9(g, outdir, scripts, csets, conds, acts, new_hp)
     recs, hp_hi, xp, gil, gp, ai_own, drops = [], [], [], [], [], [], []
+    own = [g[MONSTERS + (NEW_MONSTER_FIRST + k) * 28:][:28] for k in range(NEW_MONSTERS)]
     for k in range(NEW_MONSTERS):
         i = NEW_MONSTER_FIRST + k
         r = g[MONSTERS + i * 28:MONSTERS + i * 28 + 28]
@@ -475,11 +487,14 @@ def monsters9(g, outdir):
                                      for k in range(0, NEW_MONSTERS, 8)]
     lines += ["", "MonsterGil9:"] + ["        .word   " + ",".join("$%04x" % v for v in gil[k:k + 8])
                                       for k in range(0, NEW_MONSTERS, 8)]
+    lines += ["", "MonsterStat9:                          ; attack multiplier, hit rate, power; defense multiplier, defense; magic defense"]
+    lines += ["        .byte   " + ",".join("%d" % r[j] for j in (12, 14, 13, 15, 16, 18, 19)) + ",0" for r in own]
+    lines += ["MonsterAgi9:"] + ["        .byte   %d,%d" % (r[21], r[22]) for r in own]
     ff = [[d + NEW_ITEM_SHIFT if d >= NEW_ITEM_FIRST else d for d in dd] for dd in drops]
     lines += ["", "MonsterItems9:"] + ["        .byte   " + ",".join("$%02x" % (d & 0xFF) for d in dd) for dd in ff]
     lines += ["MonsterItemsHi9:"] + ["        .byte   " + ",".join("%d" % (d >> 8) for d in dd) for dd in ff]
     lines += ["", "MonsterAI9Own:", "        .byte   " + ",".join("%d" % v for v in ai_own)]
-    lines += ["", ".export MonsterProp9, MonsterHpHi9, MonsterXP9, MonsterGil9, MonsterAI9Own"]
+    lines += ["", ".export MonsterProp9, MonsterStat9, MonsterAgi9, MonsterHpHi9, MonsterXP9, MonsterGil9, MonsterAI9Own"]
     open(os.path.join(outdir, "monster9.asm"), "w").write("\n".join(lines) + "\n")
 
 
@@ -498,14 +513,19 @@ def gba_formation(g, n):
         p += 8
 
 
+# The shape-shifter of Rosa's trial becomes one of four (Advance picks one as it
+# changes): a formation each, one of them chosen as the battle starts
+# (ex/vm9.asm BattleBg9). formation: (the GBA's, which of its monsters)
+FORM_PICK = {724: (724, (0, 1)), 751: (724, (0, 2)), 752: (724, (0, 3)), 753: (724, (0, 4))}
+
+
 def formations9(g, outdir, notes=None):
     """BattleProp9 (formations 512-767: the GBA's new ones 512-750) and
     BattleHi9 (bit 8 of each formation's three types, 768 formations; bit 3:
     its position set is in MonsterPosHi9, the vanilla table being full).
     Types and counts from the GBA (more than 3 of a monster take further
     type slots: the battle merges equal types and adds their counts);
-    flags, positions, music and cursor from the SNES formation with the
-    most similar layout (interim, until the placements are converted)."""
+    positions, flags and music are the GBA's own."""
     bp = rip_records("battle/data/battle_prop_jp.asm", "BattleProp")
     prop = rip_records("battle/data/monster_prop_jp.asm", "MonsterProp")
     pos = rip_records("battle/data/monster_pos.asm", "MonsterPos")
@@ -516,14 +536,18 @@ def formations9(g, outdir, notes=None):
     if notes:
         notes.total("formation", range(512, 751))
     for n in range(512, 768):
-        if n > 750:
+        src = FORM_PICK.get(n, (n,))[0]
+        if src > 750:
             recs.append(bytes([0, 0xFF, 0xFF, 0xFF, 0, 0, 0, 0]))
             continue
         groups, places = {}, {}
-        for grp, mid, x, y in gba_formation(g, n):
-            e = groups.setdefault(grp & 0x0F, [mid, 0, grp & 0x10])
+        slots9 = gba_formation(g, src)
+        if n in FORM_PICK:
+            slots9 = [slots9[k] for k in FORM_PICK[n][1]]
+        for grp, mid, x, y in slots9:       # (a group can hold several kinds)
+            e = groups.setdefault((grp & 0x0F, mid), [mid, 0, grp & 0x10])
             e[1] += 1
-            places.setdefault(grp & 0x0F, []).append((mid, x, y))
+            places.setdefault((grp & 0x0F, mid), []).append((mid, x, y))
         types = []
         for k in sorted(groups):
             mid, cnt, fl = groups[k]
@@ -550,7 +574,7 @@ def formations9(g, outdir, notes=None):
         # 3: 128 each), whatever the template's
         mold = (0, 0, 1, 2)[len(types)]
         r[0] = (tpl[0] & 0x10) | mold | sum(0x80 >> k for k, t in enumerate(types) if t[2])  # (no back attack)
-        r[4] &= 0x03
+        r[4] = (0, 1, 3, 2)[g[0x0FC740 + 8 * src + 4] & 3]     # (a kind that is not there at first)
         for k in range(3):
             if k < len(types):
                 mid = types[k][0]
@@ -602,6 +626,11 @@ def formations9(g, outdir, notes=None):
             hi[n] |= 8
             assert len(pos_hi) <= 256
         r[7] = 0
+        # Advance's own record (0x0FC740; its first 512 against the SNES's:
+        # $80 no running away, $0800 .. $40, the song)
+        _, _, b2, b3, b4 = g[0x0FC740 + 8 * src:][:5]
+        r[0] &= ~0x10
+        r[6] = (b3 >> 7) | (0x40 if b2 & 8 else 0) | (0x0C if b4 & 0x40 else 0x08 if b4 & 0x20 else 0x04 if b4 & 0x10 else 0)
         recs.append(bytes(r))
     print("monster position sets: %d in the second table" % len(pos_hi))
     lines = ["MonsterPos9:"] + ["        .byte   " + ",".join("$%02x" % v for v in pp) for pp in pos]
@@ -618,6 +647,14 @@ def formations9(g, outdir, notes=None):
     lines.append(".popseg")
     lines.append(".export BattleProp9, BattleHi9, MonsterPosHi9")
     open(os.path.join(outdir, "battle9.asm"), "w").write("\n".join(lines) + "\n")
+    # the commands of a class, in Advance's order: the twins' Twin comes last
+    cmds = rip_records("battle/data/class_cmd_jp.asm", "ClassCmd")
+    for k in (7, 8):
+        r = bytearray(cmds[k])
+        r[2], r[3] = r[3], r[2]
+        cmds[k] = bytes(r)
+    open(os.path.join(outdir, "class_cmd.asm"), "w").write(
+        "ClassCmd:\n" + "\n".join("        .byte   " + ",".join("$%02x" % v for v in r) for r in cmds) + "\n")
 
 if __name__ == "__main__":
     main()

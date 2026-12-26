@@ -56,9 +56,16 @@ def walk(k, script):
         for _ in range(n):
             e.run()
         f += n
+        W = e.wram()
+        for m in range(5):                       # (a battle: the party lasts, the enemies do not)
+            if W[0x2000 + 128 * m + 9] | W[0x2000 + 128 * m + 10]:
+                e.poke(0x2007 + 128 * m, b'\x0f\x27')
+        for m in range(5, 13):
+            if W[0x2007 + 128 * m] | W[0x2008 + 128 * m]:
+                e.poke(0x2007 + 128 * m, b'\1\0')
     s = e.sram()
     for i, l in enumerate(open(sites).read().split('\n')):
-        c = s[0x7000 + 2 * i] | s[0x7001 + 2 * i] << 8
+        c = s[0x6200 + 2 * i] | s[0x6201 + 2 * i] << 8
         if c:
             print('DIRTY', l, c, 'times', flush=True)
 
@@ -68,8 +75,15 @@ if sys.argv[1:2] == ['-one']:
     sys.exit()
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 bad = 0
-P = [subprocess.Popen(['python3', '-I', __file__, '-one', str(k), s], stdout=subprocess.PIPE, text=True)
-     for k, s in enumerate(('fe54040a00', 'fe02101a00', 'fe240f1a00', 'fe6c0a1000'))] if ROM == 'rom/ff4u.sfc' else []
+from concurrent.futures import ThreadPoolExecutor  # noqa: E402
+JOBS = int(os.environ.get('FF4_JOBS', 6))                    # (1: these first, then the save point)
+X = ThreadPoolExecutor(JOBS)
+P = [X.submit(subprocess.run, ['python3', '-I', __file__, '-one', str(k), s], stdout=subprocess.PIPE, text=True)
+     for k, s in enumerate(('fe54040a00', 'fe02101a00', 'fe240f1a00', 'fe6c0a1000',
+                       # the worlds, back from a battle (2026-12-26: the walk was 162 pixels a frame then)
+                       'e70be801fdbde714fefb669b00ec01', 'fefc5b5400ec60'))] if ROM == 'rom/ff4u.sfc' else []
+if JOBS == 1:
+    X.shutdown()
 e, rows = start(patched('save', 'fe54040a00')), []
 for f in range(700):
     if f > 150:
@@ -83,8 +97,8 @@ for f in range(700):
 good = rows == list(range(10, 1, -1))
 bad += not good
 print('ok  ' if good else 'BAD ', 'up through the save point: rows', rows, flush=True)
-for p in P:
-    o = [l for l in p.communicate()[0].split('\n') if 'DIRTY' in l]
+for p in [q.result() for q in P]:
+    o = [l for l in p.stdout.split('\n') if 'DIRTY' in l]
     bad += len(o) + (p.returncode != 0)
     print('BAD  ' + '\nBAD  '.join(o) if o else 'ok   a walk: no dirty return' if not p.returncode else 'BAD  crashed', flush=True)
 print('->', '%d BAD' % bad if bad else 'ok')

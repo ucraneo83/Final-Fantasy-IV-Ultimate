@@ -570,7 +570,12 @@ GetAutoCmd:
         bra     @a52f
 @a50d:  stz     $38a9
         bra     @a4f5
-@a512:  lda     $38a8       ; auto-battle script pointer
+@a512:
+.if ULTIMATE
+        jsl     AutoCmd9                ; ex/pose9.asm
+        bcs     @a52f
+.endif
+        lda     $38a8       ; auto-battle script pointer
         asl
         tax
         lda     $388c,x     ; auto-battle script

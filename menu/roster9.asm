@@ -3,9 +3,10 @@
 ; |                                                                            |
 ; | description: FF4 Ultimate: the Hall of Prayers party change (roster menu)  |
 ; |                                                                            |
-; | Nine rows (Kain ... Porom), each "In party" or "Waiting"; A moves the     |
-; | character in or out (ex/sram9.asm RosterToggle9), B leaves. Opened by     |
-; | special FD $BE.                                                            |
+; | Advance's: the party as in the main menu, and who was spoken to in a       |
+; | window of his own: "Replace who?" A: the two change places at once (again: |
+; | back), B leaves. ex/sram9.asm SwapWith9. Opened by special FD $BE (op 9B   |
+; | of Advance's script 472). (Until 2026-12-25 a list of nine names.)         |
 ; +----------------------------------------------------------------------------+
 
 RosterMenu_ext:
@@ -46,126 +47,168 @@ ClearSaveMenu_ext:
         plb
         rtl
 
+; the one who waits has the place of a sixth member while the menu is open: his
+; record at $1140 (what is there is kept in RM_KEEP), so the menu's own routines
+; draw him; portrait: tiles $80-$8f, palette 2
+RM_REC          = $1140
+RM_SLOT         = 5
+RM_CHANGED      = $1b48
+
 RosterMenu:
         jsr     InitMenu
         lda     #$7e
         pha
         plb
         jsl     RosterSeed9
-        jsr     SelectBG4
-        jsr     ClearAllBGTiles
-        jsr     ResetSprites
-        ldy     #.loword(RosterWindow)
-        jsr     DrawWindow
-        ldy     #.loword(RosterTitleText)
-        jsr     DrawPosText
+        jsl     SwapOpen9
+        bcc     @quit                   ; (nobody by that number waits)
+        stz     RM_CHANGED
+        stz     $e7
+        stz     $1b27                   ; (left, right: nothing)
+        lda     #1
+        sta     $1bb8                   ; (an empty place can be chosen)
+        jsr     ResetScrollRegs
+        jsr     UpdateScrollRegs_far
+        jsr     LoadPortraits
         jsr     RosterDraw
-        jsr     TfrBG4Tiles
-        jsr     TfrPal
         jsr     FadeIn
-        stz     $1b48
-@loop:  lda     $1b48                   ; cursor: x 16, y 38 + row * 16
-        asl4                            ; (on the text's main row)
-        clc
-        adc     #$26
-        xba
-        lda     #$10
-        tax
-        tdc
-        ldy     #$0300
-        jsr     DrawCursor
-        jsr     TfrSpritesVblank
-        jsr     TfrBG4Tiles
-        jsr     UpdateCtrlMenu
-        lda     $00
-        and     #JOY_A
-        beq     @no_a
-        lda     $1b48
-        jsl     RosterToggle9
+@loop:  jsr     SelectChar
+        lda     $e8
+        bmi     @out
+        jsr     GetCharPtr
+        lda     a:$0000,x
+        and     #$1f
+        cmp     #11                     ; Cecil stays
+        bne     :+
+        jsr     ErrorSfx
+        bra     @loop
+:       lda     $e8
+        jsl     SwapWith9
+        inc     RM_CHANGED
+        lda     $e8
+        jsr     WaitVblank
+        jsr     TfrPortraitGfx
+        jsr     LoadPortraitPal
         jsr     RosterDraw
-        bra     @loop
-@no_a:  lda     $01
-        and     #JOY_B
-        beq     @no_b
-        jmp     FadeOut
-@no_b:  lda     $01
-        and     #JOY_DOWN
-        beq     @no_d
-        lda     $1b48
-        inc
-        cmp     #9
-        bcc     :+
-        tdc
-:       sta     $1b48
-@no_d:  lda     $01
-        and     #JOY_UP
-        beq     @loop
-        lda     $1b48
-        dec
-        bpl     :+
-        lda     #8
-:       sta     $1b48
-        bra     @loop
+        lda     RM_REC                  ; into an empty place: nobody waits now
+        and     #$3f
+        bne     @loop
+@out:   jsr     FadeOut
+        jsl     SwapClose9
+@quit:  rts
 
-; [ draw the names and who is in the party ]
+; [ the page: the party as in the main menu; who waits; the question; the buttons ]
 
 RosterDraw:
+        jsr     ClearAllBGTiles
+        jsr     ResetSprites
+        jsr     DrawCharsMainMenu
+        jsr     SelectBG4
+        ldy     #.loword(RosterWindow1)
+        jsr     DrawWindow
+        ldy     #.loword(RosterWindow2)
+        jsr     DrawWindow
+        ldy     #.loword(RosterWindow3)
+        jsr     DrawWindow
+        ldy     #.loword(RosterWhoText)
+        jsr     DrawPosText
+        ldy     #.loword(RosterYesText)
+        jsr     DrawPosText
+        ldy     #.loword(RosterNoText)
+        jsr     DrawPosText
+        jsl     Btn9Roster
+        lda     RM_REC
+        and     #$3f
+        bne     :+
+        jmp     @sent
+:
+        ldy     #$01ac + $0000          ; his name: (22,6)
+        jsr     DrawCharName
+        ldy     #.loword(RosterLvText)
+        jsr     DrawPosText
+        ldy     #.loword(RosterHPText)
+        jsr     DrawPosText
+        ldy     #.loword(RosterMPText)
+        jsr     DrawPosText
+        ldx     #RM_REC
+        stx     $48
+        longa
+        lda     $29
+        clc
+        adc     #22*2+9*64              ; from (22,9): the level's line
+        tax
+        shorta
+        lda     RM_REC+2
+        jsr     HexToDec2
+        sta     a:$0004,x
+        xba
+        sta     a:$0006,x
+        lda     #$c7                    ; "/"
+        sta     a:3*64+8,x
+        sta     a:6*64+8,x
+        longa
+        lda     #3*64
+        ldy     #$0007
+        jsr     DrawHPMP
+        lda     #3*64+10
+        ldy     #$0009
+        jsr     DrawHPMP
+        lda     #6*64
+        ldy     #$000b
+        jsr     DrawHPMP
+        lda     #6*64+10
+        ldy     #$000d
+        jsr     DrawHPMP
+        shorta
+        lda     #RM_SLOT                ; his portrait
+        jsr     WaitVblank
+        jsr     TfrPortraitGfx
+        jsr     GetCharPtr
+        jsr     PortForm9
+        longa
+        txa
+        asl3
+        adc     #.loword(PortFormPal9)
+        tax
+        ldy     #$a140
+        lda     #31
+        phb
+        mvn     #^PortFormPal9,#$7e
+        plb
+        shorta
+        lda     #RM_SLOT
+        ldy     #$10b4                  ; (x 180, y 16)
+        jsr     DrawPortrait
         ldx     #0
-@row:   phx
-        longa
-        txa
-        asl
-        tax
-        lda     f:RosterNameTbl,x
-        tay
-        shorta
-        jsr     DrawPosText
-        plx
-        phx
-        txa
-        jsl     RosterIn9               ; (carry: in the party)
-        longa
-        php
-        txa
-        asl
-        tax
-        plp
-        bcc     :+
-        lda     f:RosterInTbl,x
-        bra     :++
-:       lda     f:RosterOutTbl,x
-:       tay
-        shorta
-        jsr     DrawPosText
-        plx
-        inx
-        cpx     #9
-        bne     @row
-        rts
+:       lda     $0482,x
+        clc
+        adc     #$10
+        sta     $0482,x
+        lda     #$24                    ; palette 2, over the window
+        sta     $0483,x
+        inx4
+        cpx     #64
+        bne     :-
+@sent:  jsr     TfrBG3TilesVblank
+        jsr     TfrBG4TilesVblank
+        jsr     TfrSpritesVblank
+        jmp     TfrPal
 
-RosterWindow:
-        def_window 1,1,26,20
-RosterTitleText:
-        def_ptxt 3,2,{ROSTER_TITLE_STR,0}
-
-RosterNameTbl:
-        .addr   RN0, RN1, RN2, RN3, RN4, RN5, RN6, RN7, RN8
-RosterInTbl:
-        .addr   RI0, RI1, RI2, RI3, RI4, RI5, RI6, RI7, RI8
-RosterOutTbl:
-        .addr   RO0, RO1, RO2, RO3, RO4, RO5, RO6, RO7, RO8
-RN0:    def_ptxt 4,4,{ROSTER_KAIN_STR,0}
-RN1:    def_ptxt 4,6,{ROSTER_ROSA_STR,0}
-RN2:    def_ptxt 4,8,{ROSTER_RYDIA_STR,0}
-RN3:    def_ptxt 4,10,{ROSTER_EDGE_STR,0}
-RN4:    def_ptxt 4,12,{ROSTER_CID_STR,0}
-RN5:    def_ptxt 4,14,{ROSTER_YANG_STR,0}
-RN6:    def_ptxt 4,16,{ROSTER_EDWARD_STR,0}
-RN7:    def_ptxt 4,18,{ROSTER_PALOM_STR,0}
-RN8:    def_ptxt 4,20,{ROSTER_POROM_STR,0}
-.repeat 9, i
-.ident(.sprintf("RI%d", i)):
-        def_ptxt 14,(4+i*2),{ROSTER_IN_STR,0}
-.ident(.sprintf("RO%d", i)):
-        def_ptxt 14,(4+i*2),{ROSTER_OUT_STR,0}
-.endrep
+RosterWindow1:
+        def_window 21,0,9,15
+RosterWindow2:
+        def_window 21,17,9,2
+RosterWindow3:
+        def_window 21,21,9,5
+RosterLvText:
+        def_ptxt 22,8,{MAIN_LV_STR,0}
+RosterHPText:
+        def_ptxt 22,10,{HP_STR,0}
+RosterMPText:
+        def_ptxt 22,13,{MP_STR,0}
+RosterWhoText:
+        def_ptxt 22,18,{ROSTER_WHO_STR,0}
+RosterYesText:
+        def_ptxt 24,22,{CFG9_CONFIRM_STR,0}
+RosterNoText:
+        def_ptxt 24,25,{CFG9_CANCEL_STR,0}

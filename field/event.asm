@@ -75,7 +75,7 @@ ExecEventExt:
         jsl     EvtStart9               ; $09d3, EVT9_BANK
         lda     #$0f
         sta     $80
-:       jsl     DashOff9                ; advance: events move at their own speed
+:       jsl     EvtBegin9               ; (ex/dash9.asm)
 .endif
 @e206:  ldy     #$0000
         lda     #$01
@@ -88,6 +88,9 @@ ExecEventExt:
 .endif
         cmp     #$ff
         bne     @e236
+.if ULTIMATE
+        jsl     EvtEnd9                 ; the way back (ex/dash9.asm)
+.endif
         lda     $1703
         stz     $3d
         lsr
@@ -1697,6 +1700,9 @@ EventCmd_dc:
 ; inn prices
 InnGilTbl:
 @ed0b:  .word   50,100,200,400,500,600,700,300,1200
+.if ULTIMATE
+        .word   1050                    ; the village of the moon (gba_actors.py INN)
+.endif
 
 ; ------------------------------------------------------------------------------
 

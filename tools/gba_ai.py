@@ -82,6 +82,21 @@ TARGET_GUESS = {9, 11}            # by analogy only (no SNES pair seen)
 # b6 reaction-flag mask -> SNES condition
 REACT = {0x0d: '0a000000', 0x01: '0719c000', 0x02: '0719c200', 0x04: '0719c400', 0x4f: '0a000000',
          0x10: '071ac200', 0x20: '070bc000', 0x80: '071bc000'}
+# flags a monster's turn sets or clears (ops 2F / 30) -> the SNES switch
+# gba_actors.py gives them on their maps (its check_ai): caught Platinum
+# Toad, the lost old man's battle, Cecil's trial
+AI_FLAGS = {0x9EA: 160, 0x9DF: 160, 0x8B0: 177}
+# lines the SNES never had: battle_text's entries after its own 186 (gba_names.py)
+MSG_EXTRA = [0x14AC, 0x14AD, 0x14AE, 0x14AF, 0x14E1, 0x14E2, 0x14E3, 0x14E4,
+             0x1507, 0x1508, 0x1509, 0x150A, 0x150B, 0x150C,
+             # Mysidia's prayer against Zeromus, said by who stands in (ex/cast9.asm CastLine9):
+             # Rosa, Kain, Rydia, Edge for Palom, Porom, Yang, Edward, Cid
+             0x17E9, 0x17E3, 0x17E5, 0x17E4, 0x17EF, 0x17EC, 0x17EE, 0x17ED, 0x1801, 0x17FE,
+             0x1800, 0x17FF, 0x17FB, 0x17F5, 0x17F7, 0x17F6, 0x180A, 0x1807, 0x1809, 0x1808]
+# $F0 nn for the new monsters (ex/pose9.asm): nn = the picture (at once, then
+# 30 frames; + $20: 15; + $40: it flickers between the two), or a scene
+SCENES = {0x43: 0x80, 0x3A: 0x81, 0x17: 0x82, 0x40: 0x83, 0x44: 0x84}
+SCENE_PARTS = {0x3B, 0x3C, 0x3D, 0x42, 0x45}       # (the rest of a scene; 0x42: the SNES's own change of form)
 MSG_BASE = 0x10a                  # cd m  <->  f1/f2 (m - 0x10a)
 # cf/d0 graphics ids seen next to SNES f0 nn (pairs from the aligned scripts)
 GFX = {0x13a: 5, 0x13b: 6, 0x13c: 7, 0x13d: 8, 0x13e: 9, 0x13f: 10, 0x140: 11,
@@ -212,6 +227,7 @@ class Walker:
     def action(self, op, a):
         """-> (list of SNES action items, note). Items: ('t',f9 arg) ('a',attack) ('m',f?,arg) ('x',bytes)"""
         if op == 0xc0 or op == 0xc1: return [('a', 0xc0)], None
+        if op == 0xc2 and a[0] == 0x7b: return [('t', 0x16), ('a', 0x7b)], None    # vanish: himself
         if op == 0xc2 or op == 0xc3: return [('a', a[0])], None
         if op == 0xac: return [('n',)], None
         if op == 0xa9: return [('a', 0xad)], None   # leave battle / vanish (SNES attack $AD; 6 aligned pairs)
@@ -221,15 +237,32 @@ class Walker:
             t = TARGET[a[0]]
             return ([('t', t)] if t is not None else []), ('target %d guessed' % a[0] if a[0] in TARGET_GUESS else None)
         if op == 0xcd:
+            if u16(a) in MSG_EXTRA:
+                return [('m', 186 + MSG_EXTRA.index(u16(a)))], None
             m = u16(a) - MSG_BASE
             if 0 <= m < 0xc0: return [('m', m)], None
             return [], 'message %x has no SNES id' % u16(a)
+        if op in (0x2F, 0x30) and u16(a) in AI_FLAGS:       # ($F8: ex/items.asm AiSwitch)
+            f = AI_FLAGS[u16(a)]
+            return [('x', bytes([0xF8, (f & 0x7F) | (0x80 if op == 0x2F else 0)]))], None
         if op == 0xca: return [('x', bytes([0xf4, 0x80 | a[0]]))], None
         if op == 0xe0: return [('x', bytes([0xee, a[0]]))], None   # intellect/spell power (SNES $EE)
         if op in (0xcf, 0xd0, 0xd1):
             gid = u16(a)
+            pics = pictures(CUR['m'])
+            if gid in pics:
+                n = pics.index(gid) | (0x40 if op == 0xCF else 0x20 if op == 0xD1 and a[2] < 20 else 0)
+                return [('x', bytes([0xF0, n]))], None
             if gid in GFX: return [('x', bytes([0xf0, GFX[gid]]))], None
             return [], 'graphics %02x %x unmapped' % (op, gid)
+        if op in (0xD2, 0xD3):              # the mist cannot be struck (SNES attacks $A9, $AA)
+            return [('a', 0xA9 if op == 0xD2 else 0xAA)], None
+        if op == 0xb0 and u32(a) in SCENES and CUR['m'] >= 224:
+            return [('x', bytes([0xF0, SCENES[u32(a)]]))], None
+        if op == 0xb0 and u32(a) in SCENE_PARTS and CUR['m'] >= 224:
+            return [], None
+        if op == 0xb0 and u32(a) in (0x39, 0x4A):     # Zeromus EG (ex/grim9.asm): his turn; he is cured
+            return [('x', bytes([0xF8, 0x7E if u32(a) == 0x39 else 0x7D]))], None
         if op == 0xb0 and u32(a) in (0, 1, 4):
             return [], None   # native 0/4: clear/set the chain flag (c1 also sets it); 1: clear react2 bit 2
         if op in (0xae, 0xaf, 0xce, 0xaa, 0xab, 0xd8, 0xd9, 0xb7, 0xb9, 0xbb, 0xe1):
@@ -256,12 +289,59 @@ def turn_bytes(items):
     if len(units) == 1: return units[0]
     return b'\xfd' + b'\xfb'.join(units) + b'\xfc'
 
+PICS = {}
+
+
+def pictures(m):
+    """The GBA pictures (ids of its graphics table) new monster m shows, its own
+    first: those its scripts change to. Ramuh's own is empty (he appears)."""
+    if m < 224 or m is None:
+        return []
+    if m not in PICS:
+        ids = set()
+        for i in {main_ref(m)[0]} | ({react_ref(m)[0]} if react_ref(m) else set()):
+            ids |= {u16(a) for op, a, _ in parse(script(i)).values() if op in (0xCF, 0xD0, 0xD1)}
+        PICS[m] = sorted(ids) if m == 268 else [m] + sorted(ids - {m})
+    return PICS[m]
+
+
+# the ghosts of Edward's trial: his song (variable 3: ex/pose9.asm Sing9) lays
+# them to rest; blows only scatter them (GBA natives 1, 2, count of hits)
+HIT = b"\x0a\x00\x00\x00"
+
+
+def var(n, v):
+    return bytes([2, 0, n, v])
+
+
+def line(m):
+    return bytes([0xF2, 186 + MSG_EXTRA.index(m)])
+
+
+REST = line(0x14E3) + line(0x14E4) + b"\xf9\x16\x7b\xff"
+GHOST = b"\xf0\x80"
+OWN = {
+    # (before the ghost has scattered once, a song is lost on it)
+    235: (None, [([var(3, 1), var(0, 1)], REST),
+                 ([var(3, 1)], b"\xf7\x80\xe1\xff"),
+                 ([HIT, "hp 20000"], b"\xf4\x81" + GHOST + b"\xe1\xff")]),
+    282: ([([], b"\xe1\xff")],
+          [([var(3, 1)], REST),
+           ([HIT, var(1, 2), var(0, 0)], b"\xf4\x81\xf5\x80" + GHOST + b"\xe1\xff"),
+           ([HIT, var(1, 2), var(0, 1)], b"\xf4\x82\xf5\x80" + GHOST + line(0x14E1) + b"\xe1\xff"),
+           ([HIT, var(1, 2), var(0, 2)], b"\xf4\x83\xf5\x80" + GHOST + line(0x14E2) + b"\xe1\xff"),
+           ([HIT], b"\xf5\x01\xe1\xff")]),
+}
+
+
 def convert_part(code, start, react=False):
     ops = parse(code)
     paths = Walker(code, ops).run(start)
     entries, notes = [], []
     for conds, turns, nt in paths:
         if react and not any(turns): continue      # reaction path that does nothing
+        each = [x for x in turns[0][:1] if x == ('x', b'\xF8\x7E')]
+        turns = [t if t[:1] == each else each + t for t in turns] if each else turns     # (every turn runs the script from its top)
         tb = [turn_bytes(t) for t in turns]
         for n in range(1, len(tb)):          # a sequence that repeats a shorter cycle
             if len(tb) % n == 0 and tb == tb[:n] * (len(tb) // n): tb = tb[:n]; break
@@ -287,17 +367,13 @@ def convert_part(code, start, react=False):
     return out, notes
 
 def convert(m):
-    CUR['m'] = m
-    i, o = main_ref(m)
-    main, n1 = convert_part(script(i), o)
-    r = react_ref(m); react, n2 = [], []
-    if r:
-        react, n2 = convert_part(script(r[0]), r[1], react=True)
-    return main, react, n1 + n2
+    main, react, notes = convert_(m)
+    # (vanished, he needs not leave as well: the SNES would wait for a dead one)
+    one = lambda l: [(c, a.replace(b"\xf9\x16\xf9\x16", b"\xf9\x16").replace(b"\x7b\xfb\xae", b"\x7b")) for c, a in l]
+    return one(main), one(react), notes
 
 
-
-def convert(m):
+def convert_(m):
     CUR['m'] = m
     i, o = main_ref(m)
     main, n1 = convert_part(script(i), o)
@@ -305,6 +381,12 @@ def convert(m):
     react, n2 = [], []
     if r:
         react, n2 = convert_part(script(r[0]), r[1], react=True)
+    if m in OWN:
+        def cond(c):
+            return bytes.fromhex(hp_cond(int(c[3:]))[0]) if isinstance(c, str) else c
+        main, react = ([([cond(c) for c in cs], ac) for cs, ac in own] if own is not None else old
+                       for own, old in zip(OWN[m], (main, react)))
+        n1, n2 = [], []
     return main, react, n1 + n2
 
 
@@ -342,6 +424,57 @@ def build(rom, first=224, count=59):
         if nt:
             notes[first + k] = nt
     return scripts, csets, conds, acts, refs, list(NEW_HP), notes
+
+
+# monsters whose SNES script is another thing than Advance's (story battles,
+# two bodies): the battle decides, as before
+MOON_BATTLE = {171, 172, 181, 199, 201, 204, 216}
+
+
+def _spells(ac):
+    """the attack ids of an action list (commands and their operands out)"""
+    out, i = set(), 0
+    while i < len(ac):
+        if 0xE8 <= ac[i] <= 0xFA and ac[i] not in (0xFB, 0xFC, 0xFD, 0xFE, 0xFF):
+            i += 2
+            continue
+        if ac[i] < 0xE1:
+            out.add(ac[i])
+        i += 1
+    return out
+
+
+def moon_table(rom):
+    """per original monster: 1 = its action numbers are the moon's
+    (AIAction2), 0 = the earth's, 255 = either. The SNES goes by the place;
+    Advance gave every monster its own script, and its new battles mix them."""
+    load(rom)
+    d = "battle/data/"
+    rec = lambda f, l: [bytes(x) for x in rip_records(d + f, l)]
+    prop, scr = rec("monster_prop_jp.asm", "MonsterProp"), rec("ai_script_jp.asm", "AIScript")
+    acts = (rec("ai_action1_jp.asm", "AIAction1"), rec("ai_action2_jp.asm", "AIAction2"))
+    size = ((0x80, 3), (0x40, 3), (0x20, 1), (0x10, 1), (0x08, 1), (0x04, 1))
+    out = []
+    for m in range(224):
+        p = prop[m]
+        ks, q = [p[8]], 10
+        for bit, n in size:
+            if p[9] & bit:
+                if bit == 4:
+                    ks.append(p[q])
+                q += n
+        main, react, _ = convert(m)
+        want = set().union(*[_spells(ac) for _, ac in main + react]) if main + react else set()
+        far = []
+        for act in acts:
+            ids = [scr[k][i + 1] for k in ks for i in range(0, len(scr[k]) - 1, 2)]
+            far.append(len(set().union(*[_spells(act[a]) for a in ids]) ^ want)
+                       if all(a < len(act) for a in ids) else 999)
+        # (sure only when one of them is Advance's to the letter, or the only one that can be:
+        # Zeromus's shade, 7 and 10 off, had the earth's, and nobody prayed)
+        sure = min(far) == 0 or max(far) == 999
+        out.append(255 if m in MOON_BATTLE or far[0] == far[1] or not sure else int(far[1] < far[0]))
+    return out
 
 
 if __name__ == "__main__":

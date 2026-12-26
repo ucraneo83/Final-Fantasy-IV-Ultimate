@@ -90,7 +90,7 @@ def main():
     for j, ts in the_plan():
         sets.setdefault(ts, []).append(j)
     bad = n = 0
-    with Pool(4) as pool:
+    with Pool(int(os.environ.get('FF4_JOBS', 4))) as pool:
         for mid, lost in sorted(r for g in pool.imap_unordered(group, sorted(sets.values(), key=len)[::-1]) for r in g):
             n += 1
             for s, t in lost:

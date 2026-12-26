@@ -62,6 +62,8 @@ class Battler:
     def choose(self, W, slot):
         cid = W[0x1000 + 0x40 * slot] & 0x1F    # (battle slot = party slot)
         role = ROLE.get(cid, 'fighter')
+        if cid == 5 and (W[0x1800] | W[0x1801] << 8) == 725 and W[0x35F3]:
+            return ('cmd', 8)                   # Edward's ghost, scattered once: a song frees it
         if role == 'healer' and self.hurt(W):
             return (WHITE, CURAJA)
         if role in self.opener and slot not in self.opened:

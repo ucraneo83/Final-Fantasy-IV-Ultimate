@@ -29,8 +29,9 @@
 .import PortraitForms9: far, PortFormPal9: far
 .import MagDesc9: far, MagDescT9: far
 .import Faces9: far, BtnGfx9: far, BtnPal9: far, FatSame, FatPut
+.import ShopNinth9
 .import ShopKind9, ShopTbl9: far, ItemPriceU24: far, ShopCase9: far
-.import TitleExt9, SaveExt9, SlotTitle9, RosterIn9, RosterSeed9, RosterToggle9
+.import TitleExt9, SaveExt9, SlotTitle9, SwapOpen9, RosterSeed9, SwapWith9, SwapClose9
 .import DASH9_CFG: far
 .import Best9Kills, Best9Percent, Best9Name, LongItemName
 .import Best9Hp: far, Best9Stat: far, Best9GilExp: far, Best9Item: far, Best9Kind: far
@@ -48,6 +49,7 @@
 .import MenuVwfName, MenuVwfIconName, MenuVwfCharName, MenuVwfStrRow, ItemDescU, ItemDescAll
 .import MenuIdHi, MenuItemIcon, MenuIdProxy, ItemProxy, MergeQty
 .import MenuSlotProxy, SameItemXY, MergeQtyXY, EquipIdHi, EquipArmor9, EquipHand9
+.import GradMenu9: far, GradOff9: far, GradWin9: far, GradClear9: far, GradMake9: far, GradVb9: far, GradAgain9: far, GradMode9: far, GradColor9: far
 .import FatSlotProxy, MenuId8, ClassMask9, TreasQty, TreasMerge, TreasMergeYX
 .import ShopItem9, ShopPrice9, ShopIdHi, ShopClassId, ShopBuyHi
 .import SellUnit9, SellTotal9, SellIdHi, SellQty9, FatSame, FatPut, MenuUse9
@@ -248,8 +250,10 @@ TfrVRAM:
         plb
         lda     #$80
         sta     hVMAINC
+.if !ULTIMATE                           ; (the windows' gradient: ex/grad9.asm)
         tdc
         sta     hHDMAEN     ; disable hdma
+.endif
         ldy     $011d
         sty     hVMADDL     ; destination address (vram)
         lda     #$01
@@ -275,6 +279,10 @@ TfrVRAM:
 
 TfrPal:
 @80b2:  phd
+.if ULTIMATE
+        tdc                             ; (the gradient's channels write colours too)
+        sta     f:hHDMAEN
+.endif
         ldx     #$4300
         phx
         pld
@@ -292,6 +300,9 @@ TfrPal:
         lda     #$01
         sta     f:hMDMAEN
         pld
+.if ULTIMATE
+        jsl     GradAgain9
+.endif
         rts
 
 ; ------------------------------------------------------------------------------
@@ -314,6 +325,9 @@ DrawWindow:
         lda     $34         ; tile flags
         sta     $2f
         plb
+.if ULTIMATE
+        jsl     GradWin9
+.endif
         jsr     DrawWindowTiles
         ply
         rts
@@ -422,12 +436,22 @@ WaitVblank:
         inc     $16a5
         bne     @81a5
         inc     $16a6
+.if ULTIMATE
+@81a5:  jsl     GradMake9               ; (ex/grad9.asm)
+:       lda     f:hRDNMI
+        and     #$80
+        bne     :-
+.else
 @81a5:  lda     f:hRDNMI     ; wait for vblank
         and     #$80
         bne     @81a5
+.endif
 @81ad:  lda     f:hRDNMI
         and     #$80
         beq     @81ad
+.if ULTIMATE
+        jsl     GradVb9
+.endif
         lda     $88
         sta     f:hINIDISP     ; set screen brightness
         pla
@@ -1504,6 +1528,7 @@ RestoreDlgGfx_far:
 @873f:  phb
         jsl     RestoreDlgGfx_ext
 .if ULTIMATE
+        jsl     GradOff9                ; (ex/grad9.asm)
         jsl     MenuVwfExit
 .endif
         jsr     TfrVRAM
@@ -2640,6 +2665,7 @@ InitMenu:
         jsr     TfrVRAM
 .if ULTIMATE
         jsl     Btn9Init                ; (menu/btn9.asm)
+        jsl     GradMenu9               ; (ex/grad9.asm)
 .endif
         jsr     ResetSprites
         jsr     ClearAllBGTiles
@@ -2701,7 +2727,11 @@ ClearBG3Tiles:
         bra     _8d62
 
 ; high priority (bg2 and bg4)
-_8d4a:  stx     $73
+_8d4a:
+.if ULTIMATE
+        jsl     GradClear9
+.endif
+        stx     $73
         longa
         lda     #$2000
 _8d51:
@@ -2720,7 +2750,11 @@ _8d51:
         rts
 
 ; low priority (bg1 and bg3)
-_8d62:  stx     $73
+_8d62:
+.if ULTIMATE
+        jsl     GradClear9
+.endif
+        stx     $73
         longa
         lda     $41         ; zero
         bra     _8d51
@@ -3680,6 +3714,9 @@ Tfr3bppGfx:
 ; portrait graphics locations (vram)
 PortraitVRAMTbl:
 @9324:  .word   $4200,$4300,$4400,$4500,$4600
+.if ULTIMATE
+        .word   $4800                   ; who waits in the Hall (menu/roster9.asm)
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -4133,6 +4170,7 @@ GetCharStatus:
 .include "mag9.asm"                    ; W3 L7: Advance's Magic screen
 .include "fat9.asm"                    ; W3 L6: Fat Chocobo, Namingway
 .include "shop9.asm"                   ; W3 L6: Advance's shop
+.include "treas9.asm"                  ; Advance's treasure screen
 .include "save9.asm"                   ; W3 L6: Advance's Save and Load screens
 .include "achieve9.asm"                ; P8: the achievements' list
 .endif
@@ -4182,6 +4220,9 @@ PlaySong:
 ; pointers to character properties
 CharPtrTbl:
 @c625:  .word   $1000,$1040,$1080,$10c0,$1100
+.if ULTIMATE
+        .word   $1140                   ; (menu/roster9.asm)
+.endif
 
 ; ------------------------------------------------------------------------------
 

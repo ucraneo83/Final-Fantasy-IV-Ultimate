@@ -420,7 +420,16 @@ UpdateScrollSub:
         ldx     $3d
         stx     $43
         ldy     #$0000
+.if ULTIMATE
+@f795:  lda     $3e
+        pha
+        jsr     RowIn9
+        ldx     $3d
+        pla
+        sta     $3e
+.else
 @f795:  ldx     $3d
+.endif
         lda     $7f5c71,x   ; tile id
         sta     $18
         stz     $19
@@ -532,11 +541,31 @@ UpdateScrollSub:
         sta     $3d
         ldx     $3d
         stx     $43
+.if ULTIMATE
+        jsr     RowIn9
+.endif
         jsr     CopyTilemapToBuffer
         jsr     _00f8af
         rts
 
 ; ------------------------------------------------------------------------------
+
+; [ a row above or below a map of 64 is not its other end ] (a = $3e, the row
+; to draw, 0-63: the party is 7 below the first and 8 above the last; past the
+; edge it is row 63, which every map leaves empty. Until 2026-12-25 Yang's hall,
+; 61 rows high, showed its top again under its floor)
+.if ULTIMATE
+RowIn9: lda     $3e
+        sec
+        sbc     $1707
+        clc
+        adc     #9
+        cmp     #19
+        bcc     :+
+        lda     #$3f
+        sta     $3e
+:       rts
+.endif
 
 ; [ copy tilemap row to vram buffer ]
 
@@ -868,6 +897,9 @@ InitBG1Tilemap:
         sta     $3d
         ldx     $3d
         stx     $43
+.if ULTIMATE
+        jsr     RowIn9
+.endif
         jsr     CopyTilemapToBuffer
         jsr     _00f8af
         lda     #$80

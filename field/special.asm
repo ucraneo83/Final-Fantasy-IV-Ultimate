@@ -70,6 +70,7 @@ EventCmd_fd:
         bne     :+
         jsr     FadeOutMenu
         jsl     RosterMenu_ext
+        jsl     Vm9Again                ; (who waits there now: the script anew)
         jsr     FadeInMenu
         rts
 :       cmp     #$c0                    ; ff4u: $c0 + n: store character n
@@ -1766,9 +1767,13 @@ _00cfb4:
 ; [ special effect $1d: pop map from stack ]
 
 Special_1d:
+.if ULTIMATE
+@cfc4:  jsl     WayPop9                 ; (ex/dash9.asm)
+.else
 @cfc4:  ldx     $172c
         dex3
         stx     $172c
+.endif
         jmp     WaitVblankEvent
 
 ; ------------------------------------------------------------------------------

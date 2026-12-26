@@ -539,6 +539,14 @@ _cd3e:  inc     $355b       ; allow zero damage
         adc     #$05
 @d094:  sta     $cf
         jsr     SelectObj
+.if ULTIMATE
+        jsl     GrimHit9                ; a Grimoire's own (ex/grim9.asm)
+        bcc     :++
+        bne     :+
+        jmp     @d1b1
+:       jmp     @d17f
+:
+.endif
         lda     $2723       ; mag. def rate
         sta     $38fa
         lda     $2703
@@ -1146,7 +1154,12 @@ MagicEffect_05:
 
 MagicEffect_06:
 SetMagicStatus:
-@d505:  lda     $28a3
+@d505:
+.if ULTIMATE
+        jsl     SelfEnd9                ; ex/pose9.asm
+.else
+        lda     $28a3
+.endif
         bpl     SetMagicStatus2
         lda     $2740
         and     #$8a

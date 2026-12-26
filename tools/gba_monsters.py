@@ -142,6 +142,38 @@ def flatten(g, m, ts, pal, w, h):
     return out, newpal
 
 
+def picture(g, m):
+    """Picture m of kind 2 or 3 as it is: (its tiles, w x h, each 64 colour
+    numbers; per tile which of the three palettes)."""
+    rec, kind, w, h = gfx_record(g, m)
+    ts = tiles(g, rec)
+    p = struct.unpack_from("<I", g, GFX_PROP + m * 12 + 8)[0] - ROM_BASE
+    out, which = [], []
+    for i in range(w * h):
+        c = struct.unpack_from("<H", g, p + 12 + 2 * i)[0]
+        t = ts[c & 0x3FF]
+        if c & 0x400:
+            t = [t[k ^ 7] for k in range(64)]
+        if c & 0x800:
+            t = [t[k ^ 56] for k in range(64)]
+        out.append(t)
+        which.append(c >> 12 & 3)
+    return out, which
+
+
+# Dark Kain (monster 280): the last of the GBA's 20 battle sets (gba_sprites.py)
+DARK_KAIN = 0x0F7B18 + 64 * 19
+
+
+def dark_kain(g):
+    """-> (2 x 3 tiles, he looks right; 16 colours)"""
+    u32 = lambda a: struct.unpack_from("<I", g, a)[0] - ROM_BASE  # noqa: E731
+    d = lz77(g, u32(DARK_KAIN))[8:]
+    ts = [[(d[32 * t + (k >> 1)] >> (4 * (k & 1))) & 15 for k in range(64)] for t in range(6)]
+    return [[ts[t ^ 1][k ^ 7] for k in range(64)] for t in range(6)], \
+        [struct.unpack_from("<H", g, u32(DARK_KAIN + 60) + 8 + 2 * i)[0] for i in range(16)]
+
+
 def shadow_extent(ts, w, h):
     """(first column, width, rows up) of a flying monster's shadow, in tiles
     of its w x h rectangle: under the art's visual mass (3% of the pixels
@@ -190,26 +222,51 @@ def snes_gfx(g, outdir):
     proxies = gba_data.monster_proxies(g)
     gfxprop = gba_data.rip_records("btlgfx/data/monster_gfx_prop.asm", "MonsterGfxProp")
     banks = [bytearray()]
+    import gba_ai
+    gba_ai.load(g)
     props, sizes, pals, own, boss = [], [], [], [], []
+    pics, whose, more = [1] * NEW_COUNT, {}, {}      # (ex/pose9.asm)
     shadows = []
     for k in range(NEW_COUNT):
         rec, kind, w, h = gfx_record(g, NEW_FIRST + k)
         if kind == 0xFF:                        # a battle character: Dark Kain
-            props.append(gfxprop[KAIN_ENEMY])
+            ts, pal = dark_kain(g)
+            data = b"".join(snes_4bpp(t) for t in ts)
+            if len(banks[-1]) + len(data) > 0x8000:
+                banks.append(bytearray())
+            word = (len(banks[-1]) >> 3) | (len(banks) - 1) << 12
+            banks[-1] += data
+            props.append(bytes([k, 2 * k, word & 0xFF, word >> 8]))
             shadows.append((0, 2, 0))
             sizes.append((2, 3))
-            pals.append([0] * 16)
-            own.append(0)
+            pals.append(pal)
+            own.append(1)
             continue
         ts = tiles(g, rec)
         pal = palette(g, rec)
         if not any(any(t) for t in ts) and rec != NEW_FIRST + k:
             rec = NEW_FIRST + k                         # a blank placeholder: its own
             ts, pal = tiles(g, rec), palette(g, rec)
-        if kind in (2, 3) and w * h <= 256:            # Lunar summons: 3 palettes
-            ts, pal = flatten(g, NEW_FIRST + k, ts, pal, w, h)
+        ids = gba_ai.pictures(NEW_FIRST + k)
+        if kind in (2, 3) and w * h <= 256:            # Lunar summons: 3 palettes,
+            ts, whose[k] = [], []                       # as they are, tile by tile
+            for i in ids:
+                assert gfx_record(g, i)[2:] == (w, h) and palette(g, gfx_record(g, i)[0]) == pal, i
+                a, b = picture(g, i)
+                ts += a
+                whose[k] += b
+            more[k] = pal[16:48]
+            pal = pal[:16]
+        elif len(ids) > 1:
+            ts = []
+            for i in ids:
+                r2 = gfx_record(g, i)
+                assert r2[2:] == (w, h) and palette(g, r2[0]) == pal, i
+                ts += tiles(g, r2[0])[:w * h]
+        pics[k] = len(ids)
         if kind == 3 and w * h > 256:                   # Zeromus EG: the boss path
-            ts, pal = flatten(g, NEW_FIRST + k, ts, pal, w, h)
+            ts, whose[k] = picture(g, NEW_FIRST + k)
+            more[k], pal = pal[16:48], pal[:16]
             uniq, cells = [], []
             for t in ts:
                 if not any(t):
@@ -250,7 +307,7 @@ def snes_gfx(g, outdir):
             pals.append([0] * 16)
             own.append(0)
             continue
-        data = b"".join(snes_4bpp(t) for t in ts[:w * h])
+        data = b"".join(snes_4bpp(t) for t in ts[:pics[k] * w * h])
         if len(banks[-1]) + len(data) > 0x8000:
             banks.append(bytearray())
         off = len(banks[-1])
@@ -283,6 +340,19 @@ def snes_gfx(g, outdir):
     for k, tm in boss:
         lines += ["        .byte   " + ",".join("$%02x" % v for v in tm[i:i + 16]) for i in range(0, len(tm), 16)]
     lines.append(".export MonsterGfxProp9")
+    # the pictures (ex/pose9.asm)
+    lines += [".pushseg", '.segment "ex_ai9"', "; per new monster: how many pictures, the tiles of one",
+              "MonPics9:", "        .byte   " + ",".join(map(str, pics)),
+              "MonCount9:", "        .word   " + ",".join("%d" % (w * h if w * h <= 256 else 0) for w, h in sizes),
+              "; which of three palettes each tile has (0: they have one), the two after the first",
+              "MonWhose9:", "        .word   " + ",".join(".loword(MonWhose9_%d)" % k if k in whose else "0" for k in range(NEW_COUNT)),
+              "MonMore9:", "        .word   " + ",".join(".loword(MonMore9_%d)" % k if k in more else "0" for k in range(NEW_COUNT))]
+    for k, b in whose.items():
+        lines.append("MonWhose9_%d:" % k)
+        lines += ["        .byte   " + ",".join(map(str, b[i:i + 32])) for i in range(0, len(b), 32)]
+    for k, b in more.items():
+        lines += ["MonMore9_%d:" % k, "        .word   " + ",".join("$%04x" % c for c in b)]
+    lines.append(".popseg")
     open(os.path.join(outdir, "monster_gfx9.asm"), "w").write("\n".join(lines) + "\n")
     print("monster sprites: %d converted, %d banks" % (sum(own), len(banks)))
 

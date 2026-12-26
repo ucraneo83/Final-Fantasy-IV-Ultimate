@@ -207,8 +207,12 @@ DrawPlayerWorld:
         ror     $4a
         sta     $4b
         ldx     $4a
+.if ULTIMATE
+        jsl     CidClass9               ; (Cid's trial: him)
+.else
         lda     $1001,x
         and     #$1f
+.endif
         tax
         lda     PlayerPalTbl,x     ; color palette for each character
         asl

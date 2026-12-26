@@ -95,5 +95,8 @@ def picture(e):
         c = a >> 11, a >> 6 & 31, a & 31
     else:
         c = a >> 10 & 31, a >> 5 & 31, a & 31
+    if e.flat:                                               # (the windows' gradient as one blue)
+        r, g, b = e._plain(c[0], c[1] << 3, c[2])
+        c = r, g >> 3, b
     o = np.stack(c, -1).astype(np.uint8) * 8
     return o[:, ::2] if w == 512 else o

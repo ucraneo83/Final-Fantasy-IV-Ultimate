@@ -12,6 +12,8 @@ import ctypes as C
 import sys
 sys.path.insert(0, 'test')
 from retro import Retro, CORES  # noqa: E402
+sys.path.insert(0, 'tools')
+from gba_field import N_REAL  # noqa: E402
 
 OUT = 'build/test/v3/pool'
 OPENING = bytes.fromhex("fa2ce91cfd00fec08c0b00")
@@ -39,7 +41,8 @@ def press(k, n=1, wait=60):
 
 
 def sram():
-    return bytes(e.sram())
+    """but the windows' gradient's tables (ex/grad9.asm: made again for each menu)"""
+    return bytes(e.sram())[:0x6800]
 
 
 def poke_sram(a, b):
@@ -185,7 +188,7 @@ ok(bytes(e.wram()[0xFE6:0xFE7]) + bytes(e.wram()[0x1AD8A:0x1AD8C]) == keep, "the
 # save 1: another party, on a pool floor of the ruins
 e.poke(0x1000 + 64, bytes([0]))                              # one less
 e.poke(0x1080, bytes([0]))
-e.poke(0x1700, bytes([3, 1, 0x7F + 92]))
+e.poke(0x1700, bytes([3, 1, 0x7F + N_REAL]))
 poke_sram(0x4600, bytes([4]))
 press('a', 1, 90)
 press('up', 2)

@@ -26,7 +26,7 @@ SHOTS = '--shots' in sys.argv
 
 
 def switches():
-    """GBA flag -> SNES switch, as the build gave them (this trial's)"""
+    """Per trial: GBA flag -> SNES switch, as the build gave them"""
     import gba_events as ev
     import gba_script as gs
     g = open('vanilla_gba/ff4a.gba', 'rb').read()
@@ -39,10 +39,11 @@ def switches():
     gs.Translator.switch = note
     ev.add_translated(g)
     gs.Translator.switch = plain
-    return {**ev.FIXED_FLAGS, **next(d for d in out.values() if 0x906 in d and 0x90D in d)}
+    return [{**ev.FIXED_FLAGS, **d} for d in out.values()]
 
 
-SW = switches()
+TRIALS = switches()
+SW = next(d for d in TRIALS if 0x906 in d and 0x90D in d)
 ROM = gf.Rom(open('vanilla_gba/ff4a.gba', 'rb').read())
 
 

@@ -726,6 +726,9 @@ BattleMsgPtrs:
 
 ; 0f/d4e0
         .include "data/item_magic_anim.asm"
+.if ULTIMATE
+.export ItemMagicAnim
+.endif
 
 ; 0f/d5e0
 AnimScriptPtrs:

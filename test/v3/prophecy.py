@@ -12,6 +12,7 @@ ROM = sys.argv[1] if len(sys.argv) > 1 else 'rom/ff4u.sfc'
 OUT = 'build/test/v3/pool/prophecy'
 subprocess.run(['python3', '-I', 'test/patch_event.py', ROM, OUT + '.sfc', 'fe160e0900fd32ff'], check=True, stdout=subprocess.DEVNULL)
 e = Retro(CORES['.sfc'], OUT + '.sfc', 'build/test/v3')
+e.flat = False                                               # (its ground is one of the windows' shades)
 counts, last, shot = [], None, False
 for f in range(5200):
     if f in (900, 1100):

@@ -125,6 +125,7 @@ BBG_E           = $7fcd34               ; word: tiles, scratch
 ; [ battle start, before LoadMonsterGfx ]
 
 .proc ResetBBG9
+        jsl     PoseInit9               ; ex/pose9.asm
         php
         longa
         phx
@@ -319,6 +320,7 @@ Skip:   plx
 ; replaced stx $00 / stx $2a; clobbers x)
 
 .proc NoteTiles9
+        jsl     PosesX9                 ; (all its pictures: ex/pose9.asm)
         stx     $00
         stx     $2a
         php
@@ -730,6 +732,7 @@ Used:   phx
 
 .a8
 .proc ShadowNote9
+        jsl     PoseTile9               ; the picture it shows (ex/pose9.asm)
         php
         shorta
         lda     $00

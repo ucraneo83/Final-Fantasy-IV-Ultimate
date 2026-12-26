@@ -21,7 +21,7 @@ for f in range(2976):
     if f in (900, 1100, 1300) or (f > 1400 and f % 200 == 0):
         e.press('start' if f < 1300 else 'a')
     e.run()
-e.frame_png(OUT + '/dlg_box.png')
+e.frame_png(OUT + '/dlg_box.png', flat=True)
 im = Image.open(OUT + '/dlg_box.png').convert('RGB')
 
 

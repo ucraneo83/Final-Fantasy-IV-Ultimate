@@ -146,7 +146,22 @@ CheckNPCs:
         cmp     _00bb63,y
         bne     @bae0
         jmp     @bae3
+.if ULTIMATE
+@bae0:  jsl     Sign9                   ; ex/field9.asm
+        cmp     #0
+        beq     :+
+        sta     $b2
+        lda     #1
+        sta     $b1
+        jsr     GetDlgPtr2
+        jsr     OpenDlgWindow
+        jsr     CloseDlgWindow
+        stz     $b1
+        stz     $ee
+:       jmp     @bb0c
+.else
 @bae0:  jmp     @bb0c
+.endif
 @bae3:  lda     $0909,x     ; save facing direction
         pha
         lda     $0901,x
@@ -1306,6 +1321,7 @@ LoadNPCGfx:
         lda     f:NPCGfxID,x
         sta     $06
 .if ULTIMATE
+        jsl     CastNpc9                ; who stands in for him (ex/cast9.asm)
         jsl     LoadNPC9                ; G5: the GBA's (ex/sprite9.asm)
         bcc     :+
         rts

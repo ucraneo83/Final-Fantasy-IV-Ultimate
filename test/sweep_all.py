@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 OUT = 'build/test/v3/audit/sweep'
-JOBS = 3
+JOBS = int(os.environ.get('FF4_JOBS', 3))
 os.makedirs(OUT, exist_ok=True)
 for f in os.listdir(OUT):
     p = os.path.join(OUT, f)

@@ -1043,7 +1043,8 @@ E9Bar:
         jsr01   CureSfx
         clc
         rts
-@no:    jsr01   ErrorSfx
+@no:    ldy     #.loword(E9SManual)
+        jsr     E9Say
         clc
         rts
 @lr:    jsr     E9Other
@@ -1195,8 +1196,8 @@ E9List:
         beq     @b
         jsr     E9Change
         bcc     :+
-        jsr01   ErrorSfx
-        rts
+        ldy     #.loword(E9SFull)
+        jmp     E9Say
 :       lda     $e8
         jsl     UpdateEquip_ext
         bra     @back
@@ -1210,6 +1211,38 @@ E9List:
         lda     #2
         tsb     E9_DIRTY
         jmp     E9Redraw
+
+; [ y in the list's window until A or B, as on Advance: the bag has no room ]
+
+E9Say:  phy
+        jsr01   ErrorSfx
+        jsr     @window
+        ply
+        ldx     #bg_pos 9,18
+        jsr     E9Str
+        ldx     #$98dc                  ; the button that goes on
+        ldy     #.loword(B9L_A)
+        jsr     B9BtnXY
+        jsr     B9BtnForget
+@wait:  lda     #1
+        tsb     E9_DIRTY
+        jsr     E9Frame
+        lda     $00
+        and     #JOY_A
+        bne     @done
+        lda     $01
+        and     #JOY_B
+        beq     @wait
+@done:  jsr     @window
+        jsr     E9Buttons
+        jmp     E9DrawList
+@window:
+        ldy     #.loword(E9ListWindow)
+        jsr01   SelectBG1
+        jsr01   DrawWindow
+        lda     #1
+        tsb     E9_DIRTY
+        rts
 
 ; [ the item at the list's cursor: what the values become, its description ]
 
@@ -1421,6 +1454,8 @@ E9SRight:       .byte   E9_RIGHT_STR,0
 E9SLeft:        .byte   E9_LEFT_STR,0
 E9SBoth:        .byte   E9_BOTH_STR,0
 E9SRemove:      .byte   E9_REMOVE_STR,0
+E9SManual:      .byte   E9_MANUAL_STR,0
+E9SFull:        .byte   E9_FULL_STR,0
 E9SAtk:         .byte   $31,0           ; (the font's sword, shield, orb)
 E9SDef:         .byte   $3b,0
 E9SMag:         .byte   $41,0

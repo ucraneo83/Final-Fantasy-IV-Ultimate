@@ -5,7 +5,7 @@ import re
 ok, bad = 0, []
 import sys
 for line in open(sys.argv[1] if len(sys.argv) > 1 else 'build/test/v3/audit/sweep/all.txt'):
-    m = re.match(r'(\w+) start (\d+),(\d+) at \((\d+), (\d+)\) after (\d+),(\d+) map (\w+) gfx (\d+)', line)
+    m = re.search(r'([0-9a-f]{3}) start (\d+),(\d+) at \((\d+), (\d+)\) after (\d+),(\d+) map (\w+) gfx (\d+)', line)
     if not m:
         bad.append(line.strip()[:90])
         continue

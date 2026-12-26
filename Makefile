@@ -3,6 +3,8 @@
 export ASM = ca65
 export ASMFLAGS =
 export VERSION_EXT
+# the tools note which of Advance's strings they take (tools/gba_text.py, for `make progress`)
+export GBA_STRINGS = build/strings
 
 # the linker
 LINK = ld65
@@ -55,14 +57,14 @@ $(GBA_DLG) &: $(GBA_ROM) tools/gba_dlg.py tools/gba_text.py test/vwf_test.txt
 	$(PYTHON) -I tools/gba_dlg.py $(GBA_ROM) $(GBA_BUILD) test/vwf_test.txt
 
 # the GBA dialogue of the ff4u build (tools/dlg_map.json: reviewed matches)
-$(GBA_BUILD)/dlg.asm: $(GBA_ROM) tools/dlg_map.json tools/dlg_extra.txt tools/gba_dlg.py tools/gba_text.py $(GBA_DLG)
+$(GBA_BUILD)/dlg.asm: $(GBA_ROM) tools/dlg_map.json tools/dlg_extra.txt tools/gba_dlg.py tools/gba_cast.py tools/gba_text.py $(GBA_DLG)
 	$(PYTHON) -I tools/gba_dlg.py --import $(GBA_ROM) tools/dlg_map.json $@
 
 # English names, labels and the 8x8 font of the ff4u build (build/u, untracked)
 U_NAMES = build/u/item_name.asm build/u/window_gfx.asm build/u/yesno_tiles.inc build/u/long_names.asm \
 	build/u/menu_text.inc build/u/menu_glyph.bin build/u/menu_labels.asm build/u/battle_text.asm build/u/map_title.asm build/u/item_desc.asm build/u/item_desc9.asm build/u/item_name9.asm build/u/monster_name9.asm
 gba-names: $(U_NAMES)
-$(U_NAMES) &: $(GBA_ROM) tools/gba_names.py tools/gba_text.py tools/text_map.json tools/gba_field.py docs/notes/map_gba_snes.csv | $(GBA_FONTS)
+$(U_NAMES) &: $(GBA_ROM) tools/gba_names.py tools/gba_ai.py tools/gba_text.py tools/text_map.json tools/gba_field.py docs/notes/map_gba_snes.csv | $(GBA_FONTS)
 	$(PYTHON) -I tools/gba_names.py $(GBA_ROM) build/u
 
 # event scripts with the movie hooks (tools/movie_hooks.txt)
@@ -78,11 +80,20 @@ $(U_DATA) &: $(GBA_ROM) tools/gba_data.py tools/gba_ai.py battle/data/attack_pro
 	$(PYTHON) -I tools/gba_data.py $(GBA_ROM) build/u
 # the new monsters' sprites (tools/gba_monsters.py)
 U_DATA += build/u/monster_gfx9.asm
-build/u/monster_gfx9.asm: $(GBA_ROM) tools/gba_monsters.py tools/gba_data.py
+build/u/monster_gfx9.asm: $(GBA_ROM) tools/gba_monsters.py tools/gba_data.py tools/gba_ai.py
 	$(PYTHON) -I tools/gba_monsters.py $(GBA_ROM) build/u
+
+# the Grimoires' summons
+U_DATA += build/u/lunar9.asm
+build/u/lunar9.asm: $(GBA_ROM) tools/gba_lunar.py tools/gba_monsters.py tools/gba_ai.py btlgfx/data/summon_tilemap.asm btlgfx/data/summon_frame.asm btlgfx/gfx/monster_gfx5.asm
+	$(PYTHON) -I tools/gba_lunar.py $(GBA_ROM) build/u
+# Advance's battle effects
+U_DATA += build/u/eff9.asm
+build/u/eff9.asm: $(GBA_ROM) tools/gba_effects.py tools/gba_effects.json tools/gba_effect_sounds.json tools/gba_hit_sounds.json tools/gba_hits.json tools/gba_lz.py
+	$(PYTHON) -I tools/gba_effects.py $(GBA_ROM) build/u
 # the GBA's new field maps (tools/gba_field.py, P4)
 U_DATA += build/u/field9.asm build/u/vm9.asm build/u/field9_map.bin build/u/field9_text.bin
-build/u/field9.asm build/u/vm9.asm build/u/field9_map.bin build/u/field9_text.bin &: $(GBA_ROM) tools/gba_field.py tools/gba_actors.py tools/gba_events.py tools/gba_script.py tools/gba_switches.py tools/gba_switches.json tools/gba_text.py tools/gba_dlg.py tools/gba_tose.py tools/lzss9.py docs/notes/map_gba_snes.csv field/data/map_prop_jp.asm field/data/npc_prop_jp.asm
+build/u/field9.asm build/u/vm9.asm build/u/field9_map.bin build/u/field9_text.bin &: $(GBA_ROM) tools/gba_field.py tools/gba_actors.py tools/gba_fog.py tools/gba_events.py tools/gba_script.py tools/gba_switches.py tools/gba_switches.json tools/gba_text.py tools/gba_dlg.py tools/gba_tose.py tools/lzss9.py docs/notes/map_gba_snes.csv field/data/map_prop_jp.asm field/data/npc_prop_jp.asm
 	$(PYTHON) -I tools/gba_field.py $(GBA_ROM) build/u
 # the achievements (tools/gen_achievements.py, P8)
 U_DATA += build/u/achieve9.asm build/u/achieve9.inc
@@ -96,6 +107,10 @@ build/u/flight9.asm: $(GBA_ROM) tools/gba_flight.py tools/gba_lz.py
 U_DATA += build/u/dust9.asm
 build/u/dust9.asm: $(GBA_ROM) tools/gba_dust.py
 	$(PYTHON) -I tools/gba_dust.py $(GBA_ROM) build/u
+# Advance's opening film (tools/gba_intro.py)
+U_DATA += build/u/intro9.asm
+build/u/intro9.asm: $(GBA_ROM) tools/gba_intro.py tools/gba_intro.json tools/gba_field.py tools/gba_font.py tools/gba_text.py tools/gba_lz.py
+	$(PYTHON) -I tools/gba_intro.py $(GBA_ROM) build/u
 # the Music Player, and the sound program that tells it the channels' levels
 U_DATA += build/u/music9.asm build/u/spc_data9.asm
 build/u/music9.asm: $(GBA_ROM) tools/gba_music.py tools/gba_text.py tools/gba_font.py tools/gba_lz.py
@@ -153,6 +168,7 @@ test: ff4u
 # content progress (tools/progress.py): what the generators imported, what
 # the tests and play-tests saw; rewrites its block in docs/status.md
 progress: ff4u
+	$(PYTHON) tools/gba_count.py $(GBA_ROM)
 	$(PYTHON) -I tools/progress.py ff4
 
 encode-jp: ff4-jp-data.json

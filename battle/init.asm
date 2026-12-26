@@ -937,6 +937,9 @@ InitMonster:
         lda     f:MonsterAgility,x
         tax
         lda     $a9
+.if ULTIMATE
+        jsl     MonAgi9                 ; the new monsters' own (ex/grim9.asm)
+.endif
         jsr     RandXA
         plx
         sta     $2015,x
@@ -986,6 +989,9 @@ InitMonster:
         sta     $2024,x
         lda     $291e
         sta     $2024,x
+.if ULTIMATE
+        jsl     MonStat9
+.endif
         lda     $28a5
         bne     @90f6
         jmp     @92e5
@@ -1209,7 +1215,12 @@ InitMonster:
 @92a2:  lda     #^AIAction1
         jsr     GetScriptPtr
 .endif
+.if ULTIMATE
+        jsl     AiMoon
+        cmp     #0
+.else
         lda     $38ef
+.endif
         bne     @92be
         tyx
         ldy     $9a
@@ -1404,7 +1415,12 @@ InitMonster:
 @93fb:  lda     #^AIAction1
         jsr     GetScriptPtr
 .endif
+.if ULTIMATE
+        jsl     AiMoon
+        cmp     #0
+.else
         lda     $38ef
+.endif
         bne     @9417
         tyx
         ldy     $9a

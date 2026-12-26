@@ -148,6 +148,7 @@ BV_MAGIC        = $5642
         and     #$00ff
         cmp     #BV_CMDS                ; an empty slot: no name
         bcs     :+
+        jsl     CmdSpan9                ; (his ring may change it: ex/cmd9.asm)
         sta     f:$7f0000+bv_tmp+2
         ldy     #0
         lda     #$0405                  ; commands, 5 cells
@@ -216,6 +217,8 @@ Done:   plb
         lda     #0
         sta     f:$7f0000+bv_magic
         sta     f:$7f0000+bv_magic+1
+        sta     f:$7f0000+bv_busy
+        sta     f:$7f0000+bv_busy+1
         pla
         plp
         rtl
@@ -265,6 +268,9 @@ Done:   plb
         phx
         phy
         phb
+        lda     f:$7f0000+bv_busy       ; (first: the nmi may use all the others)
+        inc
+        sta     f:$7f0000+bv_busy
         tya
         sta     f:$7f0000+bv_end
         lda     $32
@@ -336,6 +342,7 @@ Skip:   inc     bv_i
         inc     bv_i
         bra     Loop
 Done:   stz     bv_nspan
+        jsr     BtlListLeave
         plb
         ply
         plx
@@ -500,26 +507,40 @@ DoSpan: lda     bv_spans+2,x
         clc
         adc     f:NameTbl,x             ; + table base
         tax
-        lda     f:NameTbl & $ff0000,x   ; the name (bank of NameTbl)
+        lda     f:1 + (NameTbl & $ff0000),x     ; the name, and its bank
+        and     #$ff00
+        sta     bv_bank
+        xba
+        ora     bv_bank
+        sta     bv_bank
+        lda     f:NameTbl & $ff0000,x
         tay
 Code:   tyx
-        lda     f:NameTbl & $ff0000,x
+        jsr     Fetch
         and     #$00ff
         beq     Done
         iny
         cmp     #$0004                  ; $04 lo hi: a GBA glyph
         bne     :+
-        lda     f:1 + (NameTbl & $ff0000),x     ; lo hi
+        inx                             ; lo hi
+        jsr     Fetch
         iny
         iny
         bra     Add
 :       cmp     #$0006                  ; $06 t: a variable
         bne     :+
-        lda     f:1 + (NameTbl & $ff0000),x
+        inx
+        jsr     Fetch
         and     #$00ff
         iny
         phy
+        sta     bv_tmp
+        lda     bv_bank                 ; (a name in the text has its own)
+        pha
+        lda     bv_tmp
         jsr     Var
+        pla
+        sta     bv_bank
         ply
         bra     Code
 :       jsr     BtlVwfPost::Glyph
@@ -530,6 +551,15 @@ Code:   tyx
 Add:    jsr     BtlVwfPost::AddCode
         bra     Code
 Done:   rts
+; the word at x of the name's bank
+Fetch:  phb
+        lda     bv_bank
+        pha
+        plb
+        plb
+        lda     a:$0000,x
+        plb
+        rts
 .endproc
 
 ; [ a variable of a battle text: a = type ] (db = $7f, a16 i16)
@@ -674,6 +704,7 @@ BtlCharNameTbl:
 .endproc
 
 .proc BtlDlgPrep
+        jsl     CastLine9               ; (who prays: ex/cast9.asm)
         php
         longai
         pha
@@ -722,7 +753,18 @@ BtlCharNameTbl:
         ldy     #0
         cmp     #$10
         bne     :+
-        lda     #$0408                  ; command, 8 cells
+        lda     f:$7e34c2
+        and     #$0080
+        bne     @cmd
+        lda     f:$7e34c3
+        and     #$00ff
+        cmp     #5
+        bcs     @cmd
+        tax
+        lda     f:$7f0000+bv_tmp+2
+        jsl     CmdAlias9
+        sta     f:$7f0000+bv_tmp+2
+@cmd:   lda     #$0408                  ; command, 8 cells
         bra     Add
 :       cpx     #0                      ; (no name: no window)
         beq     Done
@@ -1159,6 +1201,7 @@ Room:   lda     bv_qtail                ; entry address
 ; [ battle nmi: send queued tiles ] (any registers; all kept)
 
 .proc BtlVwfNmi
+        jsl     GradTop9                ; (the windows' gradient: ex/grad9.asm)
         php
         phb
         longai
@@ -1303,8 +1346,12 @@ BV_CACHE        = 74                    ; (+ 2: equipped hands)
 BV_CSIZE        = 20                    ; key (name id + 1), count, 8 ids
 bv_cache        = $c400                 ; BV_CACHE x BV_CSIZE
 bv_ids          = $ca00                 ; 32 x 2: ids of the last Typeset
+bv_busy         = $eaf4                 ; how many draw (main thread); + $100: a list was
+                                        ; scrolled meanwhile (in the nmi: BtlListDown)
 bv_e            = $dea8                 ; cache entry
 bv_nid          = $deaa                 ; name id
+bv_bank         = $eaf2                 ; AppendName: the name's bank, twice (not $deae:
+                                        ; that is bv_pass, and the item list broke)
 bv_tbl          = $deac                 ; name table
 bv_pass         = $deae                 ; 1: cached names only
 
@@ -1424,6 +1471,7 @@ Entry:  lda     bv_e
         phx
         phy
         jsr     BtlListEnter
+        inc     bv_busy
         lda     #1
         sta     bv_kind
         ldx     #22
@@ -1441,7 +1489,50 @@ Entry:  lda     bv_e
         lda     f:$7eef86
         and     #$00ff
         jsr     InvSync
+        jsr     BtlListLeave
         jmp     BtlListExit
+.endproc
+
+; the main thread has drawn something: if the list was scrolled meanwhile (the cursor
+; moves in the nmi: until 2026-12-26 its rows were drawn there and then, with the
+; variables of the text it interrupted, and names came out mixed), its rows now
+; (db = $7f, a16 i16)
+.proc BtlListLeave
+        dec     bv_busy
+        lda     bv_busy
+        cmp     #$0100
+        bne     Out
+        lda     #1
+        sta     bv_busy
+        lda     bv_kind
+        cmp     #1
+        bne     BtlListLeave
+        lda     #2
+        sta     bv_pass
+        lda     f:$7eef86
+        and     #$00ff
+        cmp     #24
+        bcs     BtlListLeave
+        jsr     InvSync
+        bra     BtlListLeave
+Out:    rts
+.endproc
+
+; carry set: the main thread draws, the rows come after it; else the caller's bv_tmp
+; is kept in x, y
+.proc BtlListMay
+        lda     bv_busy
+        and     #$00ff
+        beq     :+
+        lda     bv_busy
+        ora     #$0100
+        sta     bv_busy
+        sec
+        rts
+:       ldx     bv_tmp
+        ldy     bv_tmp+2
+        clc
+        rts
 .endproc
 
 ; a list scrolls (ScrollListDown/Up, before $ef86 changes)
@@ -1456,12 +1547,20 @@ Entry:  lda     bv_e
         lda     bv_kind
         cmp     #1
         bne     :+
+        jsr     BtlListMay
+        bcs     :+
+        phx
+        phy
         lda     #2
         sta     bv_pass
         lda     f:$7eef86
         and     #$00ff
         inc
         jsr     InvSync
+        pla
+        sta     bv_tmp+2
+        pla
+        sta     bv_tmp
 :       jmp     BtlListExit
 .endproc
 
@@ -1476,12 +1575,20 @@ Entry:  lda     bv_e
         lda     bv_kind
         cmp     #1
         bne     :+
+        jsr     BtlListMay
+        bcs     :+
+        phx
+        phy
         lda     #2
         sta     bv_pass
         lda     f:$7eef86
         and     #$00ff
         dec
         jsr     InvSync
+        pla
+        sta     bv_tmp+2
+        pla
+        sta     bv_tmp
 :       jmp     BtlListExit
 .endproc
 
@@ -1748,6 +1855,7 @@ QueueTileRow:
                                         ; still $7e: until 2026-12-22 it went there,
                                         ; and every list was taken for the summons)
         jsr     BtlListEnter
+        inc     bv_busy
         lda     #2
         sta     bv_kind
         lda     f:$7e1822               ; character
@@ -1828,7 +1936,8 @@ Again:  lda     bv_pass
         bcs     Done
         inc     bv_pass
         brl     Pass
-Done:   jmp     BtlListExit
+Done:   jsr     BtlListLeave
+        jmp     BtlListExit
 .endproc
 
 ; the equipped items window was copied: both hands' names
@@ -1840,6 +1949,7 @@ Done:   jmp     BtlListExit
         phx
         phy
         jsr     BtlListEnter
+        inc     bv_busy
         lda     #2                      ; (cached or drawn)
         sta     bv_pass
         stz     bv_c
@@ -1882,6 +1992,7 @@ Next:   inc     bv_c
         lda     bv_c
         cmp     #2
         bcc     Hand
+        jsr     BtlListLeave
         jmp     BtlListExit
 .endproc
 

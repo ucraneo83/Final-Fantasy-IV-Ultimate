@@ -39,8 +39,11 @@ Layout of the bank (indices; first survey, see docs/status.md):
 
 Usage: python3 -I gba_text.py <gba> [first] [last]    -> "index<TAB>text" lines
 """
+import atexit
+import os
 import struct
 import sys
+import zlib
 
 FONT = 0x3D37C4
 BANK = 0x2E3670
@@ -59,11 +62,37 @@ def load_table(g, font=FONT):
     return dec
 
 
-def strings(g, bank=BANK):
+def _strings(g, bank=BANK):
     assert g[bank + 4:bank + 8] == b"TEXT"
     count = struct.unpack_from("<H", g, bank + 9)[0]
     offs = struct.unpack_from(f"<{count}I", g, bank + 0x10)
     return [bank + o for o in offs]
+
+
+class _Noted(list):
+    """The strings, noting which ones a tool takes: build/strings/<tool>.<crc of its
+    arguments>.txt, for the count of tools/gba_count.py (make progress)."""
+    seen = None
+
+    def __getitem__(self, k):
+        if _Noted.seen is None:
+            _Noted.seen = set()
+            atexit.register(_note)
+        if isinstance(k, int):
+            _Noted.seen.add(k if k >= 0 else len(self) + k)
+        return list.__getitem__(self, k)
+
+
+def _note():
+    d = os.environ["GBA_STRINGS"]
+    os.makedirs(d, exist_ok=True)
+    with open("%s/%s.%08x.txt" % (d, os.path.basename(sys.argv[0]), zlib.crc32(repr(sys.argv).encode())), "w") as f:
+        f.write(" ".join(map(str, sorted(_Noted.seen))) + "\n")
+
+
+def strings(g, bank=BANK):
+    r = _strings(g, bank)
+    return _Noted(r) if os.environ.get("GBA_STRINGS") else r
 
 
 def codes(g, p, end=END):
