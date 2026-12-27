@@ -7,13 +7,16 @@ Advance port changed or added.
 
 ## Files
 
-- `ff4-ult.sfc`: the ROM, version w66 (always this name since w45, so that
-  your saves stay with it; CRC32 `3B12EB27`: the changes below). It is
-  an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
-- `ff4-ult.msu` and `ff4-ult-<track>.pcm`: the PSP movies for MSU-1. They
-  must sit next to the ROM, named like it. snes9x 1.60+ plays them (Mesen 2
-  does not load this 8 MB ROM yet: black screen; bsnes untested). Without
-  them the game plays normally, just without movies.
+- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w66 (CRC32
+  `3B12EB27`: the changes below). The name is always this one, so that your
+  saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
+  save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
+  It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
+- `Final Fantasy IV - Ultimate.msu` and `Final Fantasy IV - Ultimate-<track>.pcm`: the
+  PSP movies for MSU-1. They must sit next to the ROM, named like it (rename
+  `ff4-ult.msu` and `ff4-ult-<track>.pcm` if you have them). snes9x 1.60+
+  plays them (Mesen 2 does not load this 8 MB ROM yet: black screen; bsnes
+  untested). Without them the game plays normally, just without movies.
 
 ## Changed since the last ROM (w65, `D0202272`)
 
@@ -206,7 +209,7 @@ Advance port changed or added.
 
 ## Changed in w58 (since w57, `9D2F54A0`)
 
-- The ending, without the movie file (`ff4-ult.msu`): the legend that scrolls
+- The ending, without the movie file (`Final Fantasy IV - Ultimate.msu`): the legend that scrolls
   before the sun and the planets was unreadable. It is Advance's text now,
   complete, scrolling as on Advance. The ten seconds of black screen before it
   are gone.
@@ -251,7 +254,7 @@ Advance port changed or added.
   They lead up now. Every exit of every map has been compared with the SNES
   game's: none else is wrong.
 - The Lunar Whale's flight between Earth and the moon was garbage without the
-  movie file (`ff4-ult.msu`). It is Advance's now: the globe you leave sinks,
+  movie file (`Final Fantasy IV - Ultimate.msu`). It is Advance's now: the globe you leave sinks,
   the one ahead grows, before the stars. With the movie file the movie plays
   as before.
 - A spot of plain floor in the pub with the stage (map $1A, lower left corner)

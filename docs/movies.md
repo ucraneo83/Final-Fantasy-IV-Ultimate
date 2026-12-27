@@ -55,7 +55,9 @@ the .msu file, the game plays normally.
    This writes build/msu/ff4u.msu (about 250 MB) and build/msu/ff4u-<track>.pcm.
 
 3. Put the .msu and .pcm files next to the ROM, named like the ROM
-   (ff4u.sfc -> ff4u.msu, ff4u-101.pcm, ...).
+   (ff4u.sfc -> ff4u.msu, ff4u-101.pcm, ...). The play-test ROM is
+   "Final Fantasy IV - Ultimate.sfc": its movies are "Final Fantasy IV - Ultimate.msu",
+   "Final Fantasy IV - Ultimate-101.pcm", ...
 
 ## Format
 
