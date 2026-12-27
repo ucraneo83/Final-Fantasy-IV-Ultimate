@@ -87,13 +87,14 @@ add('upper_play', PY + ['test/v3/upper_play.py'], lambda o: '-> ok' in o, after=
 add('sealed_play', PY + ['test/v3/sealed_play.py'], lambda o: '-> ok' in o, after='upper_play')
 add('giant_play', PY + ['test/v3/giant_play.py'], lambda o: '-> ok' in o, after='sealed_play')
 add('zemus_play', PY + ['test/v3/zemus_play.py'], lambda o: '-> ok' in o, after='giant_play')
-add('effects', PY + ['test/v3/effects.py', '-j', '2'], lambda o: '-> ok' in o)
+add('effects', PY + ['test/v3/effects.py', '-j', os.environ.get('FF4_JOBS', '2')], lambda o: '-> ok' in o)
 add('hits', PY + ['test/v3/hits.py', '-j', '2'], lambda o: '-> ok' in o)
 add('summons', PY + ['test/v3/summons.py', '-j', '2'], lambda o: '-> ok' in o)
 add('way_back', PY + ['test/v3/way_back.py'], lambda o: '-> ok' in o)
 add('reflect_react', PY + ['test/v3/reflect_react.py'], lambda o: '-> ok' in o)
 add('prayers', PY + ['test/v3/prayers.py'], lambda o: '-> ok' in o)
 add('bg_ground', PY + ['test/v3/bg_ground.py'], lambda o: '-> ok' in o)
+add('new_player', PY + ['test/v3/new_player.py'], lambda o: '-> ok' in o)
 add('intro_film', PY + ['test/v3/intro_film.py'], lambda o: '-> ok' in o)
 add('treasure_screen', PY + ['test/v3/treasure_screen.py'], lambda o: '-> ok' in o)
 add('equip_full', PY + ['test/v3/equip_full.py'], lambda o: '-> ok' in o)
@@ -152,7 +153,7 @@ for t in ('trial_twins_walk', 'trial_edge_walk'):
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
 for t in ('kain', 'edward', 'rydia', 'yang'):            # (played whole, Advance's scripts acting: 2026-12-25)
     add('trial_' + t, PY + ['test/v3/trial_story.py', t, '--no'], lambda o: '-> ok' in o)
-add('floors', PY + ['test/v3/floor_story.py', '-j', '3'], lambda o: '-> ok' in o)      # (the ruins' floors with people)
+add('floors', PY + ['test/v3/floor_story.py', '-j', os.environ.get('FF4_JOBS', '3')], lambda o: '-> ok' in o)      # (the ruins' floors with people)
 for t in ('hall', 'ruin_bottom', 'party_lines', 'moon_battles'):
     add(t, PY + ['test/v3/%s.py' % t] + (['-j', '3'] if t == 'party_lines' else []), lambda o: '-> ok' in o)
 add('trial_cecil', PY + ['test/v3/trial_cecil.py', '-j', '3'], lambda o: '-> ok' in o)      # (its rooms, acted)
@@ -228,13 +229,15 @@ def main():
                 name, good, last, secs = f.result()
                 done.add(name)
                 print('%-18s %-4s %4ds  %s' % (name, 'ok' if good else 'FAIL', secs, last), flush=True)
+                try:                             # (another run beside this one saves here too)
+                    results = json.load(open('build/test/results.json'))
+                except (OSError, ValueError):
+                    pass
                 results[name] = {'ok': good, 'last': last, 'secs': round(secs),
                                  'at': time.strftime('%Y-%m-%d %H:%M'), 'rom': crc}
                 json.dump(results, open('build/test/results.json', 'w'), indent=1, sort_keys=True)
                 if not good:
                     fails.append(name)
-    os.makedirs('build/test', exist_ok=True)
-    json.dump(results, open('build/test/results.json', 'w'), indent=1, sort_keys=True)
     print('%d tests, %d failed, %d s%s' % (len(names), len(fails), time.time() - t0,
                                            ': ' + ' '.join(fails) if fails else ''))
     return 1 if fails else 0

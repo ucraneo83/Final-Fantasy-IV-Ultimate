@@ -7,8 +7,8 @@ Advance port changed or added.
 
 ## Files
 
-- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w66 (CRC32
-  `3B12EB27`: the changes below). The name is always this one, so that your
+- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w67 (CRC32
+  `3CB96BAE`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -18,7 +18,20 @@ Advance port changed or added.
   plays them (Mesen 2 does not load this 8 MB ROM yet: black screen; bsnes
   untested). Without them the game plays normally, just without movies.
 
-## Changed since the last ROM (w65, `D0202272`)
+## Changed since the last ROM (w66, `3B12EB27`)
+
+- The title with a new save file: the logo and the crystal were too far left, "FINAL" cut off.
+  The game read its save memory before anything had been written there, and took what the
+  emulator puts in a new file for a scene's ripple. It showed on a first start only (or
+  after the ROM or its save got another name). A save file of any content is all right now,
+  and a new game starts with all of that memory clear.
+- The opening film: the crystal's glint, at its beginning and at its end, is Advance's own sound
+  (it was the nearest one of the SNES's), and so is the falling chime in its middle, which was
+  silent.
+- The title: a ribbon with ULTIMATE under the logo, as in the other Ultimate games (our own
+  drawing). It comes with the rest of the title and stays behind the menu.
+
+## Changed in w66 (since w65, `D0202272`)
 
 - New: Advance's blue windows. Every window goes from light blue at its top to dark blue
   at its bottom: menus, dialogue boxes, the names of places, shops, battles. Measured on

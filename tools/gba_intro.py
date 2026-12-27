@@ -45,8 +45,8 @@ SONG = 0x01
 TEXT_ROW = 7                            # the sprites' colours for the text
 # Advance's sounds -> the SNES's: 26 and 57 are the same, 210-218 were made for this film: the ones
 # nearest to them (their spectra compared, each played alone on Advance); the ships' engines go on
-# until 0
-SOUNDS = {0: 0, 26: 26, 57: 57, 210: 116, 213: 27, 214: 139, 215: 69, 216: 71, 218: 81}
+# until 0. 139 and 140 are Advance's own (tools/gba_film_sounds.py)
+SOUNDS = {0: 0, 26: 26, 57: 57, 210: 139, 213: 27, 214: 140, 215: 69, 216: 71, 218: 81}
 BANKS, BANK_SIZE = 23, 0x8000
 # the plane is hazy towards the horizon: bands of lines from line 75 (heights: 0x0CDEB4), in each
 # every colour this much of the way to the plane's brightest one (measured)

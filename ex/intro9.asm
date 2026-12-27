@@ -43,6 +43,9 @@ I9_PANM         = I9_HEAD+23
 I9_CAM          = I9+$50                ; 2 x 10: x, y, frames left, dx, dy, -, list
 I9_ANM          = I9+$70                ; 3 x 8: its list, frames left, picture, 1: send
 I9_NTRK         = I9+$8a                ; 2: the tracks' end in I9_TRK
+I9_FEED         = I9+$8c                ; 2: the next sample to send (Intro9Feed)
+I9_FLEFT        = I9+$8e                ; 2: .. threes of bytes left of this one
+I9_FSRC         = I9+$9a                ; 2: .. where they are
 I9_X            = I9+$90                ; 2 each: drawing
 I9_Y            = I9+$92
 I9_PX           = I9+$94
@@ -123,6 +126,7 @@ Intro9:
         jsr     I9Draw
         jsr     I9Wait
         jsr     I9Send
+        jsr     I9Feed
         jsr     I9Keys
         beq     @frame
         jsr     I9Out                   ; a button
@@ -1064,6 +1068,83 @@ I9Sfx:  phb
         jsl     ExecSound_ext
         plb
         rts
+
+; [ the film's own sounds: a few bytes of their samples a frame to the sound
+;   memory, behind the song's; commands $93 (where) and $92 (three bytes),
+;   tools/gba_music.py ]
+
+FEED_N          = 6                     ; commands a frame
+
+        .a8
+I9Feed: ldx     .loword(I9_FLEFT)
+        bne     @send
+        ldx     .loword(I9_FEED)
+        longa
+        lda     f:Intro9Feed,x
+        cmp     .loword(I9_CLOCK)       ; (the last one: $ffff)
+        shorta
+        bcs     @no
+        phb
+        lda     #0
+        pha
+        plb
+        lda     f:Intro9Feed+2,x        ; to there
+        sta     $1e01
+        lda     f:Intro9Feed+3,x
+        sta     $1e02
+        lda     #$93
+        sta     $1e00
+:       lda     hAPUIO0                 ; (the one before is over)
+        bne     :-
+        jsl     ExecSound_ext
+        plb
+        longa
+        lda     f:Intro9Feed+4,x
+        sta     .loword(I9_FLEFT)
+        lda     f:Intro9Feed+6,x
+        sta     .loword(I9_FSRC)
+        txa
+        clc
+        adc     #8
+        sta     .loword(I9_FEED)
+        shorta
+@no:    rts
+@send:  ldy     #FEED_N
+        ldx     .loword(I9_FSRC)
+@three: phb
+        lda     #0
+        pha
+        plb
+        longa
+        lda     f:Film9Snd,x
+        sta     $1e01
+        shorta
+        lda     f:Film9Snd+2,x
+        sta     $1e03
+        lda     #$92
+        sta     $1e00
+:       lda     hAPUIO0                 ; (the one before is over)
+        bne     :-
+        jsl     ExecSound_ext
+        plb
+        inx3
+        longa
+        dec     .loword(I9_FLEFT)
+        shorta                          ; (z kept)
+        beq     @done
+        dey
+        bne     @three
+@done:  stx     .loword(I9_FSRC)
+        rts
+
+; when (the film's clock), to where, threes of bytes, which: the glint for the
+; first page and again for the last, the chime for the scene between
+; (not at once: the sound program answers nothing for 17 frames after a song starts)
+Intro9Feed:
+        .word   30, FILM9_AT0, FILM9_N0, FILM9_D0
+        .word   700, FILM9_AT1, FILM9_N1, FILM9_D1
+        .word   6900, FILM9_AT0, FILM9_N0, FILM9_D0
+        .word   $ffff
 
 ; [ it goes dark ]
 

@@ -256,7 +256,11 @@ TT9_WAIT        = 1860                  ; Advance's
         beq     @87b0
         dex2
         stx     $0a71
-@87b0:  ldx     $0a73
+@87b0:
+.if ULTIMATE
+        jsl     Rib9Fade
+.endif
+        ldx     $0a73
         cpx     #32
         bcs     @87d4
         txa
@@ -348,7 +352,7 @@ TT9_WAIT        = 1860                  ; Advance's
 
 .if ULTIMATE
 .export TitlePal, TitleSpritePal
-.import Title9Init, TitleMenu9, TitleKey9
+.import Title9Init, TitleMenu9, TitleKey9, Rib9Fade: far
 .endif
 
 ; ------------------------------------------------------------------------------

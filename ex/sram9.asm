@@ -59,7 +59,14 @@ EXT9_SIG        = $07fe
         plp
         jsl     LoadExt9
         jml     CidLoad9                ; (saved in Cid's trial: ex/cid9.asm)
-New:    plp
+New:    longa                           ; the scenes' memory too: 0, whatever a new save
+        lda     #0                      ; memory holds
+        tax
+:       sta     f:$705000,x
+        inx2
+        cpx     #$1000
+        bne     :-
+        plp
         jmp     ClearExt9
 .endproc
 

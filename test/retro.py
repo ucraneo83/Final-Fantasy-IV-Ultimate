@@ -132,6 +132,8 @@ class Retro:
             raise RuntimeError("the core refused the ROM")
         lib.retro_get_memory_data.restype = C.c_void_p
         lib.retro_get_memory_size.restype = C.c_size_t
+        if core == _SNES:                   # a new player's save memory, as snes9x has it (this core
+            self.new_save(int(os.environ.get('FF4_SAVE_FILL', '0x60'), 0))   # clears it: the title's fault of w63-w66 stayed unseen)
 
     def _env(self, cmd, data):
         cmd &= 0xFFFF
@@ -191,6 +193,13 @@ class Retro:
         p = self.lib.retro_get_memory_data(kind)
         n = self.lib.retro_get_memory_size(kind)
         return C.string_at(p, n) if p and n else b""
+
+    def new_save(self, fill):
+        """The save memory as before the first save: whatever the emulator or the cartridge has there
+        (snes9x: $60 all over). bytes, or one number for all of it."""
+        p, n = self.lib.retro_get_memory_data(MEM_SAVE_RAM), self.lib.retro_get_memory_size(MEM_SAVE_RAM)
+        if p and n:
+            C.memmove(p, bytes([fill]) * n if isinstance(fill, int) else bytes(fill)[:n], n)
 
     def poke(self, addr, data):
         """Write bytes into work RAM (SNES: offset in $7E0000-$7FFFFF)."""

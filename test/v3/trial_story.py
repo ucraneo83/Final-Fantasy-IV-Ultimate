@@ -120,7 +120,11 @@ class Story(tc.Room):
                 e.press('start' if f < 900 else 'a', 3)
             if f > 860 and self.pool >= 0:       # (which floor the one id for them is)
                 ctypes.memmove(e.lib.retro_get_memory_data(0) + 0x4600, bytes((self.pool,)), 1)
-                ctypes.memmove(e.lib.retro_get_memory_data(0) + 0x4614, bytes((0x80 | self.pool,)), 1)
+                run9 = bytearray(e.sram()[0x4610:0x4639])         # (the run's list: no floor is in it twice)
+                me, was = 0x80 | self.pool, run9[4]
+                run9 = bytearray(was if v == me else v for v in run9)
+                run9[4] = me
+                ctypes.memmove(e.lib.retro_get_memory_data(0) + 0x4610, bytes(run9), len(run9))
             e.run()
             if f > 880:
                 fix(e)

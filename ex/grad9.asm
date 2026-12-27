@@ -666,6 +666,24 @@ GrEnd:  shorta
 ;   fade, no flash); one of two lists: the dialogue box with what stands below it, or a place's name ]
 ; (d = the field's, db 0, a8 i16)
 
+; [ no shades yet ] (the title, screen off: its colours are 0 as the setting is
+; before a game, and GradFld9 took what a new save memory holds for its tables)
+GradNone9:
+        php
+        longa
+        longi
+        lda     #0
+        sta     f:GR9_S - .loword(GR9_S) + gr_key
+        tax
+:       sta     f:GR9_BLK,x
+        inx2
+        cpx     #5 * 16 * GR9_SH
+        bne     :-
+        plp
+        rtl
+        .a8
+        .i16
+
 GradFld9:
         ldx     $0cdd
         cpx     $16aa
@@ -798,4 +816,4 @@ GrBattle:
         .byte   0
 
 .popseg
-.export GradTop9, GradColor9, GradMenu9, GradOff9, GradWin9, GradClear9, GradMake9, GradVb9, GradFld9, GradBtl9, GradAgain9, GradMode9
+.export GradNone9, GradTop9, GradColor9, GradMenu9, GradOff9, GradWin9, GradClear9, GradMake9, GradVb9, GradFld9, GradBtl9, GradAgain9, GradMode9

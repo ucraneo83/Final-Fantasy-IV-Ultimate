@@ -253,7 +253,7 @@ Out:    jsr     CidStop                 ; (cid9.asm)
 :       rts
 .endproc
 
-; [ a game starts ] (StartExt9): nothing here yet
+; [ no scene runs ] (the title; a game starts: StartExt9)
 .proc Vm9Reset
         lda     #0
         sta     f:V_ON | $700000

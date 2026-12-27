@@ -111,11 +111,19 @@ build/u/dust9.asm: $(GBA_ROM) tools/gba_dust.py
 U_DATA += build/u/intro9.asm
 build/u/intro9.asm: $(GBA_ROM) tools/gba_intro.py tools/gba_intro.json tools/gba_field.py tools/gba_font.py tools/gba_text.py tools/gba_lz.py
 	$(PYTHON) -I tools/gba_intro.py $(GBA_ROM) build/u
+# .. two sounds of its own (tools/gba_film_sounds.py)
+U_DATA += build/u/filmsnd9.asm
+build/u/filmsnd9.asm: $(GBA_ROM) tools/gba_film_sounds.py
+	$(PYTHON) -I tools/gba_film_sounds.py $(GBA_ROM) build/u
+# the ribbon under the title's logo (tools/ribbon9.py)
+U_DATA += build/u/ribbon9.asm
+build/u/ribbon9.asm: tools/ribbon9.py tools/ultimate_letters.txt
+	$(PYTHON) -I tools/ribbon9.py build/u
 # the Music Player, and the sound program that tells it the channels' levels
 U_DATA += build/u/music9.asm build/u/spc_data9.asm
 build/u/music9.asm: $(GBA_ROM) tools/gba_music.py tools/gba_text.py tools/gba_font.py tools/gba_lz.py
 	$(PYTHON) -I tools/gba_music.py $(GBA_ROM) build/u
-build/u/spc_data9.asm: sound/data/spc_data.asm tools/gba_music.py
+build/u/spc_data9.asm: sound/data/spc_data.asm tools/gba_music.py tools/gba_film_sounds.py
 	$(PYTHON) -I tools/gba_music.py --spc sound/data/spc_data.asm $@
 # the staff roll in the ending (tools/gba_staff.py)
 U_DATA += build/u/staff9.asm

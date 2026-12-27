@@ -238,7 +238,9 @@ def main():
 # $f4,x; ret); the room after its first block ($19a9-$1cff) is free
 SPC_HOOK, SPC_END = 0x142F, 0x19A9
 SPC_CODE = bytes((
-    0xC8, 0x91, 0xF0, 0x03,             # cmp x,#$91; beq level
+    0xC8, 0x91, 0xF0, 0x0B,             # cmp x,#$91; beq level
+    0xC8, 0x92, 0xF0, 0x2D,             # cmp x,#$92; beq three
+    0xC8, 0x93, 0xF0, 0x42,             # cmp x,#$93; beq at
     0xD8, 0xF4, 0x6F,                   # done: mov $f4,x; ret
     0xE4, 0xF5, 0xC4, 0x28,             # level: mov a,$f5; mov $28,a (channel * 16)
     0x08, 0x08, 0xC4, 0xF2, 0xEB, 0xF3, # or a,#$08; mov $f2,a; mov y,$f3 (ENVX)
@@ -247,7 +249,45 @@ SPC_CODE = bytes((
     0xEE, 0xAB, 0x28, 0xE4, 0x28,       # pop y; inc $28; mov a,$28
     0xC4, 0xF2, 0xE4, 0xF3, 0xCF,       # mov $f2,a; mov a,$f3 (VOLR); mul ya
     0xCB, 0xF6, 0xE4, 0x28, 0xC4, 0xF7, # mov $f6,y; mov a,$28; mov $f7,a
-    0x2F, 0xD7))                        # bra done
+    0x2F, 0xD7,                         # bra done
+    # $92, $93 (ex/intro9.asm): bytes into the sound memory, three a command, from the address given
+    0x8D, 0x00, 0xE4, 0xF5, 0xD7, 0xE0, # three: mov y,#0; mov a,$f5; mov ($e0)+y,a
+    0xFC, 0xE4, 0xF6, 0xD7, 0xE0,       # inc y; mov a,$f6; mov ($e0)+y,a
+    0xFC, 0xE4, 0xF7, 0xD7, 0xE0,       # inc y; mov a,$f7; mov ($e0)+y,a
+    0x60, 0x98, 0x03, 0xE0,             # clrc; adc $e0,#3
+    0x98, 0x00, 0xE1, 0x2F, 0x04,       # adc $e1,#0; bra once
+    0xBA, 0xF5, 0xDA, 0xE0,             # at: movw ya,$f5; movw $e0,ya
+    0xD8, 0xF4, 0x3E, 0xF4, 0xF0, 0xFC, # once: mov $f4,x; - cmp x,$f4; beq -
+    0x8F, 0x00, 0xF4, 0x6F))            # mov $f4,#0; ret
+
+
+def branches():
+    """the hand-made code's branches go to the starts they are meant for"""
+    c, i, to = SPC_CODE, 0, []
+    size = {0xC8: 2, 0xF0: 2, 0xD8: 2, 0x6F: 1, 0xE4: 2, 0xC4: 2, 0x08: 2, 0xEB: 2, 0x6D: 1, 0xCF: 1, 0xCB: 2, 0xEE: 1,
+            0xAB: 2, 0x2F: 2, 0x8D: 2, 0xD7: 2, 0xFC: 1, 0x60: 1, 0x98: 3, 0xBA: 2, 0xDA: 2, 0x3E: 2, 0x8F: 3}
+    while i < len(c):
+        if c[i] in (0x2F, 0xF0):
+            to.append(i + 2 + (c[i + 1] ^ 128) - 128)
+        i += size[c[i]]
+    done, level, three = 12, 15, c.index(bytes((0x8D, 0, 0xE4, 0xF5, 0xD7)))
+    at = c.index(bytes((0xBA, 0xF5)))
+    return i == len(c) and to == [level, three, at, done, at + 4, at + 6]
+
+
+def film_sounds(at):
+    """the opening film's own sounds (tools/gba_film_sounds.py; their samples come with the film,
+    ex/intro9.asm): what plays them (their scripts, at `at`) and where they are looked for"""
+    import gba_film_sounds as fs
+    code, blocks = b"", []
+    for k, s in enumerate(fs.SOUNDS):
+        note = s["key"] - 12 * (s["key"] // 12)
+        script = bytes((0xF2, 0, 0, s["volume"], 0xDB, 0x5F - k, 0xDC, 0, 0xDD, 0, 0xDA, s["key"] // 12, 15 * note, 0xF1))
+        blocks.append((0xFD00 + 4 * s["as"], struct.pack("<HH", at + len(code), at + len(code) + len(script))))
+        blocks.append((0x1E00 + 4 * (0x5F - k), struct.pack("<HH", s["at"], s["at"])))
+        blocks.append((0xFF00 + 0x5F - k, b"\0"))
+        code += 2 * script              # (on two channels, louder)
+    return code, blocks
 
 
 def spc(src, dst):
@@ -256,11 +296,16 @@ def spc(src, dst):
     b = bytes(int(x, 16) for line in t.splitlines() if ".byte" in line for x in re.findall(r"\$([0-9a-fA-F]{2})", line))
     n, a = struct.unpack_from("<HH", b, 0)
     h = 4 + SPC_HOOK - a
-    if a + n != SPC_END or b[h:h + 3] != bytes((0xD8, 0xF4, 0x6F)) or SPC_CODE[-1] != (4 - len(SPC_CODE)) & 0xFF:
+    if a + n != SPC_END or b[h:h + 3] != bytes((0xD8, 0xF4, 0x6F)) or not branches():
         raise SystemExit("gba_music: not the sound program expected")
     first = bytearray(b[4:4 + n])
     first[h - 4:h - 1] = bytes((0x5F, SPC_END & 0xFF, SPC_END >> 8))
-    b = struct.pack("<HH", n + len(SPC_CODE), a) + bytes(first) + SPC_CODE + b[4 + n:]
+    more, blocks = film_sounds(SPC_END + len(SPC_CODE))
+    code = SPC_CODE + more
+    if SPC_END + len(code) > 0x1D00 or b[-4:-2] != bytes(2):
+        raise SystemExit("gba_music: no room in the sound program")
+    rest = b[4 + n:-4] + b"".join(struct.pack("<HH", len(d), at) + d for at, d in blocks) + b[-4:]
+    b = struct.pack("<HH", n + len(code), a) + bytes(first) + code + rest
     open(dst, "w").write("\n".join([".list off", ".define SPCDataSize $%04X" % len(b), "", "SPCData:", ""] + data(b) + ["", ".list on", ""]))
 
 

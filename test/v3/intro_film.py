@@ -1,7 +1,9 @@
 """Advance's opening film at power-on (ex/intro9.asm, tools/gba_intro.py), against Advance itself:
 at some moments of its scenes and pages the 240 x 160 pixels both show are the same (but for the
 torches' and the clouds' own time); a button ends it, the title comes; the title left alone for
-half a minute plays it again, and after its end the title is there; the memory it used is clear.
+half a minute plays it again, and after its end the title is there; the memory it used is clear. The
+crystal's glint and the falling chime are Advance's own sounds: their samples are whole in the sound memory
+when they start, and they do play.
 
   python3 test/v3/intro_film.py [--shots]
 """
@@ -17,6 +19,9 @@ START = 995                             # Advance's frame of the film's first (A
 MOMENTS = {705: 1, 1285: 12, 1805: 1, 2505: 1, 2905: 1, 3805: 1, 4205: 1, 5105: 1, 5705: 1, 6655: 1,
            7305: 1, 7955: 1, 8955: 1, 10055: 1}         # clock: per cent that may differ
 CLOCK, PART = 0x16016, 0x1601A
+GLINT, CHIME = 0x5F, 0x5E                # their samples (tools/gba_music.py)
+SOUND = {502: GLINT, 6616: CHIME, 10441: GLINT}
+PROGRAM = bytes.fromhex('20c0cdcfbde8005dafc8e0d0fb')   # the sound program's start, at $0800
 
 
 def picture(e):
@@ -36,14 +41,31 @@ def advance():
     return out
 
 
+def heard(e, sample):
+    """the sample is whole, both effect channels play it"""
+    p = OUT + '/intro_film_%d.state' % os.getpid()
+    e.save_state(p)
+    d = open(p, 'rb').read()
+    os.remove(p)
+    i = d.find(PROGRAM) - 0x800
+    ram = d[i:i + 0x10000]
+    at = int.from_bytes(ram[0x1E00 + 4 * sample:][:2], 'little')
+    want = open('build/u/filmsnd9.bin', 'rb').read()
+    n = 0xB300 - at
+    return want.find(ram[at:at + n]) in (0, len(want) - n) and ram[0x2DD] == ram[0x2DF] == sample and ram[0x78] & 0xC0 == 0xC0
+
+
 def ours():
     e, out = Retro(CORES['.sfc'], ROM, OUT), {}
     e.skip_film = False
     clock = lambda: e.wram()[CLOCK] | e.wram()[CLOCK + 1] << 8      # noqa: E731
-    f = 0
-    while len(out) < len(MOMENTS) and f < 11500:
+    f, sound = 0, {}
+    while (len(out) < len(MOMENTS) or len(sound) < len(SOUND)) and f < 11500:
         e.run()
         f += 1
+        for c, s in SOUND.items():
+            if c + 6 <= clock() < c + 12 and c not in sound:
+                sound[c] = heard(e, s)
         if clock() in MOMENTS and clock() not in out:
             c = clock()
             e.run()
@@ -51,7 +73,7 @@ def ours():
     for f in range(1500):               # .. to its end by itself
         e.run()
     clear = not any(e.wram()[0x16000:0x16720])
-    return out, clear, picture(e)
+    return out, clear, picture(e), sound
 
 
 def again():
@@ -84,7 +106,7 @@ if __name__ == '__main__':
         print('ok  ' if c else 'BAD ', t, flush=True)
     with ProcessPoolExecutor(3) as ex:
         a, b, c = ex.submit(advance), ex.submit(ours), ex.submit(again)
-        A, (B, clear, last), (title, first, wait, film, back) = a.result(), b.result(), c.result()
+        A, (B, clear, last, sound), (title, first, wait, film, back) = a.result(), b.result(), c.result()
     for m, most in MOMENTS.items():
         if m not in B:
             ok(False, 'at %d: not reached' % m)
@@ -92,12 +114,14 @@ if __name__ == '__main__':
         q = B[m][32:192, 8:248]
         d = min(float((np.abs(q - A[k]).max(-1) > 24).mean() * 100) for k in range(m - 3, m + 4))
         ok(d <= most, 'at %d: %.2f %% of the pixels differ' % (m, d))
+    for c, s in SOUND.items():
+        ok(sound.get(c), 'at %d: %s' % (c, 'the glint' if s == GLINT else 'the chime'))
     ok(clear, 'over: its memory is clear')
     ok(title.any() and not first, 'a button: the title')
     ok(1500 < wait < 2590, 'the title alone: the film after %d frames' % wait)
     ok((film[40] == film[40][0]).all() and film[150].std() > 0, '.. from its first page')
     ok((back == title).all(), 'a button: the title as before')
-    ok(np.abs(last - title).max(-1).astype(bool).mean() < 0.05, 'after its end: the title')
+    ok(((last.max(-1) > 0) != (title.max(-1) > 0)).mean() < 0.01, 'after its end: the title, in its place')
     if '--shots' in sys.argv:
         from PIL import Image
         Image.fromarray(np.concatenate([film, back, last], 1).astype(np.uint8)).save(OUT + '/intro_film.png')

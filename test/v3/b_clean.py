@@ -25,6 +25,9 @@ def patched(name, script):
 
 def start(rom):
     e = Retro(CORES['.sfc'], rom, 'build/test/v3')
+    s = bytearray(e.sram())                       # (the counters of bhigh_rom.py: a new save memory is $60 all over)
+    s[0x6200:0x6800] = bytes(0x600)
+    e.new_save(s)
     for f in range(1500):
         if f in (900, 1100):
             e.press('start')
