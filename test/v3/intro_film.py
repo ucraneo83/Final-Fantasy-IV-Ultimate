@@ -3,7 +3,8 @@ at some moments of its scenes and pages the 240 x 160 pixels both show are the s
 torches' and the clouds' own time); a button ends it, the title comes; the title left alone for
 half a minute plays it again, and after its end the title is there; the memory it used is clear. The
 crystal's glint and the falling chime are Advance's own sounds: their samples are whole in the sound memory
-when they start, and they do play.
+when they start, and they do play. The horizon of the text's pages stays as it is in every frame, those that
+come late too (until w67 its first lines went dark for a frame, 10 times: the user's play test).
 
   python3 test/v3/intro_film.py [--shots]
 """
@@ -18,7 +19,7 @@ ROM, OUT = 'rom/ff4u.sfc', 'build/test/v3'
 START = 995                             # Advance's frame of the film's first (A at 600)
 MOMENTS = {705: 1, 1285: 12, 1805: 1, 2505: 1, 2905: 1, 3805: 1, 4205: 1, 5105: 1, 5705: 1, 6655: 1,
            7305: 1, 7955: 1, 8955: 1, 10055: 1}         # clock: per cent that may differ
-CLOCK, PART = 0x16016, 0x1601A
+CLOCK, PART, PAGE = 0x16016, 0x1601A, 0x16030
 GLINT, CHIME = 0x5F, 0x5E                # their samples (tools/gba_music.py)
 SOUND = {502: GLINT, 6616: CHIME, 10441: GLINT}
 PROGRAM = bytes.fromhex('20c0cdcfbde8005dafc8e0d0fb')   # the sound program's start, at $0800
@@ -59,10 +60,20 @@ def ours():
     e, out = Retro(CORES['.sfc'], ROM, OUT), {}
     e.skip_film = False
     clock = lambda: e.wram()[CLOCK] | e.wram()[CLOCK + 1] << 8      # noqa: E731
-    f, sound = 0, {}
+    f, sound, line, dark = 0, {}, [], []
     while (len(out) < len(MOMENTS) or len(sound) < len(SOUND)) and f < 11500:
         e.run()
         f += 1
+        if e.wram()[PAGE] == 1 and 100 < clock() < 10560:   # its lines a frame before, now, after: there and back
+            w, h, p = e.rgb()
+            row = np.frombuffer(bytes(p), np.uint8).reshape(h, w, 3)[[60, 108, 109]].max(-1).mean(1)
+            line = line[-2:] + [(clock(), row)]
+            if len(line) == 3:
+                (_, a), (c, b), (_, d) = line
+                if any(min(a[k], d[k]) - b[k] > 10 for k in (1, 2)) and min(a[0], d[0]) - b[0] < 5:
+                    dark.append(c)
+        else:
+            line = []
         for c, s in SOUND.items():
             if c + 6 <= clock() < c + 12 and c not in sound:
                 sound[c] = heard(e, s)
@@ -73,7 +84,7 @@ def ours():
     for f in range(1500):               # .. to its end by itself
         e.run()
     clear = not any(e.wram()[0x16000:0x16720])
-    return out, clear, picture(e), sound
+    return out, clear, picture(e), sound, dark
 
 
 def again():
@@ -104,9 +115,9 @@ if __name__ == '__main__':
         global bad
         bad += not c
         print('ok  ' if c else 'BAD ', t, flush=True)
-    with ProcessPoolExecutor(3) as ex:
+    with ProcessPoolExecutor(int(os.environ.get('FF4_JOBS', 3))) as ex:
         a, b, c = ex.submit(advance), ex.submit(ours), ex.submit(again)
-        A, (B, clear, last, sound), (title, first, wait, film, back) = a.result(), b.result(), c.result()
+        A, (B, clear, last, sound, dark), (title, first, wait, film, back) = a.result(), b.result(), c.result()
     for m, most in MOMENTS.items():
         if m not in B:
             ok(False, 'at %d: not reached' % m)
@@ -116,6 +127,7 @@ if __name__ == '__main__':
         ok(d <= most, 'at %d: %.2f %% of the pixels differ' % (m, d))
     for c, s in SOUND.items():
         ok(sound.get(c), 'at %d: %s' % (c, 'the glint' if s == GLINT else 'the chime'))
+    ok(not dark, 'the horizon: no dark line' if not dark else 'the horizon goes dark for a frame at %s' % dark)
     ok(clear, 'over: its memory is clear')
     ok(title.any() and not first, 'a button: the title')
     ok(1500 < wait < 2590, 'the title alone: the film after %d frames' % wait)

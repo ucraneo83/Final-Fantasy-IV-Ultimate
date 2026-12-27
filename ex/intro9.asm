@@ -46,6 +46,8 @@ I9_NTRK         = I9+$8a                ; 2: the tracks' end in I9_TRK
 I9_FEED         = I9+$8c                ; 2: the next sample to send (Intro9Feed)
 I9_FLEFT        = I9+$8e                ; 2: .. threes of bytes left of this one
 I9_FSRC         = I9+$9a                ; 2: .. where they are
+I9_PLANE        = I9+$9c                ; 4: a page's plane is up: its colours at the
+                                        ;   horizon (0: none)
 I9_X            = I9+$90                ; 2 each: drawing
 I9_Y            = I9+$92
 I9_PX           = I9+$94
@@ -174,7 +176,22 @@ Intro9Nmi:
         inc
         sta     f:I9_TICKS
         lda     f:hRDNMI
-        pla
+        lda     f:I9_PLANE+2
+        beq     @out
+        sta     f:$004304               ; the plane's colours as at the horizon, in every
+        lda     #32                     ; frame, late ones too (HDMA brought them down to
+        sta     f:$004305               ; the last line's); only I9Send and I9Load have
+        lda     f:I9_PLANE              ; channel 0 besides: after this, or no plane
+        sta     f:$004302
+        lda     #$2200
+        sta     f:$004300
+        shorta
+        lda     #112
+        sta     f:hCGADD
+        lda     #$01
+        sta     f:hMDMAEN
+        longa
+@out:   pla
         rti
         .a8
 
@@ -249,6 +266,7 @@ I9Load: lda     #$80
         lda     #0
         sta     f:hHDMAEN
         longa
+        stz     .loword(I9_PLANE)+2
         lda     .loword(I9_PART)
         and     #$00ff
         sta     .loword(I9_X)
@@ -985,20 +1003,23 @@ I9Send: lda     #0
         sta     f:hM7Y
         xba
         sta     f:hM7Y
-        lda     #112                    ; the plane's colours as at the horizon (the
-        sta     f:hCGADD                ; HDMA brought them down to the last line's)
-        longa
-        lda     #$2200
-        sta     f:$004300
-        lda     .loword(I9_FULL)
+        longa                           ; the plane's colours as at the horizon: now,
+        lda     .loword(I9_FULL)        ; and before each frame (the NMI)
         clc
         adc     #112 * 2
+        sta     .loword(I9_PLANE)
         sta     f:$004302
+        lda     #$2200
+        sta     f:$004300
         lda     #32
         sta     f:$004305
-        shorta
         lda     .loword(I9_FULL)+2
+        and     #$00ff
+        sta     .loword(I9_PLANE)+2
+        shorta
         sta     f:$004304
+        lda     #112
+        sta     f:hCGADD
         lda     #$01
         sta     f:hMDMAEN
         lda     .loword(I9_HAZEON)
@@ -1073,7 +1094,9 @@ I9Sfx:  phb
 ;   memory, behind the song's; commands $93 (where) and $92 (three bytes),
 ;   tools/gba_music.py ]
 
-FEED_N          = 6                     ; commands a frame
+FEED_N          = 6                     ; commands a frame, at most
+FEED_LINE       = 64                    ; .. begun before this line: the sound program can
+                                        ; be busy, the next picture needs its time
 
         .a8
 I9Feed: ldx     .loword(I9_FLEFT)
@@ -1084,6 +1107,8 @@ I9Feed: ldx     .loword(I9_FLEFT)
         cmp     .loword(I9_CLOCK)       ; (the last one: $ffff)
         shorta
         bcs     @no
+        lda     f:hAPUIO0               ; (the one before is not over: the next frame)
+        bne     @no
         phb
         lda     #0
         pha
@@ -1094,8 +1119,6 @@ I9Feed: ldx     .loword(I9_FLEFT)
         sta     $1e02
         lda     #$93
         sta     $1e00
-:       lda     hAPUIO0                 ; (the one before is over)
-        bne     :-
         jsl     ExecSound_ext
         plb
         longa
@@ -1111,7 +1134,24 @@ I9Feed: ldx     .loword(I9_FLEFT)
 @no:    rts
 @send:  ldy     #FEED_N
         ldx     .loword(I9_FSRC)
-@three: phb
+@three: lda     f:hSLHV                 ; which line
+        lda     f:hSTAT78
+        lda     f:hOPVCT
+        xba
+        lda     f:hOPVCT
+        and     #$01
+        xba
+        longa
+        cmp     #FEED_LINE
+        bcc     :+
+        cmp     #225                    ; (the vertical blank)
+        bcs     :+
+        shorta
+        bra     @done                   ; the rest in the next frame
+:       shorta
+        lda     f:hAPUIO0               ; (the one before is over)
+        bne     @three
+        phb
         lda     #0
         pha
         plb
@@ -1123,8 +1163,6 @@ I9Feed: ldx     .loword(I9_FLEFT)
         sta     $1e03
         lda     #$92
         sta     $1e00
-:       lda     hAPUIO0                 ; (the one before is over)
-        bne     :-
         jsl     ExecSound_ext
         plb
         inx3

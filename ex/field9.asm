@@ -108,6 +108,46 @@ No:     rtl
 .endproc
 .export StairLevel9
 
+; [ the player on a walkway over another way: before the front layer, as on
+;   Advance (its walls and floors there are layer B, over the sprites) ]
+; A bridge whose upper way is level 1 (Advance's lower plane says 5: the party
+; gets priority 2 there on level 1, else 3); also while he steps on or off it.
+; Until 2026-12-27 the walkway over Baron's gate hid him. (dp $0600, the
+; field's db; a8, i16, b = 0; keeps nothing)
+.proc Over9
+        lda     $d2                     ; his level
+        lsr
+        bcc     No
+        lda     f:F9_GFX                ; (the SNES's own maps have no such layer)
+        beq     No
+        lda     $a1                     ; the cell
+        and     #$07
+        cmp     #$05
+        beq     Up
+        lda     $ab                     ; the one he goes to
+        beq     No
+        asl
+        tay
+        lda     a:$06a1,y
+        and     #$07
+        cmp     #$05
+        bne     No
+Up:     lda     #$30
+        ora     a:$0473
+        sta     a:$0473
+        lda     #$30
+        ora     a:$0477
+        sta     a:$0477
+        lda     #$30
+        ora     a:$04f3
+        sta     a:$04f3
+        lda     #$30
+        ora     a:$04f7
+        sta     a:$04f7
+No:     rtl
+.endproc
+.export Over9
+
 .proc CopyLong9
         ldy     #0
 :       lda     [$18],y

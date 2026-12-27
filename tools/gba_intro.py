@@ -605,6 +605,10 @@ def main():
             else:
                 steps.append((f, light, 1, film.blob(whole), mist))
             last = (less, whole)
+        for i in range(1, len(steps) - 1):          # a 2 / 32 for one frame would be a whole step of the
+            (_, before, *_), (f, light, *q), (g2, after, *_) = steps[i - 1:i + 2]    # SNES's light: a flicker
+            if light < min(before, after) and g2 == f + 1:
+                steps[i] = (f, min(before, after), *q)
         for f, light, mode, src, mist in steps:
             L += ["        .word   %d" % f, "        .byte   %d,%d" % (light, mode), "        .faraddr %s,%s" % (src, mist)]
         L.append("        .word   $ffff")

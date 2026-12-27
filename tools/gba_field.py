@@ -529,8 +529,8 @@ def walk_levels(m, seeds, arrive=False, moves=()):
                         run.append(c)
             near = {out.get((x + dx, y + dy), 0) for x, y in run for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))}
             if {1, 2} <= near:
-                for c in run:
-                    out[c] = 7
+                for c in run:                   # (5: his is the upper way on level 1,
+                    out[c] = 5 if P1[c[1]][c[0]] == 5 else 7    # before the front layer: field9.asm Over9)
     return out
 
 
@@ -1268,6 +1268,9 @@ class Converter:
             pr = {(x, y): k[1] if isinstance(k, tuple) else fixed[k][1] if k in fixed else (0, 0)
                   for y, row in enumerate(keys) for x, k in enumerate(row)}
             self.flags = {c: v[1] for c, v in pr.items()}
+            pics = {(x, y): k[0] if isinstance(k, tuple) else fixed[k][0] if k in fixed else ()
+                    for y, row in enumerate(keys) for x, k in enumerate(row)}
+            self.cover = {c for c, q in pics.items() if len(q) == 4 and covered(q)}     # (over the sprites)
             return {c: v[0] for c, v in pr.items()}
         # layers apart: every cell drawn from the GBA (not a door, chest or
         # secret block: the engine redraws those on BG1, they stay merged)

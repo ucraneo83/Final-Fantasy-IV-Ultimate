@@ -46,7 +46,7 @@
 .import F9_BG1: far, FORM9: far, PROP9: far, EVT9_BANK: far, F9_PENDING: far, F9_GFX: far
 .import Vehicles9: far, TankPal: far
 .import HScroll9
-.import EvtBegin9, EvtEnd9, WayPop9, WayFull9, EvtStart9, ExtTrigger9, EntryTrig9, RecTrig9, Dash9, DashOff9, DashStep9
+.import EvtBegin9, EvtEnd9, WayPop9, WayFull9, EvtStart9, ExtTrigger9, EntryTrig9, RecTrig9, Dash9, DashOff9, DashStep9, Over9
 .import AchWorld9, DlgOpen9, FlipAsk9, FlipDone9, FacePull9
 .import IsDoor9, DOOR9_OPEN: far, SkyStep9, Bg2Split9, Bg2Stream9, TfrBg2Stream9, Bg2Restore9
 .import ExitHalf9, LandRec9, LandPush9, SubBattleRate9, SubBattleGrp9, SubBattles9, SubBattlesHi9

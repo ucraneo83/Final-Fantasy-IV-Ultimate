@@ -69,8 +69,17 @@ def crystal():
             break
         e.press('down', 3)
         e.run(30)
-    for k in ['a'] + ['down'] * (i // 2 + 1) + ['right'] * (i % 2) + ['a'] * 3:
-        e.press(k, 3)
+    e.press('a', 3)
+    e.run(30)
+    for k in range(60):                                      # ($63: the list's cursor; a press as the
+        W = e.wram()                                         # list still opens is lost)
+        if W[0x1823] != 5 or W[0x63] == i:
+            break
+        e.press(('down' if W[0x63] // 2 < i // 2 else 'up') if W[0x63] // 2 != i // 2 else
+                'right' if W[0x63] < i else 'left', 3)
+        e.run(30)
+    for k in range(3):
+        e.press('a', 3)
         e.run(30)
     p.checks, p.calm = True, 0
 
@@ -111,6 +120,10 @@ def zeromus():
             crystal()
             used.append(p.n)
             print('the Crystal', 'frame', p.n, flush=True)
+            return True
+        if W[0x1823] == 5:                                   # (still in the item list: out of it)
+            e.press('b', 3)
+            e.run(30)
             return True
         return tick()
     CECIL = next(c for c in (W0 & 0x3F for W0 in e.wram()[0x1000:0x1140:64]) if c in (1, 9, 11))

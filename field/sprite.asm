@@ -163,7 +163,11 @@ DrawPlayerSub:
         sta     $0475
         sta     $04f1
         sta     $04f5
-@b2f8:  plb
+@b2f8:
+.if ULTIMATE
+        jsl     Over9                   ; over a way he can also go under
+.endif
+        plb
         rtl
 
 ; ------------------------------------------------------------------------------

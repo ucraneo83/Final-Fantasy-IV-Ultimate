@@ -7,8 +7,8 @@ Advance port changed or added.
 
 ## Files
 
-- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w67 (CRC32
-  `3CB96BAE`: the changes below). The name is always this one, so that your
+- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w68 (CRC32
+  `2F95A251`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -18,7 +18,20 @@ Advance port changed or added.
   plays them (Mesen 2 does not load this 8 MB ROM yet: black screen; bsnes
   untested). Without them the game plays normally, just without movies.
 
-## Changed since the last ROM (w66, `3B12EB27`)
+## Changed since the last ROM (w67, `3CB96BAE`)
+
+- Whoever walks over something he can also walk under is seen now, as on Advance: the
+  walkway over Baron's gate hid him (Baron's walls are in front of the people there, on
+  the walkway too). All maps were gone through: the same at bridges and walkways of 12
+  maps (Baron and its castle, the Underground Waterway, the Antlion's den ...)
+  and on some floors of the Lunar Ruins. Under them one is hidden, as before.
+- The opening film: a dark line showed at the horizon for a frame, now and then (since w67:
+  the crystal's sound is sent while the film runs, a late frame kept the wrong colours).
+  And the whole picture was a shade darker for one frame, just before the first text is
+  full.
+- Please check: walkways and bridges, over and under; the film's horizon.
+
+## Changed in w67 (since w66, `3B12EB27`)
 
 - The title with a new save file: the logo and the crystal were too far left, "FINAL" cut off.
   The game read its save memory before anything had been written there, and took what the

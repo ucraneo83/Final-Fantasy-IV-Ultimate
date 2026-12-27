@@ -142,6 +142,7 @@ add('magic_screen', PY + ['test/v3/buttons.py', 'magic_screen'], lambda o: '-> o
 add('title_menu', PY + ['test/v3/title_menu.py'], lambda o: '-> ok' in o)
 for t in ('walk_steps', 'face_npcs', 'battle_start'):    # (what the player saw, 2026-12-21)
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
+add('over_bridge', PY + ['test/v3/over_bridge.py'], lambda o: '-> ok' in o)     # (seen on a walkway over another way)
 add('levels', PY + ['test/levels.py'], lambda o: '-> ok' in o)      # (every map can be walked through)
 for t in ('inn_layers', 'mist_fx', 'b_clean', 'far_floor', 'scenes_sky'):                          # (the way to Kaipo, 2026-12-22)
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
