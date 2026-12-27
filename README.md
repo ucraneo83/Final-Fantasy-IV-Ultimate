@@ -14,6 +14,15 @@ No copyrighted data is in this repository. You need your own copies:
 Quick start: `npm ci`, `make rip`, `make check` (rebuilds the Japanese 1.1 ROM
 byte for byte), `make gba-text` (decodes the GBA script to `build/gba/`).
 
+## Authorship and licence
+
+All code this project adds was built with Claude, from Anthropic, under the
+maintainer's supervision. It is under the GNU GPL version 3 (`LICENSE`), like
+the disassembly it is built on: everything8215's work
+(https://github.com/everything8215/ff4), described below. If you use it,
+please tell us and quote the source. Final Fantasy IV and its data belong to
+Square Enix.
+
 ---
 
 # Final Fantasy IV Disassembly
