@@ -260,7 +260,8 @@ Out:    jsr     CidStop                 ; (cid9.asm)
         sta     f:V_LOOK | $700000
         sta     f:V_QLEN | $700000
         sta     f:$700000 | (V_QLEN+1)
-        rtl
+        sta     f:V_CLR | $700000       ; the scene after THE END is over (until 2026-12-29 it was
+        rtl                             ; not, and the Lunar Ruins' voice kept quiet for good)
 .endproc
 
 ; [ the map's script from its start, up to where the map shows ]

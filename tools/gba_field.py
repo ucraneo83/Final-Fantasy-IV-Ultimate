@@ -1373,6 +1373,7 @@ class Converter:
         two = walk_levels(m, arrivals(rom)[k], True, script_walks(rom, k)) if m["flags"] & 8 else {}
 
         # cells -> metatile keys
+        where1 = {v: (gx, gy) for gy, row in enumerate(P1) for gx, v in enumerate(row) if 0x20 <= v < 0x40}
         keys = [[None] * w for _ in range(h)]
         chest_key = open_key = None
         exit_cells, chest_cells = [], {}
@@ -1383,6 +1384,9 @@ class Converter:
                 a, b = A[gy][gx], B[gy][gx]
                 p1, p2 = P1[gy][gx], P2[gy][gx]
                 q = quads(a, b)
+                if 0x20 <= p2 < 0x40 and (gx, gy) != where1.get(p2, (gx, gy)):
+                    p2 = 0                      # (451: its chest stands in plane 1; the same number on
+                                                # bare floor in plane 2 made both look like floor)
                 if not m["flags"] & 8 and p2 < 0x20:    # (one level: what a map keeps of
                     p2 = 0                      # another in plane 2 is nothing: 465)
                 pr = cell_props(p1, p2, enc)
@@ -1994,12 +1998,13 @@ def ruin_tables(rom, conv_maps):
         c = conv_maps.get(k)
         if c is None:
             x, y, d = 0, 0, 0
-        elif not c["exits"] and k != 474:
-            x, y, d = c["w"] // 2, c["h"] - 3, 0
-        elif not c["exits"]:            # (its record is there, no cell uses it)
-            ep = rom.u32(MAPT + 28 * k + 8) - 0x08000000
-            to, ex, ey, face = struct.unpack_from("<HBBB", rom.g, ep)
-            x, y, d = ex - c["crop"][0], ey - c["crop"][1], DIRS.get(face, 2)
+        elif not c["exits"]:            # its record is there, no cell uses it: 474, 364 (the end of
+            ep = rom.u32(MAPT + 28 * k + 8)         # Cecil's trial), 420 (the bottom: until 2026-12-29
+            to, ex, ey, face = struct.unpack_from("<HBBB", rom.g, ep - 0x08000000) if ep else (0, 0, 0, 0)
+            if ep and (to == k or k == 420):        # one stood below it, in the void, the last boss out
+                x, y, d = ex - c["crop"][0], ey - c["crop"][1], DIRS.get(face, 2)   # of reach)
+            else:
+                x, y, d = c["w"] // 2, c["h"] - 3, 0
         else:
             _, ex, ey, face = c["exits"][0]
             x, y, d = ex - c["crop"][0], ey - c["crop"][1], DIRS.get(face, 2)

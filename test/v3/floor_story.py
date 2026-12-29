@@ -168,7 +168,7 @@ def dragon(r):
 def chests(r):
     """479: nine chests that bite, then a tenth; the last one keeps its word"""
     count(r)
-    for n in range(20):
+    for n in range(60):
         if not any(p[0] == 0x80 for p in r.people()):
             break
         touch(r, 0x80)

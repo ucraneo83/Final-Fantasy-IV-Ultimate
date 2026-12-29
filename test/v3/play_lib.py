@@ -239,7 +239,8 @@ class Player:
             if ma is None or mb is None:
                 continue
             ka, kb = ma.tobytes(), mb.tobytes()
-            if ma.any() and ka not in self.known and kb not in self.known:
+            if ma.any() and ka not in self.known and kb not in self.known and not self.e.sram()[0x59EC]:     # (V_BIG:
+                # somebody of 32 x 32, the dragon of floor 478, has other slots)
                 self.note('shape', kb, 'sprite %s: not a GBA frame' % n)
             s = [oam[4 * k:4 * k + 4] for k in ents]
             if ka != kb or s != [prev[4 * k:4 * k + 4] for k in ents]:
@@ -283,7 +284,8 @@ class Player:
         # of Trials: looked at, as on Advance)
         m, x, y = self.w.pos()
         if (m, x, y) in ((0x102, 7, 6), (0x16B, 6, 20)) or m == 0x182 and 32 <= x < 36 and 5 <= y < 7 or \
-                m == 0x183 and 37 <= x < 42 and 10 <= y < 13:
+                m == 0x183 and 37 <= x < 42 and 10 <= y < 13 or \
+                m == 0x1DE and x == 36 and 24 <= y < 29 and self.e.sram()[0x4600] == 2:     # (GBA 435)
             return
         cols = set()
         for k in objs:

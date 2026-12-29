@@ -8,7 +8,7 @@ Advance port changed or added.
 ## Files
 
 - `Final Fantasy IV - Ultimate.sfc`: the ROM, version w70, in the making (CRC32
-  `8F5512F7`: the changes below). The name is always this one, so that your
+  `376A25E3`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -34,6 +34,14 @@ with every chest, the five guardians, and out again. Put right on the way:
 - The lightning at the cave's door could stop while somebody spoke: all yellow, no text to be
   seen until A was pressed. It goes on now, behind the words.
 - Please check: all of that, with friends you have played with yourself.
+
+**The Lunar Ruins, from the finished game's save to the last boss.** Walked whole as well: the moon,
+the Lunar Whale, 41 floors with their chests, the bottom. Put right on the way:
+
+- The last floor: one arrived below its platform, in the void, and could not get to Zeromus EG.
+- The voice at the entrance speaks at the first visit (it never did to who had seen THE END).
+- A chest that was not to be seen on one of the floors.
+- Please check: the entrance after a finished game, and how far you get.
 
 What happens outside of battle was compared with Advance's own code. Random fights, poison,
 ground that hurts, potions, the Tent, level-ups and the inns' prices are the same. Three rules
