@@ -7,7 +7,7 @@ Advance port changed or added.
 
 ## Files
 
-- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w71, in the making (CRC32
+- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w71 (CRC32
   `D3FF00C8`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
