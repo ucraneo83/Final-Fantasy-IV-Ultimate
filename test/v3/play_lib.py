@@ -277,7 +277,7 @@ class Player:
         """the party, on the screen's middle, is to be seen (400 frames without:
         nobody was, on the maps with a far floor, until 2026-12-22)"""
         objs = [k for k in range(128) if 108 <= W[0x300 + 4 * k] <= 124 and 100 <= W[0x301 + 4 * k] <= 118]
-        if not objs or W[0x6DF] or max(self.e.rgb()[2]) < 200:
+        if not objs or W[0x6DF] or max(self.e.rgb()[2]) < 200 or any(W[0x1003 + 64 * k] & 0x10 for k in range(5)):   # (Mini: some dots)
             return
         # (the way behind Kokkol's furnace, an ice column of $16B: looked at, as on Advance)
         if self.w.pos() in ((0x102, 7, 6), (0x16B, 6, 20)):
@@ -729,9 +729,13 @@ class Player:
                 d = self.toward(W, nx, ny)
                 if d is None or W[0x1704] != v or not self.w.step(d):
                     break
-        self.e.press('a', 4)
-        self.e.run(260)
-        W = self.e.wram()
+        for _ in range(3):                                   # (still going up, it does not listen)
+            self.e.run(60)
+            self.e.press('a', 4)
+            self.e.run(260)
+            W = self.e.wram()
+            if W[0x1704] == 0:
+                break
         print('down' if W[0x1704] == 0 else 'NOT down', self.where(), flush=True)
         if W[0x1704]:
             self.note('route', 'fly%d%d' % (gx, gy), 'vehicle %d did not land' % v)
@@ -755,6 +759,15 @@ class Player:
     def aboard(self, v):
         """on foot to vehicle v, and up"""
         W = self.e.wram()
+        if W[0x1704] == 1:                                   # (a chocobo of the woods' brought him out: off it,
+            for d in ('down', 'up', 'left', 'right'):        # not on the wood's own cell)
+                if (W[self.AT[v]] - W[0x1706], W[self.AT[v] + 1] - W[0x1707]) != {v: k for k, v in walk.DIRS.items()}[d] \
+                        and self.w.step(d):
+                    break
+            self.e.press('a', 4)
+            self.e.run(300)
+            self.idle(600)
+            W = self.e.wram()
         self.world(W[self.AT[v]], W[self.AT[v] + 1])
         self.e.press('a', 4)
         self.e.run(200)
@@ -837,7 +850,7 @@ class Player:
                     return far
                 at = [(len(q), d, c) for d, c in (('up', (x, y + 1)), ('left', (x + 1, y)), ('right', (x - 1, y)),
                                                   ('down', (x, y - 1)))
-                      if c == self.w.pos()[1:] or c not in doors
+                      if c == self.w.pos()[1:] or c not in doors and not self.w.props(self.e.wram(), *c)[1] & 0x10
                       for q in [[] if c == self.w.pos()[1:] else self.w.path(*c)] if q is not None]
                 if not at:
                     break
@@ -867,7 +880,8 @@ class Player:
                 self.e.press('b', 4)
                 self.e.run(40)
                 self.idle(9000)
-                if self.w.pos()[1:] == c and self.bag() == old:      # (a fight came first: once more)
+                if self.w.pos()[1:] == c and self.bag().get(what, 0) <= old.get(what, 0):    # (a fight came first,
+                    # with something in the bag from it perhaps: once more)
                     self.talk(d, 9000)
             W, now = self.e.wram(), self.bag()
             got = {k: now[k] - old.get(k, 0) for k in now if now[k] != old.get(k, 0)}
@@ -1048,8 +1062,9 @@ class Player:
         return [(b[i], b[i + 1], (m & 0x100 | b[i + 2]) if b[i + 2] < 0xFB else 'world')
                 for i in range(0, len(b) - 4, 5) if b[i + 2] < 0xFE] + [(x, y, m) for x, y in self.ROPES.get(m, ())]
 
-    # the Sealed Cave's ropes: events that take him to another part of the same map
-    ROPES = {0x14A: ((26, 9), (26, 15), (9, 9), (9, 15)), 0x14D: ((20, 23), (20, 29), (12, 12)),
+    # events that take him to another part of the same map: the Sealed Cave's ropes, the gate
+    # of Baron Castle, which opens to who comes from inside
+    ROPES = {0x24: ((15, 26),), 0x14A: ((26, 9), (26, 15), (9, 9), (9, 15)), 0x14D: ((20, 23), (20, 29)),
              0x152: ((16, 8), (16, 28))}
 
     def monster(self, m, x, y):
@@ -1071,7 +1086,7 @@ class Player:
         visit: map -> what to do there (until it says that it is done).
         end 'world': out of the place. -> the chests never got to"""
         arcs, opened, tried, shut = {}, set(), self.tried, {}
-        came = set()
+        came, dead = set(), set()
         first = self.w.pos()
         if not tried:
             tried = set()
@@ -1102,6 +1117,9 @@ class Player:
                     self.room()
                 if visit and m in visit and visit[m]():
                     del visit[m]
+                if self.e.wram()[0x1700] != 3:               # (a chocobo took him out)
+                    print('outside', self.where())
+                    break
                 node, more, edge = here()
                 if m == self.w.pos()[0] and more - cells:    # (a switch has opened a wall: Damcyan's cellar)
                     chests(m, more)
@@ -1112,7 +1130,7 @@ class Player:
             W = self.e.wram()
             back = [c for c in edge if self.w.props(W, *c)[1] & 0x10]
             for x, y, to in self.doors(m):
-                if (x, y) in edge and (to in only or to == end) and (m, x, y) not in off and \
+                if (x, y) in edge and (to in only or to == end) and (m, x, y) not in off and (m, x, y) not in dead and \
                         to not in (outs.get((x - 1, y)), outs.get((x, y - 1))):        # (a wide door: once)
                     outs[(x, y)] = to
             if back and (m, *min(back)) not in off:
@@ -1165,7 +1183,8 @@ class Player:
                 if self.e.wram()[0x1700] != 3:
                     print('outside', self.where())
                     break
-                if arcs[node][c] is None and c not in came:
+                dead.add((m, *c))
+                if arcs[node][c] is None and c not in came and c not in self.ROPES.get(m, ()):
                     self.note('route', 'door%x' % m + str(c), 'the door %d,%d of $%03x leads nowhere' % (*c, m))
                 arcs[node].pop(c)
                 continue

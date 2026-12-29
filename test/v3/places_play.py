@@ -41,32 +41,65 @@ def fabul():
     p.folk()
 
 
+def hall():
+    """the switch on the wall opens the way to three chests"""
+    p.go(0x02A, [(13, 8)])
+    p.talk('up', 9000)
+    p.folk()
+
+
+def shoals():
+    """to the cave of Eblan, over the shoals: the Enterprise lifts the hovercraft over to them"""
+    W = e.wram()
+    p.fly(W[0x171D], W[0x171E])
+    p.aboard(4)
+    W = e.wram()
+    if (W[0x1719], W[0x171A]) != (34, 229):
+        p.over(W[0x1719], W[0x171A])
+        e.press('a', 4)
+        e.run(300)
+        p.need('the hovercraft on the hook', e.wram()[0x6D0])
+        p.over(34, 229)
+        e.press('a', 4)
+        e.run(300)
+        p.need('the hovercraft set down', not e.wram()[0x6D0])
+    p.fly(36, 229)
+    p.aboard(3)
+    p.hover(24, 232)
+    p.world(24, 231)
+    p.idle(9000)
+    p.need('in the cave of Eblan', p.w.pos()[0] == 0x0C7)
+
+
 def tour(x, y, m):
     def act():
         world = e.wram()[0x1700]
         if m == 0x08C:                                       # (woods all round it: only the black chocobo
             p.enter(41, 53, 0x021)                           # lands there, out of the village's grove)
             p.meet(0x021, (10, 11))
-        p.enter(x, y, m)
+        shoals() if m == 0x0C7 else p.enter(x, y, m)
         if m == 0x024:                                       # the gate's switch, then the inner door's
             for c in ((14, 29), (14, 18)):
                 p.go(m, [c])
                 p.talk('up', 9000)
         maps = p.place(m)
         print('maps', ' '.join('%03x' % k for k in maps), flush=True)
-        left = p.explore(maps, 'world', visit={k: fabul if k == 0x049 else p.folk for k in maps})
+        left = p.explore(maps, 'world', visit={k: {0x049: fabul, 0x02A: hall}.get(k, p.folk) for k in maps})
         for c in left:
             if c == (0x102, 25, 5):                          # (its passage is not on Advance: treasures.py)
                 continue
             p.note('chest', c, 'no way to the chest %03x %d,%d' % c)
         if e.wram()[0x1700] != world:
-            p.note('route', 'out', 'not out of the place: ' + p.where())
+            p.note('route', 'out%x' % m, 'not out of the place: ' + p.where())
             return
         if m == 0x08C:                                       # (it flies home by itself)
             p.aboard(2)
             e.run(420)
             p.idle(3000)
             p.leave(0x021)
+        if m == 0x0C7:
+            p.board()
+            p.hover(36, 229)
         p.aboard(5)
     return act
 

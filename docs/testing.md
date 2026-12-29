@@ -15,8 +15,8 @@ Advance port changed or added.
 - `Final Fantasy IV - Ultimate.msu` and `Final Fantasy IV - Ultimate-<track>.pcm`: the
   PSP movies for MSU-1. They must sit next to the ROM, named like it (rename
   `ff4-ult.msu` and `ff4-ult-<track>.pcm` if you have them). snes9x 1.60+
-  plays them (Mesen 2 does not load this 8 MB ROM yet: black screen; bsnes
-  untested). Without them the game plays normally, just without movies.
+  plays them (Mesen 2 cannot play this ROM: it has no place for an 8 MB LoROM, black screen;
+  bsnes untested). Without them the game plays normally, just without movies.
 
 ## Changed since the last ROM (w68, `2F95A251`)
 
@@ -42,8 +42,11 @@ side rooms with their guarded weapons. All of it can be done; found on the way:
 - Nine chests hold what they hold on Advance (they had the SNES's things): one each in Baron,
   Agart, Mt. Hobs, the Sealed Cave and one of Babil's rooms, two in Eblan's castle and two in
   another of Babil's rooms. A chest that is open already stays open.
+- After the story, every town, castle, wood and side cave of both worlds was gone through once
+  more by script, every chest one can get to opened. (Baron Castle's three behind the hall: the switch on the
+  wall south of them opens the way, as on the SNES.)
 - Please check: the lava cave, a walk while poisoned, the four Sylphs before and after the
-  Giant of Babil, Fabul's store.
+  Giant of Babil, Fabul's store, the trophy in Baron's river.
 
 ## Changed in w68 (since w67, `3CB96BAE`)
 

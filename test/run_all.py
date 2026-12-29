@@ -95,6 +95,7 @@ for t, a, u in (('feymarch_play', [], 'giant_play'), ('sylph_play', [], 'sealed_
     add(t, PY + ['test/v3/%s.py' % ('sylph_play' if a else t)] + ['rom/ff4u.sfc'] * bool(a) + a, arrow, after=u)
 for k in '12345':                                               # (every town, castle and side cave of both worlds)
     add('places_' + k, PY + ['test/v3/places_play.py', 'rom/ff4u.sfc', 'part', k], arrow, after='grotto_play', secs=12000)
+add('mesen_play', PY + ['test/v3/mesen_play.py', 'rom/ff4u.sfc', '12000'], arrow)     # (another emulator, where there is one)
 add('achieve_play', PY + ['test/v3/achieve_play.py'], arrow, after='bahamut_play')      # (the list, in the played game)
 add('hot_floor', PY + ['test/v3/hot_floor.py'], arrow)          # (ground that hurts, a poisoned step)
 add('people_states', PY + ['test/v3/people_states.py'], arrow)  # (who says what when)
