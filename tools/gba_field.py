@@ -1879,6 +1879,11 @@ class SnesMaps:
                 kind = "chest"
             else:
                 kind = "treasure"           # hidden in a pot, barrel, ...
+            if (ox, oy) != (r[0], r[1]):    # one that has moved: shut where it is now, as it
+                o0, o1, ok = out[(ox, oy)]  # was; the ground it lay on is what this was. (One
+                if kind == "treasure":      # stepped on Baron's river's again, and was nowhere)
+                    out[(ox, oy)] = (o0 & ~7 | b0 & 7, o1, ok)
+                b0 = b0 & ~7 | o0 & 7
             out[(r[0], r[1])] = (b0, b1, kind)
         return out
 

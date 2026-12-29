@@ -1,6 +1,7 @@
 """Every town, castle and side cave of both worlds, by the Falcon: all their
 rooms, the chests the story left shut, a word with everybody, a look into every
-shop; every frame checked (test/v3/play_lib.py). Goes on from
+shop; the Sealed Cave by its ropes, the rooms behind its other doors, which are
+monsters; every frame checked (test/v3/play_lib.py). Goes on from
 grotto_play.py's last state (aboard the Falcon).
 Run from the repo root: python3 -I test/v3/places_play.py [rom [place [last]]]
 or a part of it, from grotto_play.py's state too:  ... rom part N   (of PARTS)
@@ -43,6 +44,9 @@ def fabul():
 def tour(x, y, m):
     def act():
         world = e.wram()[0x1700]
+        if m == 0x08C:                                       # (woods all round it: only the black chocobo
+            p.enter(41, 53, 0x021)                           # lands there, out of the village's grove)
+            p.meet(0x021, (10, 11))
         p.enter(x, y, m)
         if m == 0x024:                                       # the gate's switch, then the inner door's
             for c in ((14, 29), (14, 18)):
@@ -52,10 +56,17 @@ def tour(x, y, m):
         print('maps', ' '.join('%03x' % k for k in maps), flush=True)
         left = p.explore(maps, 'world', visit={k: fabul if k == 0x049 else p.folk for k in maps})
         for c in left:
+            if c == (0x102, 25, 5):                          # (its passage is not on Advance: treasures.py)
+                continue
             p.note('chest', c, 'no way to the chest %03x %d,%d' % c)
         if e.wram()[0x1700] != world:
             p.note('route', 'out', 'not out of the place: ' + p.where())
             return
+        if m == 0x08C:                                       # (it flies home by itself)
+            p.aboard(2)
+            e.run(420)
+            p.idle(3000)
+            p.leave(0x021)
         p.aboard(5)
     return act
 

@@ -101,7 +101,7 @@ if __name__ == '__main__':
                     print('BAD  $%03x: %s at %s' % (mid, what, cells[:4]))
     print('%d maps' % n)
     at = river(sys.argv[1] if len(sys.argv) > 1 else 'rom/ff4u.sfc')
-    good = at <= {(3, 0, 29, 27), (3, 0, 29, 28)} and len(at) == 2
+    good = at == {(3, 0, 29, 27)}                # (it lies at 29,28, as on Advance: he stops before it)
     bad += not good
     print('%s Baron\'s river, down to its treasure: %s' % ('ok  ' if good else 'BAD ', sorted(at)[:6]))
     print('->', '%d BAD' % bad if bad else 'ok')

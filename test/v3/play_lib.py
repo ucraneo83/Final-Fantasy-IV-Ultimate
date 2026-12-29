@@ -1046,7 +1046,22 @@ class Player:
         b = gf.asm_blocks('field/data/map_triggers%d_jp.asm' % k, 'MapTriggers%d' % k)
         b = b.get(m & 255, b.get(m, b''))
         return [(b[i], b[i + 1], (m & 0x100 | b[i + 2]) if b[i + 2] < 0xFB else 'world')
-                for i in range(0, len(b) - 4, 5) if b[i + 2] < 0xFE]
+                for i in range(0, len(b) - 4, 5) if b[i + 2] < 0xFE] + [(x, y, m) for x, y in self.ROPES.get(m, ())]
+
+    # the Sealed Cave's ropes: events that take him to another part of the same map
+    ROPES = {0x14A: ((26, 9), (26, 15), (9, 9), (9, 15)), 0x14D: ((20, 23), (20, 29), (12, 12)),
+             0x152: ((16, 8), (16, 28))}
+
+    def monster(self, m, x, y):
+        """a door of the Sealed Cave that is a monster still: fought"""
+        for _ in range(4):                                   # (a random battle may take one A)
+            W = self.e.wram()
+            if self.w.pos()[0] != m or not 0x80 <= W[0x14C00 + y * (W[0x1CBA2] or 32) + x] < 0xFF:
+                return
+            n = self.fights
+            self.go(m, [(x, y + 1)])
+            self.talk('up', 30000)
+            print('the door %d,%d of $%03x: fights %d' % (x, y, m, self.fights - n), flush=True)
 
     tried = frozenset()                                      # (chests seen to; a set of his own: explore() goes on)
 
@@ -1142,6 +1157,8 @@ class Player:
                     self.go(m, off_it[:1])
                     self.go(m, [c])
             else:
+                if m in range(0x14A, 0x15A):
+                    self.monster(m, *c)
                 self.go(m, [c])
             self.idle(9000)
             if self.w.pos()[0] == m and self.w.pos()[1:] == c or self.e.wram()[0x1700] != 3:
