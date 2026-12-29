@@ -1147,7 +1147,11 @@ EventCmd_e8:
         cpy     #$0140
         bne     @e93f
         jmp     WaitVblankEvent
-@e962:  lda     $09d5,x
+@e962:
+.if ULTIMATE
+        jsl     LeftKeep9               ; (for the Hall of Prayers: ex/sram9.asm)
+.endif
+        lda     $09d5,x
         dec
         tax
         lda     CharAddTbl,x

@@ -8,7 +8,7 @@ Advance port changed or added.
 ## Files
 
 - `Final Fantasy IV - Ultimate.sfc`: the ROM, version w70, in the making (CRC32
-  `5A9E1357`: the changes below). The name is always this one, so that your
+  `8F5512F7`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -19,6 +19,21 @@ Advance port changed or added.
   bsnes untested). Without them the game plays normally, just without movies.
 
 ## Changed since the last ROM (w69, `FF7514D1`)
+
+**The Hall of Prayers and the Cave of Trials can be reached.** Until now they could not, in any
+version: once the Giant of Babil had fallen, Mysidia's altar led to the SNES's own Hall, where
+nobody joins, and so the path on Mt. Ordeals never opened. Our tests had begun inside. Now the
+whole way was played from a save: Mysidia, the change of party, the mountain, the eight floors
+with every chest, the five guardians, and out again. Put right on the way:
+
+- A friend who comes back is as he was when he left (level, HP, equipment), as on Advance. Edward
+  stood there on level 5, the others on level 10. (Who left before you played this version is
+  still at his first level: the older ones did not keep it.)
+- The portrait of the one who waits had a hole in the face.
+- The elder speaks the first time you leave after a change, as on Advance, not the second.
+- The lightning at the cave's door could stop while somebody spoke: all yellow, no text to be
+  seen until A was pressed. It goes on now, behind the words.
+- Please check: all of that, with friends you have played with yourself.
 
 What happens outside of battle was compared with Advance's own code. Random fights, poison,
 ground that hurts, potions, the Tent, level-ups and the inns' prices are the same. Three rules

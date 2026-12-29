@@ -69,6 +69,10 @@ RosterMenu:
         sta     $1bb8                   ; (an empty place can be chosen)
         jsr     ResetScrollRegs
         jsr     UpdateScrollRegs_far
+        lda     #0                      ; no hand waits (SelectChar's W9Blink: without the main
+        sta     f:W9_ON                 ; menu before it these hold anything, and a hand's sprite
+        sta     f:W9_PICK               ; took a piece out of the portrait until 2026-12-29)
+        sta     f:W9_BACK
         jsr     LoadPortraits
         jsr     RosterDraw
         jsr     FadeIn

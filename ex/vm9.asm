@@ -753,7 +753,6 @@ Out:    rtl
 .proc Fades
         jsr     Wave
         jsr     Whiter
-        jsr     Thunder
         lda     a:V_BRI                 ; the picture's
         beq     :+
         dec     a:V_BLEFT
@@ -2793,49 +2792,66 @@ Out:    rtl
         rts
 .endproc
 
-.proc Thunder
-        lda     a:V_THUN
+; [ its frame ] (field nmi, after the palettes: field/field.asm) Straight into the picture's colours:
+;   the clock goes on while somebody speaks, and the text window's own (1-15) stay, as on Advance.
+;   (Until 2026-12-29 the script counted: a box opened in mid-flash left all yellow, its text too.)
+.a8
+.i16
+.proc ThunderNmi9
+        lda     f:$700000 | V_ON
+        cmp     #1
+        bne     Out
+        lda     f:$700000 | V_THUN
         beq     Out
-        dec     a:V_THUN
-        phy
-        ldy     #0                      ; which flash, and how far it is
+        dec
+        sta     f:$700000 | V_THUN
+        inc
+        ldx     #0                      ; which flash (the last one: 0), and how far it is
 :       cmp     #11
         bcc     :+
         sbc     #10
-        iny
+        inx
         bra     :-
-:       cmp     #10
-        beq     On
-        cmp     #6
-        bne     Same
-        ldx     #254                    ; its colours again
-        longa
-:       lda     f:W_COLS,x
-        sta     f:$000cdb,x
-        dex2
-        bpl     :-
-        bra     Same
-On:     cpy     #1
+:       cmp     #7
+        bcc     Out
+        ldy     #.loword(ThunGrey)
+        cpx     #1
         beq     Yellow
-        cpy     #4
-        beq     Yellow
-        longa
-        lda     #23 | 23 << 5 | 23 << 10
-        bra     :+
-Yellow: longa
-        lda     #23 | 23 << 5
-:       sta     D_CC
-        ldx     #254
-:       lda     f:$000cdb,x
-        sta     f:W_COLS,x
-        lda     D_CC
-        sta     f:$000cdb,x
-        dex2
-        bpl     :-
-Same:   shorta
-        ply
-Out:    rts
+        cpx     #4
+        bne     :+
+Yellow: ldy     #.loword(ThunYellow)
+:       stz     hCGADD                  ; colour 0, behind it all
+        lda     #<(23 | 23 << 5)
+        sta     hCGDATA
+        lda     #>(23 | 23 << 5 | 23 << 10)
+        cpy     #.loword(ThunGrey)
+        beq     :+
+        lda     #>(23 | 23 << 5)
+:       sta     hCGDATA
+        lda     #16                     ; the map's
+        sta     hCGADD
+        lda     #$02
+        sta     hDMAP0
+        lda     #<hCGDATA
+        sta     hDMAB0
+        sty     hDMAAL0
+        lda     #^ThunGrey
+        sta     hDMAAB0
+        ldx     #112 * 2
+        stx     hDMADL0
+        lda     #1
+        sta     hMDMAEN
+Out:    rtl
+ThunGrey:
+        .repeat 112
+        .word   23 | 23 << 5 | 23 << 10
+        .endrepeat
+ThunYellow:
+        .repeat 112
+        .word   23 | 23 << 5
+        .endrepeat
 .endproc
+.export ThunderNmi9
 
 .proc Whiter
         lda     a:V_WHITE

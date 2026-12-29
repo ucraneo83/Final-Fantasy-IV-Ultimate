@@ -423,6 +423,54 @@ Skip:   longa
 .endproc
 .export RestKept9
 
+; [ who leaves the party for good is put away as he is ] (field/event.asm EventCmd_e8)
+;   $3d: his record. Advance has one record for each, and who comes back is as he was; the
+;   SNES forgets them (until 2026-12-29 they stood in the Hall as they first joined: Edward
+;   on level 5). In his place of the store, with LEFT9 for his id, which only RosterSeed9
+;   knows: what the story does with him goes as before.
+LEFT9           = $1f
+.a8
+.i16
+.proc LeftKeep9
+        phx
+        lda     $09d5,x
+        cmp     #13                     ; Yang, the second time
+        bne     :+
+        lda     #7
+:       cmp     #5
+        beq     Keep
+        cmp     #7
+        beq     Keep
+        cmp     #8
+        beq     Keep
+        cmp     #9
+        beq     Keep
+        cmp     #14
+        bne     No
+Keep:   longa
+        and     #$00ff
+        asl6
+        tax
+        lda     #0
+        shorta
+        lda     #$40
+        sta     $07
+        ldy     $3d
+        lda     $1000,y
+        and     #$e0
+        ora     #LEFT9
+        bra     :++
+:       lda     $1000,y
+:       sta     f:EXT9,x
+        inx
+        iny
+        dec     $07
+        bne     :--
+No:     plx
+        rtl
+.endproc
+.export LeftKeep9
+
 ; ------------------------------------------------------------------------------
 
 ; The Lunar Ruins' trials take members out of the party and put them back
@@ -686,7 +734,16 @@ Row:    phx
         lda     f:R9_ID
         jsr     KeptOfs9
         bne     Next                    ; kept already
-        longa
+        lda     f:EXT9,x                ; as he was when he left (LeftKeep9)
+        and     #$1f
+        cmp     #LEFT9
+        bne     :+
+        lda     f:EXT9,x
+        and     #$e0
+        ora     f:R9_ID
+        sta     f:EXT9,x
+        bra     Next
+:       longa
         txa
         sta     f:R9_DST
         shorta

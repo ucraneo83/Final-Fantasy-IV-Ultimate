@@ -476,6 +476,9 @@ class Map:
                 out += [("L", here), ("LEAVE", ("x", a[0]), ("y", a[1]), a[2], a[3], ("ref", on)),
                         ("YGOTO", ("ref", here)), ("L", on)]
             elif op in (0x67, 0x69):
+                if (sid, p) == (471, 0x70A):        # the Hall: here the script starts over after the party's
+                    out.append(("IFSW", 1, self.t.switch(0x8FF), self.ref(sid, 0x71E, 0xFFFF)))     # screen, on Advance
+                    # it goes on: he has come by this square already, the elder speaks as he leaves
                 out.append(("TILE" if op == 0x67 else "LEAVE", ("x", a[0]), ("y", a[1]), a[2], a[3],
                             self.ref(sid, u16(a, 4), 0xFFFF)))
             elif op in PATCHING:                # map tiles (6E, 6C) and what they are (6F)

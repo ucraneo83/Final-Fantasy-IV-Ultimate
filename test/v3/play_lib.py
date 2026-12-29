@@ -279,8 +279,11 @@ class Player:
         objs = [k for k in range(128) if 108 <= W[0x300 + 4 * k] <= 124 and 100 <= W[0x301 + 4 * k] <= 118]
         if not objs or W[0x6DF] or max(self.e.rgb()[2]) < 200 or any(W[0x1003 + 64 * k] & 0x10 for k in range(5)):   # (Mini: some dots)
             return
-        # (the way behind Kokkol's furnace, an ice column of $16B: looked at, as on Advance)
-        if self.w.pos() in ((0x102, 7, 6), (0x16B, 6, 20)):
+        # (the way behind Kokkol's furnace, an ice column of $16B, two passages in the rock of the Cave
+        # of Trials: looked at, as on Advance)
+        m, x, y = self.w.pos()
+        if (m, x, y) in ((0x102, 7, 6), (0x16B, 6, 20)) or m == 0x182 and 32 <= x < 36 and 5 <= y < 7 or \
+                m == 0x183 and 37 <= x < 42 and 10 <= y < 13:
             return
         cols = set()
         for k in objs:

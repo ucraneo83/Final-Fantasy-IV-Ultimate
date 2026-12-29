@@ -570,10 +570,16 @@ Tset:   jsr     RuinPatch9              ; the Lunar Ruins' exit 0
 .proc Reroute9
         lda     $1701
         lsr
-        bcs     No
-        lda     f:$001280+(RR_SW_FALLEN>>3)
+        bcc     :+
+        lda     $1702                   ; $133: the Hall event $F5 leads to once $48 is set.
+        cmp     #$33                    ; (Until 2026-12-29 it was not known here: nobody
+        bne     No                      ; could join, the Cave of Trials stayed shut)
+:       lda     f:$001280+(RR_SW_FALLEN>>3)
         and     #1<<(RR_SW_FALLEN&7)
         beq     No
+        lda     $1701
+        lsr
+        bcs     Hall
         lda     $1702
         cmp     #$17
         beq     Hall
