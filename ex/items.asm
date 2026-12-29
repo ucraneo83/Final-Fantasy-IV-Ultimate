@@ -2226,6 +2226,7 @@ Cap:    lda     #9999
         longa
         jsl     AtkHpSat
         sta     a:$3945
+        lda     #0                      ; (b = 0: the caller transfers a to x)
         plp
         rtl
 .endproc
@@ -2241,6 +2242,7 @@ Cap:    lda     #9999
         bra     Put
 Sat:    lda     #$ffff
 Put:    sta     a:$3945
+        lda     #0
         plp
         rtl
 .endproc
@@ -2255,6 +2257,7 @@ Put:    sta     a:$3945
         bra     Put
 Sat:    lda     #$ffff
 Put:    sta     a:$3945
+        lda     #0
         plp
         rtl
 .endproc
@@ -2435,13 +2438,13 @@ No:     phx                             ; an original: whose actions are its?
         phx
         sta     a:$2000+HP_HI,x
         sta     a:$2000+HPM_HI,x
-        cmp     #16
+        cmp     #8 
         bcs     Max
         sta     f:BQ_T+2
         longa
         lda     a:$2007,x
         sta     f:BQ_T
-        ldy     #4
+        ldy     #3                      ; MP = HP / 8, as on Advance (0x8f258)
 Sh:     shorta                          ; BQ_T (24 bits) >> 1
         lda     f:BQ_T+2
         lsr

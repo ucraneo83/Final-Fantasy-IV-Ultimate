@@ -7,8 +7,8 @@ Advance port changed or added.
 
 ## Files
 
-- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w70 (CRC32
-  `376A25E3`: the changes below). The name is always this one, so that your
+- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w71, in the making (CRC32
+  `D3FF00C8`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -18,7 +18,24 @@ Advance port changed or added.
   plays them (Mesen 2 cannot play this ROM: it has no place for an 8 MB LoROM, black screen;
   bsnes untested). Without them the game plays normally, just without movies.
 
-## Changed since the last ROM (w69, `FF7514D1`)
+## Changed since the last ROM (w70, `376A25E3`)
+
+**The rules of battle are Advance's now.** Its own battle code and ours were run side by side on the
+same fighters: every spell, attack, item and blow, and the commands. Most was the same; these were not:
+
+- **Breath attacks and the Bomb summon did 1 damage** as soon as the attacker had 256 HP or more. They
+  hit with their full force now, so some monsters (dragons above all) are more dangerous.
+- A status from a weapon or a monster's blow comes less often: every blow has to pass its roll.
+- Steal: 4 % for each level above the monster's, 5 to 95 %.
+- Recall fails half of the time. Odin strikes one time in three, and never with a boss about.
+- Esuna takes Berserk away and leaves Haste. Float also works on somebody with another status.
+- Drain takes, and gives, no more than its victim has left. Sylph heals once, not twice.
+- Comet hits everybody with its full force. Edge's critical hits do more damage.
+- Kick does at least 1. Salve gives 12 to 19 HP each. Monsters have twice the MP.
+- Please check: a dragon's breath, Steal at several levels, how often your party is put to sleep or
+  poisoned by blows, Edge's critical hits.
+
+## Changed in w70 (since w69, `FF7514D1`)
 
 **The Hall of Prayers and the Cave of Trials can be reached.** Until now they could not, in any
 version: once the Giant of Babil had fallen, Mysidia's altar led to the SNES's own Hall, where

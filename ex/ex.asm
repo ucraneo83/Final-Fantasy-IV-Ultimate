@@ -216,6 +216,7 @@ VwfBlankGfx:
 .include "effpal9.asm"                 ; the colours of the SNES-drawn effects
 .include "pose9.asm"                    ; the new monsters' pictures and scenes
 .include "grim9.asm"                    ; the new monsters' pictures and scenes
+.include "rules9.asm"                  ; Advance's rules of battle
 .include "cmd9.asm"                    ; the trials' prizes: the commands they change
 .include "eff9.asm"                     ; Advance's spells and attacks
 .include "cast9.asm"                   ; the last scenes with another party

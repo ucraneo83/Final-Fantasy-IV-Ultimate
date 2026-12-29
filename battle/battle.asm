@@ -28,6 +28,7 @@
 .import MonPos9
 .endif
 .import BtlTypesHi, SameTypeXY, TypeHiBc, LoadMonster9, MonsterHpHi
+.import DrainCap9, Esuna9, ItemBase9, NoDef9, NeverMiss9, CritHand9, StealRate9, Salve9, OdinBoss9
 .import SelfEnd9, Sung9, AddMonsterXP, AddMonsterGil, GilOfSlot, Grimoire9, TwinName9, PowerHit9, PowerDef9, PowerMsg9, JumpHit9, Miracle9, Twins9, Chant9
 .import Plunder9, Follow9, Script9, GrimHit9, ZegSong9, Bomb9, BombMsg9, MonAgi9, MonStat9, BattlePropByte
 .import KillCount9

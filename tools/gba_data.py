@@ -55,6 +55,9 @@ def main():
         if power != b[1]:
             print("attack $%02X: power %d -> %d" % (i, b[1], power))
             b[1] = power
+        if i == 0x41:                           # Comet: on everybody and not divided, as Flare
+            assert g[ATTACK + i * 16 + 12] == 8 and b[0] == 0xA0
+            b[0] = 0xC0
     patch_table("battle/data/attack_prop_jp.asm", "AttackProp", attack,
                 os.path.join(outdir, "attack_prop.asm"))
 

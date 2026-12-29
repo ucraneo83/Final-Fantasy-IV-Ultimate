@@ -93,6 +93,7 @@ for t, a, u in (('feymarch_play', [], 'giant_play'), ('sylph_play', [], 'sealed_
                 ('sylph_late', ['late'], 'feymarch_play'), ('grotto_play', [], 'feymarch_play'),
                 ('bahamut_play', [], 'grotto_play'), ('depths_play', [], 'zemus_play')):
     add(t, PY + ['test/v3/%s.py' % ('sylph_play' if a else t)] + ['rom/ff4u.sfc'] * bool(a) + a, arrow, after=u)
+add('rules', PY + ['test/rules/rules.py'], arrow)                 # (Advance's battle code beside ours)
 add('ruin_chest', PY + ['test/v3/ruin_chest.py'], arrow)
 add('ruins_play', PY + ['test/v3/ruins_play.py'], arrow, after='zemus_play', secs=12000)
 add('trials_play', PY + ['test/v3/trials_play.py'], arrow, after='grotto_play')

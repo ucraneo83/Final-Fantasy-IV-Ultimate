@@ -349,7 +349,18 @@ _cd3e:  inc     $355b       ; allow zero damage
         jsr     Lsr_2
         inc
         sta     $38fb       ; set base no. of hits
-@cf0b:  jsr     CalcHits
+@cf0b:
+.if ULTIMATE
+        jsl     ItemBase9               ; Advance's rules: ex/rules9.asm
+        jsr     CalcHits
+        lda     $38fd
+        sta     $3551
+        lda     $38ed
+        beq     @cf23
+        lda     #$09                    ; (the summons' book: 0xa4be4)
+        sta     $3551
+.else
+        jsr     CalcHits
         lda     $38fd
         sta     $3551       ; set no. of hits
         lda     $352a
@@ -358,6 +369,7 @@ _cd3e:  inc     $355b       ; allow zero damage
         beq     @cf23       ; branch if not using a summon
 @cf1e:  lda     #$08        ; 8 hits
         sta     $3551
+.endif
 @cf23:  lda     $38eb
         beq     @cf2e       ; branch if not weapon magic
         lda     $38ec       ; use weapon magic no. of hits
@@ -569,7 +581,9 @@ _cd3e:  inc     $355b       ; allow zero damage
         sta     $38fa
 @d0c8:  lda     $2722       ; mag. def multiplier
         sta     $38fb
+.if !ULTIMATE                           ; (Advance: one roll all the same, 0x87410)
         beq     @d0dc       ; branch if zero mag. def
+.endif
         lda     $289f
         and     #$80
         beq     @d0dc       ; branch if not fixed no. of hits
@@ -591,6 +605,9 @@ _cd3e:  inc     $355b       ; allow zero damage
         sta     $38fb       ; mag. def multiplier = 99
         sta     $38fa       ; mag. def rate = 99
 @d100:  jsr     CalcHits
+.if ULTIMATE
+        jsl     NoDef9
+.endif
         lda     $cd
         and     #$80
         bne     @d115       ; branch if monster attacker
@@ -614,7 +631,12 @@ _cd3e:  inc     $355b       ; allow zero damage
         bcs     @d152
 
 ; no hits
-@d12d:  lda     $352a
+@d12d:
+.if ULTIMATE
+        jsl     NeverMiss9
+        bcs     @d145
+.endif
+        lda     $352a
         bne     @d14c       ; branch if an item
         lda     $26d2
         cmp     #$a0
@@ -1025,8 +1047,13 @@ _d416:  lda     $352a
         shorta0
         bra     @d43c
 @d439:  jsr     CalcDmg
-@d43c:  lda     $a5
+@d43c:
+.if ULTIMATE
+        jsl     Salve9                  ; (a = $a5 | $80)
+.else
+        lda     $a5
         ora     #$80
+.endif
         sta     $a5
         rts
 
@@ -1071,6 +1098,9 @@ MagicEffect_04:
         cmp     $ce
         beq     @d487
         jsr     CalcDmg
+.if ULTIMATE
+        jsl     DrainCap9
+.endif
         ldx     $a4
         stx     $a2
         lda     $2740
@@ -1178,6 +1208,11 @@ SetMagicStatus2:
         sta     $ae
         lda     $28a4
         sta     $ad
+.if ULTIMATE
+        lda     $ad                     ; Advance: Float comes to any other status (0x8a9d8)
+        and     #$40
+        bne     @d53c
+.endif
         longa
         lda     $ab
         cmp     $ad
@@ -1423,10 +1458,16 @@ MagicEffect_0b:
         sta     $2703
         lda     $2704
         sta     $aa
+.if ULTIMATE
+        and     #$40
+        sta     $2704
+        jsl     Esuna9                  ; (Berserk goes, Haste and Slow stay)
+.else
         and     #$44
         sta     $2704
         lda     #$10
         sta     $273b
+.endif
         lda     $cf
         asl
         tax
@@ -1855,6 +1896,10 @@ MagicEffect_17:
         sta     $38fe
         jmp     RestoreHP
 @da2e:  jsr     CheckWeakElem
+.if ULTIMATE
+        lda     $cd                     ; a monster's only poisons, no blow (0x93760)
+        bmi     _da34
+.endif
         jsr     CalcDmg
 _da34:  lda     $2703
         ora     #$01
@@ -1941,7 +1986,7 @@ MagicEffect_1a:
         stx     $291e
         stx     $2920
 @dad5:  ldx     $a9
-.if BUGFIX_SYLPH_EFFECT
+.if BUGFIX_SYLPH_EFFECT .or ULTIMATE
         lda     $3540,x
 .else
         lda     $3540
@@ -1985,7 +2030,7 @@ MagicEffect_1a:
         lda     #$80
         sta     $e1
         jsr     Mult8
-.if !LANG_EN .or EASY_VERSION
+.if (!LANG_EN .or EASY_VERSION) .and (!ULTIMATE)  ; (it healed twice)
         longa
         ldx     $e3
         clc
@@ -2022,7 +2067,14 @@ MagicEffect_1b:
 @db6a:  lda     #$01
         sta     $354d
         jsr     Rand99
+.if ULTIMATE
+        cmp     #$20                    ; 32 in 99 (0xa693a), and no boss about
+        bcs     @db73
+        jsl     OdinBoss9
+@db73:
+.else
         cmp     #$32
+.endif
         bcc     @db8c
         clr_a
         sta     $3550
@@ -2069,6 +2121,10 @@ MagicEffect_1d:
 @dbc0:  lda     $2705
         ora     #$01
         sta     $2705
+.if ULTIMATE
+        lda     #18                     ; (0x8a1ca)
+        sta     $273b
+.endif
         lda     $cf
         jsr     SelectObj
         lda     #$12

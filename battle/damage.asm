@@ -20,7 +20,11 @@ CalcHits:
         tay
 @c990:  jsr     Rand99
         cmp     $38fa       ; check vs. hit rate
+.if ULTIMATE
+        beq     @c998                   ; Advance: the roll itself hits too (0x86c90)
+.endif
         bcs     @c99b
+@c998:
         inc     $38fd       ; increment number of hits
 @c99b:  dey
         bne     @c990

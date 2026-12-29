@@ -285,7 +285,11 @@ DoFightCmd:
         lda     $3903
         adc     $aa
         sta     $3903
+.if ULTIMATE                            ; and Focus on top of it (0x86e3c)
+        ldx     $3902
+.else
         bra     @c6e4
+.endif
 @c6d7:  lda     $2685
         and     #$0a
         beq     @c6e4       ; branch if not using jump or focus
@@ -452,7 +456,12 @@ DoFightCmd:
         sta     $38fb
         jsr     CalcHits
         lda     $38fd
+.if ULTIMATE
+        cmp     $38fb                   ; Advance: every blow has to (0x8a5e0)
+        bne     @c816
+.else
         beq     @c816       ; branch if no hits for status
+.endif
         lda     $2770
         bmi     @c816       ; branch if a boss
         lda     $269e

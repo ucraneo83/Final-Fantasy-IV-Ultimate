@@ -100,7 +100,23 @@ Cmd_17:
         lda     $ce
         bmi     @e1ed       ; branch if monster target
         jmp     @e23c
-@e1ed:  jsr     Rand99
+@e1ed:
+.if ULTIMATE
+        clr_ax                          ; Advance's chance: 0x87cac (ex/rules9.asm)
+        lda     #100
+        jsr     RandXA
+        sta     $a9
+        jsl     StealRate9
+        cmp     $a9
+        beq     :+
+        bcs     @e242
+:       clr_ax
+        lda     #100
+        jsr     RandXA
+        cmp     #10
+        bcc     @e23c       ; (one in ten is not caught)
+.else
+        jsr     Rand99
         sta     $a9
         clc
         lda     #$32
@@ -118,6 +134,7 @@ Cmd_17:
         jsr     Rand99
         cmp     $272f
         bcc     @e23c       ; branch if less than (monster level + 10)
+.endif
 ; steal failed and caught by monster
         longa
         lda     $2689       ; attacker max hp / 16
@@ -894,7 +911,12 @@ DoMultiAttack:
         sbc     $e4
         sta     $ca
         bcs     @e7d2
-@e7cd:  ldx     #$4000
+@e7cd:
+.if ULTIMATE
+        ldx     #$0001                  ; Advance: 1, no miss (0x87b8c)
+.else
+        ldx     #$4000
+.endif
         stx     $c9
 @e7d2:  ldx     $c9
         beq     @e7cd
@@ -1268,7 +1290,11 @@ Cmd_05:
 
 Cmd_07:
 @ea1d:  clr_ax
+.if ULTIMATE
+        lda     #$ff                    ; half of them come to nothing (0xa2c72)
+.else
         lda     #$a0
+.endif
         jsr     RandXA
         cmp     #$08
         bcs     @ea2c

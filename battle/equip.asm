@@ -704,8 +704,10 @@ UpdateCharStats:
         lda     $3977
         and     #$c0
         beq     @9d86       ; branch if unarmed
+.if !ULTIMATE                           ; (Advance: two weapons count as one does, 0x870fc)
         eor     #$c0
         beq     @9d86       ; branch if single weapon
+.endif
         lda     $3977
         and     #$20
         beq     @9d62       ; branch if no bow
@@ -735,8 +737,12 @@ UpdateCharStats:
         bra     @9d6c
 @9d6a:  lda     $a9
 @9d6c:  sta     $a9
+.if ULTIMATE
+        jsl     CritHand9
+.else
         lda     $289d       ; add left hand attack / 2 to crit bonus
         lsr
+.endif
         clc
         adc     $aa
         jsr     Max255
