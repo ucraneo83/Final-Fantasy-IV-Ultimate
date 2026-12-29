@@ -370,6 +370,59 @@ Slot:   .byte   0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
 .endproc
 .export RestoreKept9
 
+; [ everybody kept out of the party has a rest ] (field/event.asm EventCmd_e3) $06: the
+;   status that stays: $80 a tent (1000 HP, 100 MP), 0 all is well
+.a8
+.i16
+.proc RestKept9
+        phx
+        ldx     #0
+Next:   lda     f:EXT9,x
+        beq     Skip
+        lda     f:EXT9+3,x
+        and     $06
+        sta     f:EXT9+3,x
+        longa
+        lda     $06
+        and     #$00ff
+        bne     Tent
+        lda     f:EXT9+9,x
+        sta     f:EXT9+7,x
+        lda     f:EXT9+$0d,x
+        sta     f:EXT9+$0b,x
+        bra     Done
+Tent:   lda     f:EXT9+3,x
+        and     #$0080
+        bne     Done
+        lda     f:EXT9+7,x
+        clc
+        adc     #1000
+        cmp     f:EXT9+9,x
+        bcc     :+
+        lda     f:EXT9+9,x
+:       sta     f:EXT9+7,x
+        lda     f:EXT9+$0b,x
+        clc
+        adc     #100
+        cmp     f:EXT9+$0d,x
+        bcc     :+
+        lda     f:EXT9+$0d,x
+:       sta     f:EXT9+$0b,x
+Done:   shorta
+Skip:   longa
+        txa
+        clc
+        adc     #$40
+        tax
+        lda     #0                      ; (the high byte: field code's tax)
+        shorta
+        cpx     #$0400
+        bne     Next
+        plx
+        rtl
+.endproc
+.export RestKept9
+
 ; ------------------------------------------------------------------------------
 
 ; The Lunar Ruins' trials take members out of the party and put them back

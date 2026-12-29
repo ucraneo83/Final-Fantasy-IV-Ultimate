@@ -1498,6 +1498,24 @@ EventCmd_db:
 EventCmd_e3:
 @ebb1:  jsr     GetNextEventByte
         sta     $06
+.if ULTIMATE
+        longa                           ; after the lodging's song (`fa 10 da e9 0f e3 nn`: an
+        lda     $09d3                   ; inn, a tent) the friends who stayed behind rest too,
+        sec                             ; as on Advance (0x8035934, 0x80359a4: all twelve)
+        sbc     #7
+        tax
+        lda     #0
+        shorta
+        jsr     EvtByte
+        cmp     #$fa
+        bne     :+
+        inx
+        jsr     EvtByte
+        cmp     #$10
+        bne     :+
+        jsl     RestKept9
+:
+.endif
         ldx     #0
 @ebb9:  lda     $1003,x
         and     $06

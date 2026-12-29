@@ -7,8 +7,8 @@ Advance port changed or added.
 
 ## Files
 
-- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w69 (CRC32
-  `FF7514D1`: the changes below). The name is always this one, so that your
+- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w70, in the making (CRC32
+  `5A9E1357`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -18,7 +18,21 @@ Advance port changed or added.
   plays them (Mesen 2 cannot play this ROM: it has no place for an 8 MB LoROM, black screen;
   bsnes untested). Without them the game plays normally, just without movies.
 
-## Changed since the last ROM (w68, `2F95A251`)
+## Changed since the last ROM (w69, `FF7514D1`)
+
+What happens outside of battle was compared with Advance's own code. Random fights, poison,
+ground that hurts, potions, the Tent, level-ups and the inns' prices are the same. Three rules
+were still the SNES's:
+
+- Cure on the whole party, from the menu: it is shared by those it can heal (with two alive each
+  gets half, with five a fifth). It was a quarter each, few or many.
+- Cure and Raise from the menu count the character's own Spirit and Vitality, without what the
+  equipment adds.
+- An inn, a tent or a cottage: the friends who are not in the party rest too.
+- Please check: Cure on everybody; after the Hall of Prayers, a friend left behind hurt, a night
+  at an inn, and the friend called back.
+
+## Changed in w69 (since w68, `2F95A251`)
 
 Everything that is not in the story's way was played from its beginning to its end by script,
 every step and frame looked at: the land of the summons (Asura, Leviathan), the Sylphs and

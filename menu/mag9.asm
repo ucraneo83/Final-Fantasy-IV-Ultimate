@@ -1068,6 +1068,39 @@ MgSnap:
         shorta
         rts
 
+; [ a cure on everybody: each one's share ] (magic.asm CureEffect) $57: all of it ->
+;   A, 16 bits. Among those neither down nor stone, as on Advance (0x80573ec); the
+;   SNES gave a quarter to each, few or many.
+CureShare9:
+        stz     $54
+        stz     $55
+        lda     #0
+@who:   pha
+        sta     $43                     ; (Tax16)
+        ldx     $43
+        lda     f:CharOrderTbl,x
+        jsr01   GetCharPtr
+        lda     a:$0000,x
+        beq     @no
+        lda     a:$0003,x
+        and     #$c0
+        bne     @no
+        inc     $54
+@no:    pla
+        inc
+        cmp     #5
+        bne     @who
+        longa
+        lda     $57
+        ldx     #$ffff
+        sec
+:       inx
+        sbc     $54
+        bcs     :-
+        txa
+        rtl
+        shorta
+
 ; zero set: as kept
 MgSame:
         longa

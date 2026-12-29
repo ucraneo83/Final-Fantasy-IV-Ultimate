@@ -171,6 +171,21 @@ ok(wram(ALL) == 0xFF, 'left: everyone')
 press('a', 1, 50)
 hp = [rec(k, 7) for k in range(5)]
 ok(hp[3] == 0 and len({hp[k] for k in (0, 1, 2, 4)}) == 1 and hp[0] > 20 and rec(2, 11) == 63, 'all but the fallen: %s' % hp)
+# how much: Advance's sum (0x805736c), with his own Spirit ($13; $18 has the equipment's too),
+# shared by those it can heal (the SNES: a quarter each)
+KEEP, POWER = wram(0x1000, 320), open('rom/ff4u.sfc', 'rb').read()[0x4797A0 + 1 + 6 * 0x0F]
+whole = (40 // 2 + 4 * POWER) * (40 // 8 + 2)
+e.poke(0x1013 + 64 * 2, bytes([40]))
+e.poke(0x1018 + 64 * 2, bytes([99]))
+for down in ((3,), (0, 3), (0, 1, 3)):
+    for k in range(5):
+        e.poke(0x1003 + 64 * k, bytes([0x80 if k in down else 0]))
+        e.poke(0x1007 + 64 * k, (0 if k in down else 20).to_bytes(2, 'little') + (9000).to_bytes(2, 'little'))
+    e.poke(0x100B + 64 * 2, bytes([90, 0]))
+    press('a', 1, 60)
+    hp = [rec(k, 7) for k in range(5)]
+    ok(hp == [0 if k in down else 20 + whole // (5 - len(down)) for k in range(5)], 'Cura (%d) among %d: %s' % (whole, 5 - len(down), hp))
+e.poke(0x1000, KEEP)
 press('right')
 ok(wram(ALL) == 0, 'right: one')
 press('up', 1)

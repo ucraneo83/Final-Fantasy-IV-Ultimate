@@ -1299,14 +1299,22 @@ CureEffect:
         shorta
         lda     $e8
         jsr     GetCharPtr
+.if ULTIMATE
+        lda     a:$0013,x               ; (his own Spirit, as on Advance, 0x805738e:
+.else                                   ; no equipment's)
         lda     a:$0018,x
+.endif
         lsr3
         inc
         sta     $54
         stz     $55
         lda     #0
         xba
+.if ULTIMATE
+        lda     a:$0013,x               ; (his own Spirit, as on Advance, 0x805738e:
+.else                                   ; no equipment's)
         lda     a:$0018,x
+.endif
         lsr
         longa
         clc
@@ -1330,9 +1338,13 @@ CureEffect:
         longi
         lda     $1bbb
         beq     @b827
+.if ULTIMATE
+        jsl     CureShare9              ; shared by those it can heal (menu/mag9.asm)
+.else
         longa
         lda     $57
         lsr2
+.endif
         bra     @b82b
 @b827:  longa
         lda     $57
@@ -1432,7 +1444,11 @@ _01b8a8:
         bpl     @b8db
         and     #$7f
         sta     a:$0003,x
+.if ULTIMATE
+        lda     a:$0011,x               ; (his own Vitality: Advance, 0x80578b4)
+.else
         lda     a:$0016,x
+.endif
         sta     $43
         longa
         lda     $43
