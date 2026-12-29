@@ -34,7 +34,11 @@ NPCScriptPtrs:
         make_ptr_tbl_rel NPCScript, $0200
 
 ; 13/9c00
+.if ULTIMATE
+        .include "../build/u/npc_script.asm"        ; (tools/event_patch.py PEOPLE)
+.else
         .include .sprintf("data/npc_script_%s.asm", LANG_SUFFIX)
+.endif
 
 .popseg
 

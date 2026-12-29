@@ -52,6 +52,17 @@ def one(job):
         if vs.get(s, 0) & 3:
             for t in want & reach(vs, s) - reach(us, s):
                 lost.setdefault(t, s)
+    # the ways back to the map before ($10) that the SNES reaches: one of them, or one
+    # beside it, is reached here too. Until 2026-12-28 nobody looked: no way up again
+    # from three floors of the last dungeon
+    back = {c for c, v in S.items() if v[1] & 0x10 and v[2] is None and not v[1] & 0x80}
+    ours = {c for c in us if conv.flags[c] & 0x10 and not conv.flags[c] & 0x80}
+    for s in sorted(ent.get(mid, ())):
+        if vs.get(s, 0) & 3:
+            got = reach(us, s) & ours
+            for x, y in sorted(reach(vs, s) & back):
+                if not got & {(x, y), (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)}:
+                    lost.setdefault((x, y), s)
     # exits and events answer on the same cells: $80 by the map's list, $10 back
     # to the map before. (Six records on cells without $80 were live until
     # 2026-12-23: a wall of the Tower of Babil sent one to Mysidia; the Sealed

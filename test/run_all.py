@@ -87,6 +87,16 @@ add('upper_play', PY + ['test/v3/upper_play.py'], lambda o: '-> ok' in o, after=
 add('sealed_play', PY + ['test/v3/sealed_play.py'], lambda o: '-> ok' in o, after='upper_play')
 add('giant_play', PY + ['test/v3/giant_play.py'], lambda o: '-> ok' in o, after='sealed_play')
 add('zemus_play', PY + ['test/v3/zemus_play.py'], lambda o: '-> ok' in o, after='giant_play')
+# what is not in the story's way: the land of the summons, the Sylphs (before the Giant, and late), the tail
+# collector, Odin and Excalibur, Bahamut, the last dungeon's side rooms
+for t, a, u in (('feymarch_play', [], 'giant_play'), ('sylph_play', [], 'sealed_play'),
+                ('sylph_late', ['late'], 'feymarch_play'), ('grotto_play', [], 'feymarch_play'),
+                ('bahamut_play', [], 'grotto_play'), ('depths_play', [], 'zemus_play')):
+    add(t, PY + ['test/v3/%s.py' % ('sylph_play' if a else t)] + ['rom/ff4u.sfc'] * bool(a) + a, arrow, after=u)
+for k in '12345':                                               # (every town, castle and side cave of both worlds)
+    add('places_' + k, PY + ['test/v3/places_play.py', 'rom/ff4u.sfc', 'part', k], arrow, after='grotto_play', secs=12000)
+add('hot_floor', PY + ['test/v3/hot_floor.py'], arrow)          # (ground that hurts, a poisoned step)
+add('people_states', PY + ['test/v3/people_states.py'], arrow)  # (who says what when)
 add('effects', PY + ['test/v3/effects.py', '-j', os.environ.get('FF4_JOBS', '2')], lambda o: '-> ok' in o)
 add('hits', PY + ['test/v3/hits.py', '-j', '2'], lambda o: '-> ok' in o)
 add('summons', PY + ['test/v3/summons.py', '-j', '2'], lambda o: '-> ok' in o)
@@ -143,6 +153,7 @@ add('title_menu', PY + ['test/v3/title_menu.py'], lambda o: '-> ok' in o)
 for t in ('walk_steps', 'face_npcs', 'battle_start'):    # (what the player saw, 2026-12-21)
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
 add('over_bridge', PY + ['test/v3/over_bridge.py'], lambda o: '-> ok' in o)     # (seen on a walkway over another way)
+add('treasures', PY + ['test/treasures.py'], lambda o: '-> ok' in o)    # (where Advance has them, and to be reached)
 add('levels', PY + ['test/levels.py'], lambda o: '-> ok' in o)      # (every map can be walked through)
 for t in ('inn_layers', 'mist_fx', 'b_clean', 'far_floor', 'scenes_sky'):                          # (the way to Kaipo, 2026-12-22)
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)

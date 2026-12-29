@@ -17,12 +17,16 @@ MovePlayer:
 @a871:  lda     $ab
         bne     @a878
         jmp     @a940       ; return if player is not moving
+.if ULTIMATE
+@a878:                                  ; (hot ground: Advance's blocks, Mosaic9)
+.else
 @a878:  lda     $c1
         beq     @a884       ; branch if no floor damage
         lda     $7b
         and     #$08
         bne     @a884
         inc     $c4         ; invert map colors every 8 frames
+.endif
 @a884:  inc     $7b         ; increment party frame counter
         lda     $ac         ; party movement speed
         tax

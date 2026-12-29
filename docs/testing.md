@@ -7,8 +7,8 @@ Advance port changed or added.
 
 ## Files
 
-- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w68 (CRC32
-  `2F95A251`: the changes below). The name is always this one, so that your
+- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w69 (CRC32
+  `B0C8E686`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -18,7 +18,34 @@ Advance port changed or added.
   plays them (Mesen 2 does not load this 8 MB ROM yet: black screen; bsnes
   untested). Without them the game plays normally, just without movies.
 
-## Changed since the last ROM (w67, `3CB96BAE`)
+## Changed since the last ROM (w68, `2F95A251`)
+
+Everything that is not in the story's way was played from its beginning to its end by script,
+every step and frame looked at: the land of the summons (Asura, Leviathan), the Sylphs and
+Yang, the tail collector, Odin, Excalibur, Bahamut, the Hummingways, and the last dungeon's
+side rooms with their guarded weapons. All of it can be done; found on the way:
+
+- Ground that hurts (the lava on the way to the land of the summons, the Sylph Cave's green
+  ground): the map goes into blocks for a moment with each step, as on Advance. Until now its
+  colours turned negative, as on the SNES. The same for walking with somebody poisoned.
+- Four floors of Advance's new dungeons have such ground, and it did nothing here. It costs
+  50 HP a step now, as there.
+- The Sylphs around Yang: "all better now" only once he has left; until then they go on
+  nursing him, as on Advance.
+- Four ways back up were walls: on three floors of the last dungeon (in the lower half of
+  one of them you could then only walk in a circle, or use Teleport), and from the room
+  under Kaipo's inn. If you saved in one of them, load the save with this ROM: the stairs
+  are open.
+- Two chests in the store of Fabul's castle and one pot in Mist could not be reached: Advance
+  has them a step or two away from where the SNES has them, and here they were in the wall.
+  All treasures were compared: they stand where Advance has them now (eight had to move).
+- Nine chests hold what they hold on Advance (they had the SNES's things): one each in Baron,
+  Agart, Mt. Hobs, the Sealed Cave and one of Babil's rooms, two in Eblan's castle and two in
+  another of Babil's rooms. A chest that is open already stays open.
+- Please check: the lava cave, a walk while poisoned, the four Sylphs before and after the
+  Giant of Babil, Fabul's store.
+
+## Changed in w68 (since w67, `3CB96BAE`)
 
 - Whoever walks over something he can also walk under is seen now, as on Advance: the
   walkway over Baron's gate hid him (Baron's walls are in front of the people there, on

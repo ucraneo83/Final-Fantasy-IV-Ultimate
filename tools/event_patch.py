@@ -7,7 +7,9 @@ writes <out.asm> (same labels) with those commands turned into
 ex/movie.asm (3 bytes a hook: movie id or $FF, original special, mode 0 =
 movie, 1 = follow).
 
-Usage: python3 -I event_patch.py <out.asm> <hooks.asm>
+<npcs.asm>: field/data/npc_script_jp.asm with PEOPLE.
+
+Usage: python3 -I event_patch.py <out.asm> <hooks.asm> <npcs.asm>
 """
 import os
 import re
@@ -34,6 +36,25 @@ LINES = {(0x47, 86): ("ef03", "ef0a"), (0x84, 13): ("f0a4", "f6a7"),
 MORE = {(0xE6, 1014): ("fefd13", "f6ae"), (0xD3, 72): ("fff198", "f6b1")}
 
 
+# who says what when: npc: (what is there, what is put at its start)
+# the four Sylphs round Yang: "he is all better" (the last one: "our regards") only once he is
+# gone as well ($48), not as soon as Rydia can call them ($54), as on Advance: until then they
+# go on nursing him. The SNES has those lines and never says them (all 429 people were compared
+# by their conditions, 2026-12-28)
+PEOPLE = {n: ("fe54ff01", "fe54fe48ff02" if n == 0x190 else "fe54fe48ff01") for n in (0x18D, 0x18E, 0x18F, 0x190)}
+
+
+def people(out_path):
+    src = open("field/data/npc_script_jp.asm").read()
+    for n, (old, new) in PEOPLE.items():
+        a = "NPCScript_%04x:\n        .byte   " % n
+        i = src.index(a) + len(a)
+        old, new = (",".join("$" + t[k:k + 2] for k in range(0, len(t), 2)) for t in (old, new))
+        assert src[i:].startswith(old), n
+        src = src[:i] + new + src[i + len(old):]
+    open(out_path, "w").write(src)
+
+
 def load_hooks(path):
     hooks = []
     for line in open(path):
@@ -54,7 +75,8 @@ def load_hooks(path):
 
 
 def main():
-    out_path, hooks_path = sys.argv[1:3]
+    out_path, hooks_path, npcs_path = sys.argv[1:4]
+    people(npcs_path)
     here = os.path.dirname(os.path.abspath(__file__))
     hooks = load_hooks(os.path.join(here, "movie_hooks.txt"))
     src = open("field/data/event_script_jp.asm").read()

@@ -148,6 +148,57 @@ No:     rtl
 .endproc
 .export Over9
 
+; [ field nmi: the map in blocks, a := hMOSAIC ]
+; As on Advance: $c2 (someone is poisoned) at every step, $c1 (hot ground) for
+; the first 11 pixels of one; the blocks go by the pixels of the step he has
+; done: 0-4 and back to 0, twice, + 1. (Until 2026-12-28 the SNES's: blocks by
+; the clock for poison, the map's colours turned around on hot ground.)
+; dp $0600, db 0, a8
+.proc Mosaic9
+        lda     $c1
+        ora     $c2
+        beq     No
+        lda     $ab                     ; he walks,
+        beq     Off
+        lda     $d9                     ; no wipe, no event, on foot
+        ora     $b1
+        ora     a:$1704
+        bne     No
+        lda     $5a                     ; pixels into the cell: right, down
+        ora     $5c
+        and     #$0f
+        sta     $77
+        lda     $ab                     ; 1 up, 2 right, 3 down, 4 left
+        and     #$03
+        cmp     #$02
+        bcs     :+
+        lda     #$10                    ; up, left: from the other side
+        sec
+        sbc     $77
+        and     #$0f
+        sta     $77
+:       lda     $c2
+        bne     :+
+        lda     $77
+        cmp     #$0c
+        bcs     Off
+:       lda     $77
+        and     #$07
+        cmp     #$05
+        bcc     :+
+        eor     #$07                    ; 5, 6, 7: 3, 2, 1
+        inc
+:       asl4
+        ora     #$03
+        sta     $77
+        rtl
+Off:    lda     #$03
+        sta     $77
+No:     lda     $77
+        rtl
+.endproc
+.export Mosaic9
+
 .proc CopyLong9
         ldy     #0
 :       lda     [$18],y

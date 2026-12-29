@@ -68,11 +68,18 @@ $(U_NAMES) &: $(GBA_ROM) tools/gba_names.py tools/gba_ai.py tools/gba_text.py to
 	$(PYTHON) -I tools/gba_names.py $(GBA_ROM) build/u
 
 # event scripts with the movie hooks (tools/movie_hooks.txt)
-U_EVENTS = build/u/event_script.asm build/u/movie_hooks.asm
-$(U_EVENTS) &: field/data/event_script_jp.asm tools/event_patch.py tools/movie_hooks.txt
+U_EVENTS = build/u/event_script.asm build/u/movie_hooks.asm build/u/npc_script.asm
+$(U_EVENTS) &: field/data/event_script_jp.asm field/data/npc_script_jp.asm tools/event_patch.py tools/movie_hooks.txt
 	mkdir -p build/u
 	$(PYTHON) -I tools/event_patch.py $(U_EVENTS)
 gba-names: $(U_EVENTS)
+
+# treasures where and as Advance has them
+U_TREAS = build/u/map_triggers1.asm build/u/map_triggers2.asm
+$(U_TREAS) &: field/data/map_triggers1_jp.asm field/data/map_triggers2_jp.asm tools/gba_treasures.py tools/gba_field.py
+	mkdir -p build/u
+	$(PYTHON) -I tools/gba_treasures.py $(U_TREAS)
+gba-names: $(U_TREAS)
 
 # FF4 Advance data changes (tools/gba_data.py, docs/notes/gba_data.md)
 U_DATA = build/u/attack_prop.asm build/u/item_price.asm build/u/item_proxy.asm build/u/equip_prop9.asm build/u/item_mask9.asm build/u/element_status.asm build/u/shop9.asm build/u/monster9.asm build/u/battle9.asm build/u/ai9.asm build/u/monster_pos9.asm

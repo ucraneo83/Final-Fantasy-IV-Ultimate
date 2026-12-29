@@ -262,13 +262,25 @@ class Player:
                 if d > 0.3:
                     self.note('portrait', (self.w.pos()[0], n), 'sprite %s changes (%d%%)' % (n, 100 * d))
 
+    def under(self):
+        """Advance's front layer is all over the cell he stands on"""
+        sys.path.insert(0, 'test')
+        import levels
+        m, x, y = self.w.pos()
+        parts = dict(j for j, _ in levels.the_plan()).get(m)
+        if not parts:
+            return False
+        levels.conv.compose(m, parts, levels.snes, walk_only=True)
+        return (x, y) in levels.conv.cover
+
     def seen(self, W):
         """the party, on the screen's middle, is to be seen (400 frames without:
         nobody was, on the maps with a far floor, until 2026-12-22)"""
         objs = [k for k in range(128) if 108 <= W[0x300 + 4 * k] <= 124 and 100 <= W[0x301 + 4 * k] <= 118]
         if not objs or W[0x6DF] or max(self.e.rgb()[2]) < 200:
             return
-        if self.w.pos() == (0x24, 15, 26):                   # (Baron's gate: under its arch, as on Advance)
+        # (the way behind Kokkol's furnace, an ice column of $16B: looked at, as on Advance)
+        if self.w.pos() in ((0x102, 7, 6), (0x16B, 6, 20)):
             return
         cols = set()
         for k in objs:
@@ -282,7 +294,10 @@ class Player:
         n = sum(tuple(int(v) for v in q) in cols for q in a)
         self.hid = self.hid + 1 if n < 30 else 0
         if self.hid == 50:
-            self.note('seen', self.w.pos()[0], 'the party is not to be seen')
+            if self.under():
+                print('behind Advance\'s front layer at', self.where(), flush=True)
+            else:
+                self.note('seen', self.w.pos()[0], 'the party is not to be seen')
 
     def layers(self, W, v):
         """a map drawn from the GBA: the tiles of both layers in vram around the
@@ -455,6 +470,26 @@ class Player:
             self.idle()
             self.e.run(wait)
 
+    def give_way(self, gx, gy, limit=6000):
+        """someone sits at the end of a way one cell wide: back to where there is
+        room to pass, until nobody is on the way's next cells"""
+        def crowd():
+            W = self.e.wram()
+            w = W[0x1CBA2] or 32
+            return {(i % w, i // w) for i in range(64 * w) if 0x80 <= W[0x14C00 + i] < 0xFF}
+        cells, _ = self.flood()
+        _, x, y = self.w.pos()
+        wide = [(len(q), c) for c in cells if 3 < abs(c[0] - x) + abs(c[1] - y) < 13
+                and sum((c[0] + i, c[1] + j) in cells for i in (-1, 0, 1) for j in (-1, 0, 1)) == 9
+                for q in [self.w.path(*c)] if q]
+        if wide:
+            self.w.go(*min(wide)[1], tries=2)
+        for _ in range(limit // 30):
+            q = self.w.path(gx, gy)
+            if not q or not crowd() & set(q[:16]):
+                break
+            self.e.run(30)
+
     def leave(self, m):
         """out of a room by the door to the map before (property byte 1, bit
         4), stepping off it first if the party stands there"""
@@ -525,7 +560,7 @@ class Player:
                 break
             for nx, ny in way[:24]:
                 W = self.e.wram()
-                d = walk.DIRS.get((nx - W[0x1706], ny - W[0x1707]))
+                d = self.toward(W, nx, ny)
                 if d is None or W[0x1700] != w0 or self.fighting(W) or not self.w.step(d):
                     break
         self.idle(900)
@@ -536,6 +571,12 @@ class Player:
     def mask(self):
         """the moon is 64 cells round, the others 256 (field/move.asm)"""
         return 63 if self.e.wram()[0x1700] == 2 else 255
+
+    def toward(self, W, nx, ny):
+        """the way to the cell beside him, over the world's edge too"""
+        m = self.mask()
+        h = m + 1 >> 1
+        return walk.DIRS.get(tuple((b - a + h & m) - h for a, b in ((W[0x1706], nx), (W[0x1707], ny))))
 
     def props(self, w):
         """the movement bits of every cell of world w (tools/gba_world.py's)"""
@@ -580,7 +621,8 @@ class Player:
             self.idle(900)
             W = self.e.wram()
             here = (W[0x1706], W[0x1707])
-            way = spread([here], lambda c, n: P[n[1]][n[0]] & 0x10)
+            full = {(W[a], W[a + 1]) for v, a in self.AT.items() if v != 3 and W[a - 1] and W[a + 2] == W[0x1700]}
+            way = spread([here], lambda c, n: P[n[1]][n[0]] & 0x10 and n not in full)     # (round the parked ones)
             goal = next((c for c in foot if c in way and P[c[1]][c[0]] & 1 and c != (gx, gy)), None)
             if goal is None:
                 print('no landing for %d,%d from %s' % (gx, gy, self.where()))
@@ -592,7 +634,7 @@ class Player:
                 path.append(way[path[-1]])
             for nx, ny in path[::-1][1:25]:
                 W = self.e.wram()
-                d = walk.DIRS.get((nx - W[0x1706], ny - W[0x1707]))
+                d = self.toward(W, nx, ny)
                 if d is None or W[0x1704] != 3 or self.fighting(W) or not self.w.step(d):
                     break
         self.e.press('a', 4)
@@ -609,16 +651,19 @@ class Player:
         print('aboard' if self.e.wram()[0x1704] == 3 else 'not aboard', self.where(), flush=True)
         return self.e.wram()[0x1704] == 3
 
-    def meet(self, m, who, tries=40):
+    def meet(self, m, who, tries=40, talks=3):
         """up to one of the people `who` (their places in the map's list), who
         wander, and talk"""
         for _ in range(tries):
+            if not talks:
+                return True
             self.idle(300)
             W = self.e.wram()
             if W[0x1700] != 3 or self.w.pos()[0] != m:
                 return True
             w = W[0x1CBA2] or 32
-            at = [(i % w, i // w) for i in range(64 * w) if W[0x14C00 + i] & 0x7F in who and 0x80 <= W[0x14C00 + i] < 0xFF]
+            at = [(i % w, i // w) for i in range(64 * w)
+                  if W[0x14C00 + i] & 0x7F in who and 0x80 <= W[0x14C00 + i] < 0xFF]
             ways = []
             for x, y in at:
                 for d, (dx, dy) in (('up', (0, 1)), ('down', (0, -1)), ('left', (1, 0)), ('right', (-1, 0))):
@@ -637,6 +682,7 @@ class Player:
                     break
             if n <= 1:
                 self.talk(d, 1500)
+                talks -= 1
         return False
 
     # vehicles in the air: 2 the black chocobo (lands in woods), 4 the
@@ -680,7 +726,7 @@ class Player:
                 path.append(way[path[-1]])
             for nx, ny in path[::-1][1:40]:
                 W = self.e.wram()
-                d = walk.DIRS.get((nx - W[0x1706], ny - W[0x1707]))
+                d = self.toward(W, nx, ny)
                 if d is None or W[0x1704] != v or not self.w.step(d):
                     break
         self.e.press('a', 4)
@@ -717,6 +763,407 @@ class Player:
         if not ok:
             self.note('route', 'aboard%d' % v, 'not aboard vehicle %d' % v)
         return ok
+
+    # -- treasure -------------------------------------------------------------
+    def chest_list(self, m):
+        """the chests of map m, as the map's triggers have them: x, y, what
+        (an item, or -gil / 100 and the like), the fight that guards it"""
+        import gba_field as gf
+        k = 1 if m < 256 else 2
+        b = gf.asm_blocks('field/data/map_triggers%d_jp.asm' % k, 'MapTriggers%d' % k)
+        b = b.get(m & 255, b.get(m, b''))
+        return [(b[i], b[i + 1], b[i + 4] if b[i + 3] & 0x80 else -1, b[i + 3] & 0x3F if b[i + 3] & 0x40 else None)
+                for i in range(0, len(b) - 4, 5) if b[i + 2] == 0xFE]
+
+    def bag(self):
+        W = self.e.wram()
+        out = {}
+        for k in range(48):
+            if W[0x1440 + 2 * k]:
+                out[W[0x1440 + 2 * k]] = out.get(W[0x1440 + 2 * k], 0) + W[0x1441 + 2 * k]
+        return out
+
+    def taken(self, m):
+        """the chests of the map he is on that are open already (field/trigger.asm GetTreasureID)"""
+        W, out = self.e.wram(), set()
+        for k, c in enumerate(self.chest_list(m)):
+            i = k + W[0xFE7]
+            if W[0x12A0 + (i >> 3) + (32 if m > 255 else 0)] >> (i & 7) & 1:
+                out.add(c[:2])
+        return out
+
+    def folk(self):
+        """everybody on this map he can get to, a word each; no to every question, out of every shop"""
+        W, m = self.e.wram(), self.w.pos()[0]
+        w = W[0x1CBA2] or 32
+        who = sorted({W[0x14C00 + i] & 0x7F for i in range(64 * w) if 0x80 <= W[0x14C00 + i] < 0xFF})
+        self.w.answer, self.w.shops, met = 'b', True, 0
+        for k in who:
+            if self.w.pos()[0] != m or self.e.wram()[0x1700] != 3:
+                break
+            met += self.meet(m, (k,), 4, 1)
+        self.w.answer, self.w.shops = 'a', False
+        print('$%03x: %d people, spoken to %d' % (m, len(who), met), flush=True)
+
+    def place(self, m):
+        """every map that can be come to from map m by doors"""
+        out, todo = [], [m]
+        while todo:
+            a = todo.pop()
+            if a not in out:
+                out.append(a)
+                todo += [to for _, _, to in self.doors(a) if to != 'world']
+        return tuple(out)
+
+    def room(self, keep=12):
+        """a bag that has room: with less than eight places left, its first `keep` things only"""
+        W = self.e.wram()
+        if sum(W[0x1440 + 2 * k] == 0 for k in range(48)) < 8:
+            self.e.poke(0x1440 + 2 * keep, bytes(96 - 2 * keep))
+
+    def chests(self, m=None, skip=()):
+        """every chest of this map there is a way to: opened, and what the map
+        says is in it is in the bag. -> those there is no way to"""
+        m = self.w.pos()[0] if m is None else m
+        far, doors = [], {c[:2] for c in self.doors(m)}       # (from a doorway: only who has come by it)
+        for x, y, what, guard in self.chest_list(m):
+            if (x, y) in skip:
+                continue
+            for k in range(12):
+                self.idle()
+                self.room()
+                if self.w.pos()[0] != m:
+                    self.note('route', 'chest%x' % m, 'the chests of $%03x led to %s' % (m, self.where()))
+                    return far
+                at = [(len(q), d, c) for d, c in (('up', (x, y + 1)), ('left', (x + 1, y)), ('right', (x - 1, y)),
+                                                  ('down', (x, y - 1)))
+                      if c == self.w.pos()[1:] or c not in doors
+                      for q in [[] if c == self.w.pos()[1:] else self.w.path(*c)] if q is not None]
+                if not at:
+                    break
+                n, d, c = min(at)
+                if n:
+                    was = self.w.pos()
+                    self.w.go(*c)
+                    if self.w.pos() == was and not self.fighting(self.e.wram()):    # (a swimmer in Troia's
+                        q = self.w.path(*c)                                         # river: back, and wait)
+                        if k < 2:
+                            self.aside(*(q[0] if q else c), 150 + 150 * k)
+                        else:
+                            self.give_way(*c)
+                if self.w.pos()[1:] == c and not self.fighting(self.e.wram()):
+                    break
+            if not at:
+                far.append((x, y))
+                print('no way to the chest %d,%d of $%03x' % (x, y, m), flush=True)
+                continue
+            W = self.e.wram()
+            old, gil, fights = self.bag(), bytes(W[0x16A0:0x16A3]), self.fights
+            self.talk(d, 9000)
+            for _ in range(6):                               # (it comes with the message's end)
+                now = self.bag()
+                if now.get(what, 0) > old.get(what, 0) or what < 0 and bytes(self.e.wram()[0x16A0:0x16A3]) != gil:
+                    break
+                self.e.press('b', 4)
+                self.e.run(40)
+                self.idle(9000)
+                if self.w.pos()[1:] == c and self.bag() == old:      # (a fight came first: once more)
+                    self.talk(d, 9000)
+            W, now = self.e.wram(), self.bag()
+            got = {k: now[k] - old.get(k, 0) for k in now if now[k] != old.get(k, 0)}
+            rich = bytes(W[0x16A0:0x16A3]) != gil
+            print('chest %d,%d of $%03x: %s%s%s' % (x, y, m, {'%02x' % k: v for k, v in got.items()},
+                  ' gil' if rich else '', ' guard %02x, fights %d' % (guard, self.fights - fights)
+                  if guard is not None else ''), flush=True)
+            if what >= 0 and not got.get(what) and old.get(what, 0) < 99 or what < 0 and not rich:
+                self.note('chest', (m, x, y), 'the chest %d,%d of $%03x gave no %s' % (
+                    x, y, m, '%02x' % what if what >= 0 else 'gil'))
+            if guard is not None and self.fights == fights:
+                self.note('chest', (m, x, y, 1), 'nobody guards the chest %d,%d of $%03x' % (x, y, m))
+        return far
+
+    # -- quests ---------------------------------------------------------------
+    def switch(self, n):
+        return self.e.wram()[0x1280 + n // 8] >> n % 8 & 1
+
+    def need(self, what, ok):
+        print('%s: %s' % (what, 'yes' if ok else 'NO'), flush=True)
+        if not ok:
+            self.note('quest', what, what + ': no')
+        return ok
+
+    def way(self, *cells):
+        """map, x, y: onto these cells in turn, each on its map"""
+        for m, x, y in cells:
+            if self.w.pos()[0] != m:
+                self.note('route', 'way%x' % m, 'not on $%03x but at %s' % (m, self.where()))
+                return False
+            self.go(m, [(x, y)])
+            self.idle(9000)
+        return True
+
+    def enter(self, x, y, m):
+        """from the air into the place at x, y of the world, map m"""
+        self.fly(x, y)
+        self.world(x, y)
+        self.idle(9000)
+        if self.w.pos()[0] != m:
+            self.note('route', 'enter%x' % m, 'not in $%03x but at %s' % (m, self.where()))
+
+    def hole(self, down):
+        """aboard the Falcon through the hole near Agart"""
+        w = self.e.wram()[0x1700]
+        self.over(*((106, 212) if down else (113, 16)))
+        self.e.press('a', 4)
+        self.e.run(30)
+        self.idle(20000)
+        self.e.run(400)
+        if self.e.wram()[0x1700] == w:
+            self.note('route', 'hole%d' % down, 'the hole leads nowhere: ' + self.where())
+
+    def whale(self, to):
+        """on foot to the whale, in, and at its big crystal to the other world"""
+        W = self.e.wram()
+        if W[0x1700] != 3:
+            self.world(W[0x1725], W[0x1726])
+            self.e.press('a', 4)
+            self.e.run(300)
+            self.idle(9000)
+        self.go(0x12F, [(7, 11)])
+        self.talk('up', 30000)
+        self.e.run(600)
+        self.idle(60000)
+        if self.e.wram()[0x1700] != to:
+            self.note('route', 'flight', 'the whale is not on world %d: %s' % (to, self.where()))
+
+    def hand(self, d, item, limit=9000):
+        """talk that way; his pages with A until the item window shows, and the item in it"""
+        e = self.e
+        e.poke(0x712, bytes(96))                             # (its list, of the last time)
+        e.press(d, 2)
+        e.run(12)
+        for _ in range(12):
+            e.press('a', 4)
+            self.e.run(90)
+            ids = bytes(e.wram()[0x712:0x772:2])
+            if any(ids):
+                break
+        else:
+            self.note('quest', ('hand', item), 'nobody asks for the item %02x' % item)
+            return
+        if item not in ids:
+            self.note('quest', ('hand', item), 'the item %02x is not in the window' % item)
+        i = max(ids.find(item), 0)
+        for b in ['right'] * (i % 2) + ['down'] * (i // 2):
+            e.press(b, 4)
+            e.run(14)
+        self.shot()
+        e.press('a', 4)
+        e.run(60)
+        self.idle(limit)
+
+    def duel(self, act, frames=2400):
+        """act leads to a fight: its number(s); the test helps only after
+        `frames` frames of the monster's own moves"""
+        seen, helps, n0, check = [], self.w.assist, [], self.check
+        self.w.assist = False
+
+        def late():
+            check()
+            W = self.e.wram()
+            f = W[0x1800] | W[0x1801] << 8
+            if self.fighting(W):
+                if f not in seen:
+                    seen.append(f)
+                    n0.append(self.n)
+                self.w.assist = self.w.assist or self.n > n0[-1] + frames
+        self.check = late
+        act()
+        self.check, self.w.assist = check, helps
+        print('fights', ['$%03x' % f for f in seen], flush=True)
+        return seen
+
+    def summons(self):
+        W = self.e.wram()
+        return [bytes(W[0x1560 + 24 * i:0x1578 + 24 * i]) for i in range(13)]
+
+    def stages(self, stages, after, first, last=None):
+        """each (tag, act, (world, map or None) to end in), a state saved after"""
+        names = [s[0] for s in stages] + [after]
+        try:
+            for k in range(names.index(first), len(stages)):
+                tag, act, (world, m) = stages[k]
+                act()
+                W = self.e.wram()
+                print('%s done: %s, frame %d' % (tag, self.where(), self.n), flush=True)
+                if W[0x1700] != world or (m is not None and self.w.pos()[0] != m):
+                    self.note('route', tag, 'stage %s ended elsewhere' % tag)
+                    break
+                self.save(names[k + 1])
+                if tag == last:
+                    break
+        finally:
+            self.flush()
+        self.done()
+
+    # -- a whole place, every door and every chest ----------------------------
+    def flood(self):
+        """all cells there is a way to from here, off the triggers (walk.py's
+        rules); the triggers beside them are its edge"""
+        W = self.e.wram()
+        w, h = W[walk.EXT], W[walk.EXT + 1]
+        m, x0, y0 = self.w.pos()
+        special = {(x, y) for x, y, *_ in self.doors(m)}
+        def lev(p):
+            return (2 if p & 0x10 else 1 if p & 0x20 else p & 3) if W[0x1CBA0] == 1 else p & 3
+        p = self.w.props(W, x0, y0)[0]
+        start = (x0, y0, W[0x6D2] & 3 if p & 4 else lev(p))
+        seen, q, edge = {start}, deque([start]), set()
+        if self.w.props(W, x0, y0)[1] & 0x10:                # (the stairs he came by)
+            edge.add((x0, y0))
+        while q:
+            c = q.popleft()
+            for dx, dy in walk.DIRS:
+                n = (c[0] + dx, c[1] + dy)
+                if not (0 <= n[0] < w and 0 <= n[1] < h):
+                    continue
+                p0, p1 = self.w.props(W, *n)
+                if not p0 & 7 or not (p0 & 4 or p0 & c[2]):
+                    continue
+                if n in special or p1 & 0x10:                # (events are walked over)
+                    edge.add(n)
+                    continue
+                s = (n[0], n[1], c[2] if p0 & 4 else lev(p0))
+                if s not in seen:
+                    seen.add(s)
+                    q.append(s)
+        return {c[:2] for c in seen}, edge
+
+    def doors(self, m):
+        """map m's triggers that lead elsewhere: x, y, map or 'world'"""
+        import gba_field as gf
+        k = 1 if m < 256 else 2
+        b = gf.asm_blocks('field/data/map_triggers%d_jp.asm' % k, 'MapTriggers%d' % k)
+        b = b.get(m & 255, b.get(m, b''))
+        return [(b[i], b[i + 1], (m & 0x100 | b[i + 2]) if b[i + 2] < 0xFB else 'world')
+                for i in range(0, len(b) - 4, 5) if b[i + 2] < 0xFE]
+
+    tried = frozenset()                                      # (chests seen to; a set of his own: explore() goes on)
+
+    def explore(self, only, end=None, limit=200, off=(), visit=None):
+        """on foot through every door of the maps `only`, every chest on the
+        way; then to the map `end` (or nowhere). off: doors (map, x, y) left alone.
+        visit: map -> what to do there (until it says that it is done).
+        end 'world': out of the place. -> the chests never got to"""
+        arcs, opened, tried, shut = {}, set(), self.tried, {}
+        came = set()
+        first = self.w.pos()
+        if not tried:
+            tried = set()
+
+        def here():
+            m = self.w.pos()[0]
+            cells, edge = self.flood()
+            W = self.e.wram()                                # (not named after a doorway he stands in)
+            inner = cells - {d[:2] for d in self.doors(m)}
+            inner = {c for c in inner if not self.w.props(W, *c)[1] & 0x10} or cells
+            return (m, min(inner)), cells, edge
+
+        def chests(m, cells):
+            todo = [c for c in self.chest_list(m) if (m, c[0], c[1]) not in tried]
+            near = [c for c in todo if {(c[0], c[1] + 1), (c[0], c[1] - 1), (c[0] + 1, c[1]), (c[0] - 1, c[1])} & cells]
+            self.chests(m, skip=[c[:2] for c in self.chest_list(m) if c not in near])
+            tried.update((m, c[0], c[1]) for c in near)
+            shut.update({(m, c[0], c[1]): None for c in todo})
+        for _ in range(limit):
+            self.idle(3000)
+            m = self.w.pos()[0]
+            node, cells, edge = here()
+            if node not in opened:
+                opened.add(node)
+                tried |= {(m, *c) for c in self.taken(m)}
+                chests(m, cells)
+                if visit:
+                    self.room()
+                if visit and m in visit and visit[m]():
+                    del visit[m]
+                node, more, edge = here()
+                if m == self.w.pos()[0] and more - cells:    # (a switch has opened a wall: Damcyan's cellar)
+                    chests(m, more)
+                    node, more, edge = here()
+                m = self.w.pos()[0]
+                opened.add(node)
+            outs = {}
+            W = self.e.wram()
+            back = [c for c in edge if self.w.props(W, *c)[1] & 0x10]
+            for x, y, to in self.doors(m):
+                if (x, y) in edge and (to in only or to == end) and (m, x, y) not in off and \
+                        to not in (outs.get((x - 1, y)), outs.get((x, y - 1))):        # (a wide door: once)
+                    outs[(x, y)] = to
+            if back and (m, *min(back)) not in off:
+                outs[min(back)] = 'back'
+            arcs.setdefault(node, {})
+            for c in outs:
+                arcs[node].setdefault(c, None)
+            # the nearest door not yet tried; then the end
+            prev, q, goal = {node: None}, deque([node]), None
+            ends = []
+            while q and goal is None:
+                a = q.popleft()
+                for c, b in arcs.get(a, {}).items():
+                    if b is None:
+                        t = dict((k[:2], k[2]) for k in self.doors(a[0])).get(c, 'back')
+                        if t == end:                         # (out where he came in, by the ship)
+                            ends.append((a[0] != first[0], abs(c[0] - first[1]) + abs(c[1] - first[2]), len(ends), (a, c)))
+                        elif t != 'back':
+                            goal = (a, c)
+                            break
+                    elif b not in prev:
+                        prev[b] = (a, c)
+                        q.append(b)
+            if goal is None and ends:
+                goal = min(ends)[-1]
+            if goal is None:                                 # (only the way back is left)
+                goal = next(((a, c) for a in prev for c, b in arcs.get(a, {}).items() if b is None), None)
+                if goal is None:
+                    break
+            a, c = goal
+            path = [c]
+            while prev[a]:
+                a, c = prev[a]
+                path.append(c)
+            c = path[-1]
+            if c == self.w.pos()[1:]:
+                near = [(c[0] + dx, c[1] + dy) for dx, dy in walk.DIRS]
+                off_it = [n for n in near if n in cells]
+                if c in back or not off_it:
+                    self.leave(m)
+                else:                                        # (come out on a door of its own: off it and on again)
+                    self.go(m, off_it[:1])
+                    self.go(m, [c])
+            else:
+                self.go(m, [c])
+            self.idle(9000)
+            if self.w.pos()[0] == m and self.w.pos()[1:] == c or self.e.wram()[0x1700] != 3:
+                if self.e.wram()[0x1700] != 3:
+                    print('outside', self.where())
+                    break
+                if arcs[node][c] is None and c not in came:
+                    self.note('route', 'door%x' % m + str(c), 'the door %d,%d of $%03x leads nowhere' % (*c, m))
+                arcs[node].pop(c)
+                continue
+            arcs[node][c] = here()[0]
+            came.add(self.w.pos()[1:])                       # (a stair within a map: no way back by itself)
+            if self.w.pos()[0] == end:
+                break
+            if self.w.pos()[0] not in only:
+                print('out of the place at', self.where())
+                break
+        left = sorted(c for c in shut if c not in tried)
+        print('maps seen %s, chests %d, never got to %s' % (
+            ' '.join('%03x' % m for m in sorted({a[0] for a in arcs})), len(tried),
+            ['%03x %d,%d' % c for c in left]), flush=True)
+        return left
 
     def talk(self, d, limit=900):
         self.e.press(d, 2)

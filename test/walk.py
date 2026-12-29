@@ -9,6 +9,7 @@ a trigger), then a step at a time, waiting out events (dialogue: A).
     w.idle()                # until the player has control again
 """
 from collections import deque
+from heapq import heappop, heappush
 
 LAYOUT, PROP, EXT = 0x15C71, 0x19C80, 0x1CBB0
 DIRS = {(0, -1): 'up', (1, 0): 'right', (0, 1): 'down', (-1, 0): 'left'}
@@ -158,7 +159,8 @@ class Walker:
         return s[0x5000] == 1 and (not s[0x5002] or s[0x5001])
 
     def path(self, gx, gy, blocked=()):
-        """Avoiding trigger cells; through them if there is no other way."""
+        """Avoiding trigger cells; if there is no other way, over as few as can be
+        (not back through the door he came in by, when an event's cell will do)."""
         return self.bfs(gx, gy, blocked, True) or self.bfs(gx, gy, blocked, False)
 
     def bfs(self, gx, gy, blocked, avoid):
@@ -172,10 +174,15 @@ class Walker:
         lev = lambda p: (2 if p & 0x10 else 1 if p & 0x20 else p & 3) if W[0x1CBA0] == 1 else p & 3   # (StairLevel9)
         z0 = W[0x6D2] & 3 if p & 4 else lev(p)   # field dp $0600: $d2 = $06d2
         start = (x0, y0, z0)
-        prev = {start: None}
-        q = deque([start])
+        prev = {}
+        q, done = [(0, 0, 0, start, None)], set()            # (triggers, steps, order)
+        k = 0
         while q:
-            c = q.popleft()
+            t, n_, _, c, came = heappop(q)
+            if c in done:
+                continue
+            done.add(c)
+            prev[c] = came
             if c[:2] == (gx, gy):
                 out = []
                 while prev[c]:
@@ -191,13 +198,13 @@ class Walker:
                 p0, p1 = self.props(W, *n)
                 if not p0 & 7 or not (p0 & 4 or p0 & c[2]):
                     continue
-                if avoid and p1 & 0x80 and n != (gx, gy):   # no trigger on the way
+                if avoid and p1 & 0x90 and n != (gx, gy):   # no trigger on the way, no stair back
                     continue
                 s = (n[0], n[1], c[2] if p0 & 4 else lev(p0))
-                if s in prev:
+                if s in done:
                     continue
-                prev[s] = c
-                q.append(s)
+                k += 1
+                heappush(q, (t + bool(p1 & 0x90 and n != (gx, gy)), n_ + 1, k, s, c))
         return None
 
     def step(self, d):
@@ -218,12 +225,12 @@ class Walker:
     def go(self, gx, gy, tries=6):
         """Walk onto (gx, gy) of this map. -> True when there (or when a
         trigger took the party elsewhere: check pos())."""
-        m0 = self.pos()[0]
+        m0, w0 = self.pos()[0], self.e.wram()[0x1700]
         blocked, failed = set(), set()
         for _ in range(tries):
             self.idle()
             m, x, y = self.pos()
-            if m != m0:
+            if m != m0 or self.e.wram()[0x1700] != w0:       # (out on a world: the map's number stays)
                 return True
             if (x, y) == (gx, gy):
                 return True

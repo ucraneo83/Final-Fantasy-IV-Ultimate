@@ -64,8 +64,13 @@ MapTriggersPtrs:
 .endif
 
 .else
+.if ULTIMATE
+        .include "../build/u/map_triggers1.asm"         ; (tools/gba_treasures.py)
+        .include "../build/u/map_triggers2.asm"
+.else
         .include "data/map_triggers1_jp.asm"
         .include "data/map_triggers2_jp.asm"
+.endif
 .endif
 
 .popseg

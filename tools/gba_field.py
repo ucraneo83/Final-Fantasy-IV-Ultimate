@@ -415,6 +415,17 @@ LOWER_OK = set(range(0x20)) - {1}
 UPPER_OK = {3, 4, 0x10, 0x11, 0x12}
 
 
+# ground that hurts: Advance has a list of maps (0x804dc40: four, then seven), on
+# them the metatile 125 of one layer (0 or 1 of load_map's). Until 2026-12-28 the
+# four new maps' did not.
+HOT_TILE = 125
+HOT = {283: 1, 284: 1, 285: 1, 457: 1, 277: 0, 278: 0, 279: 0, 280: 0, 389: 0, 449: 0, 460: 0}
+
+
+def hot_cell(k, m, gx, gy):
+    return k in HOT and m["layers"][HOT[k]][gy][gx] == HOT_TILE
+
+
 def cell_props(p1, p2, enc=False):
     """SNES tile properties (2 bytes) from the GBA attribute planes."""
     ok1 = p1 in LOWER_OK or p1 >= 0x20
@@ -1058,6 +1069,14 @@ class Converter:
             two = None
             if m["flags"] & 8:
                 two = walk_levels(m, [(x + dx, y + dy) for x, y in self.entrances.get(mid, ())])
+
+            def way_back(gx, gy, b0, b1, kind, m=m):
+                """The SNES's way back a step behind Advance's exit, which is a
+                wall there. Until 2026-12-28 it was one here too: no way up again
+                from $16C's lower half, $16E and $16F."""
+                return b0 & 3 and b1 & 0x10 and kind is None and any(
+                    0x40 <= P[gy + j][gx + i] < 0x80 for P in m["planes"]
+                    for i, j in ((0, 1), (0, -1), (1, 0), (-1, 0)) if 0 <= gy + j < m["h"] and 0 <= gx + i < m["w"])
             for gy in range(m["h"]):
                 for gx in range(m["w"]):
                     x, y = gx - dx, gy - dy
@@ -1068,7 +1087,7 @@ class Converter:
                         # outside the room: empty; a hidden way through it
                         # (free on both) stays one
                         v0, v1, vk = info.get((x, y), (0, 0, None))
-                        if v0 & 3 and (p1 != 1 or p2 != 1 and two is not None):
+                        if v0 & 3 and (p1 != 1 or p2 != 1 and two is not None) or way_back(gx, gy, v0, v1, vk):
                             hidden[(x, y)] = (v0 & 7 | NO_WANDER, v1 & 0x71 | (0x80 if vk else 0))
                         voids.append((x, y))
                         continue
@@ -1117,6 +1136,8 @@ class Converter:
                         b0 = b0 & ~7 | sb0 & 7  # levels and bridge (events and
                                                 # the level switch rely on them:
                                                 # Baron's raised central path)
+                    elif not b0 & 3 and way_back(gx, gy, sb0, sb1, kind):
+                        b0 = b0 & ~7 | sb0 & 7 | NO_WANDER
                     if not any(q) and kind is None and not sb1 & 0x10:
                         if b0 & 3 and sb0 & 3:
                             hidden[(x, y)] = (b0 | NO_WANDER, sb1 & 0x71)
@@ -1135,6 +1156,8 @@ class Converter:
                         b1 |= 0x80              # (a step took its record for an exit:
                                                 # Baron's river, played 2026-12-22, a
                                                 # warp to nowhere)
+                    if k in HOT:                # (one cell of $147 hurt on the SNES only)
+                        b1 = b1 & ~1 | (b0 & 3 and hot_cell(k, m, gx, gy))
                     keys[y][x] = "chest" if kind == "chest" else (q, (b0, b1))
         # rooms the GBA picture leaves out (an SNES map of several rooms of
         # which Advance draws only some, e.g. $08A, $074): a reachable SNES
@@ -1367,6 +1390,8 @@ class Converter:
                     pr = (two[(gx, gy)], 0x40 if enc else 0)
                 if overrides and (gx, gy) in overrides:
                     pr = overrides[(gx, gy)]
+                if pr[0] & 3 and hot_cell(k, m, gx, gy):
+                    pr = (pr[0], pr[1] | 1)
                 ci = p1 - 0x20 if 0x20 <= p1 < 0x40 else (p2 - 0x20 if 0x20 <= p2 < 0x40 else -1)
                 xi = p1 - 0x40 if 0x40 <= p1 < 0x80 else (p2 - 0x40 if 0x40 <= p2 < 0x80 else -1)
                 if xi >= 0:
@@ -1581,7 +1606,7 @@ def snes_triggers(root, mid):
     m = re.search(r"MapTriggers%d_%04x:\n((?:\s+\.byte[^\n]*\n)+)" % (1 if mid < 256 else 2, mid & 0xFF), src)
     if not m:
         return []
-    b = bytes(int(x, 16) for x in re.findall(r"\$([0-9a-fA-F]{2})", m.group(1)))
+    b = treasures(mid, bytes(int(x, 16) for x in re.findall(r"\$([0-9a-fA-F]{2})", m.group(1))))
     return [b[i:i + 5] for i in range(0, len(b) - 4, 5)]
 
 
@@ -1768,12 +1793,39 @@ class AnimTable:
         return out
 
 
+# Treasures Advance has elsewhere or with something else in them: {(SNES map, x, y):
+# (x, y, item or None)}. Its rooms are drawn here, so until 2026-12-28 two chests of
+# Fabul's store and a pot in Mist were in a wall. (test/treasures.py)
+TREASURES = {
+    (0x000, 29, 29): (29, 28, None), (0x001, 29, 20): (27, 20, None), (0x049, 28, 7): (30, 7, None),
+    (0x049, 28, 8): (30, 8, None), (0x049, 28, 9): (30, 9, None), (0x075, 12, 27): (12, 28, None),
+    (0x075, 16, 27): (16, 28, None), (0x14C, 16, 7): (15, 7, None),
+    (0x000, 12, 10): (12, 10, 0xD4), (0x006, 9, 15): (9, 15, 0xB2), (0x064, 1, 6): (1, 6, 0xCF),
+    (0x064, 11, 6): (11, 6, 0xCF), (0x078, 23, 4): (23, 4, 0xCE), (0x119, 6, 3): (6, 3, 0xD1),
+    (0x119, 1, 7): (1, 7, 0xAA), (0x128, 6, 3): (6, 3, 0xCF), (0x14D, 29, 26): (29, 26, 0xCB)}
+
+
+def treasures(mid, b):
+    """map mid's trigger records with TREASURES in them (their order, which is
+    their flags', stays)"""
+    b = bytearray(b)
+    for i in range(0, len(b) - 4, 5):
+        to = TREASURES.get((mid, b[i], b[i + 1])) if b[i + 2] == 0xFE else None
+        if to:
+            b[i:i + 2] = bytes(to[:2])
+            b[i + 4] = b[i + 4] if to[2] is None else to[2]
+    return bytes(b)
+
+
 def asm_blocks(path, prefix):
     """{index: bytes} of the labels prefix_xxxx in a data .asm file."""
     src = open(path).read()
     out = {}
     for m in re.finditer(r"^%s_([0-9a-f]{4}):\n((?:\s+\.byte[^\n]*\n)+)" % prefix, src, re.M):
-        out[int(m.group(1), 16)] = bytes(int(x, 16) for x in re.findall(r"\$([0-9a-fA-F]{2})", m.group(2)))
+        k = int(m.group(1), 16)
+        out[k] = bytes(int(x, 16) for x in re.findall(r"\$([0-9a-fA-F]{2})", m.group(2)))
+        if prefix.startswith("MapTriggers"):
+            out[k] = treasures((256 if prefix[-1] == "2" else 0) | k & 255, out[k])
     return out
 
 
@@ -1815,13 +1867,15 @@ class SnesMaps:
         out = {}
         for i, t in enumerate(lay):
             out[(i % 32, i // 32)] = (tp[2 * t], tp[2 * t + 1], None)
+        was = {(m, x, y): c[1:] for c, (x, y, _) in TREASURES.items() for m in c[:1]}
         for r in snes_triggers(self.root, mid):
             b0, b1, _ = out.get((r[0], r[1]), (0, 0, None))
+            ox, oy = was.get((mid, r[0], r[1]), (r[0], r[1]))   # (its picture on the SNES)
             if r[2] != 0xFE:                # an exit or event answers only on a cell
                 if not b1 & 0x80:           # with flag $80 (six do not: until 2026-12-23
                     continue                # the Sealed Cave's last two rooms led to
                 kind = "trigger"            # each other for ever)
-            elif r[1] < 32 and lay[r[1] * 32 + r[0]] in (CHEST_OPEN, CHEST_SHUT):
+            elif oy < 32 and lay[oy * 32 + ox] in (CHEST_OPEN, CHEST_SHUT):
                 kind = "chest"
             else:
                 kind = "treasure"           # hidden in a pot, barrel, ...
