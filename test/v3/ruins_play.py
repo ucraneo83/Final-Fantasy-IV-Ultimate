@@ -153,6 +153,11 @@ def chests(k):
                             break
                         p.w.go(*min(way)[2])
                         p.idle(9000)
+                    for _ in range(40):                      # (the last chest's window shuts first: he does not turn before)
+                        e.press(min(way)[1], 2)
+                        e.run(12)
+                        if e.wram()[0x1705] == ('up', 'right', 'down', 'left').index(min(way)[1]):
+                            break
                     p.talk(min(way)[1], 9000)
                     b = bytes(e.wram()[0x1440:0x14A0]), bytes(e.wram()[0x16A0:0x16A3])
                     if a[0] != b[0] or t['gil'] and a != b:

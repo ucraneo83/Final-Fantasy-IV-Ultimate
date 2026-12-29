@@ -35,6 +35,7 @@ FACE_FLIP = 0x1AF5A                     # 2: the next page turns with the next n
 class Player:
     def __init__(self, name, rom='rom/ff4u.sfc', assist=True, battles=False):
         self.name, self.rom = name, rom
+        self.rock = {}
         self.crc = '%08x' % zlib.crc32(open(rom, 'rb').read())
         for f in os.listdir(OUT):
             if f.startswith((name + '_bad_', name + '_sheet_')):
@@ -274,18 +275,32 @@ class Player:
         levels.conv.compose(m, parts, levels.snes, walk_only=True)
         return (x, y) in levels.conv.cover
 
+    ROCK = {24: (1, 28), 12: (18,)}                          # tile set: metatiles of solid rock
+
+    def in_rock(self, m, x, y):
+        """a hidden passage of the Cave of Trials or the Ruins: Advance's front layer has rock there"""
+        sys.path[:0] = ['tools']
+        import gba_field as gf
+        if m < gf.FIRST_ID:
+            return False
+        k = m - gf.FIRST_ID
+        k = [a for a, _ in gf.NEW_MAPS][k if k < gf.N_REAL else gf.N_REAL + self.e.sram()[0x4600]]
+        if k not in self.rock:
+            g = gf.load_map(gf.Rom(open('vanilla_gba/ff4a.gba', 'rb').read()), k)
+            self.rock[k] = (gf.bbox(g)[:2], g['layers'][1], self.ROCK.get(g['ts'], ()))
+        (x0, y0), front, rock = self.rock[k]
+        return y + y0 < len(front) and x + x0 < len(front[0]) and front[y + y0][x + x0] in rock
+
     def seen(self, W):
         """the party, on the screen's middle, is to be seen (400 frames without:
         nobody was, on the maps with a far floor, until 2026-12-22)"""
         objs = [k for k in range(128) if 108 <= W[0x300 + 4 * k] <= 124 and 100 <= W[0x301 + 4 * k] <= 118]
         if not objs or W[0x6DF] or max(self.e.rgb()[2]) < 200 or any(W[0x1003 + 64 * k] & 0x10 for k in range(5)):   # (Mini: some dots)
             return
-        # (the way behind Kokkol's furnace, an ice column of $16B, two passages in the rock of the Cave
-        # of Trials: looked at, as on Advance)
+        # (the way behind Kokkol's furnace, an ice column of $16B, the trees of Baron's town: as on Advance)
         m, x, y = self.w.pos()
-        if (m, x, y) in ((0x102, 7, 6), (0x16B, 6, 20)) or m == 0x182 and 32 <= x < 36 and 5 <= y < 7 or \
-                m == 0x183 and 37 <= x < 42 and 10 <= y < 13 or \
-                m == 0x1DE and x == 36 and 24 <= y < 29 and self.e.sram()[0x4600] == 2:     # (GBA 435)
+        if (m, x, y) in ((0x102, 7, 6), (0x16B, 6, 20)) or m == 0x000 and 14 <= x < 18 and y <= 3 or self.in_rock(m, x, y):
+            self.hid = 0
             return
         cols = set()
         for k in objs:
