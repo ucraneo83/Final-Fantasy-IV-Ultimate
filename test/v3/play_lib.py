@@ -45,7 +45,7 @@ class Player:
         self.known = ws.all_shapes()
         self.found, self.n, self.last, self.plain = {}, 0, None, {}
         self.off, self.tiles, self.worlds, self.hid, self.outside = {}, {}, 0, 0, 0
-        self.calm = self.fights = self.looks = self.shifts = 0
+        self.calm = self.fights = self.looks = self.shifts = self.tended = 0
         self.fight, self.sheet, self.sheets, self.every = None, [], 0, 90
         self.w = walk.Walker(self.e, log=lambda *a: None, battles=battles, assist=assist)
         self.checks = True
@@ -275,10 +275,9 @@ class Player:
         levels.conv.compose(m, parts, levels.snes, walk_only=True)
         return (x, y) in levels.conv.cover
 
-    ROCK = {24: (1, 28), 12: (18,)}                          # tile set: metatiles of solid rock
-
     def in_rock(self, m, x, y):
-        """a hidden passage of the Cave of Trials or the Ruins: Advance's front layer has rock there"""
+        """a hidden passage of the Cave of Trials or the Ruins: Advance's front layer has something solid
+        all over the cell (gf.covered; until 2026-12-29 a list of two sets' rocks, without 452's)"""
         sys.path[:0] = ['tools']
         import gba_field as gf
         if m < gf.FIRST_ID:
@@ -286,10 +285,13 @@ class Player:
         k = m - gf.FIRST_ID
         k = [a for a, _ in gf.NEW_MAPS][k if k < gf.N_REAL else gf.N_REAL + self.e.sram()[0x4600]]
         if k not in self.rock:
-            g = gf.load_map(gf.Rom(open('vanilla_gba/ff4a.gba', 'rb').read()), k)
-            self.rock[k] = (gf.bbox(g)[:2], g['layers'][1], self.ROCK.get(g['ts'], ()))
-        (x0, y0), front, rock = self.rock[k]
-        return y + y0 < len(front) and x + x0 < len(front[0]) and front[y + y0][x + x0] in rock
+            rom = gf.Rom(open('vanilla_gba/ff4a.gba', 'rb').read())
+            g = gf.load_map(rom, k)
+            _, gfx, meta = gf.load_tileset(rom, g['ts'])
+            self.rock[k] = (gf.bbox(g)[:2], g['layers'], gf.make_quads(g, meta, gfx))
+        (x0, y0), (back, front), quads = self.rock[k]
+        x, y = x + x0, y + y0
+        return y < len(front) and x < len(front[0]) and front[y][x] != 0 and gf.covered(quads(back[y][x], front[y][x]))
 
     def seen(self, W):
         """the party, on the screen's middle, is to be seen (400 frames without:
@@ -411,16 +413,19 @@ class Player:
 
     # -- the way --------------------------------------------------------------
     def revive(self):
-        """nobody left standing (the last one went by the story; help_battle
-        gives the others HP but not their life): as a player does with a tent"""
+        """after a fight the fallen get up, as a player sees to (help_battle keeps their HP, not
+        their life: until 2026-12-29 only once nobody stood, and the Sealed Cave's doors, one sure
+        death a door, took them one after another); and whenever nobody stands"""
         W = self.e.wram()
         if self.fighting(W) or not self.w.assist or max(self.e.rgb()[2]) < 9:
             return
         here = [0x1000 + 64 * k for k in range(5) if W[0x1000 + 64 * k] & 0x3F]
-        if here and all(W[r + 3] & 0x80 for r in here):
-            print('nobody stands: revived at', self.where(), flush=True)
-            for r in here:
+        down = [r for r in here if W[r + 3] & 0x80]
+        if down and (len(down) == len(here) or self.fights > self.tended):
+            print('%d of %d down: revived at' % (len(down), len(here)), self.where(), flush=True)
+            for r in down:
                 self.e.poke(r + 3, bytes([W[r + 3] & 0x7F]))
+        self.tended = self.fights
 
     def idle(self, limit=600):
         """battles fought (random ones leave the field's control flag set), then
