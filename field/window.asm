@@ -2081,7 +2081,11 @@ update_dlg_irq:
         adc     #$14
         sta     hVTIMEL                 ; set irq scanline
         stz     hVTIMEH
-        ldx     #8
+.if ULTIMATE
+        ldx     #3                      ; (DlgIrqTop9 writes more than the original did: with
+.else                                   ; 8 it ended 13 dots into the picture, and the map
+        ldx     #8                      ; showed through at the left; Mesen, dlg_edge.py)
+.endif
 @b729:  dex
         bne     @b729
 .if ULTIMATE
@@ -2105,7 +2109,11 @@ update_dlg_irq:
         rts
 :
 .endif
+.if ULTIMATE
+        ldx     #6                      ; (as above)
+.else
         ldx     #8                      ; wait a few cycles
+.endif
 @b740:  dex
         bne     @b740
 .if ULTIMATE
