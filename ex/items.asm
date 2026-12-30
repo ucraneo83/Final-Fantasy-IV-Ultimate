@@ -2689,6 +2689,14 @@ Out:    pla
         pla
         clc
         adc     #^MonsterGfxV9_0        ; (one bank after the other: ff4u.lnk)
+        pha
+        lda     f:GFXBUF
+        bpl     Low
+        pla                             ; a boss's: the second eight
+        clc
+        adc     #8
+        rtl
+Low:    pla
         rtl
 :       pla
         clc
@@ -2753,15 +2761,16 @@ Out:    pla
         sec
         rtl
 .a16
-Old:    lda     f:BQ_T                  ; an old monster's 16 colours: by the monster (two
-        sec                             ; bosses can have one form), but for the SNES's
-        sbc     #224 * 16               ; palettes 224 on, a boss in other colours
-        bcc     :+
-        lsr
-        lsr
-        lsr
-        lsr
-        adc     #OLD_RECOLOUR           ; (carry clear: a multiple of 16)
+Old:    lda     f:GFXBUF                ; an old monster's 16 colours: by the monster (two
+        bit     #$0080                  ; bosses can have one form), but some forms have
+        beq     :+                      ; their own ($f49e; not right yet as the tiles are
+        lda     a:$f49e                 ; loaded, but DrawBoss comes after)
+        and     #$003f
+        tax
+        lda     f:BossPalV9,x
+        and     #$00ff
+        beq     :+
+        dec
         bra     :++
 :       lda     f:GFXBUF+1
         and     #$00ff

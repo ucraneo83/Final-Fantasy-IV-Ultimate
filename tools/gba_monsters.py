@@ -361,8 +361,7 @@ OLD_COUNT = 0xE0                         # the SNES's monsters: GBA monsters of 
 # the bosses: per SNES monster, its forms (index of BossGfxProp) -> Advance's picture of
 # it and where that lies in the SNES's (pixels). The SNES's tilemaps stay: each of its
 # tiles becomes what Advance shows there, and no two places of a tile differ but by a few
-# pixels. Not here: $A1, $A2, $A4, $CF, $D6 (other pictures than the SNES's forms) and
-# those Advance made smaller ($B0, $B3, $B4, $BB, $BF, $C0, $C7, $C9).
+# pixels. The others are in REDRAWN; $D6 keeps the SNES's (Advance has no picture of it).
 BOSSES = {
     0x98: {59: (152, 0, 0)}, 0x9A: {61: (154, 0, 0)}, 0xA3: {12: (163, 0, 0)}, 0xA5: {14: (165, 0, 0)},
     0xA6: {15: (166, 0, 0)}, 0xA7: {33: (167, 0, 0)}, 0xA8: {34: (168, 8, 0)}, 0xA9: {35: (169, 0, 16)},
@@ -373,11 +372,30 @@ BOSSES = {
     0xBD: {46: (189, 0, 0), 45: (297, 0, 0)}, 0xBE: {47: (190, -16, 0), 48: (298, 0, 0)}, 0xC1: {15: (193, 0, 0)},
     0xC2: {19: (194, 0, 0)}, 0xC5: {56: (197, 0, 0)}, 0xC6: {58: (198, 0, 0)}, 0xC8: {63: (200, 0, 0)},
     0xD4: {39: (212, 0, 0)}, 0xD5: {60: (213, 0, 0)}, 0xD8: {63: (216, 0, 0)}}
+# bosses whose drawings lie otherwise: tiles and tilemaps (BossMapV9) of our own, on the
+# SNES's field of tiles, standing where the SNES's stand: {form: (picture, x, y)}. Those
+# Advance made smaller for its screen are so here too (the user's decision, 2026-12-30).
+REDRAWN = {
+    0xA1: {0: (325, 0, 0), 1: (288, 0, 0)},                              # the Mist Dragon, its mist
+    0xA2: {4: (162, 0, -8), 5: (314, 0, 0), 6: (315, 0, -8), 7: (316, 0, -8), 8: (317, 0, -8),
+           9: (318, 0, -8), 10: (319, 0, -8), 11: (320, 0, -8)},         # Octomammoth, arm by arm
+    0xA4: {13: (324, 4, 8)},                                             # Mombomb (form 36: the bomb's tiles)
+    0xB0: {41: (176, 4, 8)}, 0xB4: {41: (180, 4, 8)}, 0xB3: {27: (179, 0, 8)},
+    0xBB: {16: (187, 4, 16), 17: (294, 4, 16)}, 0xBF: {28: (299, 0, 0)},
+    0xC0: {54: (192, 0, 7), 53: (300, 0, 7), 55: (301, 0, 7)}, 0xC7: {62: (199, 0, 29)}, 0xC9: {57: (201, 20, 32)},
+    0xCF: {2: (272, 8, 0), 3: (303, 0, 0)}}
+# forms with colours of their own: a picture that has them
+FORM_PAL = {1: 288, 31: 292, 32: 293, 36: 85}
+# ordinary monsters Advance made smaller: where they stand in the SNES's rectangle (on its
+# ground; the flying ones in its middle)
+PLACED = {0x05: (4, 0), 0x0A: (8, 4), 0x16: (4, 9), 0x34: (4, 8), 0x3E: (4, 9), 0x40: (4, 8), 0x41: (4, 16),
+          0x44: (4, 8), 0x48: (8, 4), 0x4A: (4, 9), 0x4F: (4, 8), 0x53: (0, 16), 0x63: (4, 16), 0x65: (4, 0),
+          0x76: (8, 4), 0x77: (4, 0), 0x91: (4, 8), 0xDD: (4, 16)}
 # the same two in their own colours again (Eblan's king and queen; forms 31, 32, the
 # SNES's palettes 224, 225): Advance painted them anew, so their tiles lie behind the
 # others of the set and their tilemaps are ours (BossMapV9)
 RECOLOURED = {31: (0xB9, 292), 32: (0xBA, 293)}
-OLD_BANKS = 7                           # segments ex_mgfv0-6
+OLD_BANKS = 8                           # segments ex_mgfv0-7, the bosses' ex_mgfv8-15
 
 
 def boss_tiles(g, forms, size, prop, maps):
@@ -408,6 +426,35 @@ def boss_tiles(g, forms, size, prop, maps):
                 new.setdefault(c, [dot(k % w * 8 + q % 8, k // w * 8 + q // 8) for q in range(64)])
     assert len(pals) == 1, (forms, len(pals))
     return new, pals[0]
+
+
+def on_field(g, i, dx, dy, w, h):
+    """Advance's picture i on a field of w x h tiles, at dx, dy -> its tiles"""
+    rec, _, gw, gh = gfx_record(g, i)
+    ts = tiles(g, rec)
+
+    def dot(x, y):
+        x, y = x - dx, y - dy
+        if i == 299 and y >= gh * 8:            # (the Demon Wall: its bricks go on to the SNES's height)
+            y -= 32
+            x = x if x < 48 else -1
+        return ts[y // 8 * gw + x // 8][y % 8 * 8 + x % 8] if 0 <= x < gw * 8 and 0 <= y < gh * 8 else 0
+    return [[dot(k % w * 8 + q % 8, k // w * 8 + q // 8) for q in range(64)] for k in range(w * h)]
+
+
+def packed(cells):
+    """a boss's tilemap: tile numbers, None: an empty cell"""
+    tm, k = bytearray(), 0
+    while k < len(cells):
+        n = 1
+        if cells[k] is None:
+            while k + n < len(cells) and cells[k + n] is None and n < 255:
+                n += 1
+            tm += bytes([0xFE, n]) if n > 1 else b"\xff"
+        else:
+            tm.append(cells[k])
+        k += n
+    return tm
 
 
 def old_gfx(g, outdir):
@@ -454,13 +501,29 @@ def old_gfx(g, outdir):
         bmaps[form] = tm
         ts.update({behind[c]: t for c, t in new.items()})
         assert max(ts) <= 0xFD
+    for m, forms in sorted(REDRAWN.items()):
+        uniq = []
+        for form, (i, dx, dy) in forms.items():
+            w, h = size[bprop[form][1] & 63]
+            cells = []
+            for t in on_field(g, i, dx, dy, w, h):
+                if any(t) and t not in uniq:
+                    uniq.append(t)
+                cells.append(uniq.index(t) if any(t) else None)
+            bmaps[form] = packed(cells)
+        assert len(uniq) <= 0xFD, (hex(m), len(uniq))
+        where[m] = len(packs), palette(g, gfx_record(g, next(iter(forms.values()))[0])[0])
+        packs.append((None, dict(enumerate(uniq))))
     packs = [b"".join(snes_4bpp(ts.get(c, [0] * 64)) for c in range(max(ts) + 1)) for _, ts in packs]
-    banks, at, pals, props, kept = [bytearray()], {}, [], [], []
+    banks, at, pals, props, kept = [bytearray() for _ in range(2 * OLD_BANKS)], {}, [], [], []
     for m in range(OLD_COUNT):
         p = prop[m]
         rec, kind, w, h = gfx_record(g, m)
         if m in where:
             data, pal = packs[where[m][0]], where[m][1]
+        elif m in PLACED:
+            pal = palette(g, rec)
+            data = b"".join(snes_4bpp(t) for t in on_field(g, m, *PLACED[m], *size[p[0] & 63]))
         elif p[0] & 0xC0 or kind == 0xFF or size[p[0] & 63] != (w, h):
             props.append(bytes(4))
             kept.append(m)
@@ -470,19 +533,20 @@ def old_gfx(g, outdir):
             assert len(ts) >= w * h and len(pal) == 16, m
             data = b"".join(snes_4bpp(t) for t in ts[:w * h])
         if data not in at:
-            if len(banks[-1]) + len(data) > 0x8000:
-                banks.append(bytearray())
-            at[data] = (len(banks[-1]) >> 3) | (len(banks) - 1) << 12
-            banks[-1] += data
+            n = next(n for n, b in enumerate(banks) if n >= OLD_BANKS * (m in where) and len(b) + len(data) <= 0x8000)
+            assert m in where or n < OLD_BANKS
+            at[data] = (len(banks[n]) >> 3) | n % OLD_BANKS << 12
+            banks[n] += data
         if pal not in pals:
             pals.append(pal)
         props.append(bytes([p[0], pals.index(pal), at[data] & 0xFF, at[data] >> 8]))
-    first = len(pals)
-    for form, pack, new, pal in again:
-        assert bprop[form][2] == 224 + len(pals) - first, form
-        pals.append(pal)
-    assert first <= 224
-    assert len(banks) <= OLD_BANKS and len(pals) <= 256, (len(banks), len(pals))
+    fpal = [0] * 64
+    for form, i in FORM_PAL.items():
+        pal = palette(g, gfx_record(g, i)[0])
+        if pal not in pals:
+            pals.append(pal)
+        fpal[form] = pals.index(pal) + 1
+    assert len(pals) <= 256, len(pals)
     lines = ["; the SNES's monsters, Advance's pictures (tools/gba_monsters.py)", ".pushseg"]
     for n, b in enumerate(banks):
         lines += ['.segment "ex_mgfv%d"' % n, "MonsterGfxV9_%d:" % n]
@@ -494,7 +558,8 @@ def old_gfx(g, outdir):
     lines += ["        .word   " + (".loword(BossMapV9_%d)" % b if b in bmaps else "0") for b in range(64)]
     for b, tm in bmaps.items():
         lines += ["BossMapV9_%d:" % b, "        .byte   " + ",".join("$%02x" % v for v in tm)]
-    lines += ["OLD_RECOLOUR = %d                       ; the palettes of the SNES's 224 on" % first, ".popseg"]
+    lines += ["BossPalV9:                              ; per form: a palette of its own + 1, 0: the monster's",
+              "        .byte   " + ",".join(map(str, fpal)), ".popseg"]
     open(os.path.join(outdir, "monster_gfxv9.asm"), "w").write("\n".join(lines) + "\n")
     print("the SNES's monsters: %d from Advance (%d pictures, %d palettes, %d KB), %d kept" % (
         OLD_COUNT - len(kept), len(at), len(pals), sum(map(len, banks)) // 1024, len(kept)))

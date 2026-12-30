@@ -166,6 +166,8 @@ add('fat_name', PY + ['test/v3/buttons.py', 'fat_name'], lambda o: '-> ok' in o 
 add('magic_screen', PY + ['test/v3/buttons.py', 'magic_screen'], lambda o: '-> ok' in o and '-> buttons ok' in o)
 add('menu_tiles', PY + ['test/v3/menu_tiles.py'], arrow)          # (letters, shades, the hand; the pictures: menu_all.py)
 add('title_menu', PY + ['test/v3/title_menu.py'], lambda o: '-> ok' in o)
+for k in '1234':                                                # (the old monsters, dot by dot as Advance painted them)
+    add('monster_art_' + k, PY + ['test/v3/monster_art.py', k + '/4'], arrow)
 for t in ('walk_steps', 'face_npcs', 'battle_start'):    # (what the player saw, 2026-12-21)
     add(t, PY + ['test/v3/%s.py' % t], lambda o: '-> ok' in o)
 add('over_bridge', PY + ['test/v3/over_bridge.py'], lambda o: '-> ok' in o)     # (seen on a walkway over another way)
