@@ -2417,7 +2417,36 @@ No:     phx                             ; an original: whose actions are its?
         shorta
         lda     f:MonMoon9,x
         sta     f:MOON9
+        lda     f:MonsterAiO9,x         ; one that acts as on Advance?
+        beq     Own                     ; (tools/gba_ai.py originals)
+        phy
+        php
+        sta     f:AI9
+        longa
+        and     #$00ff
+        dec
+        sta     f:BQ_T
+        asl
+        asl
+        clc
+        adc     f:BQ_T                  ; * 5
+        asl
+        asl                             ; * 20
+        tax
+        shorta
+        ldy     #0
+:       lda     f:MonsterPropA9,x
+        sta     a:$289c,y
+        inx
+        iny
+        cpy     #20
+        bne     :-
+        plp
+        ply
         plx
+        sec
+        rtl
+Own:    plx
         clc
         rtl
 .endproc

@@ -7,8 +7,8 @@ Advance port changed or added.
 
 ## Files
 
-- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w71 (CRC32
-  `D3FF00C8`: the changes below). The name is always this one, so that your
+- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w72, in the making (CRC32
+  `9E202AFF`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -18,7 +18,25 @@ Advance port changed or added.
   plays them (Mesen 2 cannot play this ROM: it has no place for an 8 MB LoROM, black screen;
   bsnes untested). Without them the game plays normally, just without movies.
 
-## Changed since the last ROM (w70, `376A25E3`)
+## Changed since the last ROM (w71, `D3FF00C8`)
+
+**The monsters choose as on Advance.** The scripts of all 224 original monsters were compared with
+Advance's; 19 did something else:
+
+- **The Demon Wall** (Sealed Cave) comes a step closer in one turn and strikes in the next. It did both
+  in one turn: your gauges have more than three times as long now until it crushes you.
+- Black Knight and Warrior, when the last one left, answer a blow with Curse and magic with Absorb (it
+  was the other way round). Cockatrice strikes back when magic hits her.
+- The last Baron Warrior fights the party, not himself. The Evil Doll answers fire, ice and lightning
+  only once her Puppeteer is gone.
+- Ice magic no longer costs Spirit and Soul their turn. Zemus's Mind confuses one of the party, not all.
+- Grudge Puppet no longer strikes once more as it leaves the fight.
+- Lunasaur, Scarmiglione (the second fight) and some confused monsters act as on Advance too.
+- Cecil covers against monsters only, not against a friend who is confused, and not while he is
+  magnetized. A confused character casts white magic, or black if he has no white, not both.
+- Please check: the Demon Wall (16 steps until it crushes you), and Cecil's Cover.
+
+## Changed in w71 (since w70, `376A25E3`)
 
 **The rules of battle are Advance's now.** Its own battle code and ours were run side by side on the
 same fighters: every spell, attack, item and blow, and the commands. Most was the same; these were not:

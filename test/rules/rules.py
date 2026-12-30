@@ -396,6 +396,82 @@ def commands():
         note((w.ram[0x2283] >> 7) == want, 'Odin, roll %d%s: %s' % (99 * q >> 8, ', a boss about' if boss else '', 'strikes' if w.ram[0x2283] >> 7 else 'does not'))
 
 
+def local(name):
+    """the address of a cheap label (@afeb) of the battle code"""
+    m = re.search(r'^([0-9A-F]{6})r \d[^\n]*?@%s:' % name, open('battle/obj/battle_jpu.lst').read(), re.M)
+    return 0x38000 + int(m[1], 16)
+
+
+def leave(c):
+    c.pc = c.pull(2) + 1 & 0xFFFF
+
+
+def cover():
+    # Cover (0x869f8): who takes the blow, the one it was meant for or Cecil the paladin
+    diff, took = [], 0
+    for z in range(1500):
+        R = random.Random(z)
+        F = {i: fighter(R, i >= 5, status=[0] * 4) for i in (0, 1, 2, 5)}
+        for i in (0, 1):                            # Cecil; the one attacked
+            for k, b in ((0, 6), (0, 7), (0, 0), (0, 4), (1, 2), (1, 3), (1, 4), (1, 5), (2, 4), (2, 6), (2, 7), (3, 0), (3, 1)):
+                if R.random() < (.05 if i == 0 or k < 3 else .4):
+                    F[i]['status'][k] |= 1 << b
+        att, tg = R.choice((5, 5, 5, 2, 0)), R.choice((1, 1, 1, 0))
+        F[tg]['status'][0] &= 0x3F                  # (nobody strikes the dead: another is chosen before)
+        if att == tg:
+            continue
+        t, w = ready(F, 100, att, tg)
+        t.only.append((0x80A9378, 0x80A93B4))
+        E, M = t.ew, w.ram
+        E[REC + 20 + 10] = 12                       # (the first of the party: the paladin)
+        for i in range(13):
+            E[AC + 144 * i + 72] = i
+            p4(E, AC + 144 * i + 120, int(i in F))
+        E[B + 0x5F0A] = 1
+        t.call(0x80869F8, EW + B, EW + AC + 144 * att)
+        want = ((s4(E, B + 0x5EC8) & 0xFFFFFFFF) - EW - AC) // 144
+        M[0x2700:0x2780] = M[0x2000 + 128 * tg:0x2080 + 128 * tg]
+        M[0x26D1], M[0x355E], M[0xCD], M[0xCE], M[0xD2] = 0xC0, 0, att if att < 5 else att - 5 | 128, tg, att
+        w.hook[local('afeb')] = leave
+        w.call(local('af6f'), M=False, X=True, db=0x7E, limit=60000, sp=0x1FFF)
+        took += want != tg
+        if M[0xCE] != want:
+            diff.append('fight %d (%d on %d): Advance %d, ours %d' % (z, att, tg, want, M[0xCE]))
+    note(not diff and took > 50, 'Cover: 1500 times, %d taken by him%s' % (took, ''.join('; ' + d for d in diff[:2])))
+
+
+def charmed():
+    # a charmed one's magic (0x8b0e4): any of one list, white magic, or black where there is no white
+    bad_ = []
+    for white, black, want in ((range(5), range(3), 'white'), ((), (2, 9), 'black'), ((23,), (), 'white'), ((), (), None)):
+        got = set()
+        for z in range(120):
+            R = random.Random(z)
+            F = {i: fighter(R, i >= 5, status=[0] * 4) for i in (0, 1, 5)}
+            t, w = ready(F, 0, 0, 5)
+            M = w.ram
+            M[0x3536:0x3538] = b'\0\0'
+            for k in range(72):
+                M[0x2C7A + 4 * k], M[0x2C7B + 4 * k] = 0x80, 0
+            for base, some in ((0, white), (24, black)):
+                for k in some:
+                    M[0x2C7A + 4 * (base + k)], M[0x2C7B + 4 * (base + k)] = 0x50, 1 + base + k
+            M[0x90] = 0
+
+            def dice(c):
+                lo, hi = c.x & 255, c.a & 255
+                c.M = False
+                c.seta(R.randint(lo, hi))
+                c.nz(c.a & 255, False)
+                c.X = True
+                leave(c)
+            w.hook[SY['RandXA']] = dice
+            w.call(SY['GetCharmMagic'], M=False, X=True, db=0x7E, limit=200000, sp=0x1FFF)
+            got.add(None if M[0x90] else 'white' if M[0x2052] <= 24 else 'black')
+        if got != {want}:
+            bad_.append('%d white, %d black spells: %s, Advance %s' % (len(white), len(black), sorted(map(str, got)), want))
+    note(not bad_, 'Charmed: %s' % ('; '.join(bad_) or 'one list of magic'))
+
 if __name__ == '__main__':
     ids = [int(a, 16) for a in sys.argv[1:] if a != '-v']
     attacks(ids or range(1, 0xAD), 8)
@@ -403,5 +479,7 @@ if __name__ == '__main__':
         items(6)
         blows(700)
         commands()
+        cover()
+        charmed()
     print('->', '%d BAD' % bad if bad else 'ok')
     sys.exit(bool(bad))

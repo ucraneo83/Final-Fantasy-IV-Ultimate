@@ -512,17 +512,33 @@ GetCharmAttack:
 
 GetCharmMagic:
 @abed:  ldx     $3536       ; pointer to spell list
+.if ULTIMATE
+; Advance (0x8B0E4): one list, white magic (who has none: black)
+@list9: stx     $a9
+        ldy     #24
+.else
         stx     $a9
         ldy     #$0030
+.endif
 @abf5:  lda     $2c7a,x
         bpl     @ac06       ; branch if at least one spell is enabled
         inx4
         dey
         bne     @abf5
         inc     $90
+.if ULTIMATE
+        lda     $90
+        cmp     #2
+        bne     @list9
+        jmp     @ac8b
+@ac06:  stz     $90
+        clr_ax
+        lda     #23
+.else
         jmp     @ac8b
 @ac06:  clr_ax
         lda     #$2f
+.endif
         jsr     RandXA
         tax
         stx     $393d       ; multiply by 4

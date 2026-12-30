@@ -291,6 +291,9 @@ _ad78:  stz     $38e7
         lda     $355e
         bmi     @afeb       ; branch if paladin cecil is not present
         lda     $cd
+.if ULTIMATE
+        bpl     @afeb                   ; only a monster's blow, as on Advance
+.endif                                  ; (0x869F8)
         cmp     $ce
         beq     @afeb       ; branch if self-target
         cmp     $355e
@@ -308,7 +311,11 @@ _ad78:  stz     $38e7
         and     #$3c
         bne     @afe6       ; paralyze, sleep, charm, berserk
         lda     $2005,x
+.if ULTIMATE
+        and     #$d0                    ; nor magnetized, as on Advance
+.else
         and     #$50
+.endif
         bne     @afe6       ; stop or defend ???
         lda     $2006,x
         and     #$01

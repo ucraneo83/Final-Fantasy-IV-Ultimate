@@ -187,6 +187,8 @@ class Walker:
                 break
             t, note = self.action(op, a)
             if t: turns[-1] = turns[-1] + t
+            if op == 0xa9:                       # who leaves reads no further (0xB9990)
+                break
             if note: notes = notes + [note]
             pc = nxt
         self.paths.append((conds, turns, notes))
@@ -399,7 +401,7 @@ def build(rom, first=224, count=59):
     # condition set 0 = "always": the SNES AI skips evaluating set 0 (any
     # other set with condition $FF... would dispatch through entry $FF)
     always = bytes.fromhex("ffffffff")
-    conds, csets, acts, scripts, refs, notes = [always], [(0,)], [], [], [], {}
+    conds, csets, acts, scripts, refs, notes, old_refs = [always], [(0,)], [], [], [], {}, {}
 
     def idx(lst, v):
         if v not in lst:
@@ -418,12 +420,91 @@ def build(rom, first=224, count=59):
         out.append(0xFF)
         return idx(scripts, bytes(out))
 
+    for m, (main, react) in originals().items():
+        old_refs[m] = (script_of(main), script_of(react) if react else None)
     for k in range(count):
         main, react, nt = convert(first + k)
         refs.append((script_of(main), script_of(react) if react else None))
         if nt:
             notes[first + k] = nt
-    return scripts, csets, conds, acts, refs, list(NEW_HP), notes
+    return scripts, csets, conds, acts, refs, list(NEW_HP), notes, old_refs
+
+
+# ---------------------------------------------------------------- original monsters
+CONFUSED, ASLEEP = "00170108", "00170220"
+FOUGHT, MAGIC, ALONE = "0719c000", "0719c200", "0b000000"
+
+
+def snes_scripts(m, moon):
+    """the SNES's own (main, reaction) entries of original monster m:
+    [(condition hex tuple, actions)], with the earth's or the moon's actions"""
+    d = "battle/data/"
+    rec = lambda f, l: [bytes(x) for x in rip_records(d + f, l)]
+    p, scr = rec("monster_prop_jp.asm", "MonsterProp")[m], rec("ai_script_jp.asm", "AIScript")
+    act = rec("ai_action%d_jp.asm" % (moon + 1), "AIAction%d" % (moon + 1))
+    ks, q = [p[8]], 10
+    for bit, n in ((0x80, 3), (0x40, 3), (0x20, 1), (0x10, 1), (0x08, 1), (0x04, 1)):
+        if p[9] & bit:
+            if bit == 4:
+                ks.append(p[q])
+            q += n
+    out = []
+    for k in ks:
+        s = scr[k]
+        out.append([(tuple(COND[c].hex() for c in CONDSCR[s[i]]) if s[i] else (), act[s[i + 1]].rstrip(b"\xff") + b"\xff")
+                    for i in range(0, len(s) - 1, 2)])
+    return (out + [[]])[:2]
+
+
+def originals():
+    """Original monsters that act differently on Advance (test/rules/ai_scripts.py
+    compares all 224): {id: (main, reaction)} as convert() gives them. The SNES's
+    own entries, but for what Advance has otherwise. Not taken over: Dark
+    Bahamut's second turn (0x84 for ever, once his Reflect is gone) and the
+    white magic Advance casts on a hero where a monster was meant ($08, $09
+    without a target), slips of Advance's."""
+    moon = {131, 138, 140, 149, 155}
+    new = {}
+
+    def ed(m, main=None, react=None):
+        a, b = snes_scripts(m, int(m in moon))
+        a = main(a) if main else a
+        b = react(b) if react else b
+        assert [a, b] != snes_scripts(m, int(m in moon)), m
+        new[m] = tuple([(tuple(bytes.fromhex(c) for c in cs if c != "ffffffff"), ac) for cs, ac in e] for e in (a, b))
+
+    def drop(*cs):
+        def go(e):
+            assert any(c == cs for c, _ in e), (cs, e)
+            return [x for x in e if x[0] != cs]
+        return go
+
+    def put(cs, ac):
+        def go(e):
+            assert any(c == cs for c, _ in e), (cs, e)
+            return [(c, bytes.fromhex(ac) + b"\xff" if c == cs else a) for c, a in e]
+        return go
+    AC = lambda c, a: (c, bytes.fromhex(a) + b"\xff")
+    for m in (34, 46, 84):                              # ice does not cost them their turn
+        ed(m, drop("0819c202"))
+    ed(36, drop(MAGIC, ALONE), lambda e: [AC((MAGIC, ALONE), "6b"), AC((MAGIC,), "c0")])
+    ed(41, put((CONFUSED,), "f92492"))
+    ed(44, lambda e: put(("06000000",), "c0")(drop("050000f7")(e)))      # the last one still fights the party
+    ed(67, react=lambda e: [AC((FOUGHT, ALONE), "68"), AC((FOUGHT,), "c0"), AC((MAGIC, ALONE), "85"), AC((MAGIC,), "c0")])
+    ed(75, react=lambda e: [AC((FOUGHT, ALONE), "68"), AC((MAGIC, ALONE), "85")])
+    # Evil Doll: answers -ra magic only once her Puppeteer is gone
+    ed(100, react=lambda e: [(("04000146",) + c, a) for c, a in e])
+    ed(104, lambda e: [AC((CONFUSED,), "f92494")] + e)
+    ed(131, put((), "c0fec0fe03fec0"))                  # Confuse: one of the party
+    ed(138, put((CONFUSED,), "f9186e"))                 # confused: every other monster
+    ed(140, put((CONFUSED,), "f91871fef918c0"))
+    ed(155, put((CONFUSED,), "f918c0"))
+    ed(149, lambda e: [AC((ALONE,), "96")] + put(("02000001",), "f91826")(e), lambda e: drop(ALONE)(e)[::-1])
+    ed(165, put((ALONE,), "23"))
+    ed(191, put((), "affec0f401"))                      # Demon Wall: a step, then a blow
+    for m in (208, 209):
+        ed(m, drop(CONFUSED))
+    return new
 
 
 # monsters whose SNES script is another thing than Advance's (story battles,

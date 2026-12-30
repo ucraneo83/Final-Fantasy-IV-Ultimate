@@ -429,7 +429,7 @@ def monsters9(g, outdir):
 
     import math
     import gba_ai
-    scripts, csets, conds, acts, ai_refs, new_hp, notes = gba_ai.build(g)
+    scripts, csets, conds, acts, ai_refs, new_hp, notes, old_refs = gba_ai.build(g)
     ai9(g, outdir, scripts, csets, conds, acts, new_hp)
     recs, hp_hi, xp, gil, gp, ai_own, drops = [], [], [], [], [], [], []
     own = [g[MONSTERS + (NEW_MONSTER_FIRST + k) * 28:][:28] for k in range(NEW_MONSTERS)]
@@ -497,6 +497,22 @@ def monsters9(g, outdir):
     lines += ["", "MonsterItems9:"] + ["        .byte   " + ",".join("$%02x" % (d & 0xFF) for d in dd) for dd in ff]
     lines += ["MonsterItemsHi9:"] + ["        .byte   " + ",".join("%d" % (d >> 8) for d in dd) for dd in ff]
     lines += ["", "MonsterAI9Own:", "        .byte   " + ",".join("%d" % v for v in ai_own)]
+    # the original monsters whose script is Advance's (gba_ai.originals): 0, or 1 + the
+    # record in MonsterPropA9
+    olds = sorted(old_refs)
+    lines += ["", "MonsterAiO9:", "        .byte   " +
+              ",".join("%d" % (olds.index(m) + 1 if m in olds else 0) for m in range(224))]
+    lines += ["", "MonsterPropA9:"]
+    for m in olds:
+        rec, (main, react) = prop[m], old_refs[m]
+        n = sum(k for bit, k in ((0x80, 3), (0x40, 3), (0x20, 1), (0x10, 1), (0x08, 1)) if rec[9] & bit)
+        b = bytearray(rec[:10 + n])
+        b[8] = main
+        b[9] = b[9] & ~0x04 | (0x04 if react is not None else 0)
+        if react is not None:
+            b.append(react)
+        lines.append("        .byte   " + ",".join("$%02x" % v for v in bytes(b).ljust(20, b"\0")) + "        ; %d" % m)
+    lines += ["", ".export MonsterAiO9, MonsterPropA9"]
     lines += ["", ".export MonsterProp9, MonsterStat9, MonsterAgi9, MonsterHpHi9, MonsterXP9, MonsterGil9, MonsterAI9Own"]
     open(os.path.join(outdir, "monster9.asm"), "w").write("\n".join(lines) + "\n")
 

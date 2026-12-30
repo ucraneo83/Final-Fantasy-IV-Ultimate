@@ -1614,6 +1614,15 @@ def snes_triggers(root, mid):
     return [b[i:i + 5] for i in range(0, len(b) - 4, 5)]
 
 
+# Original maps without Advance's picture (2026-12-29: every trigger, the world's too, every
+# event's $FE and the code that sets $1702 looked through): nobody gets there. $0FB-$0FF are
+# the worlds' numbers; $17E's only door is in a wall and the map is blank; $07C and $09B are
+# the black screen of some scenes.
+NO_WAY = {0x01B, 0x022, 0x023, 0x029, 0x06B, 0x06D, 0x06E, 0x07C, 0x07D, 0x082, 0x095, 0x09B, 0x0AE, 0x0AF, 0x0B1,
+          0x0B2, 0x0B3, 0x0B4, 0x0B8, 0x0BB, 0x0BE, 0x0BF, 0x0C5, 0x0DB, 0x0DC, 0x0DD, 0x0DE, 0x0DF, 0x0F8, 0x0F9,
+          0x0FA, 0x0FB, 0x0FC, 0x0FD, 0x0FE, 0x0FF, 0x10C, 0x11C, 0x130, 0x134, 0x135, 0x139, 0x15D, 0x15E, 0x15F,
+          0x162, 0x166, 0x17D, 0x17E}
+
 # G2: SNES maps G0 did not match, from a reverse match (per SNES map, the
 # GBA map whose metatiles map consistently onto its layout, checked by
 # walkable cells and screenshots): SNES id: [(GBA map, dx, dy)] with GBA
@@ -2523,7 +2532,8 @@ def main():
         if rep_index[mid]:
             notes.set("map_art", mid, "imported")
         else:
-            notes.set("map_art", mid, "kept_snes", "SNES art")
+            notes.set("map_art", mid, *(("unused", "no door, event or code leads there; $07C, $09B: a black screen")
+                                        if mid in NO_WAY else ("kept_snes", "SNES art")))
     for gm in sorted(map_strings):
         for sid in map_strings[gm]:
             notes.set("map_string", sid, "imported")
