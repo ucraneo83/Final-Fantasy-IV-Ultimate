@@ -43,6 +43,10 @@ for n in range(4000):                                        # the others attack
     if n % 160 == 0 and c:
         tap('a', 40)
         tap('a', 40)
+for _ in range(6):                                           # (her turn came between two of those presses: the
+    if e.wram()[0x1823] == 1:                                # second had chosen Attack for her, 2026-12-29)
+        break
+    tap('b', 30)
 e.run(60)
 bad = seen = 0
 

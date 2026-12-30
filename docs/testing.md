@@ -8,7 +8,7 @@ Advance port changed or added.
 ## Files
 
 - `Final Fantasy IV - Ultimate.sfc`: the ROM, version w72, in the making (CRC32
-  `9E202AFF`: the changes below). The name is always this one, so that your
+  `60A1518E`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -34,6 +34,8 @@ Advance's; 19 did something else:
 - Lunasaur, Scarmiglione (the second fight) and some confused monsters act as on Advance too.
 - Cecil covers against monsters only, not against a friend who is confused, and not while he is
   magnetized. A confused character casts white magic, or black if he has no white, not both.
+- Lunar Ruins, the old man's quiz: a number plate stays a plate while you stand on it (it became a
+  black and white scrap, in every version).
 - Please check: the Demon Wall (16 steps until it crushes you), and Cecil's Cover.
 
 ## Changed in w71 (since w70, `376A25E3`)

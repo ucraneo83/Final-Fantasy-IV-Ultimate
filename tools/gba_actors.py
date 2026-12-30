@@ -336,7 +336,9 @@ class Map:
                 for i in range(3):
                     out.append(("PLACE", ORB, 0xCE + i, self.sprite(0xCE + i), 0, 0, 0, 0, 85 * i, 0, ("ref", None)))
             elif op == 0x38:
-                i = 2 * a[0]
+                # (480's number plates ask for a person's pose, 1: past their two pictures; Advance shows
+                # them raised all the same, pose 4. 466's, the same plates, ask for 5: pressed)
+                i = 2 * (4 if self.k == 480 and a[0] == 1 else a[0])
                 out.append(("POSE", self.g[POSES + i] - 1, self.g[POSES + i + 1]))
             elif op == 0x3D:
                 out.append(("HOLD", u16(a, 0)))
