@@ -113,6 +113,7 @@ def main():
     max_party(e)                                 # (level 99, stats, gear)
     from battle import BLACK, THUNDAGA           # the guide (Lunar Leviathan):
     w.battler.plan['mage'] = (BLACK, THUNDAGA)   # Palom Thundaga, Porom heals
+    w.battler.heal_all = True                    # (after Maelstrom one each was not enough: the fight was lost)
     w.idle()
     for i in range(start, len(LEGS)):
         what, args, want, cell, note = LEGS[i]

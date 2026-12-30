@@ -20,9 +20,11 @@ APART = (110, 111, 423, 420, 422)               # (hall.py, ruin_bottom.py)
 
 
 def walk(r, to, shut):
-    """There, not over the cells of shut -> whether he got there"""
-    for _ in range(80):
-        way = r.w.bfs(*to, shut - {to}, False)
+    """There, not over the cells of shut -> whether he got there. Round whoever stands in the way (466's old man, beside
+    the start: in two of the three orders the shortest way leads through him), if there is a way round"""
+    for _ in range(160):
+        full = {(int(p[1]), int(p[2])) for p in r.people()} - {to, r.w.pos()[1:]}
+        way = r.w.bfs(*to, shut - {to} | full, False) or r.w.bfs(*to, shut - {to}, False)
         if not way:
             return way is not None
         here = r.w.pos()[1:]
@@ -187,10 +189,16 @@ def bombs(r):
     assert r.fights
 
 
+DICE = (0, 17, 2)                               # (466: the throw's place in the table, for each of its orders)
 SOLVE = {466: numbers, 474: doors, 478: dragon, 479: chests, 481: toad, 483: bombs}
 
 
-def floor(k, every=0):
+def order(r):
+    """466: which of its three orders this run has"""
+    return r.vm()[tc.V + 0x80 + 2 * 0x2F]
+
+
+def floor(k, every=0, dice=None):
     group = next(ks for ks in ga.FLOORS if k in ks)
     x, y, d = START.get(k) or gf.map_exits(tc.ROM, k)[0][0][1:4]
     who = 'floor%d' % k
@@ -199,7 +207,10 @@ def floor(k, every=0):
     notes = []
     live = '-v' in sys.argv
     ts.Story.log = lambda self, *a: (notes.append(' '.join(map(str, a))), live and print(*a, flush=True))
+    ts.Story.dice = dice
     r = ts.Story(who, every, at=(k, x, y, d >> 1 & 3))
+    if dice is not None:
+        notes.append('order %d' % order(r))
     if k in SOLVE:
         SOLVE[k](r)
     ok = r.play(120)
@@ -208,9 +219,9 @@ def floor(k, every=0):
     return k, ok, notes
 
 
-def played(k, every=0):
+def played(k, every=0, dice=None):
     try:
-        return floor(k, every)
+        return floor(k, every, dice)
     except AssertionError as e:
         return k, False, ['%s' % e.__traceback__.tb_next.tb_next.tb_frame.f_code.co_name + ' did not work out']
 
@@ -220,11 +231,16 @@ def main():
     every = int(args.pop(args.index('--film') + 1)) if '--film' in args else 0
     jobs = int(args.pop(args.index('-j') + 1)) if '-j' in args else 4
     maps = [int(a) for a in args if a.isdigit()] or [ks[0] for ks in ga.FLOORS if ks[0] not in APART]
-    bad = 0
+    bad, orders = 0, set()
+    runs = [(k, d) for k in maps for d in (DICE if k == 466 else (None,))]
     with ProcessPoolExecutor(jobs) as p:
-        for k, ok, notes in p.map(played, maps, [every] * len(maps)):
+        for k, ok, notes in p.map(played, [k for k, _ in runs], [every] * len(runs), [d for _, d in runs]):
+            orders |= {n for n in notes if n.startswith('order ')}
             print(k, 'ok' if ok else 'FAIL', len(notes), '' if ok else ' | '.join(notes[:8] + notes[-4:])[:900], flush=True)
             bad += not ok
+    if 466 in maps and len(orders) != 3:
+        print('BAD 466: only', sorted(orders))
+        bad += 1
     print('-> ok (%d floors)' % len(maps) if not bad else '-> %d FAILED' % bad)
 
 

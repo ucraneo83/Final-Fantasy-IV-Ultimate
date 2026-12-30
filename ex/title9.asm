@@ -51,7 +51,6 @@ Title9Init:
         sta     f:F9_GFX                ; sat a pixel off after a save indoors was
         lda     #$80                    ; looked at, or the Music Player)
         sta     hVMAINC
-        jsr     Rib9Vram
         ldx     #$4000 + TT9_TILES * 16
         stx     hVMADDL
         ldx     #0                      ; the texts (tools/gba_names.py)
@@ -118,70 +117,6 @@ TitleKey9:
         ora     a:$0105
         rtl
 
-; [ the ribbon ULTIMATE between the logo and the crystal: tiles $140 on, lines
-;   84-107 ] (tools/ribbon9.py)
-
-RIB9_ROW        = 10
-RIB9_CG         = TT9_PAL + 2 * 64      ; BG palettes 4 and 5
-
-Rib9Vram:
-        ldx     #$1400
-        stx     hVMADDL
-        longa
-        ldx     #0
-:       lda     f:Rib9Tiles,x
-        sta     hVMDATAL
-        inx2
-        cpx     #RIB9_N * 32
-        bne     :-
-        lda     #$3000 + RIB9_ROW * 32  ; BG2: nothing there
-        sta     hVMADDL
-        lda     #$0140
-        ldy     #4 * 32
-:       sta     hVMDATAL
-        dey
-        bne     :-
-        ldx     #0
-        lda     #$1800 + RIB9_ROW * 32 + (32 - RIB9_W) / 2
-@row:   sta     hVMADDL
-        pha
-        ldy     #RIB9_W
-:       lda     f:Rib9Map,x
-        sta     hVMDATAL
-        inx2
-        dey
-        bne     :-
-        pla
-        clc
-        adc     #32
-        cpx     #4 * RIB9_W * 2
-        bne     @row
-        shorta
-        rts
-
-; [ its colours in the title's fade ] ($0a73: 72 and down to 2, the copyright
-;   line's; seen from 32 on)
-
-Rib9Fade:
-        longa
-        lda     a:$0a73
-        cmp     #32
-        bcs     :++
-        lsr
-        and     #$000e
-        asl5
-        tax
-        ldy     #0
-:       lda     f:Rib9Pal,x
-        sta     a:RIB9_CG,y
-        inx2
-        iny2
-        cpy     #64
-        bne     :-
-:       lda     #0
-        shorta
-        rtl
-
 ; [ the title's colours as after its fade ]
 
 T9Pal:  longa
@@ -198,11 +133,6 @@ T9Pal:  longa
         sta     a:$0ddd
         and     #$001f
         sta     a:$0ddf
-        ldx     #62
-:       lda     f:Rib9Pal,x
-        sta     a:RIB9_CG,x
-        dex2
-        bpl     :-
         shorta
         rts
 
@@ -449,4 +379,4 @@ T9Draw:
         rts
 
 .popseg
-.export Rib9Fade, Title9Init, TitleMenu9, TitleKey9
+.export Title9Init, TitleMenu9, TitleKey9

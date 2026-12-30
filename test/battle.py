@@ -37,6 +37,7 @@ class Battler:
                      'fighter': ('fight',)}
         self.plan.update(plan or {})
         self.opener = {}
+        self.heal_all = False                    # True: Curaja on everyone when more than one is hurt
         self.by_battle = {}                      # battle id -> {role: action}
         self.bid, self.mon = None, 0
         self.reset()
@@ -51,13 +52,14 @@ class Battler:
         return 0 < W[0x1823] <= 0x10
 
     def hurt(self, W):
-        """True if a living party member is under half HP."""
+        """How many living party members are under half HP."""
+        n = 0
         for s in range(5):
             b = 0x2000 + s * 0x80
             hp, mx = W[b + 7] | W[b + 8] << 8, W[b + 9] | W[b + 10] << 8
             if mx and hp and hp * 2 < mx:
-                return True
-        return False
+                n += 1
+        return n
 
     def choose(self, W, slot):
         cid = W[0x1000 + 0x40 * slot] & 0x1F    # (battle slot = party slot)
@@ -65,7 +67,7 @@ class Battler:
         if cid == 5 and (W[0x1800] | W[0x1801] << 8) == 725 and W[0x35F3]:
             return ('cmd', 8)                   # Edward's ghost, scattered once: a song frees it
         if role == 'healer' and self.hurt(W):
-            return (WHITE, CURAJA)
+            return (WHITE, CURAJA, ALL) if self.heal_all and self.hurt(W) > 1 else (WHITE, CURAJA)
         if role in self.opener and slot not in self.opened:
             self.opened.add(slot)
             return self.opener[role]

@@ -8,7 +8,7 @@ Advance port changed or added.
 ## Files
 
 - `Final Fantasy IV - Ultimate.sfc`: the ROM, version w73, in the making (CRC32
-  `30636151`: the changes below). The name is always this one, so that your
+  `83EB5A8C`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -19,6 +19,8 @@ Advance port changed or added.
   bsnes untested). Without them the game plays normally, just without movies.
 
 ## Changed since the last ROM (w72, `60A1518E`)
+
+**The title:** the ribbon with ULTIMATE is gone. The title is the game's own again; its menu stays.
 
 **Sounds of the added maps.** Advance has more sounds than the SNES; the trials and the Lunar Ruins
 asked for five that are not there:
@@ -182,7 +184,7 @@ side rooms with their guarded weapons. All of it can be done; found on the way:
   (it was the nearest one of the SNES's), and so is the falling chime in its middle, which was
   silent.
 - The title: a ribbon with ULTIMATE under the logo, as in the other Ultimate games (our own
-  drawing). It comes with the rest of the title and stays behind the menu.
+  drawing). It comes with the rest of the title and stays behind the menu. (Taken off again in w73.)
 
 ## Changed in w66 (since w65, `D0202272`)
 

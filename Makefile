@@ -122,10 +122,6 @@ build/u/intro9.asm: $(GBA_ROM) tools/gba_intro.py tools/gba_intro.json tools/gba
 U_DATA += build/u/filmsnd9.asm
 build/u/filmsnd9.asm: $(GBA_ROM) tools/gba_film_sounds.py
 	$(PYTHON) -I tools/gba_film_sounds.py $(GBA_ROM) build/u
-# the ribbon under the title's logo (tools/ribbon9.py)
-U_DATA += build/u/ribbon9.asm
-build/u/ribbon9.asm: tools/ribbon9.py tools/ultimate_letters.txt
-	$(PYTHON) -I tools/ribbon9.py build/u
 # the Music Player, and the sound program that tells it the channels' levels
 U_DATA += build/u/music9.asm build/u/spc_data9.asm
 build/u/music9.asm: $(GBA_ROM) tools/gba_music.py tools/gba_text.py tools/gba_font.py tools/gba_lz.py

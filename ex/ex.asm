@@ -203,7 +203,6 @@ VwfBlankGfx:
 .include "../build/u/intro9.asm"
 .segment "ex_intro"
 .include "../build/u/filmsnd9.asm"        ; .. two sounds of its own
-.include "../build/u/ribbon9.asm"         ; the ribbon under the title's logo
 .include "intro9.asm"                  ; Advance's opening film
 .include "../build/u/music9.asm"
 .include "music9.asm"                  ; W3 E3: the Music Player

@@ -48,7 +48,7 @@ if __name__ == '__main__':
     title = want[85]
     side = title.any(-1).any(0)
     ok = side[:128].any() and side[128:].any() and len({p.tobytes() for p in want}) > 60
-    ok = ok and title[84:108].any(-1).any(0)[40:216].all() and not title[84:108, :40].any() and not title[84:108, 216:].any() and not title[108:200, :104].any() and not title[108:200, 152:].any()   # ribbon, crystal
+    ok = ok and not title[84:108].any() and not title[108:200, :104].any() and not title[108:200, 152:].any()   # the logo, nothing under it, the crystal
     bad += not ok
     print('ok  ' if ok else 'BAD ', 'the title is whole, the game goes on')
     if '--shots' in sys.argv:

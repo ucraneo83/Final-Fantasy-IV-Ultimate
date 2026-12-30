@@ -12,6 +12,7 @@ go to build/test/results.json (make progress reads them).
 import concurrent.futures as cf
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -189,6 +190,14 @@ add('trial_cid', PY + ['test/v3/trial_cid.py', '-j', '2'], lambda o: '-> ok' in 
 add('trial_bbg', PY + ['test/v3/trial_bbg.py'], lambda o: '-> ok' in o)          # (battle backgrounds)
 
 
+def verdict(out):
+    """Nothing in it speaks against its `-> ok`: the last arrow with a verdict is ok, no line says BAD. (Until
+    2026-12-30 any `-> ok` in the output was enough: trial_twins_walk prints one for each leg, and its last one,
+    lost, passed)"""
+    said = re.findall(r'-> +(ok|FAIL|\d+ (?:BAD|FAIL))', out)
+    return (not said or said[-1] == 'ok') and not re.search(r'^BAD\b', out, re.M)
+
+
 def run(name):
     cmd, ok, after, secs = T[name]
     t0 = time.time()
@@ -199,11 +208,14 @@ def run(name):
         return name, False, 'timeout after %d s' % secs, time.time() - t0
     out = '\n'.join(l for l in out.splitlines() if 'Map_LoROM' not in l and 'Map_JumboLoROM' not in l)
     try:
-        good = bool(ok(out))
+        good = bool(ok(out)) and r.returncode == 0 and verdict(out)
     except Exception as ex:                      # a crashed test fails
         good, out = False, out + '\n(verdict check: %r)' % ex
     last = out.strip().splitlines()[-1][:110] if out.strip() else '(no output)'
-    if not good:                                 # what it said, whole
+    os.makedirs('build/test/logs', exist_ok=True)
+    with open('build/test/logs/%s.log' % name, 'w') as f:        # what it said, whole, passed or not
+        f.write(out)
+    if not good:
         with open('build/test/fail_%s.log' % name, 'w') as f:
             f.write(out)
         what = [l[:200] for l in out.splitlines() if l.startswith('BAD')]

@@ -102,6 +102,7 @@ def ways(k):
 
 class Story(tc.Room):
     ROM = open('rom/ff4u.sfc', 'rb').read()
+    dice = None
 
     def __init__(self, who, every=0, sets=(), at=None, party=None):
         c = WHO[who]
@@ -118,6 +119,8 @@ class Story(tc.Room):
         for f in range(1300):
             if f in (700, 800, 900):
                 e.press('start' if f < 900 else 'a', 3)
+            if f > 880 and self.dice is not None:    # (what the floor's CRandom takes)
+                e.poke(0x678, bytes((self.dice,)))
             if f > 860 and self.pool >= 0:       # (which floor the one id for them is)
                 ctypes.memmove(e.lib.retro_get_memory_data(0) + 0x4600, bytes((self.pool,)), 1)
                 run9 = bytearray(e.sram()[0x4610:0x4639])         # (the run's list: no floor is in it twice)
