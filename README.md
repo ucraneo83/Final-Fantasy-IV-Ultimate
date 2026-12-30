@@ -17,6 +17,10 @@ made on another machine can differ in a few battle backgrounds, whose colours ar
 Quick start: `npm ci`, `make rip`, `make check` (rebuilds the Japanese 1.1 ROM
 byte for byte), `make gba-text` (decodes the GBA script to `build/gba/`).
 
+## AI disclosure
+
+What this project adds was written with Claude, an AI model from Anthropic, under the maintainer's supervision.
+
 ## Authorship and licence
 
 All code this project adds was built with Claude, from Anthropic, under the
