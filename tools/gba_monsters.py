@@ -357,6 +357,149 @@ def snes_gfx(g, outdir):
     print("monster sprites: %d converted, %d banks" % (sum(own), len(banks)))
 
 
+OLD_COUNT = 0xE0                         # the SNES's monsters: GBA monsters of the same number
+# the bosses: per SNES monster, its forms (index of BossGfxProp) -> Advance's picture of
+# it and where that lies in the SNES's (pixels). The SNES's tilemaps stay: each of its
+# tiles becomes what Advance shows there, and no two places of a tile differ but by a few
+# pixels. Not here: $A1, $A2, $A4, $CF, $D6 (other pictures than the SNES's forms) and
+# those Advance made smaller ($B0, $B3, $B4, $BB, $BF, $C0, $C7, $C9).
+BOSSES = {
+    0x98: {59: (152, 0, 0)}, 0x9A: {61: (154, 0, 0)}, 0xA3: {12: (163, 0, 0)}, 0xA5: {14: (165, 0, 0)},
+    0xA6: {15: (166, 0, 0)}, 0xA7: {33: (167, 0, 0)}, 0xA8: {34: (168, 8, 0)}, 0xA9: {35: (169, 0, 16)},
+    0xAA: {18: (170, 0, 0), 19: (290, 0, 0), 20: (289, -8, 0)}, 0xAB: {23: (171, -8, -8)}, 0xAC: {23: (172, -8, -8)},
+    0xAD: {24: (173, 0, 0)}, 0xAE: {25: (174, 0, 0)}, 0xAF: {26: (175, 0, 0)}, 0xB1: {21: (177, 0, 0), 22: (291, 0, 0)},
+    0xB6: {37: (182, 0, -16)}, 0xB7: {38: (183, 0, 0)}, 0xB8: {37: (184, 0, -16)}, 0xB9: {29: (185, 0, 0)},
+    0xBA: {30: (186, 0, 0)}, 0xBC: {42: (188, 0, 0), 43: (295, 0, 0), 44: (296, 0, 0)},
+    0xBD: {46: (189, 0, 0), 45: (297, 0, 0)}, 0xBE: {47: (190, -16, 0), 48: (298, 0, 0)}, 0xC1: {15: (193, 0, 0)},
+    0xC2: {19: (194, 0, 0)}, 0xC5: {56: (197, 0, 0)}, 0xC6: {58: (198, 0, 0)}, 0xC8: {63: (200, 0, 0)},
+    0xD4: {39: (212, 0, 0)}, 0xD5: {60: (213, 0, 0)}, 0xD8: {63: (216, 0, 0)}}
+# the same two in their own colours again (Eblan's king and queen; forms 31, 32, the
+# SNES's palettes 224, 225): Advance painted them anew, so their tiles lie behind the
+# others of the set and their tilemaps are ours (BossMapV9)
+RECOLOURED = {31: (0xB9, 292), 32: (0xBA, 293)}
+OLD_BANKS = 7                           # segments ex_mgfv0-6
+
+
+def boss_tiles(g, forms, size, prop, maps):
+    """{SNES tile: 64 colours} of these forms from Advance's pictures, and their palette"""
+    new, pals = {}, []
+    for form, (i, dx, dy) in forms.items():
+        rec, _, gw, gh = gfx_record(g, i)
+        ts, pal = tiles(g, rec), palette(g, rec)
+        if pal not in pals:
+            pals.append(pal)
+        w, h = size[prop[form][1] & 63]
+        cells, tm = [], maps[prop[form][4]]
+        k = 0
+        while len(cells) < w * h:
+            c = tm[k]
+            k += 1
+            if c == 0xFE:
+                cells += [None] * tm[k]
+                k += 1
+            else:
+                cells.append(None if c == 0xFF else c)
+
+        def dot(x, y):
+            x, y = x - dx, y - dy
+            return ts[y // 8 * gw + x // 8][y % 8 * 8 + x % 8] if 0 <= x < gw * 8 and 0 <= y < gh * 8 else 0
+        for k, c in enumerate(cells[:w * h]):
+            if c is not None:                   # (the first form's, where two differ)
+                new.setdefault(c, [dot(k % w * 8 + q % 8, k // w * 8 + q // 8) for q in range(64)])
+    assert len(pals) == 1, (forms, len(pals))
+    return new, pals[0]
+
+
+def old_gfx(g, outdir):
+    """monster_gfxv9.asm: the SNES's own monsters as Advance repainted them (the same
+    drawings in 16 colours instead of 8). MonsterGfxPropV9: 4 bytes per monster, as
+    MonsterGfxProp (its size index stays; byte 1 the palette in MonsterPalV9; bytes 2-3
+    offset / 8 and ex_mgfv0 + n), 0,0,0,0: the SNES's picture stays (enemy characters,
+    some bosses, and those whose picture has another size)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import gba_data
+    prop = gba_data.rip_records("btlgfx/data/monster_gfx_prop.asm", "MonsterGfxProp")
+    size = [tuple(b) for b in gba_data.rip_records("btlgfx/data/monster_size.asm", "MonsterGfxSize")]
+    bprop = gba_data.rip_records("btlgfx/data/boss_gfx_prop.asm", "BossGfxProp")
+    maps = gba_data.rip_records("btlgfx/data/boss_tilemap.asm", "BossTilemap")
+    packs, where = [], {}                       # (bosses share their tile sets: as long as they agree)
+    for m in sorted(BOSSES):
+        new, pal = boss_tiles(g, BOSSES[m], size, bprop, maps)
+        src = prop[m][2:4]
+        for i, (a, ts) in enumerate(packs):
+            if a == src and all(ts.get(c, t) == t for c, t in new.items()):
+                ts.update(new)
+                break
+        else:
+            i = len(packs)
+            packs.append((src, new))
+        where[m] = i, pal
+    again, bmaps = [], {}
+    for form, (m, i) in sorted(RECOLOURED.items()):
+        dx, dy = next(iter(BOSSES[m].values()))[1:]
+        new, pal = boss_tiles(g, {form: (i, dx, dy)}, size, bprop, maps)
+        again.append((form, where[m][0], new, pal))
+    for form, pack, new, pal in again:
+        ts = packs[pack][1]
+        behind = {c: max(ts) + 1 + n for n, c in enumerate(sorted(new))}
+        tm, k = bytearray(), 0
+        old = maps[bprop[form][4]]
+        while k < len(old):
+            if old[k] == 0xFE:
+                tm += old[k:k + 2]
+                k += 1
+            else:
+                tm.append(old[k] if old[k] == 0xFF else behind[old[k]])
+            k += 1
+        bmaps[form] = tm
+        ts.update({behind[c]: t for c, t in new.items()})
+        assert max(ts) <= 0xFD
+    packs = [b"".join(snes_4bpp(ts.get(c, [0] * 64)) for c in range(max(ts) + 1)) for _, ts in packs]
+    banks, at, pals, props, kept = [bytearray()], {}, [], [], []
+    for m in range(OLD_COUNT):
+        p = prop[m]
+        rec, kind, w, h = gfx_record(g, m)
+        if m in where:
+            data, pal = packs[where[m][0]], where[m][1]
+        elif p[0] & 0xC0 or kind == 0xFF or size[p[0] & 63] != (w, h):
+            props.append(bytes(4))
+            kept.append(m)
+            continue
+        else:
+            ts, pal = tiles(g, rec), palette(g, rec)
+            assert len(ts) >= w * h and len(pal) == 16, m
+            data = b"".join(snes_4bpp(t) for t in ts[:w * h])
+        if data not in at:
+            if len(banks[-1]) + len(data) > 0x8000:
+                banks.append(bytearray())
+            at[data] = (len(banks[-1]) >> 3) | (len(banks) - 1) << 12
+            banks[-1] += data
+        if pal not in pals:
+            pals.append(pal)
+        props.append(bytes([p[0], pals.index(pal), at[data] & 0xFF, at[data] >> 8]))
+    first = len(pals)
+    for form, pack, new, pal in again:
+        assert bprop[form][2] == 224 + len(pals) - first, form
+        pals.append(pal)
+    assert first <= 224
+    assert len(banks) <= OLD_BANKS and len(pals) <= 256, (len(banks), len(pals))
+    lines = ["; the SNES's monsters, Advance's pictures (tools/gba_monsters.py)", ".pushseg"]
+    for n, b in enumerate(banks):
+        lines += ['.segment "ex_mgfv%d"' % n, "MonsterGfxV9_%d:" % n]
+        lines += ["        .byte   " + ",".join("$%02x" % v for v in b[i:i + 16]) for i in range(0, len(b), 16)]
+    lines += ['.segment "ex_mgfvp"', "MonsterGfxPropV9:"]
+    lines += ["        .byte   " + ",".join("$%02x" % v for v in pp) for pp in props]
+    lines += ["MonsterPalV9:"] + ["        .word   " + ",".join("$%04x" % c for c in pp) for pp in pals]
+    lines += ["BossMapV9:                              ; per form: a tilemap of ours, 0: the SNES's"]
+    lines += ["        .word   " + (".loword(BossMapV9_%d)" % b if b in bmaps else "0") for b in range(64)]
+    for b, tm in bmaps.items():
+        lines += ["BossMapV9_%d:" % b, "        .byte   " + ",".join("$%02x" % v for v in tm)]
+    lines += ["OLD_RECOLOUR = %d                       ; the palettes of the SNES's 224 on" % first, ".popseg"]
+    open(os.path.join(outdir, "monster_gfxv9.asm"), "w").write("\n".join(lines) + "\n")
+    print("the SNES's monsters: %d from Advance (%d pictures, %d palettes, %d KB), %d kept" % (
+        OLD_COUNT - len(kept), len(at), len(pals), sum(map(len, banks)) // 1024, len(kept)))
+
+
 def main():
     g = open(sys.argv[1], "rb").read()
     outdir = sys.argv[2]
@@ -366,6 +509,7 @@ def main():
             print(m, png(g, int(m), os.path.join(outdir, "mon%03d.png" % int(m))))
         return
     snes_gfx(g, outdir)
+    old_gfx(g, outdir)
 
 
 if __name__ == "__main__":

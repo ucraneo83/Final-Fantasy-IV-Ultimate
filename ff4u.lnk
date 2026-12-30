@@ -545,6 +545,14 @@ segments {
     ex_mgfx5: load = bank_bd, type = ro;
     ex_mgfx6: load = bank_be, type = ro;
     ex_mgfx7: load = bank_bf, type = ro;
+    ex_mgfv0: load = bank_41, type = ro;         # the old monsters, as Advance has them (GfxBank9: in a row)
+    ex_mgfv1: load = bank_42, type = ro;
+    ex_mgfv2: load = bank_43, type = ro;
+    ex_mgfv3: load = bank_44, type = ro;
+    ex_mgfv4: load = bank_45, type = ro;
+    ex_mgfv5: load = bank_46, type = ro;
+    ex_mgfv6: load = bank_47, type = ro;
+    ex_mgfvp: load = bank_48, type = ro;
     ex_field: load = bank_c0, type = ro;     # P4: new field maps (ex/field9.asm)
     ex_map0: load = bank_c1, type = ro;
     ex_map1: load = bank_c2, type = ro;

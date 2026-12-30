@@ -1528,7 +1528,11 @@ _16fff6:
 .segment "battle_char_gfx"
 
 ; 1a/8000
+.if ULTIMATE
+        .include "../build/u/battle_char_gfx9.asm"  ; (seven tiles are Advance's: tools/gba_sprites.py)
+.else
         .include "gfx/battle_char_gfx.asm"
+.endif
 
 ; ------------------------------------------------------------------------------
 

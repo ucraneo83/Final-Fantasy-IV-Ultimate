@@ -2280,8 +2280,11 @@ GFXBUF          = $7fcb8c               ; 4: MonsterGfxProp entry being read
 
         .include "../build/u/battle9.asm"       ; BattleProp9, BattleHi9 (768)
         .include "../build/u/monster_gfx9.asm"  ; the new monsters' sprites
+        .include "../build/u/monster_gfxv9.asm" ; the SNES's monsters, as Advance has them
+OLD_COUNT       = $e0                   ; (tools/gba_monsters.py)
 .segment "ex_items"
-GFX9_OWN        = $7fcb90               ; 1: the monster being loaded uses MonsterGfx9
+GFX9_OWN        = $7fcb90               ; 1: the monster being loaded uses MonsterGfx9,
+                                        ; 2: MonsterGfxV9 (the size is the SNES's)
 
 .a8
 .i16
@@ -2600,7 +2603,18 @@ Ix:     pha
         asl
         asl
         tax
-        lda     f:MonsterGfxProp,x
+        cpx     #OLD_COUNT * 4
+        bcs     Snes
+        lda     f:MonsterGfxPropV9,x    ; Advance's picture?
+        ora     f:MonsterGfxPropV9+2,x
+        beq     Snes
+        lda     f:MonsterGfxPropV9,x
+        sta     f:GFXBUF
+        lda     f:MonsterGfxPropV9+2,x
+        sta     f:GFXBUF+2
+        lda     #2
+        bra     Own
+Snes:   lda     f:MonsterGfxProp,x
         sta     f:GFXBUF
         lda     f:MonsterGfxProp+2,x
         sta     f:GFXBUF+2
@@ -2625,10 +2639,36 @@ Own:    shorta
         rtl
 .endproc
 
+; [ ChangeBossFrame, slot y (a: the form): GFXBUF is that monster's, not the last one drawn's ]
+.proc FrameProp9
+        php
+        pha
+        phx
+        phy
+        lda     $0a
+        pha
+        lda     a:$29b5,y
+        cmp     #$ff
+        beq     Out
+        sta     $0a
+        tax
+        lda     a:$29b1,x
+        jsl     GfxPropBuf
+Out:    pla
+        sta     $0a
+        ply
+        plx
+        pla
+        plp
+        rtl
+.endproc
+.export FrameProp9
+
 ; [ loader, normal monster: size byte x (x = size index * 2 (+1)) ]
 .proc GfxSize9
         lda     f:GFX9_OWN
-        bne     :+
+        lsr                             ; (carry: a new monster)
+        bcs     :+
         lda     f:MonsterGfxSize,x
         rtl
 :       lda     f:MonsterGfxSize9,x
@@ -2643,6 +2683,12 @@ Own:    shorta
         pla
         clc
         adc     #$09                    ; ^MonsterGfx1
+        rtl
+:       dec
+        beq     :+
+        pla
+        clc
+        adc     #^MonsterGfxV9_0        ; (one bank after the other: ff4u.lnk)
         rtl
 :       pla
         clc
@@ -2681,6 +2727,9 @@ Own:    shorta
         asl
         asl
         tay                             ; BG palette * 32
+        lda     f:GFX9_OWN
+        and     #$0002
+        bne     Old
         lda     f:BQ_T
         tax
         shorta
@@ -2703,6 +2752,44 @@ Own:    shorta
         jsl     MorePals9               ; (three palettes: ex/pose9.asm)
         sec
         rtl
+.a16
+Old:    lda     f:BQ_T                  ; an old monster's 16 colours: by the monster (two
+        sec                             ; bosses can have one form), but for the SNES's
+        sbc     #224 * 16               ; palettes 224 on, a boss in other colours
+        bcc     :+
+        lsr
+        lsr
+        lsr
+        lsr
+        adc     #OLD_RECOLOUR           ; (carry clear: a multiple of 16)
+        bra     :++
+:       lda     f:GFXBUF+1
+        and     #$00ff
+:       asl
+        asl
+        asl
+        asl
+        asl
+        tax
+        lda     #16
+        sta     f:BQ_T
+:       lda     f:MonsterPalV9,x
+        sta     a:$ed50,y
+        inx
+        inx
+        iny
+        iny
+        lda     f:BQ_T
+        dec
+        sta     f:BQ_T
+        bne     :-
+        shorta                          ; (b = 0)
+        ply
+        plx
+        plp
+        sec
+        rtl
+.a8
 .endproc
 
 .export GfxSize9, GfxBank9, GfxPal9
@@ -2998,7 +3085,8 @@ Hi:     sta     f:THR_HI
 
 .proc BossByte0
         lda     f:GFX9_OWN
-        bne     :+
+        lsr                             ; (carry: a new monster)
+        bcs     :+
         lda     f:BossGfxProp,x
         rtl
 :       lda     f:BossGfxProp9,x
@@ -3007,7 +3095,8 @@ Hi:     sta     f:THR_HI
 
 .proc BossByte1
         lda     f:GFX9_OWN
-        bne     :+
+        lsr                             ; (carry: a new monster)
+        bcs     :+
         lda     f:BossGfxProp+1,x
         rtl
 :       lda     f:BossGfxProp9+1,x
@@ -3016,7 +3105,8 @@ Hi:     sta     f:THR_HI
 
 .proc BossByte2
         lda     f:GFX9_OWN
-        bne     :+
+        lsr                             ; (carry: a new monster)
+        bcs     :+
         lda     f:BossGfxProp+2,x
         rtl
 :       lda     f:BossGfxProp9+2,x
@@ -3026,7 +3116,27 @@ Hi:     sta     f:THR_HI
 ; [ x = tilemap index * 2: $26-$28 = its address ]
 .proc BossTmPtr
         lda     f:GFX9_OWN
-        bne     :+
+        lsr                             ; (carry: a new monster)
+        bcs     :+
+        beq     Snes
+        phx                             ; an old one: has its form ($f49e) a tilemap of ours?
+        longa
+        lda     a:$f49e
+        and     #$003f
+        asl
+        tax
+        lda     f:BossMapV9,x
+        plx
+        cmp     #0
+        beq     None
+        sta     $26
+        lda     #0
+        shorta
+        lda     #^BossMapV9
+        sta     $28
+        rtl
+None:   shorta                          ; (a = 0)
+Snes:
         lda     f:BossTilemapPtrs,x
         sta     $26
         lda     f:BossTilemapPtrs+1,x

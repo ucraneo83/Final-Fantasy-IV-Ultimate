@@ -181,7 +181,16 @@ SH_M            = $7fccbe
         phy
         longa
         lda     $00
-        lsr5
+        bne     :+
+        lda     #2                      ; no tiles of its own (a boss drawn from the first
+        sta     $00                     ; one's): a transfer of 0 bytes would be 64 KB. The
+        shorta                          ; SNES's loader sent 256 tiles there, before those
+        ply                             ; of the party come
+        plx
+        plp
+        rtl
+        .a16
+:       lsr5
         sta     f:SCAN_N
         lda     #16
         sta     f:SCAN_W

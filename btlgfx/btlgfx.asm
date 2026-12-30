@@ -37,7 +37,7 @@
 .import DblJump9, Final9, LunarGfx9, BossSmall9, ItemAnim9, ItemAnim9x, OdinFrame9, PosePre9, PoseCmd9, Slot9, Ghost9, NextForm9
 .export UpdateBG1Tiles_far, ModifyBG1Tiles, BossTransition_far, PlaySfx_far, WaitFrame_far, TfrLeft9, MagicAnim9, TfrRight9, _02cc5e
 .export UpdateShakeMonstersOnly, DisableShakeBG_far, DrawGhostChars
-.import GfxPropBuf, NameHiSlot, MonNameByte, BattlePropByte, GfxSize9, GfxBank9, GfxPal9
+.import GfxPropBuf, FrameProp9, NameHiSlot, MonNameByte, BattlePropByte, GfxSize9, GfxBank9, GfxPal9
 .import BossByte0, BossByte1, BossByte2, BossTmPtr, GfxSize06, GfxSize00
 GFXBUF = $7fcb8c                        ; (ex/items.asm)
 .import BtlItemByte, BtlItemByte1, BtlHandOntoInv, BtlHandQty, BtlArrowsOntoHand
@@ -2922,6 +2922,9 @@ ChangeBossFrame:
         pla
         and     #$3f
         sta     $f2b4,y                 ; boss frame id
+.if ULTIMATE
+        jsl     FrameProp9
+.endif
         jsr     DrawBoss
         jsr     ModifyBG1Tiles_near
         lda     $f482

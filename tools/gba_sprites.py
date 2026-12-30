@@ -7,6 +7,10 @@ Usage: python3 -I tools/gba_sprites.py <GBA ROM> <outdir>
   +60 the palette: an 8-byte header, 16 colours) keep the SNES art and
   colour order with retouched colours; each SNES palette takes the GBA set
   nearest to it.
+- battle_char_gfx9.asm: the battle figures. Advance has the SNES's own but for
+  seven tiles of three walking poses, which are drawn in wrong colours on the
+  SNES (Rosa's legs with the left arm up, the paladin's as he runs, two of
+  Kain's): FIGURE_FIX takes Advance's.
 - portrait9.asm: the menu portraits (Portrait9: 16 classes x 16 4bpp tiles,
   PortraitPal9: 16 x 16 colours). GBA 0x0F2D48: 15 blocks of 12 images
   (LZ77, an 8-byte header, 16 4bpp tiles: normal, toad, pig, mini, each
@@ -28,8 +32,12 @@ import struct
 import sys
 
 # SNES BattleCharPal index -> GBA battle set (nearest palette)
-CHAR_PAL = [0, 14, 3, 5, 6, 2, 7, 8, 9, 12, 4, 13, 10, 11, 17, 18]
+CHAR_PAL = [0, 1, 3, 5, 6, 2, 7, 8, 9, 12, 4, 13, 10, 11, 17, 18]
 BSETS = 0x0F7B18
+# SNES figure -> (its tile, Advance's frame, the tile of its 2 x 3)
+FIGURE_FIX = {1: [(0x0C, 2, 4), (0x1C, 6, 4)],
+              5: [(0x1C, 6, 4), (0x1D, 6, 5)],
+              9: [(0x0C, 2, 4), (0x0D, 2, 5)]}
 PORTRAITS = 0x0F2D48
 BUTTONS = 0x3D2D84
 # the buttons' colours but white (1) and black (6): greys, 0-31
@@ -639,6 +647,30 @@ def portrait_forms(g, root, pal):
     return images, names, bytes(pals)
 
 
+def battle_figures(g, src):
+    """BattleCharGfx (the extracted source) with Advance's tiles where the SNES's are wrong"""
+    import re
+    out, fig, at = [], None, 0
+    new = {}
+    for c, fixes in FIGURE_FIX.items():
+        for tile, frame, k in fixes:
+            p = struct.unpack_from("<I", g, BSETS + 64 * CHAR_PAL[c] + 4 * frame)[0] - 0x08000000
+            d = lz77(g, p)[8 + 32 * k:]
+            new[c, tile] = planar([[d[4 * y + (x >> 1)] >> 4 * (x & 1) & 15 for x in range(8)] for y in range(8)])
+    for line in src.splitlines():
+        m = re.match(r"BattleCharGfx_([0-9a-f]{4}):", line)
+        if m:
+            fig, at = int(m.group(1), 16), 0
+        b = re.findall(r"\$([0-9a-f]{2})", line) if ".byte" in line else []
+        if b and fig is not None:
+            v = [new.get((fig, (at + i) >> 5), None) for i in range(len(b))]
+            v = [int(x, 16) if t is None else t[(at + i) & 31] for i, (x, t) in enumerate(zip(b, v))]
+            line = "        .byte   " + ",".join("$%02x" % x for x in v)
+            at += len(b)
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
 def main():
     g = open(sys.argv[1], "rb").read()
     out = sys.argv[2]
@@ -651,6 +683,7 @@ def main():
         lines.append("        .byte   " + ",".join("$%02x" % v for v in g[pp + 8:pp + 40]))
     open(out + "/battle_char_pal9.asm", "w").write("\n".join(lines) + "\n")
     root = __file__.rsplit("/", 2)[0]
+    open(out + "/battle_char_gfx9.asm", "w").write(battle_figures(g, open(root + "/btlgfx/gfx/battle_char_gfx.asm").read()))
     pal9, variants = sprite_variants(g, root)
     records, npc_var = npc_sets(g, root)
     for gr, vs in npc_var.items():
