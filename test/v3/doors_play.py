@@ -75,7 +75,10 @@ def cecil(k):
             p.need("Cecil's throne: %s" % '; '.join(r.notes[-3:]), ok)
             break
         if k in ROOMS:
+            p.save('cecil%d' % k)                            # (to come back to, if it goes wrong)
             r, ok = ROOMS[k]()
+            if not ok:
+                print('\n'.join(r.notes))
             p.need("Cecil's room %d: %s" % (k, '; '.join(r.notes[-3:])), ok)
         elif k in (362, 363):
             r = tc.Room(k, 'hall')

@@ -111,7 +111,7 @@ class Room:
         """Is item (SNES number) in the bag? (items $100+: bit 7 of the quantity)"""
         W = self.e.wram()
         return any(W[a] == item & 0xFF and W[a + 1] & 0x7F and W[a + 1] >> 7 == item >> 8
-                   for a in range(0x1440, 0x149C, 2))
+                   for a in range(0x1440, 0x14A0, 2))
 
     def drawn(self):
         return self.vm()[V + 0x1F]
@@ -290,11 +290,17 @@ def monster():
 
 def apple():
     r = Room(367, 'apple')
+    said = lambda: r.log('apple: at %s, %s, asked %d, picked %d, given %d' % (
+        r.w.pos(), [p[:3] for p in r.people()], r.flag(0x8E6) > 0, r.flag(0x8E5) > 0, r.flag(0x907) > 0))
+    said()
     ok = r.meet(0x37)
+    said()
     ok = ok and r.flag(0x8E6)
     r.meet(0xB9)
+    said()
     ok = ok and r.flag(0x8E5)
     r.meet(0x37)
+    said()
     return r, ok and r.flag(0x907) and r.walks()
 
 

@@ -58,6 +58,9 @@ def frames(pr, n=10):
 LEAD = (0x170 // 4 + 0, 0x174 // 4, 0x1F0 // 4, 0x1F4 // 4)
 
 
+DUST = 0x2DC700                         # what gathers round Rydia in the fog of her trial
+
+
 def all_shapes():
     """every frame of every GBA field sprite and its mirror image; the SNES's
     own graphics (no GBA match): their frames"""
@@ -67,6 +70,10 @@ def all_shapes():
             m = gmask(pr, f)
             out.add(m.tobytes())
             out.add(m[:, ::-1].tobytes())
+    a = np.frombuffer(g[DUST:DUST + 128], np.uint8).reshape(4, 8, 4)     # (not in the sprites' table)
+    t = np.stack((a & 15, a >> 4), -1).reshape(4, 8, 8) != 0
+    m = np.vstack((np.hstack(t[:2]), np.hstack(t[2:])))
+    out |= {m.tobytes(), m[:, ::-1].tobytes()}
     for gr in gs.PIECES:                                     # (made of parts)
         t = gs.pieces(g, rom, gr)
         for f in range(len(t) // 4):

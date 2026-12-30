@@ -854,10 +854,14 @@ class Player:
         return tuple(out)
 
     def room(self, keep=12):
-        """a bag that has room: with less than eight places left, its first `keep` things only"""
+        """a bag that has room: with less than eight places left, its first `keep` things only, and what
+        people ask for (the story's things: until 2026-12-30 the frying pan for Yang went too)"""
         W = self.e.wram()
         if sum(W[0x1440 + 2 * k] == 0 for k in range(48)) < 8:
-            self.e.poke(0x1440 + 2 * keep, bytes(96 - 2 * keep))
+            for k in range(keep, 48):
+                i, n = W[0x1440 + 2 * k], W[0x1441 + 2 * k]
+                if n & 0x80 or not (0xCE <= i < 0xE7 or 0xEB <= i < 0xFE):     # (field/window.asm InitItemList)
+                    self.e.poke(0x1440 + 2 * k, bytes(2))
 
     def chests(self, m=None, skip=()):
         """every chest of this map there is a way to: opened, and what the map

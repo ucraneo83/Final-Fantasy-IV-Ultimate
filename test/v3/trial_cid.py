@@ -238,7 +238,7 @@ class Trial:
         self.e.run(120)
         self.shot()
         W = self.e.wram()
-        bag = {W[a] | (W[a + 1] >> 7) << 8 for a in range(0x1440, 0x149C, 2) if W[a + 1] & 0x7F}
+        bag = {W[a] | (W[a + 1] >> 7) << 8 for a in range(0x1440, 0x14A0, 2) if W[a + 1] & 0x7F}
         gift = FIERY if healed == 5 else None
         if bytes(W[0x170F:0x172C]) != VEHICLES:
             self.log('vehicles', bytes(W[0x170F:0x172C]).hex())

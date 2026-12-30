@@ -203,6 +203,12 @@ ShowYesNoWindow:
         bcc     :+
         inc     $8c
 :       stz     $dc
+@face:  lda     f:FACE_SHOWN            ; the page before had a portrait: what was
+        bne     @open                   ; under it back first (face9.asm: only a
+        lda     f:FACE_MASK             ; long vblank does it; until 2026-12-30 it
+        beq     @open                   ; stayed while the box was up: strips of the
+        jsr     WaitVblankLong          ; map in the text, no time left for the box's
+        bra     @face                   ; last row and half the hand)
 @open:  jsr     WaitVblankShort
         jsr     InitDlgIRQ
         jsl     YnStep9

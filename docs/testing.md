@@ -8,7 +8,7 @@ Advance port changed or added.
 ## Files
 
 - `Final Fantasy IV - Ultimate.sfc`: the ROM, version w73, in the making (CRC32
-  `83EB5A8C`: the changes below). The name is always this one, so that your
+  `C93CFC46`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -40,6 +40,10 @@ Zot, Rubicante, and Zeromus's end, among others.
   changed. He stands there as he should.
 - Whoever comes back into the party has the place he had when he left, if it is free, as on Advance. After Kain's
   trial Rosa and Rydia had changed places. This holds for the whole story, too.
+
+**A YES / NO question after a page with a portrait** (Cecil's trial, the broken vase): two strips of the room
+showed through the text, and the YES / NO box had no lower edge and half a hand, for as long as it was open. Text
+and box are whole now.
 
 **Every menu screen was looked at again**, with the longest names and the largest numbers:
 

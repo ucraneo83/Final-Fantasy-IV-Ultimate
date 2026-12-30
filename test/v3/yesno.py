@@ -3,9 +3,10 @@ the text's right corner, with the hand and the inn's Gil in one frame, gone in
 one; the text stays while the hand moves; the inn's answers in the same window
 with the Gil; the price paid; people behind the box; what was under the hand's
 tiles, colours and sprites put back; no question of the story has a portrait on
-its last page (the box uses the portraits' tiles).
+its last page (the box uses the portraits' tiles); one that follows a portrait's page (Cecil's
+broken vase): nothing of the map in the text, the box and the hand whole.
 
-  python3 -I test/v3/yesno.py [rom [inn|people|story]]"""
+  python3 -I test/v3/yesno.py [rom [inn|people|story|vase]]"""
 import os
 import subprocess
 import sys
@@ -201,7 +202,46 @@ def story():
         check(e.wram()[0x129A] & 3 == 1 + no and e.wram()[0x6DF] == 0, '  its %s' % ('NO' if no else 'YES'))
 
 
-for act in {'inn': [inn], 'people': [people], 'story': [story]}.get(sys.argv[2] if len(sys.argv) > 2 else '', [inn, people, story]):
+
+def vase():
+    """a portrait's page, then the question: until 2026-12-30 what was under the portrait was not put
+    back while the box was up: two strips of the map in the text, no lower edge, half a hand"""
+    sys.path[:0] = [os.path.join(ROOT, 'test', 'v3'), os.path.join(ROOT, 'tools')]
+    import trial_cecil as tc
+    h = Game('hand', 'dc02')                                 # (first: there is one emulator at a time)
+    h.until(h.box)
+    h.e.run(20)
+    hand = bytes(h.e.vram()[2 * 0x5F00:2 * 0x5F40])
+    r = tc.Room(370, 'yesno_vase')
+    r.go(5, 10)
+    r.go(9, 5)
+    g = Game.__new__(Game)
+    e = g.e = r.e
+    e.press('up', 3)
+    faces = 0
+    for _ in range(60):
+        if not (e.wram()[0x6DF] == 8 and e.wram()[0x1AF55]):
+            e.press('a', 3)
+        for _ in range(25):
+            e.run()
+            faces += e.wram()[0x1AF55] != 0
+        if faces:
+            break
+    e.press('a', 3)
+    check(faces and g.until(g.box, 60) is not None, "the vase: a portrait's page, then the question")
+    e.run(20)
+    e.frame_png('build/test/v3/yesno_vase.png')
+    a, W = g.pic(), e.wram()
+    warm = (a[21:88, 4:236, 0] - a[21:88, 4:236, 2] > 12).sum() + (a[21:88, 4:236, 1] - a[21:88, 4:236, 2] > 12).sum()
+    check(not W[0x1AF55] and not W[0x1AF5C] and not warm, 'nothing of the map in the text (%d)' % warm)
+    low = [y for y in range(TOP + 30, TOP + 36) if g.white(y, y + 1, LEFT + 9, LEFT + 37).all()]
+    check(bool(low), "the box's lower edge: line %s" % low)
+    check(bytes(e.vram()[2 * 0x5F00:2 * 0x5F40]) == hand, "the hand's tiles as at the inn")
+    e.press('b', 4)
+    check(g.until(lambda: not g.box(), 40) is not None and g.hand() is None, 'answered: box and hand gone')
+
+
+for act in {'inn': [inn], 'people': [people], 'story': [story], 'vase': [vase]}.get(sys.argv[2] if len(sys.argv) > 2 else '', [inn, people, story, vase]):
     act()
 print('-> ok' if not bad else '-> %d BAD' % len(bad))
 sys.exit(bool(bad))
