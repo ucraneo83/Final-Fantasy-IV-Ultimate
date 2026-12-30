@@ -30,6 +30,17 @@ LINES = {(0x47, 86): ("ef03", "ef0a"), (0x84, 13): ("f0a4", "f6a7"),
          (0x1F, 0): ("f005", "f6b0"), (0x20, 0): ("f005", "f6b0"),     # Baron's locked shops
          (0xE7, 1520): ("f667", "f6ad"), (0xE7, 1808): ("f667", "f6ad")}
 
+# sounds of the story's scenes for which Advance has another one (test/rules/scene_sounds.py lays both games' scenes
+# side by side): event: {offset: (the SNES's, Advance's)}; 0: none (it is silent)
+SOUNDS = {0x1B: {339: (0x5E, 0x13), 387: (0x5E, 0x13), 423: (0x5E, 0x13), 505: (0x5E, 0x13)},
+          0x94: {35: (0x12, 0x5D)}, 0x0E: {37: (0x0D, 0x0A)},
+          0x47: {33: (0x3D, 0x00), 39: (0x30, 0x06), 42: (0x2A, 0x10), 51: (0x30, 0x06), 54: (0x2A, 0x10), 62: (0x30, 0x06)},
+          0x48: {420: (0x31, 0x45)},
+          0x7A: {58: (0x08, 0x2C)},
+          0xA7: {151: (0x45, 0x31), 177: (0x39, 0x00), 236: (0x39, 0x00), 337: (0x39, 0x00), 406: (0x39, 0x00)},
+          0xB6: {67: (0x2A, 0x06)},
+          0xE7: {203: (0x01, 0x0E), 541: (0x5E, 0x13)}}
+
 # and what Advance alone says, put in: (event, offset): (what is there, what comes before it).
 # $E6: on the moon with all five: members may be changed at the Hall of Prayers
 # $D3: what Cecil says to the dance
@@ -88,6 +99,11 @@ def main():
         b = blocks[ev][2]
         assert b[off:off + len(old) // 2].hex() == old, (ev, off)
         b[off:off + len(old) // 2] = bytes.fromhex(new)
+    for ev, some in SOUNDS.items():
+        for off, (old, new) in some.items():
+            b = blocks[ev][2]
+            assert b[off:off + 2] == bytes((0xFB, old)), (ev, off)
+            b[off + 1] = new
     for k, (ev, off, special, movie, mode) in enumerate(hooks):
         b = blocks[ev][2]
         assert b[off] == 0xFD and b[off + 1] == special, (ev, off, b[off:off + 2].hex())

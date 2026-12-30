@@ -92,6 +92,21 @@ def song(n):
     return SONGS[i] if 0 <= i < len(SONGS) else None
 
 
+# Advance's sounds beyond the SNES's 128 -> ours: stop what sounds (141, 142: a tick nobody hears; the SNES's own
+# scenes have its silent 0 there), the quick rattle of the quiz and of shut doors (128: 5B is the nearest by far), the
+# long fall and the whirr (tools/gba_music.py SCENE_SOUNDS). Until w72 their numbers went to the sound program as they
+# were: silence, nothing stopped, and for 128 whatever bytes lay there
+SOUNDS = {0x80: 0x5B, 0x83: 0x88, 0x8D: 0, 0x8E: 0, 0x95: 0x89}
+
+
+def sound(n):
+    if n < 0x80:
+        return n
+    if n not in SOUNDS:
+        raise SystemExit("gba_actors: Advance's sound %d has no sound of ours" % n)
+    return SOUNDS[n]
+
+
 class Map:
     """One map's script: self.code is a list of labels ("L", key) and
     commands (name, args...); args may be ("ref", key), ("event", name)."""
@@ -501,7 +516,7 @@ class Map:
                 else:
                     out.append(("SONG", n))
             elif op == 0x78:
-                out.append(("SFX", a[0]))
+                out.append(("SFX", sound(a[0])))
             else:
                 self.warn.append("vm %d: op %02X %s" % (self.k, op, a.hex()))
         flush()

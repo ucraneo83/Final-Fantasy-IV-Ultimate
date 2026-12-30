@@ -45,6 +45,8 @@ gr_i            = $7f44                 ; 2
 gr_seg          = $7f46                 ; 2
 gr_y            = $7fd0                 ; 2: the screen's line
 gr_low          = $7fd2                 ; 1: mode 1: palettes 0-3 only
+gr_al           = $7fd4                 ; 2: each shade begins with the first turn (tall windows)
+gr_set          = $7fd6                 ; 1: the menus' channels have their lists
 gr_win          = $7f48                 ; 12 x 6: first row, rows, width, BG (0-3)
 gr_row          = $7f90                 ; 28: the window of each row (x 6; $ff none)
 gr_wide         = $7fac                 ; 28: its width
@@ -200,8 +202,8 @@ GradColor9:
         plb
         plp
         rtl
-; whose turn it is on each line: the main text's every second one
-@turn:  .byte   1,5,1,9,1,13,1,21, 1,5,9,13,1,5,9,13
+; whose turn it is on each line: the main text's every second one, then grey (5), palettes 2, 5, 3
+@turn:  .byte   1,5,1,9,1,21,1,13, 1,5,9,13,1,5,9,13
 ; the level (0-7) nearest to a channel of the Window Color (menu/config9.asm)
 @level: .byte   0,0,0,1,1,1,1,2,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,5,6,6,6,6,7,7,7
 
@@ -224,6 +226,7 @@ GradMenu9:
         stx     gr_n
         stx     gr_half
         stx     gr_low
+        stz     gr_set
         lda     #1
         sta     gr_dirty
         lda     #$1e
@@ -388,11 +391,15 @@ GradMake9:
         rtl
 
 ; [ colours were sent: the channels go on, if the picture has not begun ] (all kept)
+; (not before GradVb9 has given them their lists: until then they are the opening film's, which
+; put the menus in its picture mode for good)
 
 GradAgain9:
         pha
         lda     f:hHVBJOY
         bpl     @x
+        lda     f:GR9_S - .loword(GR9_S) + gr_set
+        beq     @x
         lda     f:GR9_S - .loword(GR9_S) + gr_on
         beq     @x
         sta     f:hHDMAEN
@@ -437,6 +444,8 @@ GradVb9:
         cpx     #64
         bne     @ch
         shorta
+        lda     #1
+        sta     f:GR9_S - .loword(GR9_S) + gr_set
         lda     f:GR9_S - .loword(GR9_S) + gr_on
         sta     hHDMAEN
         longa
@@ -529,7 +538,8 @@ GrTable:
         sta     gr_h
         jsr     GrRamp
         bra     @n
-@none:  txa                             ; no window: one entry, any shade
+@none:  stz     gr_al                   ; no window: one entry, any shade
+        txa
         sec
         sbc     gr_seg
         asl3
@@ -547,17 +557,29 @@ GrTable:
 
 ; [ the lines gr_from to gr_to of a window whose ramp is gr_h lines, 4 lines below its top ]
 
+; A shade of six lines or more begins with the main text's turn, then the grey's: behind grey words the window is
+; one line late. (Until w72 the turns went by the screen's lines alone, now only in low windows: up to five lines
+; late, a patch of another blue behind them.)
+
 GrRamp: stz     gr_acc
         stz     gr_sh
         stz     gr_run
-        ldy     #0                      ; the line
+        stz     gr_al
+        lda     gr_h
+        cmp     #6 * 16
+        bcc     @low
+        inc     gr_al
+@low:   ldy     #0                      ; the line
 @line:  cpy     gr_to
         bcs     @end
         cpy     gr_from
         bcc     :+
         inc     gr_run
         lda     gr_y                    ; (to the end of a block's 8 lines)
-        clc
+        ldx     gr_al
+        beq     @abs
+        lda     #0
+@abs:   clc
         adc     gr_run
         and     #$0007
         bne     :+
@@ -597,8 +619,12 @@ GrPutA: ldx     gr_out
         sta     .loword(GR9_TAB)+2*GR9_TSIZE,x
         sta     .loword(GR9_TAB)+3*GR9_TSIZE,x
         longa
-        lda     gr_y                    ; its block: 32 bytes a shade, from the line
-        and     #$0007                  ; whose colour's turn it is
+        lda     gr_al                   ; its block: 32 bytes a shade, from the line
+        bne     @first                  ; whose colour's turn it is
+        lda     gr_y
+        bra     @turn0
+@first: lda     #0
+@turn0: and     #$0007
         asl2
         sta     gr_t
         lda     gr_sh

@@ -17,7 +17,7 @@ TR_SEL          = $1b7d                 ; the bar: 0 Take all, 1 End
 TR_SLOT         = $1b7e                 ; the place found
 TR_ASK          = $1b7f                 ; 0 YES, 1 NO
 TR_GOT          = $ff28                 ; 8 x 2
-TR_BAG          = 15                    ; the bag's first text line
+TR_BAG          = 14                    ; the bag's first text line
 
 .pushseg
 .segment "ex_menu2"
@@ -404,6 +404,7 @@ TrBagRows:
         jmp     ShBagRows
 TrBlank:
         lda     #SH_ROWS * 2
+TrBlankN:
 @r:     pha
         lda     #28
         jsr     E9Blank
@@ -422,7 +423,8 @@ TrRows: lda     SH_TOP
         pha
         stz     SH_TOP
         ldx     #bg_pos 2,5
-        jsr     TrBlank
+        lda     #7
+        jsr     TrBlankN
         lda     #5
         sta     SH_LINE
         ldx     #TR_GOT
@@ -601,7 +603,8 @@ TrSKey2:        .byte   TR9_KEY2_STR,0
 
 ; (DrawWindow reads them in bank $01)
 TrBarWindow:    def_window 1,0,28,2
-TrGotWindow:    def_window 1,4,28,8
-TrBagWindow:    def_window 1,14,28,8
-TrAskWindow:    def_window 1,14,19,8
-TrYesWindow:    def_window 21,14,8,8
+; (until w72 the lower ones reached into the description's first row: its light shades showed below the question)
+TrGotWindow:    def_window 1,4,28,7
+TrBagWindow:    def_window 1,13,28,8
+TrAskWindow:    def_window 1,13,19,8
+TrYesWindow:    def_window 21,13,8,8

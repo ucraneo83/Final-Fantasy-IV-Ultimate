@@ -45,7 +45,7 @@
 
 .import ItemName
 .if ULTIMATE
-.import MenuVwfStr, MenuVwfFlush, MenuVwfEnter, MenuVwfExit, MenuVwfClear
+.import VbRoom9, MenuVwfStr, MenuVwfFlush, MenuVwfEnter, MenuVwfExit, MenuVwfClear
 .import MenuVwfName, MenuVwfIconName, MenuVwfCharName, MenuVwfStrRow, ItemDescU, ItemDescAll
 .import MenuIdHi, MenuItemIcon, MenuIdProxy, ItemProxy, MergeQty
 .import MenuSlotProxy, SameItemXY, MergeQtyXY, EquipIdHi, EquipArmor9, EquipHand9
@@ -243,6 +243,14 @@ UpdateCtrlBattle:
 TfrVRAM:
 .if ULTIMATE
         jsl     MenuVwfFlush    ; tiles of new text first
+        lda     f:$000123       ; 170 bytes a line: 3/2 of the size's high byte, and 2
+        cmp     #$17            ; (more than a vblank holds: the screen is off)
+        bcs     :+
+        lsr
+        adc     f:$000123
+        adc     #2
+        jsl     VbRoom9
+:
 .endif
 @8078:  phb
         tdc
@@ -280,6 +288,8 @@ TfrVRAM:
 TfrPal:
 @80b2:  phd
 .if ULTIMATE
+        lda     #4
+        jsl     VbRoom9
         tdc                             ; (the gradient's channels write colours too)
         sta     f:hHDMAEN
 .endif
@@ -560,6 +570,12 @@ WaitMult:
 TfrSpritesVblank:
 @824c:  jsr     WaitVblank
 TfrSprites:
+.if ULTIMATE
+        pha
+        lda     #5
+        jsl     VbRoom9
+        pla
+.endif
 @824f:  phx
         phd
         ldx     #$4300
@@ -2626,6 +2642,9 @@ InitMenu:
         plb
         lda     #$80       ; screen off
         sta     hINIDISP
+.if ULTIMATE
+        sta     f:$000188               ; (its copy too: VbRoom9 looks there)
+.endif
         lda     #$01       ; disable nmi and irq
         sta     hNMITIMEN
         ldx     #$2100
@@ -3563,20 +3582,20 @@ TfrPortraitGfx:
         shorta
         lda     #$80
         sta     f:hVMAINC
-        plb
-        phd
-        ldx     #$2100
-        phx
-        pld
-        ldx     #$0100                  ; 256 words
-:       lda     a:$0000,y
-        sta     $18
-        lda     a:$0001,y
-        sta     $19
-        iny2
-        dex
-        bne     :-
-        pld
+        pla                             ; (by dma: as single writes it took longer than a vblank)
+        sta     f:$004304
+        longa
+        tya
+        sta     f:$004302
+        lda     #$0200
+        sta     f:$004305
+        lda     #$1801
+        sta     f:$004300
+        shorta
+        lda     #5
+        jsl     VbRoom9
+        lda     #$01
+        sta     f:hMDMAEN
         plb
         pla
         rts

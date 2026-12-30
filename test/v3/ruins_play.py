@@ -23,7 +23,8 @@ from play_lib import Player  # noqa: E402
 ROM = sys.argv[1] if len(sys.argv) > 1 else 'rom/ff4u.sfc'
 FROM = sys.argv[2] if len(sys.argv) > 2 else 'cleared'
 LAST = sys.argv[3] if len(sys.argv) > 3 else None
-p = Player('ruins' if FROM == 'cleared' else 'ruins_' + FROM, ROM)
+NAME = 'ruins' if __name__ == '__main__' else 'doors'
+p = Player(NAME if FROM == 'cleared' else NAME + '_' + FROM, ROM)
 if not p.load(FROM):
     sys.exit('run test/v3/zemus_play.py first')
 e = p.e
@@ -167,10 +168,15 @@ def chests(k):
                     p.note('chest', (k, cx, cy), 'map %d: the chest %d,%d gives nothing' % (k, cx, cy))
 
 
-def floors():
+def floors(visit=None, all_chests=True):
+    """visit: what else to do on a floor (doors_play.py)"""
     p.w.log = lambda *a: None
     for n in range(1, 41):
         k = here()
+        if k == 420:
+            return
+        if visit:
+            visit(k)
         if k in ACTED:
             if k == 462:                                     # (its doors ask for things: its own come first)
                 e.poke(0x1440, bytes(96))
@@ -184,7 +190,8 @@ def floors():
             e.run(60)
             p.idle(9000)
         else:
-            chests(k)
+            if all_chests:
+                chests(k)
             for _ in range(4):
                 ways = sorted((len(w), c) for c in exit0() for w in [p.w.path(*c)] if w)
                 if not ways or here() != k:
@@ -213,5 +220,6 @@ STAGES = [
     ('ruins2', floors, (3, ID[420])),
     ('ruins3', bottom, (3, ID[421])),
 ]
-p.idle()
-sys.exit(p.stages(STAGES, 'ruins4', FROM, LAST))
+if __name__ == '__main__':
+    p.idle()
+    sys.exit(p.stages(STAGES, 'ruins4', FROM, LAST))

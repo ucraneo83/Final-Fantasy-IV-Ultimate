@@ -14,7 +14,7 @@ class TrapWalker(Walker):
     a counter floor once (a second step breaks it), other triggers dear."""
     def __init__(self, e, kinds=None, **kw):
         super().__init__(e, **kw)
-        self.kinds, self.used, self.open = kinds or {}, set(), set()
+        self.kinds, self.used, self.open, self.lock = kinds or {}, set(), set(), False
 
     def path(self, gx, gy, blocked=()):
         import heapq
@@ -73,7 +73,9 @@ class TrapWalker(Walker):
                 way = self.path(x, y) or []
                 doors, self.open = [c for c in way if c in self.open], set()
                 for c in doors:
+                    self.lock = True
                     print('   door', c, self.go(*c), flush=True)
+                    self.lock = False
                     self.e.run(60)
                     self.idle()
             return super().go(x, y, tries)
@@ -82,11 +84,30 @@ class TrapWalker(Walker):
                 super().go(x + dx, y + dy, tries)
                 self.e.press(d, 3)
                 self.e.run(20)
+                self.e.poke(0x712, bytes(96))            # (the item window's list, of the last time)
                 self.e.press('a', 4)
                 self.e.run(12)
+                if self.lock:
+                    self.key()
                 self.idle()
                 return True
         return False
+
+    def key(self, item=0x51):
+        """A lock: its pages with A until it asks for an item, and the Key."""
+        e = self.e
+        for _ in range(8):
+            e.run(90)
+            ids = bytes(e.wram()[0x712:0x772:2])
+            if any(ids):
+                i = max(ids.find(item), 0)
+                for b in ['right'] * (i % 2) + ['down'] * (i // 2):
+                    e.press(b, 4)
+                    e.run(14)
+                e.press('a', 4)
+                e.run(60)
+                return
+            e.press('a', 4)
 
     def step(self, d):
         ok = super().step(d)

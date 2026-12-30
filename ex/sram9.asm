@@ -141,6 +141,97 @@ None:   plb
 ; character's party record ($1000 format) while the Hall keeps it; byte 0
 ; is 0 when empty.
 
+; Who comes back takes the place he had when he left, if it is free, else the first free one:
+; Advance's rule (op 72, measured with nine orders of leaving and coming, 2026-12-30). The SNES
+; took the first free one, so that Rosa and Rydia changed places in Kain's trial.
+PLACE9          = EXT9+$790             ; 14: by the character's name, the place + 1 (0: never left)
+
+; [ x = the PLACE9 index of character a ] (a8 i16; b = 0 after)
+.proc Char9
+        longa
+        and     #$001f
+        tax
+        lda     #0
+        shorta
+        lda     f:Num,x
+        tax
+        rts
+Num:    .byte   0,0,1,2,3,4,5,6,7,8,3,0,3,6,9,1     ; (as CharNameTbl, by the id itself)
+        .byte   5,2,10,11,1,12,13,0,0,0,0,0,0,0,0,0
+.endproc
+
+; [ character a leaves record y ($0000, $0040 ..) ] (x, y kept)
+.proc PlaceOut9
+        phx
+        phy
+        jsr     Char9
+        longa
+        tya
+        lsr6
+        inc
+        shorta
+        sta     f:PLACE9,x
+        lda     #0
+        xba
+        ply
+        plx
+        rts
+.endproc
+
+; [ character a comes: y = his record, carry clear: none is free ] (x kept)
+.proc PlaceIn9
+        phx
+        jsr     Char9
+        lda     f:PLACE9,x
+        beq     First
+        dec
+        cmp     #5
+        bcs     First
+        longa
+        and     #$00ff
+        asl6
+        tay
+        lda     #0
+        shorta
+        lda     $1000,y
+        beq     Free
+First:  ldy     #0
+Find:   lda     $1000,y
+        beq     Free
+        longa
+        tya
+        clc
+        adc     #$0040
+        tay
+        lda     #0
+        shorta
+        cpy     #$0140
+        bne     Find
+        plx
+        clc
+        rts
+Free:   plx
+        sec
+        rts
+.endproc
+
+; [ the same for the SNES's events $e8 and $e7 ] ($3d: the record)
+.proc EvOut9
+        php
+        shorta
+        ldy     $3d
+        lda     $1000,y
+        jsr     PlaceOut9
+        plp
+        rtl
+.endproc
+.proc EvIn9                             ; a: who
+        jsr     PlaceIn9
+        sty     $3d
+        rtl
+.endproc
+.export EvOut9, EvIn9
+
 ; [ store character a: its party record -> EXT9, slot freed ] (special $F1)
 
 .proc PartyStore9
@@ -163,6 +254,8 @@ Find:   lda     $1000,y
         bne     Find
         bra     Done                    ; not in the party
 Got:    lda     $07
+        jsr     PlaceOut9
+        lda     $07
         jsr     KeptOfs9
         lda     #$40
         sta     $07
@@ -220,19 +313,10 @@ Done:   lda     #0
         bra     Free
 Kept:   jsr     Rec
         beq     No                      ; not kept: the vanilla $E7
-Free:   ldy     #0
-Find:   lda     $1000,y
-        beq     Slot
-        longa
-        tya
-        clc
-        adc     #$40
-        tay
-        shorta
-        cpy     #$0140
-        bne     Find
-        bra     No                      ; no free slot
-Slot:   lda     #$40
+Free:   lda     $07
+        jsr     PlaceIn9
+        bcc     No                      ; no free slot
+        lda     #$40
         sta     $07
 :       lda     f:EXT9,x
         sta     $1000,y

@@ -35,7 +35,7 @@ E9_X            = $1b32                 ; 2: a buffer offset
 E9_SAV          = $7fad90               ; 160: the record and the bag kept
 E9_LIST         = $7fa800               ; 48 x 2: bag offsets, best first
 E9_KEY          = $7fa860               ; 48 x 2: their sort keys
-E9_PAL          = $7faec0               ; 32: OBJ palette 7 kept
+E9_PAL          = $7faec0               ; 32: OBJ palette 1 kept
 E9_NEW          = $7faee0               ; 3: the values with the list's item
 E9_BESTW        = $7faee4               ; 2: Best Equip.: weapon,
 E9_BESTA        = $7faee6               ; 2: arrows,
@@ -60,12 +60,12 @@ E9Run:
         stz     E9_POS
         stz     E9_TOP
         jsr01   SavePal1
-        longa                           ; the arrows' palette
+        longa                           ; the arrows' palette (3-7: the portraits)
         ldx     #30
-:       lda     $a1e0,x
+:       lda     $a120,x
         sta     f:E9_PAL,x
         lda     f:E9ArrowPal,x
-        sta     $a1e0,x
+        sta     $a120,x
         dex2
         bpl     :-
         shorta
@@ -86,7 +86,7 @@ E9Run:
         longa
         ldx     #30
 :       lda     f:E9_PAL,x
-        sta     $a1e0,x
+        sta     $a120,x
         dex2
         bpl     :-
         shorta
@@ -1360,7 +1360,7 @@ E9Cursors:
         sta     a:$0481,y
         pla
         sta     a:$0482,y
-        lda     #$3f                    ; palette 7, tiles $1xx, in front
+        lda     #$33                    ; palette 1, tiles $1xx, in front
         sta     a:$0483,y
         inx
         cpx     #3

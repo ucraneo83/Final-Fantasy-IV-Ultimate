@@ -78,6 +78,7 @@ mv_start        = $e1d4                 ; 2: buffer address of the string start
 mv_name         = $e1d8                 ; 8: character name + $00
 mv_t            = $e1c0                 ; 20: render scratch
 mv_cache        = $e200                 ; 4 x MV_CACHE x 8: dst, tile, n, hash
+mv_map          = $e900                 ; MV_TILES: Sweep: this tile is on the BG
 
 
 .a8
@@ -281,9 +282,11 @@ Take:   lda     mv_next,x
         clc
         adc     mv_tiles
         sta     mv_next,x
-        rts
+Out:    rts
 Grab:   jsr     Free                    ; a free block
         bpl     Own
+        jsr     Sweep                   ; none: tiles of its own nobody shows any more
+        bcs     Out
         jsr     ResetBG                 ; none: give up this BG's own blocks
         jsr     Free
         bpl     Own
@@ -314,6 +317,128 @@ Free:   ldy     #0
         rts
 :       tya
         lsr
+        rts
+.endproc
+
+; the pool is empty: mv_tile = mv_tiles tiles in a row in the blocks of part mv_bg that no cell of its BG shows
+; (carry clear: there are none); what the cache has there is forgotten. Until w72 the part gave up all its blocks
+; at once, those on the screen too: 20 rows down the achievements the title was a piece of a description.
+; (db = $7f, a16; x, y kept)
+.proc Sweep
+.a16
+        phx
+        phy
+        lda     #0
+        ldy     #MV_TILES - 2
+:       sta     mv_map,y
+        dey
+        dey
+        bpl     :-
+        lda     mv_bg                   ; its buffer: $a600 + $1000 * part
+        xba
+        asl
+        asl
+        asl
+        clc
+        adc     #$a600
+        tax
+        ldy     #$0800
+Cell:   lda     $7e0000,x
+        and     #$03ff
+        sec
+        sbc     #MV_POOL0
+        bcc     :+
+        cmp     #MV_TILES
+        bcs     :+
+        phx
+        tax
+        shorta
+        lda     #1
+        sta     mv_map,x
+        longa
+        plx
+:       inx
+        inx
+        dey
+        bne     Cell
+        ldx     #0
+Block:  lda     mv_block,x
+        cmp     mv_bg
+        bne     Next
+        txa
+        asl
+        asl
+        asl
+        asl                             ; block * 32
+        tay
+        stz     mv_tmp+6                ; free ones in a row
+        lda     #MV_BLOCK
+        sta     mv_tmp+4
+Tile:   lda     mv_map,y
+        and     #$00ff
+        bne     Used
+        inc     mv_tmp+6
+        lda     mv_tmp+6
+        cmp     mv_tiles
+        bcs     Found
+        bra     :+
+Used:   stz     mv_tmp+6
+:       iny
+        dec     mv_tmp+4
+        bne     Tile
+Next:   inx
+        inx
+        cpx     #MV_BLOCKS * 2
+        bne     Block
+        ply
+        plx
+        clc
+        rts
+Found:  tya                             ; y: the last of them
+        sec
+        sbc     mv_tiles
+        clc
+        adc     #MV_POOL0 + 1
+        sta     mv_tile
+        clc
+        adc     mv_tiles
+        sta     mv_tmp+4                ; (behind them)
+        ldx     mv_bg
+        lda     #$ffff                  ; no more from the block in use: its rest may be these
+        sta     mv_cur,x
+        txa                             ; the cache of this part: part * 2 * 192
+        asl
+        asl
+        asl
+        asl
+        asl
+        asl
+        sta     mv_tmp+6
+        asl
+        clc
+        adc     mv_tmp+6
+        tax
+        ldy     #MV_CACHE
+Entry:  lda     mv_cache,x
+        beq     :+
+        lda     mv_cache+2,x
+        cmp     mv_tmp+4
+        bcs     :+
+        clc
+        adc     mv_cache+4,x
+        dec
+        cmp     mv_tile
+        bcc     :+
+        stz     mv_cache,x
+:       txa
+        clc
+        adc     #8
+        tax
+        dey
+        bne     Entry
+        ply
+        plx
+        sec
         rts
 .endproc
 
@@ -359,6 +484,51 @@ Free:   ldy     #0
 ; and a tilemap (up to 4 KB) follows, so at most MV_BUDGET bytes go per
 ; vblank, waiting for further vblanks while more are queued: the tilemap
 ; then never shows tiles that are not there yet.
+
+; [ room for a transfer ] (all kept)
+; a8: the lines it takes. With the screen on and not so many left of this vblank: the next one's
+; start. What comes later the PPU does not take (the menus' palettes came up to three lines, their
+; second screens up to twenty lines into the picture; the first colour written there is colour 0).
+
+.a8
+.i16
+.proc VbRoom9
+        php
+        longa
+        phx
+        pha
+        and     #$00ff
+        tax
+        shorta
+        lda     f:$000188               ; menu dp $0100: $88 = INIDISP copy
+        bmi     Out                     ; forced blank: any time
+        lda     f:$004212
+        bpl     Wait                    ; not in the vblank at all
+        phx
+        lda     f:$002137               ; latch the line
+        lda     f:$00213f
+        lda     f:$00213d
+        xba
+        lda     f:$00213d
+        and     #1
+        xba
+        longa
+        clc
+        adc     1,s
+        plx
+        cmp     #262
+        shorta
+        bcc     Out
+:       lda     f:$004212               ; too late in this one
+        bmi     :-
+Wait:   lda     f:$004212
+        bpl     Wait
+Out:    longa
+        pla
+        plx
+        plp
+        rtl
+.endproc
 
 .proc MenuVwfFlush
         php
@@ -871,7 +1041,16 @@ Write:  ldx     mv_dst
 Cell:   cpy     mv_tmp+2                ; cells allowed
         bcs     Next
         shorta
-        lda     mv_one
+        lda     $7e0041,x               ; a window's frame ($f7-$fe) stays: a long text's blank cells, or its
+                                        ; last shadow, took a piece of it (until w72, in the bestiary)
+        and     #$03
+        bne     Put
+        lda     $7e0040,x
+        cmp     #$f7
+        bcc     Put
+        cmp     #$ff
+        bcc     Keep
+Put:    lda     mv_one
         bne     :+
         lda     #$ff                    ; mark row blank
         sta     $7e0000,x
@@ -893,7 +1072,8 @@ Cell:   cpy     mv_tmp+2                ; cells allowed
         bra     :++
 :       lda     #$ff
         sta     $7e0040,x
-:       longa
+:
+Keep:   longa
         inx
         inx
         iny
@@ -1325,6 +1505,7 @@ MenuGlyph:
 
         .include "../build/u/menu_labels.asm"
 
+.export VbRoom9
 .export MenuVwfEnter, MenuVwfExit, MenuVwfClear, MenuVwfFlush, MenuVwfStr
 .export MenuVwfStrRow, MenuVwfName, MenuVwfIconName, MenuVwfCharName
 

@@ -57,24 +57,11 @@ Bestiary9Run:
         jsr     B9DrawPage
         jsl     B9W_TfrBG1
         jsl     B9W_TfrSpr              ; (the buttons fade in with it)
+        jsr     B9Hand                  ; (before it is light: Config's hand was still there)
+        jsl     B9W_TfrSpr
         jsl     B9W_FadeIn
         jsl     B9W_Release
-@loop:  longa                           ; cursor: x 24, on the row's line
-        lda     B9_CUR
-        sec
-        sbc     B9_TOP
-        clc
-        adc     #B9_Y0
-        asl3
-        sec
-        sbc     #2
-        shorta
-        xba
-        lda     #24
-        tax
-        tdc
-        ldy     #$0300
-        jsl     B9W_Cursor
+@loop:  jsr     B9Hand
         jsl     B9W_TfrSpr
         jsl     B9W_TfrBG1
         jsl     B9W_Ctrl
@@ -114,6 +101,26 @@ Bestiary9Run:
         lda     #$100 - B9_ROWS
         jsr     B9Move
 :       jmp     @loop
+
+; [ the hand: x 24, on the row's line ]
+
+B9Hand: longa
+        lda     B9_CUR
+        sec
+        sbc     B9_TOP
+        clc
+        adc     #B9_Y0
+        asl3
+        sec
+        sbc     #2
+        shorta
+        xba
+        lda     #24
+        tax
+        tdc
+        ldy     #$0300
+        jsl     B9W_Cursor
+        rts
 
 ; [ move the cursor by a (signed byte), kept in 0-252; the page (a
 ;   multiple of 9) follows it and is drawn again when it changes ]

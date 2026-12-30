@@ -7,8 +7,8 @@ Advance port changed or added.
 
 ## Files
 
-- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w72 (CRC32
-  `60A1518E`: the changes below). The name is always this one, so that your
+- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w73, in the making (CRC32
+  `30636151`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -18,7 +18,43 @@ Advance port changed or added.
   plays them (Mesen 2 cannot play this ROM: it has no place for an 8 MB LoROM, black screen;
   bsnes untested). Without them the game plays normally, just without movies.
 
-## Changed since the last ROM (w71, `D3FF00C8`)
+## Changed since the last ROM (w72, `60A1518E`)
+
+**Sounds of the added maps.** Advance has more sounds than the SNES; the trials and the Lunar Ruins
+asked for five that are not there:
+
+- The long fall (Edge's trial, the storm at the end of Cid's) was silent. So was the whirr in Edge's trial.
+- A sound that should stop did not: the trials of Edward, Yang, Rosa, Rydia, Cid, Edge and Kain.
+- The rattle of the quiz and of the shut ways in the twins' trial was not a sound at all.
+
+**Sounds of the story.** The songs and sounds of the scenes were laid beside Advance's. The songs are the
+same; in nine scenes Advance has other sounds, and now ours has them too: Yang's fight on
+Mt. Hobs, the siege of Fabul, the twins and the closing walls in Baron, the Earth Crystal handed over in
+Zot, Rubicante, and Zeromus's end, among others.
+
+**The trials, entered through their doors** in one game, one after the other (each was tested by itself before):
+
+- Kain's trial: after he looks at the body before the weapon shop, Kain was a coloured block until the map
+  changed. He stands there as he should.
+- Whoever comes back into the party has the place he had when he left, if it is free, as on Advance. After Kain's
+  trial Rosa and Rydia had changed places. This holds for the whole story, too.
+
+**Every menu screen was looked at again**, with the longest names and the largest numbers:
+
+- Achievements: after some twenty rows down, the title and the first name turned into pieces of a
+  description. They stay what they are now.
+- Behind grey names the window's shades were a little off, a faint patch around the words. They fit now.
+- The bestiary, opened from Config, showed the hand on the wrong row while it came up.
+- "Found treasure." with a full bag: the question had a light stripe along its lower edge.
+- The bestiary's entries: a long name or item cut small gaps into the right edge of the window.
+- Equipment: the portrait of the party's fourth place was black, red and green. It has its own colours now.
+- On a real SNES (and the emulator Mesen) the edge of the picture could flash brown for a moment when a menu
+  changed, and the last rows of a portrait could be missing: colours and pictures were sent a little too late. In
+  Snes9x that was not to be seen; there the menus should feel the same as before.
+
+- Please check: the achievements from first to last; Equipment for every one of the five; Yang's fight on Mt. Hobs, and in the trials that no sound goes on for ever.
+
+## Changed in w72 (since w71, `D3FF00C8`)
 
 **The monsters choose as on Advance.** The scripts of all 224 original monsters were compared with
 Advance's; 19 did something else:

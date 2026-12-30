@@ -109,6 +109,13 @@ def main():
     w.idle()
     e.run(150)
     w.idle()
+    if legs(e, w, start):
+        print('-> ok (%d legs)' % len(LEGS))
+
+
+def legs(e, w, start=0, keep='ew_'):
+    """the way through (doors_play.py too)"""
+    had = keys(e) if not start else 0
     for i in range(start, len(LEGS)):
         what, args, want, cell, note = LEGS[i]
         if what == 'go':
@@ -116,7 +123,7 @@ def main():
         elif what == 'keyfights':                # fights until n Keys ($151)
             x, y, n = args
             for t in range(10):
-                if keys(e) >= n:
+                if keys(e) >= had + n:
                     break
                 w.go(x, y + 1)
                 w.go(x, y)
@@ -125,7 +132,7 @@ def main():
                 w.idle()
             print('   keys', keys(e), flush=True)
         elif what == 'fall':                     # a fall, the random pick
-            e.save_state(POOL + 'ew_fall.st')
+            e.save_state(POOL + keep + 'fall.st')
             for t in range(40):                  # (at random: until it is the one
                 w.go(args[1], args[2])           # the route goes on from)
                 w.idle()
@@ -133,7 +140,7 @@ def main():
                 w.idle()
                 if w.pos() == (SNES[want],) + cell:
                     break
-                e.load_state(POOL + 'ew_fall.st')
+                e.load_state(POOL + keep + 'fall.st')
                 e.run(3 + t)
         elif what == 'via':                      # waypoints (a path the
             for c in args:                       # walker would not choose)
@@ -150,19 +157,17 @@ def main():
             ok = ok and any(W[0x1440 + j] == HANZO & 0xFF and W[0x1441 + j] & 0x80
                             for j in range(0, 0x60, 2))
         if 'two locks' in note:                  # both used a Key
-            W = e.wram()
-            ok = ok and not any(W[0x1440 + j] == 0x51 and W[0x1441 + j] & 0x80
-                                for j in range(0, 0x60, 2))
+            ok = ok and keys(e) == had
         print('%2d %-48s map $%03x pos %d,%d -> %s' % (i, note[:48], m, x, y,
                                                         'ok' if ok else 'FAIL'), flush=True)
-        e.save_state(POOL + 'ew_%d.st' % (i + 1))
+        e.save_state(POOL + keep + '%d.st' % (i + 1))
         if not ok:
             from mapdump import dump
             dump(e)
-            e.frame_png(POOL + 'ew_fail.png')
+            e.frame_png(POOL + keep + 'fail.png')
             print('-> FAIL at leg %d' % i)
-            return
-    print('-> ok (%d legs)' % len(LEGS))
+            return False
+    return True
 
 
 if __name__ == "__main__":

@@ -966,6 +966,10 @@ EventCmd_e7:
 .endif
 @e800:  inx
         stx     $b3
+.if ULTIMATE
+        lda     $09d5,x
+        jsl     EvIn9                   ; his old place, or the first empty one
+.else
         ldx     #0
         stx     $3d
 @e808:  ldx     $3d
@@ -979,6 +983,7 @@ EventCmd_e7:
         adc     #$00
         sta     $3e
         jmp     @e808
+.endif
 @e81f:  ldx     $b3
         lda     $09d5,x
         dec
@@ -1150,6 +1155,7 @@ EventCmd_e8:
 @e962:
 .if ULTIMATE
         jsl     LeftKeep9               ; (for the Hall of Prayers: ex/sram9.asm)
+        jsl     EvOut9                  ; (his place: ex/sram9.asm)
 .endif
         lda     $09d5,x
         dec

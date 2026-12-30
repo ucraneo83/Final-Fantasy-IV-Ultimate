@@ -15,6 +15,8 @@ Usage:
     --core PATH         libretro core (default by extension: .sfc -> snes9x,
                         .gba -> mgba)
 
+FF4_CORE=mesen: every SNES test on Mesen instead of snes9x (test/mesen_core.py says what it needs).
+
 As a module: Retro(core, rom) with run(n), press(btn), frame_png(path),
 wram() and sram().
 """
@@ -36,6 +38,7 @@ import os
 # Debian/Ubuntu ones (e.g. a libretro build under Windows or macOS)
 _SNES = os.environ.get("FF4U_SNES_CORE", "/usr/lib/x86_64-linux-gnu/libretro/snes9x_libretro.so")
 _GBA = os.environ.get("FF4U_GBA_CORE", "/usr/lib/x86_64-linux-gnu/libretro/mgba_libretro.so")
+MESEN = os.environ.get("FF4_CORE") == "mesen"
 CORES = {".sfc": _SNES, ".smc": _SNES, ".gba": _GBA}
 
 BUTTONS = {"b": 0, "y": 1, "select": 2, "start": 3, "up": 4, "down": 5,
@@ -96,8 +99,11 @@ class Retro:
             system = "vanilla_gba" if rom.lower().endswith(".gba") else sysdir
         self._sysdir = C.c_char_p(os.path.abspath(sysdir).encode())
         self._system = C.c_char_p(os.path.abspath(system).encode())
-        self.lib = C.CDLL(core)
         self.fmt = PIX_0RGB1555
+        if core == _SNES and MESEN:
+            self._on_mesen(rom)
+            return
+        self.lib = C.CDLL(core)
         self.frame = None
         self.held = set()
         self.regions = []                   # (start, len, ptr) from the core's memory map
@@ -134,6 +140,22 @@ class Retro:
         lib.retro_get_memory_size.restype = C.c_size_t
         if core == _SNES:                   # a new player's save memory, as snes9x has it (this core
             self.new_save(int(os.environ.get('FF4_SAVE_FILL', '0x60'), 0))   # clears it: the title's fault of w63-w66 stayed unseen)
+
+    def _on_mesen(self, rom):
+        from mesen_core import Lib
+        self.held, self.regions, self.count, self.skip_film, self.boot = set(), [], 0, True, 0
+        self.flat, self.audio_peak, self.fmt = True, 0, PIX_RGB565
+        self.lib = Lib(self, rom)
+        self.__class__ = OnMesen
+        reset = self.lib.retro_reset
+
+        def again():
+            reset()
+            self.boot, self.skip_film = self.count, True
+        self.lib.retro_reset = again
+        self.new_save(int(os.environ.get('FF4_SAVE_FILL', '0x60'), 0))
+        self.lib.retro_reset()              # (the first frame has gone by without it)
+        self.count = self.boot = 0
 
     def _env(self, cmd, data):
         cmd &= 0xFFFF
@@ -297,6 +319,10 @@ class Retro:
         w, h, px = self.rgb()
         self.flat = was
         write_png(path, w, h, px)
+
+
+class OnMesen(Retro):
+    frame = property(lambda self: self.lib.picture(), lambda self, v: None)
 
 
 def write_png(path, w, h, px):

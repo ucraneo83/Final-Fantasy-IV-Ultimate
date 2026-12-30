@@ -3220,6 +3220,8 @@ No:     iny2
         byte_
         cpx     #P_LEADER               ; (his pictures: the last ones, POSED)
         bne     :+
+        cmp     #POSED
+        bcc     Own
         sec
         sbc     #POSED
         inc     a:R_USED+P_LEADER
@@ -3229,6 +3231,21 @@ No:     iny2
         lda     a:R_FLAG,x
         ora     #RF_POSE
         sta     a:R_FLAG,x
+        clc
+        rts
+Own:    lsr                             ; one of his own six: front, back, side. He stands
+        beq     Front                   ; that way (until 2026-12-30 a picture before his
+        dec                             ; first was drawn: Kain at the weapon shop)
+        beq     Way
+        lda     [D_PTR],y               ; mirrored: to the right
+        beq     :+
+        lda     #1
+        bra     Way
+:       lda     #3
+        bra     Way
+Front:  lda     #2
+Way:    iny
+        jsr     Look
         clc
         rts
 .endproc

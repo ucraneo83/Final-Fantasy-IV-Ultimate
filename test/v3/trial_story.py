@@ -226,11 +226,29 @@ class Story(tc.Room):
             if self.w.pos()[1:] == (px, py) or self.w.path(px, py):
                 self.w.go(px, py)
                 if self.w.pos()[1:] == (px, py):
+                    self.heard = False
                     self.talk(d)
+                    if not self.heard and again and self.find(i, n) not in (None, c):
+                        return self.meet(i, n, again - 1)            # (she had walked on: nobody said anything)
                     return True
                 if self.find(i, n) != c:
                     return self.meet(i, n, again - 1) if again else False
         return False
+
+    def talk(self, d):
+        """As Room's; heard: a script had the leader."""
+        run = self.e.run
+
+        def listen(m=1):
+            run(m)
+            self.heard = self.heard or bool(self.vm()[tc.V + 1])
+        self.e.run = listen
+        try:
+            super().talk(d)
+        finally:
+            self.e.run = run
+
+    heard = False
 
     def out(self, x, y):
         """Through the exit at (x, y): walk there, or press on over it."""

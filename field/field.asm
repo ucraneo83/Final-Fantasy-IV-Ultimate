@@ -29,7 +29,7 @@
 .import FldMapTitleLoad, FldMapTitleTfr, FldItemText, FldItemTiles
 .import VwfDecodePage, VwfTfrText, VwfNmi9, DlgIrqTop9, DlgIrqBtm9, TfrSprites9, DlgHofs9, FaceMain9, FaceTail9, Blend9, InitHWMist9, Clear9, Flight9, Space9
 .import Intro9: far, GradFld9: far, GradColor9: far
-.import RestKept9: far, LeftKeep9: far, ThunderNmi9: far
+.import RestKept9: far, LeftKeep9: far, EvOut9: far, EvIn9: far, ThunderNmi9: far
 .import PlayMovie_ext, VwfProphecy, ProphecyFade9, MovieSpecial, VwfReloadVram
 .import GiveItem9, TakeItem9, FldSelId8, F7Check9
 .import LoadMapProp9, LoadBGGfx9, LoadMapPal9, LoadBGAnimGfx9, TfrBGAnimGfx9

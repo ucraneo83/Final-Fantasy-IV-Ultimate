@@ -36,7 +36,7 @@ class Player:
     def __init__(self, name, rom='rom/ff4u.sfc', assist=True, battles=False):
         self.name, self.rom = name, rom
         self.rock = {}
-        self.crc = '%08x' % zlib.crc32(open(rom, 'rb').read())
+        self.crc = '%08x' % zlib.crc32(open(rom, 'rb').read()) + ('m' if os.environ.get('FF4_CORE') == 'mesen' else '')
         for f in os.listdir(OUT):
             if f.startswith((name + '_bad_', name + '_sheet_')):
                 os.remove(OUT + f)

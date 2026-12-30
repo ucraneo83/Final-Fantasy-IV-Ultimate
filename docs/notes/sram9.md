@@ -64,7 +64,8 @@ Live extension layout:
 | +$780 | 1 | CHILD9: 17 while Rydia is a child in her trial's fog (ex/vm9.asm Become) |
 | +$760 | 2 | CID_WAIT: frames |
 | +$762 | 29 | CID_KEEP: the vehicles ($170F-$172B) before it |
-| +$77F | $61 | free |
+| +$790 | 14 | PLACE9: by the character's name (menu.asm CharNameTbl), the place in the party (+ 1) he left (ex/sram9.asm) |
+| +$77F | $61 | free but for $780 and $790-$79D |
 | +$7E0 | 8 | R9_*: roster menu scratch |
 | +$7FE | 2 | $1BE4 when saved |
 

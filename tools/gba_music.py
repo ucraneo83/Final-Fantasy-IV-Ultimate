@@ -290,6 +290,37 @@ def film_sounds(at):
     return code, blocks
 
 
+def note(n, ticks):
+    """a script's note: 0-11, 12 a rest, 13 the last one held on"""
+    return 15 * n + (192, 144, 96, 72, 64, 48, 36, 32, 24, 16, 12, 8, 6, 4, 3).index(ticks)
+
+
+# two sounds only Advance has, played by its new maps (tools/gba_actors.py SOUNDS), written for the SNES's own samples:
+# the long fall (131, two voices going down some 9 half tones in the time a fall takes: it is stopped) and the whirr
+# (149, 466 Hz, an octave below at its start and its end). Commands: F2 volume (over so many ticks, to), DB sample,
+# DC envelope, DD gate, DA octave, D6 pitch slide and D8 vibrato (after, over / each, by), E1 an octave up, F1 the end
+SCENE_SOUNDS = {
+    0x88: (bytes((0xF2, 0, 0, 0x80, 0xDB, 0, 0xDC, 0x0C, 0xDD, 0, 0xD6, 0, 0xFF, 0xF8, 0xDA, 5,
+                  note(9, 192), note(13, 192), note(13, 96), 0xF1)),
+           bytes((0xF2, 0, 0, 0x48, 0xDB, 0, 0xDC, 0x0C, 0xDD, 0, 0xD6, 0, 0xFF, 0xF8, 0xDA, 7,
+                  note(8, 192), note(13, 192), note(13, 96), 0xF1))),
+    0x89: (bytes((0xF2, 0, 0, 0x68, 0xDB, 0, 0xDC, 0x0C, 0xDD, 0, 0xD8, 0, 8, 0x60, 0xDA, 4, note(10, 12), 0xE1,
+                  note(10, 72), note(13, 12), 0xE2, 0xF2, 0x18, 0, 0x10, note(10, 24), 0xF1)),
+           bytes((0xF2, 0, 0, 0x50, 0xDB, 0, 0xDC, 0x0C, 0xDD, 0, 0xD8, 0, 9, 0x60, 0xDA, 4, note(10, 16), 0xE1,
+                  note(10, 72), note(13, 8), 0xE2, 0xF2, 0x18, 0, 0x10, note(10, 24), 0xF1))),
+}
+
+
+def scene_sounds(at):
+    """-> their scripts, to lie at `at`; where they are looked for: the table of 128 sounds ends at $FF00, places
+    $88-$8F behind it are left alone by the songs (the film's two are $8B and $8C)"""
+    code, blocks = b"", []
+    for k, (one, two) in SCENE_SOUNDS.items():
+        blocks.append((0xFD00 + 4 * k, struct.pack("<HH", at + len(code), at + len(code) + len(one))))
+        code += one + two
+    return code, blocks
+
+
 def spc(src, dst):
     import re
     t = open(src).read()
@@ -301,7 +332,8 @@ def spc(src, dst):
     first = bytearray(b[4:4 + n])
     first[h - 4:h - 1] = bytes((0x5F, SPC_END & 0xFF, SPC_END >> 8))
     more, blocks = film_sounds(SPC_END + len(SPC_CODE))
-    code = SPC_CODE + more
+    scene, places = scene_sounds(SPC_END + len(SPC_CODE + more))
+    code, blocks = SPC_CODE + more + scene, blocks + places
     if SPC_END + len(code) > 0x1D00 or b[-4:-2] != bytes(2):
         raise SystemExit("gba_music: no room in the sound program")
     rest = b[4 + n:-4] + b"".join(struct.pack("<HH", len(d), at) + d for at, d in blocks) + b[-4:]
