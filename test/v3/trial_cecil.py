@@ -171,6 +171,38 @@ class Room:
                 return True
         return False
 
+    def give(self, i, item):
+        """Speak to person i, who asks for something: item (SNES number) in the item window. Is it in there?"""
+        e, there = self.e, []
+
+        def pick(d):
+            e.poke(0x712, bytes(96))                         # (its list, of the last time)
+            e.press(d, 3)
+            e.run(20)
+            for _ in range(12):
+                e.press('a', 4)
+                e.run(90)
+                ids = bytes(e.wram()[0x712:0x772:2])
+                if any(ids):
+                    break
+            if item in ids:
+                there.append(ids.find(item))
+                for b in ['right'] * (there[0] % 2) + ['down'] * (there[0] // 2):
+                    e.press(b, 4)
+                    e.run(14)
+            self.shot()
+            e.press('a' if there else 'b', 4)
+            e.run(60)
+            self.shot()
+            self.idle()
+        self.talk = pick
+        try:
+            self.meet(i)
+        finally:
+            del self.talk
+        self.log('item %02x: %s' % (item, 'place %d in the window' % there[0] if there else 'not in the window'))
+        return bool(there)
+
     def still(self):
         """Who walks about stands still from now on (R_WPAUSE 0)."""
         p = self.e.lib.retro_get_memory_data(0)
@@ -290,6 +322,8 @@ def monster():
 
 def apple():
     r = Room(367, 'apple')
+    if not r.bag(0xCE):                                      # (the bag of a new game: things before the apple)
+        r.e.poke(0x1440, b''.join(bytes((i, 1)) for i in (0xD1, 0xCE, 0xD5, 0xE2, 0xE3, 0xDE, 0xDB)))
     said = lambda: r.log('apple: at %s, %s, asked %d, picked %d, given %d' % (
         r.w.pos(), [p[:3] for p in r.people()], r.flag(0x8E6) > 0, r.flag(0x8E5) > 0, r.flag(0x907) > 0))
     said()
@@ -299,8 +333,10 @@ def apple():
     r.meet(0xB9)
     said()
     ok = ok and r.flag(0x8E5)
-    r.meet(0x37)
+    ok = ok and r.give(0x37, 0xCE) and not r.flag(0x907)     # (a potion: nothing happens, one may try again)
     said()
+    ok = ok and r.give(0x37, 0xDF)                           # (until 2026-12-30 the first thing in the bag was given,
+    said()                                                   # which is the apple only in a new game's)
     return r, ok and r.flag(0x907) and r.walks()
 
 
