@@ -1478,6 +1478,13 @@ DrawCharSprites:
 ; [ draw damage numeral sprites ]
 
 DrawDmgNumerals:
+.if ULTIMATE
+        lda     $f107
+        beq     :+
+        jsr     ResetAnimSpritesSmall
+        jsl     DmgNum9                 ; as on Advance (ex/dmg9.asm)
+:       rts
+.else
 @e505:  lda     $f107
         beq     @e51a       ; return if damage numerals are disabled
         jsr     ResetAnimSpritesSmall
@@ -1585,6 +1592,7 @@ DrawDmgNumerals:
         beq     @e5d8
         jmp     @e525
 @e5d8:  rts
+.endif
 
 ; ------------------------------------------------------------------------------
 

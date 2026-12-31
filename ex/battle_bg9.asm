@@ -725,6 +725,14 @@ Used:   phx
         dex
         dex
         bpl     :-
+        ldx     #14                     ; OBJ palettes 0 and 6, colours 8-15: the numbers of
+:       lda     f:MiscPal9,x            ; damage and healing and the signs (ex/dmg9.asm)
+        sta     f:$7eee60,x
+        lda     f:MiscPal9 + 16,x
+        sta     f:$7eef20,x
+        dex
+        dex
+        bpl     :-
         pla
         sta     $02
         pla

@@ -990,12 +990,21 @@ CalcMonsterSize:
 ; [ load misc. sprite graphics ]
 
 LoadMiscSpriteGfx:
+.if ULTIMATE
+        ldx     #MiscGfx9Size           ; 4bpp: Advance's numbers and signs (ex/dmg9.asm)
+        stx     $00
+        ldx     #.loword(MiscGfx9)
+        ldy     #$1400
+        lda     #^MiscGfx9
+        jmp     TfrVRAM5
+.else
 @9063:  ldx     #$0050
         stx     $00
         ldx     #.loword(MiscBattleGfx)
         ldy     #$1400
         lda     #^MiscBattleGfx
         jmp     Tfr3bppGfx
+.endif
 
 ; ------------------------------------------------------------------------------
 

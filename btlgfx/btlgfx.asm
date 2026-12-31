@@ -38,6 +38,7 @@
 .export UpdateBG1Tiles_far, ModifyBG1Tiles, BossTransition_far, PlaySfx_far, WaitFrame_far, TfrLeft9, MagicAnim9, TfrRight9, _02cc5e
 .export UpdateShakeMonstersOnly, DisableShakeBG_far, DrawGhostChars
 .import TurnedGfx9: far
+.import MiscGfx9: far, MiscGfx9Size, DmgNum9: far
 .import GfxPropBuf, FrameProp9, NameHiSlot, MonNameByte, BattlePropByte, GfxSize9, GfxBank9, GfxPal9
 .import BossByte0, BossByte1, BossByte2, BossTmPtr, GfxSize06, GfxSize00
 GFXBUF = $7fcb8c                        ; (ex/items.asm)

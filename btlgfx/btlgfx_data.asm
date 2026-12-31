@@ -888,7 +888,11 @@ StatusSpriteTbl:
         .byte   $10,$10,$7c,$3d,$18,$10,$7c,$7d,$10,$10,$7c,$3d,$18,$10,$7c,$7d
         .byte   $10,$f0,$6a,$3d,$18,$f0,$6b,$3d,$10,$f0,$6b,$fd,$18,$f0,$6a,$fd
         .byte   $18,$f8,$6e,$3d,$20,$f8,$6f,$3d,$18,$f8,$6f,$7d,$20,$f8,$6e,$7d
+.if ULTIMATE
+        .byte   $10,$f2,$00,$3d,$18,$f2,$00,$3d,$10,$f2,$00,$3d,$18,$f2,$00,$3d ; (6 higher, as on Advance)
+.else
         .byte   $10,$f8,$00,$3d,$18,$f8,$00,$3d,$10,$f8,$00,$3d,$18,$f8,$00,$3d
+.endif
 
 ; character animated pose table
 CharAnimPoseTbl:
