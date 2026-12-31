@@ -84,7 +84,7 @@ Verse9Scroll:
         inc     $66
 :       clr_a
 @stay:  sec
-        sbc     #224                    ; at 0 the first line is under the screen
+        sbc     #225                    ; at 0 the first line is under the screen (row 0 shows VOFS + 1)
         shorta
         sta     f:hBG3VOFS
         xba

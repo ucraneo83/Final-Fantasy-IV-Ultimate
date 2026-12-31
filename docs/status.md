@@ -16,7 +16,7 @@ turns keep the SNES's pace (the maintainer's decisions).
 | Feature complete | Maps, items, spells, monsters, battles, shops, script, menus, bestiary, Music Player, achievements, the change of party, all trials, the Lunar Ruins, Advance's opening film | the tests of each part (test/run_all.py) |
 | Sprites and sound | Maps, people, faces, battle backgrounds, monsters (Advance's pictures for all since w74), effects, weapons and songs were compared with Advance | sprite_frames, effects, summons, bg_ground, music_songs and others; the evidence for each kind: docs/evidence.md |
 | Mechanics | Rules of the field and of battle: both games' code read or run on the same numbers; the monsters' scripts compared | test/rules/ (rules.py, ai_scripts.py), rest, levels, turn_time |
-| Everything played | The whole story from a new game to THE END; the optional places; the Hall of Prayers, the Cave of Trials; the Lunar Ruins to Zeromus EG | the *_play tests, trials_play, ruins_play; five trials by their doors in the Ruins (doors_play); **open:** the other four (friends_play) |
+| Everything played | The whole story from a new game to THE END; the optional places; the Hall of Prayers, the Cave of Trials; the Lunar Ruins to Zeromus EG | the *_play tests, trials_play, ruins_play; five trials by their doors in the Ruins (doors_play), the other four too, in two more games (friends_play) |
 
 ## The builds
 

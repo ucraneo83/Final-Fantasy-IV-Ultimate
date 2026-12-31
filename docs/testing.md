@@ -8,7 +8,7 @@ Advance port changed or added.
 ## Files
 
 - `Final Fantasy IV - Ultimate.sfc`: the ROM, version w75 (CRC32
-  `4DDC63E8`: the changes below). The name is always this one, so that your
+  `961562B6`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -28,6 +28,13 @@ their colours, and every figure of the party has its shadow on the ground, also 
 
 **The ending without the films:** the sun, Earth, the moons and the green planet are Advance's and go round as there,
 behind the legend's verse and as the moon departs; the leaving moon comes close and passes, as on Advance.
+
+**The credits:** Advance's stars, which open as a ring and then come 37 at a time, each at its own pace (the SNES's 80
+moved in slow motion); "THE END" grows in a second, not in seven; a button there fades the picture out. The top of the
+first name stood in the last line of the screen for 8 seconds before its time: gone, also in the legend's verse.
+
+**Mt. Hobs, Mt. Ordeals, Kain in the ending:** no strip of ground over the sky at the top edge of the screen any more;
+no black band there on the river before the waterfall, the airship's deck and in some caves.
 
 **The text as Cecil leaves Baron for Mist** has Advance's picture behind it: another sky, mountains, forest, castle.
 

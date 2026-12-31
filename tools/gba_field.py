@@ -444,11 +444,35 @@ def cell_props(p1, p2, enc=False):
     return (bits, 0x40 if enc and bits else 0)
 
 
+# The SNES's maps whose picture went on where Advance's ends, in the lines only the SNES's
+# screen shows (40 above Advance's, 24 below): black bands there until 2026-12-31. None: the
+# first or last row goes on (water, rock, stairs); or the rows above it, upwards, of the map's
+# own metatiles: the caves' plain rock, the airship's deck with its three barrels.
+ROCK = [[11] * 40] * 3
+DECK = [[44, a, 15, 2, 15, 2, 15, 2, 15, b, 45] for a, b in ((40, 41), (42, 43), (40, 41))]
+GOES_ON = {0x071: None, 0x073: None, 0x076: None, 0x07E: None, 0x172: None, 0x0C3: DECK,
+           **dict.fromkeys((0x08D, 0x08E, 0x090, 0x092, 0x0A1, 0x14C, 0x14D, 0x157), ROCK)}
+
+
 def far_keys(m, quads, w, h):
     """Layer A of a map with flags bit 5, in the GBA's own cells (it scrolls at
     half speed: ex/par9.asm Bg2Split9), as the w x h metatile keys of BG2."""
-    A = m["layers"][0]
-    return [(quads.split(A[y][x], 0)[0] if y < m["h"] and x < m["w"] else (0, 0, 0, 0), (0, 0))
+    A = [r[:] for r in m["layers"][0]]
+    # The SNES's screen begins 40 lines higher: near a map's top edge it shows what lies above
+    # the picture's first line, that is its last rows (32 around). Nobody sees those at the
+    # bottom (half speed: row 26 at the most), Advance never shows them: until 2026-12-31 there
+    # was ground over the sky (Mt. Hobs, Mt. Ordeals, Kain in the ending) and loose pieces.
+    if A[0][:3] == [224, 225, 226]:             # a sky: its clouds (two rows) go on
+        above = [A[y & 1] for y in range(32)]
+    else:
+        above = [[0] * m["w"] for _ in range(32)]
+        if m["w"] > 23 and A[0][10] == A[0][13] == A[0][23] == 210:     # Antlion's way: three trunks, two rivers
+            for y, cells in ((31, {5: 217, 15: 209, 18: 219}), (30, {5: 219, 8: 209, 17: 217, 21: 209}), (29, {4: 217, 17: 219})):
+                for x, v in {10: 210, 13: 210, 23: 210, **cells}.items():
+                    above[y][x] = v
+    A += [[0] * m["w"] for _ in range(32 - len(A))]
+    A[27:32] = above[27:]
+    return [(quads.split(A[y][x], 0)[0] if y < len(A) and x < m["w"] else (0, 0, 0, 0), (0, 0))
             for y in range(h) for x in range(w)]
 
 
@@ -1300,6 +1324,22 @@ class Converter:
         # puts layer B on BG1 with its properties, layer A on BG2. A sprite
         # then hides only behind B's own pixels, not behind a whole merged
         # tile (Advance: B is BG2 priority 2 over the sprites, A is BG3).
+        if mid in GOES_ON:
+            _, dx, dy, m, _ = srcs[0]
+            top, low, rows = -dy, m["h"] - dy - 1, GOES_ON[mid]
+            A, B = m["layers"]
+            at = {A[gy][gx]: (gx - dx, gy - dy) for gy in range(m["h"]) for gx in range(m["w"])
+                  if not B[gy][gx] and 0 <= gx - dx < W and 0 <= gy - dy < H and isinstance(keys[gy - dy][gx - dx], tuple)}
+            for n, y, src in ((0, top - 1, top), (1, top - 2, top), (2, top - 3, top), (None, low + 1, low), (None, low + 2, low)):
+                for x in range(W) if 0 <= y < H and 0 <= src < H else ():
+                    a = (x, src)
+                    if rows and n is not None:
+                        a = at.get(rows[n][x + dx]) if 0 <= x + dx < min(m["w"], len(rows[n])) else None
+                    key = a and keys[a[1]][a[0]]
+                    if keys[y][x] == empty and isinstance(key, tuple) and key != empty:
+                        keys[y][x] = (key[0], (0, 0))
+                        if a in split_of:
+                            split_of[(x, y)] = split_of[a]
         split = split and bg is None and \
             any(m["flags"] & 3 == 3 for _, _, _, m, _ in srcs)
         bg2_keys = []

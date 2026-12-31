@@ -3,7 +3,9 @@ Giant, the way to the Land of Summons, its town, the Waterway's last cave, the
 Moon's core) and the towers' and caves' colours (2026-12-22):
   - the party is seen on the ground (layer B was drawn over everybody);
   - the far layer is the GBA's, and BG2 scrolls at half BG1's speed from where
-    Advance has it (ex/par9.asm);
+    Advance has it (ex/par9.asm); near a map's top edge, 40 lines above Advance's
+    screen, the mountains' sky goes on (its last rows, ground, were there until
+    2026-12-31: gba_field.py far_keys);
   - the BG palettes stay the tile set's (UpdateAnimPal put the SNES's lights
     over the GBA's colours), but for the lights Advance has in the towers, the
     Giant and the Whale (anims.py checks those).
@@ -26,6 +28,10 @@ MAPS = [(0x073, 10, 22, (3, 0)), (0x07F, 17, 14, (-1, -1)), (0x080, 20, 28, (0, 
         (0x13C, 20, 16, (-2, 0)), (0x16E, 11, 15, (-6, -2)), (0x16F, 15, 16, (-6, -2)), (0x170, 16, 16, (-6, -4)),
         (0x171, 14, 16, (-5, -6)), (0x172, 15, 13, (-8, -4)),
         (0x0C1, 11, 17, 'seen'), (0x0C2, 12, 20, 'seen'),         # the ship: its deck under the party
+        *((m, x, y, 'sky') for m, x, y in ((0x07F, 22, 7), (0x080, 22, 8), (0x085, 21, 7), (0x086, 19, 7), (0x087, 17, 8),
+                                           (0x0F3, 28, 7))),      # (the last: Kain in the ending)
+        (0x071, 17, 7, 'on 0 240'), (0x076, 16, 10, 'on 0 240'), (0x07E, 22, 7, 'on 0 240'), (0x08D, 8, 9, 'on 0 240'),
+        (0x092, 5, 7, 'on 48 240'), (0x0C3, 14, 8, 'on 32 180'), (0x157, 15, 7, 'on 0 240'),
         (0x098, 16, 14, None), (0x114, 7, 7, None), (0x146, 16, 13, None), (0x0F0, 16, 16, None)]
 
 
@@ -72,6 +78,16 @@ def one(rom, m, x, y, par):
         n = sum(tuple(int(v) >> 3 for v in q) in cols for q in cell)
         if not seen or n < 90:
             bad.append('the party is not seen (%d pixels)' % n)
+    if par == 'sky':
+        q = a[:36, :240].astype(int)                         # (x 240-255: dark, Advance has 15 cells)
+        n = int(((q[..., 1] > q[..., 0] + 30) & (q[..., 1] > q[..., 2] + 30) | (q.max(-1) < 9)).sum())
+        if n > 60:
+            bad.append('no sky at the top: %d dots' % n)
+    if isinstance(par, str) and par.startswith('on '):       # the picture goes on up there (gba_field.py GOES_ON)
+        x0, x1 = map(int, par.split()[1:])
+        n = float((a[:40, x0:x1].max(-1) < 9).mean())
+        if n > 0.25:
+            bad.append('black at the top: %d %%' % (100 * n))
     if isinstance(par, tuple):
         bg1 = [W[0x65A] | W[0x65B] << 8, W[0x65C] | W[0x65D] << 8]
         bg2 = [W[0x65E] | W[0x65F] << 8, W[0x660] | W[0x661] << 8]

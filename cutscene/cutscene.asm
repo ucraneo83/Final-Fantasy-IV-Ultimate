@@ -22,7 +22,7 @@
 .if ULTIMATE
 .import Verse9Init, Verse9Scroll, VERSE_DELAY, VERSE_TIME
 .import Sky9Init, Sky9Frame
-.import Staff9Init, Staff9Scroll, ST_ON, STAFF_DELAY
+.import Staff9Init, Staff9Scroll, ST_ON, ST_CNT, STAFF_DELAY, Stars9Init, Stars9Move, Stars9Draw
 .endif
 
 .export SolarSystem1_ext, SolarSystem2_ext, EndCredits_ext
@@ -157,7 +157,11 @@ _d66b:  jsr     InitHWRegs
         stx     $66
 .endif
         jsr     LoadCreditsStarsGfx
+.if ULTIMATE
+        jsl     Stars9Init              ; Advance's (ex/staff9.asm)
+.else
         jsr     InitCreditsStars
+.endif
         jsr     InitHDMA
 
 @d6ab:  stz     $7d1f
@@ -252,18 +256,23 @@ FadeOut:
 
 ; [ frames a step of a fade ]
 
-; Advance's flight as the moon departs is quicker there: 4, not 16
+; Advance's flight as the moon departs is quicker there: 4, not 16; the stars behind
+; the names come at once (1)
 
 FadeStep9:
         pha
         lda     $64
         cmp     #1
         beq     :+
+        bcs     :++
         pla
         and     #$0f
         rts
 :       pla
         and     #$03
+        rts
+:       pla
+        clr_a
         rts
 
 ; ------------------------------------------------------------------------------
@@ -1409,7 +1418,11 @@ _13df4d:
 @df4d:  lda     $64
         cmp     #2
         bne     @df56
+.if ULTIMATE
+        jsl     Stars9Move
+.else
         jsr     _13ec81
+.endif
 @df56:  rts
 
 ; ------------------------------------------------------------------------------
@@ -2074,7 +2087,11 @@ CutsceneNMI:
 
 ; end credits
         jsr     _13ebb8
+.if ULTIMATE
+        jsl     Stars9Draw
+.else
         jsr     DrawCreditsStars
+.endif
         jmp     @e4c7
 
 ; solar system
@@ -2511,6 +2528,8 @@ _13ec24:
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE                           ; (Ultimate: Stars9 in ex/staff9.asm)
+
 ; [ init credits stars ]
 
 InitCreditsStars:
@@ -2638,7 +2657,11 @@ _13ec81:
 @ed63:  inc     $95
         rts
 
+.endif
+
 ; ------------------------------------------------------------------------------
+
+.if !ULTIMATE
 
 ; [ draw star sprites ]
 
@@ -2696,6 +2719,8 @@ CreditsStarsTileTbl:
         .byte   $08,$08,$07,$07,$06,$06,$05,$05,$04,$04,$03,$03,$02,$02,$01,$01
         .byte   $08,$07,$06,$05,$04,$03,$02,$03,$02,$01,$00,$09,$0a,$0b,$0c,$0d
         .byte   $08,$07,$06,$05,$04,$03,$02,$03,$02,$01,$00,$09,$0a,$0b,$0c,$0d
+
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -2878,6 +2903,23 @@ _13ef4c:
 
 ; ------------------------------------------------------------------------------
 
+.if ULTIMATE
+
+; "THE END" as it comes, 256 / size: from 4 to 58 of 58 parts of its full size
+
+END_PARTS       = 58
+END_FROM        = 4
+END_STAYS       = 872                   ; frames until the prelude: the credits' song ends then
+
+EndSize9:
+.repeat END_PARTS - END_FROM + 1, i
+        .word   $0200 * END_PARTS / (END_FROM + i)
+.endrep
+
+.endif
+
+; ------------------------------------------------------------------------------
+
 ; [ "THE END" ]
 
 _13ef65:
@@ -2897,11 +2939,26 @@ _13ef65:
         stx     $9c
         ldx     #$0800
         stx     $9e
+.if ULTIMATE
+        lda     #END_FROM               ; Advance's words grow evenly, 58 frames
+        sta     ST_CNT                  ; (here the SNES's 96 steps, slowed down by
+.endif                                  ; its stars to 400 frames, until 2026-12-31)
 @ef8b:  jsr     WaitVBlank
+.if ULTIMATE
+        lda     #0
+        xba
+        lda     ST_CNT
+        inc     ST_CNT
+        asl
+        tax
+        longa
+        lda     f:EndSize9 - 2 * END_FROM,x
+.else
         longa
         lda     $9e
         sec
         sbc     #$0010
+.endif
         sta     $9e
         lda     $9e
         sta     $0e
@@ -2927,7 +2984,11 @@ _13ef65:
         ldx     $9e
         cpx     #$0200
         bne     @ef8b
+.if ULTIMATE
+        ldx     #END_STAYS
+.else
         ldx     #180
+.endif
         jsr     WaitX
         lda     #$01                    ; play song $15 (the prelude)
         sta     f:$001e00
@@ -2943,8 +3004,9 @@ _13ef65:
         lda     f:hSTDCNTRL1L           ; FF4 Ultimate: a button ends it, and
         ora     f:hSTDCNTRL1L+1         ; the game goes on as a cleared game
         beq     @efe9                   ; (field/special.asm Special_39)
-        lda     #$80                    ; screen off at once (FadeOut takes
-        sta     f:hINIDISP              ; a minute here: every frame is slow)
+        jsr     FadeOut                 ; Advance's: 16 frames
+        lda     #$80
+        sta     f:hINIDISP
         clr_a
         sta     f:hNMITIMEN
         sta     f:hMDMAEN

@@ -24,7 +24,7 @@ compared by number. Details, causes and addresses: docs/audit_2026-12-21.md.
 | The text as Cecil leaves Baron | dot by dot | Advance's picture | prologue, crawl |
 | The telescope of Agart | dot by dot | Advance's | telescope |
 | Flights to the moon and back | filmed | Advance's | flight |
-| The ending: planets, staff roll, "THE END" | filmed, measured | Advance's; "THE END" and the stars were the same already | ending_scenes |
+| The ending: planets, staff roll, "THE END" | filmed, measured | Advance's; the credits' stars by its own rule, every star on its dot (their drawings were the same already); "THE END" by its pace | ending_scenes |
 | The films (MSU-1) | - | the PSP's, in place of the scenes | movie_back |
 
 Kept the SNES's on purpose (the maintainer's decisions): the battle transition, the size and shape of the

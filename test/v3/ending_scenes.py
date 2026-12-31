@@ -73,6 +73,13 @@ def start(e, limit=9000):
     return False
 
 
+def early(e):
+    """a line of text that shows in the last row before it is its time (until
+    2026-12-31 the first line's top row stood there for 8 seconds)"""
+    row = frame(e)[223].astype(int)
+    return int(((row.min(-1) > 100) & (row.max(-1) - row.min(-1) < 12)).sum()) > 12
+
+
 def verse():
     e, rom = boot(0x37, 'verse')
     _, font = gba_font.read_font(G, gba_font.FONTS['font_dlg'])
@@ -89,10 +96,11 @@ def verse():
         e.run()
         black += 1
     check(black < 200, 'its black screen: %d frames' % black)
-    found, n = {}, 0
+    found, n, soon = {}, 0, 0
     while n < 5200:
         e.run(40)
         n += 40
+        soon += int.from_bytes(bytes(e.wram()[0x66:0x68]), 'little', signed=True) <= 0 and early(e)
         a = frame(e)
         white = (a > 225).all(-1)
         for t in VERSE:
@@ -108,6 +116,7 @@ def verse():
     e.frame_png(OUT + 'ending_verse.png')
     check(len(found) == len(VERSE), "Advance's lines read: %d of %d" % (len(found), len(VERSE)))
     check(list(found) == VERSE, 'in their order')
+    check(not soon, 'nothing of them before (%d looks)' % soon)
     for f in range(3000):
         e.run()
         if frame(e).max() < 9:
@@ -173,6 +182,39 @@ def departs():
     os.remove(rom)
 
 
+def star_field(e, frames=560):
+    """Advance's 37 stars, each on its dot with its drawing, from the ring they
+    start as; its colours"""
+    field, look = gba_staff.stars(G), G[gba_staff.LOOKS:gba_staff.LOOKS + 64]
+    n, row, count, wrong, soon, looks = [0] * 37, [0] * 37, 0, 0, 0, 0
+    for first in range(400):                                     # to the first dots
+        if e.wram()[0x7D2A] == 1 and e.wram()[0x301] and e.wram()[0x303] == 0x0E:
+            break
+        e.run()
+    for f in range(frames):
+        W = e.wram()
+        got = [tuple(W[0x300 + 4 * k:0x304 + 4 * k]) for k in range(37)]
+        want = [((x + n[k] * sx >> 16) & 255, (y + n[k] * sy >> 16) & 255, look[8 * row[k] + min(7, (n[k] + 2) * up >> 8)], 0x0E)
+                for k, (x, y, sx, sy, up, _) in enumerate(field)]
+        wrong += got != want
+        looks += 1
+        soon += int.from_bytes(bytes(W[0x66:0x68]), 'little', signed=True) <= 0 and early(e)
+        for k in range(37):
+            count += 1
+            n[k] += 1
+            if n[k] == field[k][5]:
+                n[k], row[k] = 0, count & 7
+                count += 1
+        e.run()
+    check(not wrong, "Advance's stars: %d of %d frames are other" % (wrong, looks))
+    check(not soon, 'no name before its time (%d looks)' % soon)
+    W = e.wram()
+    pal = [W[0x22E3 + 2 * i] | W[0x22E4 + 2 * i] << 8 for i in range(1, 8)]
+    want = [G[gba_staff.STAR_PAL + 2 * i] | G[gba_staff.STAR_PAL + 2 * i + 1] << 8 for i in range(7, 0, -1)]
+    check(pal == want, "Advance's colours: %s" % ' '.join('%04x' % c for c in pal))
+    return first + frames
+
+
 def staff():
     """Advance's roll: each of its lines where it belongs, a pixel in 3 frames"""
     e, rom = boot(0x39, 'staff')
@@ -180,7 +222,8 @@ def staff():
     ptrs = gba_text.strings(G)
     roll = gba_staff.lines(G)
     check(start(e), 'the staff roll begins')
-    seen, order, n, pace = set(), [], 0, []
+    n = star_field(e)
+    seen, order, pace = set(), [], []
     want = {}
     for k, t in enumerate(roll):
         if t:
@@ -199,7 +242,7 @@ def staff():
         a = frame(e)
         white = (a > 225).all(-1)
         for k, px in want.items():
-            y = 223 + 16 * k - s
+            y = 224 + 16 * k - s
             if 0 <= y < 214 and k not in seen:
                 hit = [white[px[:, 0] + y + d, px[:, 1]].mean() for d in (0, 1)]
                 if max(hit) > 0.97:                          # (a star before it)

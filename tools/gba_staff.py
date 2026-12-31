@@ -5,6 +5,10 @@ staff at the end), flat, before the stars.
 
 Advance's table 0x0F11E8 is a string number per line of 16 pixels ($fffe: an empty
 line, $ffff: the end), centred, in the menus' thin font.
+The stars (Stars9Tab, stars() below) are Advance's own field: its scene works out 37
+straight ways from one point, each with its speed and its rate of growing, and a star
+that has left the screen starts again. Checked on Advance's sprites: 1400 frames, every
+star on its dot with its drawing.
 Staff9Tiles: 2bpp tiles (tile 0 is empty) for BG3; Staff9Rows: the map rows (32
 cells), row 0 empty; Staff9Lines: per line the address of its row. ex/staff9.asm
 shows them."""
@@ -47,6 +51,27 @@ def drawn(g, font, ptrs, t):
     return px
 
 
+SINE, RANDOM, LOOKS = 0x0EE976, 0x0EEBF6, 0x0F11A8     # quarter waves of 8192; random bytes; star drawings
+STAR_PAL = 0x272C5C
+SEED = 16                               # Advance's random count there as filmed: only how fast each star grows
+
+
+def stars(g, w=256, h=224, dx=8, dy=32):
+    """Advance's 37 stars, its 240 x 160 screen in the middle of w x h (their ways go on to
+    the edges of this one): x, y (16.16, the first frame), the step of each, growth, frames"""
+    sine, out = struct.unpack_from("<320h", g, SINE), []
+    for k, a in enumerate(range(0, 256, 7)):
+        r = g[RANDOM + a] & 7
+        far = (r + 2 if r <= 2 else r) + 6
+        sx, sy = sine[a + 64] * far, sine[a] * far
+        x, y = (0x70 + dx << 16) + sine[a + 64] * 64 + sx, (0x40 + dy << 16) + sine[a] * 64 + sy
+        n = 1
+        while 0 <= x + n * sx < w << 16 and 0 <= y + n * sy < h << 16:
+            n += 1
+        out.append((x, y, sx, sy, (g[RANDOM + (SEED + k & 255)] & 15) + 8, n))
+    return out
+
+
 def main():
     g = open(sys.argv[1], "rb").read()
     assert g[0xAC:0xB0] == b"BZ4E", "not FF4 Advance (USA)"
@@ -71,6 +96,11 @@ def main():
     put("Staff9Rows", b"".join(struct.pack("<32H", *r) for r in rows))
     L.append("Staff9Lines:")
     L.extend("        .word   " + ",".join(".loword(Staff9Rows)+%d" % (64 * r) for r in table[i:i + 6]) for i in range(0, len(table), 6))
+    field = stars(g)
+    L += ["", '.segment "ex_sky2"', "STARS9 = %d" % len(field), "; x, y, the step of each (fraction, whole), growth, frames", "Stars9Tab:"]
+    L.extend("        .word   " + ",".join("$%04x" % (v >> s & 0xFFFF) for v in q[:4] for s in (0, 16)) + ",%d,%d" % q[4:] for q in field)
+    put("Stars9Look", g[LOOKS:LOOKS + 64])
+    put("Stars9Pal", b"".join(g[STAR_PAL + 2 * i:STAR_PAL + 2 * i + 2] for i in range(7, 0, -1)))     # (the SNES counts them the other way)
     open(os.path.join(sys.argv[2], "staff9.asm"), "w").write("\n".join(L) + "\n")
 
 

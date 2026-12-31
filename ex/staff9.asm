@@ -14,7 +14,8 @@
 ; before the first name and after the last one.
 
 STAFF_DELAY     = 180                   ; pixels (x 3 frames) before the first line
-STAFF_WAIT      = 45                    ; frames after the last one
+STAFF_WAIT      = 247                   ; frames after the last one (Advance's words come 330 after it, with the way
+                                        ; back to mode 7)
 
 ; bank $7e (the scene's; free there)
 ST_ON           = $7d2a                 ; 1: the roll, 2: over (0: mode 7)
@@ -37,6 +38,13 @@ Staff9Init:
         stx     $2103 + 2 * 29
         ldx     #$1084
         stx     $2103 + 2 * 30
+        ldx     #12                     ; its stars' colours
+        longa
+:       lda     f:Stars9Pal,x
+        sta     $2103 + 2 * 241,x
+        dex2
+        bpl     :-
+        shorta0
         phb
         lda     #0
         pha
@@ -145,7 +153,7 @@ Staff9Scroll:
         bpl     :+
         clr_a
 :       sec
-        sbc     #224                    ; at 0 the first line is under the screen
+        sbc     #225                    ; at 0 the first line is under the screen (row 0 shows VOFS + 1)
         shorta
         sta     f:hBG3VOFS
         xba
@@ -162,4 +170,171 @@ Staff9Scroll:
         sta     ST_ON
         bra     @set
 
-.export Staff9Init, Staff9Scroll, ST_ON, STAFF_DELAY
+; ------------------------------------------------------------------------------
+
+; The stars behind the names, Advance's (tools/gba_staff.py): 37 that start
+; together as a ring; until 2026-12-31 the SNES's were here, 80 of chance.
+
+.segment "ex_sky2"
+.a8
+.i16
+
+.struct S9                              ; a star: 12 bytes at $2303 (the SNES's stars were there)
+        xf      .word
+        xx      .word
+        yf      .word
+        yy      .word
+        grown   .word                   ; high byte: 0-7, how near it looks
+        left    .byte                   ; frames until it starts again
+        row     .byte                   ; which of 8 rows of drawings
+.endstruct
+
+S9_STARS        = $2303
+S9_COUNT        = S9_STARS + STARS9 * .sizeof(S9)       ; Advance's count of looks at a star: a new way's row
+S9_FIRST        = S9_COUNT + 2          ; 1: they stand at their first dots
+
+; +X: star, +Y: its record in Stars9Tab
+.macro star9start
+        longa
+        lda     f:Stars9Tab,x
+        sta     a:S9_STARS + S9::xf,y
+        lda     f:Stars9Tab+2,x
+        sta     a:S9_STARS + S9::xx,y
+        lda     f:Stars9Tab+4,x
+        sta     a:S9_STARS + S9::yf,y
+        lda     f:Stars9Tab+6,x
+        sta     a:S9_STARS + S9::yy,y
+        lda     f:Stars9Tab+16,x
+        asl
+        sta     a:S9_STARS + S9::grown,y
+        shorta
+        lda     f:Stars9Tab+18,x
+        sta     a:S9_STARS + S9::left,y
+.endmac
+
+; +Y: a star -> the next, +X: its record -> the next; carry: that was the last
+.macro star9next
+        longa
+        clc
+        txa
+        adc     #20
+        tax
+        tya
+        adc     #.sizeof(S9)
+        tay
+        cpy     #STARS9 * .sizeof(S9)
+        shorta0
+.endmac
+
+; [ db = $7e, dp = 0 ]
+
+Stars9Init:
+        ldx     #0
+        txy
+:       star9start
+        clr_a
+        sta     a:S9_STARS + S9::row,y
+        star9next
+        bcc     :-
+        ldx     #0
+        stx     a:S9_COUNT
+        lda     #1
+        sta     a:S9_FIRST
+        rtl
+
+; [ every frame: each a step on; db = $7e, dp = 0 ]
+
+Stars9Move:
+        lda     a:S9_FIRST
+        beq     :+
+        stz     a:S9_FIRST
+        inc     $95
+        rtl
+:       ldx     #0
+        txy
+@star:  inc     a:S9_COUNT              ; (only its low three bits matter)
+        lda     a:S9_STARS + S9::left,y
+        dec
+        sta     a:S9_STARS + S9::left,y
+        beq     @again
+        longa
+        clc
+        lda     a:S9_STARS + S9::xf,y
+        adc     f:Stars9Tab+8,x
+        sta     a:S9_STARS + S9::xf,y
+        lda     a:S9_STARS + S9::xx,y
+        adc     f:Stars9Tab+10,x
+        sta     a:S9_STARS + S9::xx,y
+        clc
+        lda     a:S9_STARS + S9::yf,y
+        adc     f:Stars9Tab+12,x
+        sta     a:S9_STARS + S9::yf,y
+        lda     a:S9_STARS + S9::yy,y
+        adc     f:Stars9Tab+14,x
+        sta     a:S9_STARS + S9::yy,y
+        clc
+        lda     a:S9_STARS + S9::grown,y
+        adc     f:Stars9Tab+16,x
+        cmp     #$0800
+        bcc     :+
+        lda     #$0700
+:       sta     a:S9_STARS + S9::grown,y
+        shorta0
+        bra     @next
+@again: star9start
+        lda     a:S9_COUNT
+        and     #7
+        sta     a:S9_STARS + S9::row,y
+        inc     a:S9_COUNT
+@next:  star9next
+        bcs     :+
+        jmp     @star
+:       inc     $95
+        rtl
+
+; [ in the NMI: their sprites; db = $7e, dp = 0 ]
+
+Stars9Draw:
+        lda     $95
+        bne     :+
+        rtl
+:       stz     $95
+        ldy     #0                      ; (4 bytes a sprite, 12 a star)
+        ldx     #0
+@star:  lda     a:S9_STARS + S9::xx,x
+        sta     $0300,y
+        lda     a:S9_STARS + S9::yy,x
+        sta     $0301,y
+        lda     #$0e                    ; palette 7
+        sta     $0303,y
+        lda     a:S9_STARS + S9::row,x
+        asl3
+        ora     a:S9_STARS + S9::grown + 1,x
+        phx
+        longa
+        and     #$003f
+        tax
+        shorta
+        lda     f:Stars9Look,x
+        sta     $0302,y
+        longa
+        clc
+        pla
+        adc     #.sizeof(S9)
+        tax
+        shorta0
+        iny4
+        cpy     #STARS9 * 4
+        bne     @star
+        lda     #$f0                    ; the others: none
+:       sta     $0301,y
+        iny4
+        cpy     #$0200
+        bne     :-
+        ldx     #$001f
+:       stz     $0500,x
+        dex
+        bpl     :-
+        rtl
+
+.export Staff9Init, Staff9Scroll, ST_ON, ST_CNT, STAFF_DELAY, Stars9Init, Stars9Move, Stars9Draw
