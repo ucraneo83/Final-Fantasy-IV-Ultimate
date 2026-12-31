@@ -372,7 +372,9 @@ class Player:
         now = bytes(W[0x2000:0x2700]) + bytes(W[0x300:0x500])
         F['still'] = F.get('still', 0) + 1 if now == F.get('now') else 0
         F['now'] = now
-        if F['still'] == 1500:                               # (w75's signs, 2026-12-31: a test went on for 100 minutes)
+        # w75's signs, 2026-12-31: a test went on for 100 minutes. Zeromus sinks for 4400 frames ($f409 = $ff) and
+        # nothing else moves
+        if F['still'] >= (4000 if W[0xF409] == 0xFF else 1500):
             self.note('frozen', 0, 'the battle stands still: $%03x' % (W[0x1800] | W[0x1801] << 8))
             self.done()
             sys.exit(1)
@@ -801,6 +803,9 @@ class Player:
             self.e.press('a', 4)
             self.e.run(300)
             self.idle(600)
+            W = self.e.wram()
+        if W[0x1704] == 2 and v != 2:                        # (the village's black one flies: down in a wood near v)
+            self.fly(W[self.AT[v]], W[self.AT[v] + 1])
             W = self.e.wram()
         self.world(W[self.AT[v]], W[self.AT[v] + 1])
         self.e.press('a', 4)

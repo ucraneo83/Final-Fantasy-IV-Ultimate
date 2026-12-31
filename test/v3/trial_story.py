@@ -268,6 +268,17 @@ class Story(tc.Room):
         self.idle()
         return self.w.pos()[0] != m
 
+    def back(self):
+        """Somebody strolled into a way one cell wide (Kain's trial, map 355,
+        2026-12-31: a man between him and the door): out of it, and let him by."""
+        W, (_, x, y) = self.e.wram(), self.w.pos()
+        near = [(abs(len(p) - 5), q) for q in ((x + i, y + j) for i in range(-5, 6) for j in range(-5, 6))
+                if q != (x, y) and q not in self.cells() and not self.w.props(W, *q)[1] & 0x90
+                for p in (self.w.path(*q),) if p and len(p) < 9]
+        if near:
+            self.w.go(*min(near)[1])
+            self.e.run(300)
+
     def puzzle(self, k):
         """One more step on a floor that takes more than each thing once: the
         reachable cell stepped on the least (doors, tiles that send him off)."""
@@ -347,6 +358,8 @@ class Story(tc.Room):
             self.used[k, (x, y) if 'floor' in c else to] += 1
             ok = self.out(x, y)
             self.log('    out %d (%d,%d) -> %s %s' % (k, x, y, self.here(), ok))
+            if not ok and self.here() == k:
+                self.back()
         return False
 
 
