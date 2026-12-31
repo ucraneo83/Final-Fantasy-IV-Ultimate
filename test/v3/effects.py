@@ -92,6 +92,8 @@ def one(a, wall=False):
         busy = W[V + 0x0C] not in (0, 255)              # (E9_LLEFT: the scenery's list runs)
         if not busy and not pics:
             before, calm = bg, True
+        if busy and not pics and not W[0x34C2] & 0x80:  # (the monster's missed, one of the party casts something:
+            calm = False                                #  not that one either)
         if not calm:                                    # (the first cast is under way: the next)
             continue
         now = W[V + 0x83] | W[V + 0x84] << 8            # (E9_SNDP: one more sound was sent)
