@@ -24,6 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gba_lz import lz77  # noqa: E402
 
 SUN, EARTH, MOON = 0x2224C8, 0x22275C, 0x222970                 # pictures (8 bytes before each)
+TELE_MOON = 0x204CD0                     # .. and the moon in the telescope of Agart, 16 x 16 (its native $ED)
 SUN_PAL, EARTH_PAL, MOON_PAL, GREEN_PAL = 0x2229F4, 0x1EB15C, 0x1EB1E4, 0x222B0C
 BIG, BIG_MAP, BIG_PAL = 0x222C2C, 0x223D04, 0x1EB184            # the leaving moon
 STARS, STAR_PAL = 0x270B9C, 0x1EABAC
@@ -216,6 +217,13 @@ def main():
     stars += [((8 * x + 164) % 256, 8 * y + 100, k) for x, y, k in SKY if 11 <= y < 15]
     L.append("SKY_STARS = %d" % len(stars))
     put("SkyStarTbl", b"".join(bytes((x, y, 0x93 + k, 4 << 1)) for x, y, k in stars))
+    # the telescope: the moon and the stars round it, Advance's circle round 120,80 on ours round 128,118
+    tm = lz77(g, TELE_MOON)[8:]
+    put("TeleMoon", b"".join(planar(picture_of(tm, k), 0, 0) for k in (4, 1, 2, 3)))
+    spr = [(108 + 8 * (k & 1), 68 + 8 * (k >> 1), k, 0) for k in range(4)]
+    spr += [(8 * x, 8 * y, 7 + k, 2) for x, y, k in SKY if (8 * x - 116) ** 2 + (8 * y - 76) ** 2 < 66 ** 2]
+    put("TeleSpr", b"".join(bytes((x + 8, y + 38, k, f)) for x, y, k, f in spr))
+    L.append("TELE_SPR = %d" % len(spr))
     L.append("SkyPicTbl:")
     L.append("        .res    3")
     L += ["        .faraddr SkyPic%d" % (n + 1) for n in range(len(pics))]

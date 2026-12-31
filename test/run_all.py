@@ -111,6 +111,7 @@ for k in '12345':                                               # (every town, c
 add('mesen_play', PY + ['test/v3/mesen_play.py', 'rom/ff4u.sfc', '12000'], arrow)     # (another emulator, where there is one)
 add('party_signs', PY + ['test/v3/party_signs.py'], arrow)
 add('dmg_numbers', PY + ['test/v3/dmg_numbers.py'], arrow)
+add('telescope', PY + ['test/v3/telescope.py'], arrow)      # (Agart's: the moon as on Advance)
 add('dlg_edge', PY + ['test/v3/dlg_edge.py'], arrow)              # (the box's edges on Mesen, where there is one)
 add('achieve_play', PY + ['test/v3/achieve_play.py'], arrow, after='bahamut_play')      # (the list, in the played game)
 add('left', PY + ['test/v3/left.py'], arrow)                    # (who leaves is put away for the Hall)

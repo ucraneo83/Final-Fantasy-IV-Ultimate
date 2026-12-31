@@ -628,3 +628,56 @@ Prologue9:
         rtl
 
 .export Prologue9
+
+; ------------------------------------------------------------------------------
+
+; the telescope of Agart (special $34), the screen off: the moon and the stars as
+; on Advance, its grey round the circle
+
+Telescope9:
+        phb
+        clr_a
+        pha
+        plb
+        lda     #$80
+        sta     hVMAINC
+        lda     #$01
+        sta     $4350
+        lda     #<hVMDATAL
+        sta     $4351
+        ldx     #$4000
+        stx     hVMADDL
+        sky_dma TeleMoon, 128
+        ldx     #$4080
+        stx     hVMADDL
+        sky_dma SkyStars, 160
+        plb
+        ldx     #$001f
+@pal:   lda     f:SkyPals + 32,x        ; the moon's
+        sta     f:$000ddb,x
+        lda     f:SkyPals + 96,x        ; the stars'
+        sta     f:$000dfb,x
+        dex
+        bpl     @pal
+        lda     #<$14a5                 ; what map $7c is of
+        sta     f:$000cdb + 2 * $17
+        lda     #>$14a5
+        sta     f:$000cdb + 2 * $17 + 1
+        rtl
+
+; its sprites, each frame
+TeleSprites9:
+        ldx     #0
+@spr:   lda     f:TeleSpr,x
+        sta     f:$000300,x
+        inx
+        cpx     #4 * TELE_SPR
+        bne     @spr
+        lda     #$f0
+@off:   sta     f:$000300,x
+        inx
+        cpx     #$0200
+        bne     @off
+        rtl
+
+.export Telescope9, TeleSprites9

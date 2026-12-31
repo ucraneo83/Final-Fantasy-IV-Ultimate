@@ -14,7 +14,7 @@
 .import SolarSystem1_ext, SolarSystem2_ext, EndCredits_ext
 .if ULTIMATE
 .import ClearedGame9, ClearSave9
-.import Prologue9
+.import Prologue9, Telescope9, TeleSprites9
 .endif
 
 ; ------------------------------------------------------------------------------
@@ -406,7 +406,11 @@ Special_34:
 @TelescopeWindowData2 := TelescopeWindowData+$f8
 
 @c61d:  jsr     ScreenOff
+.if ULTIMATE
+        jsl     Telescope9              ; Advance's moon and stars (ex/sky9.asm)
+.else
         jsr     LoadEarthMoonGfx
+.endif
         lda     #$22
         sta     $2123
 .if ULTIMATE
@@ -494,6 +498,10 @@ Special_34:
 ; [ draw telescope sprites ]
 
 DrawTelescopeSprites:
+.if ULTIMATE
+        jsl     TeleSprites9
+        rts
+.endif
 @c6d7:  jsr     _00a531
         ldy     #$0010
         ldx     #0
