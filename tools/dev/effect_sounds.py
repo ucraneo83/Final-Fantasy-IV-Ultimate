@@ -1,7 +1,7 @@
 """Advance's sounds of the battle effects: from the logs of its sound engine (build/eff/s_aNN_0.pkl: every
 start of a sound and every new picture while a monster uses attack NN) to tools/gba_effect_sounds.json:
 per attack [[frames after its first picture, the SNES's number of the sound], ..]. Advance's song numbers
-are the SNES's; three of them have a new recording under another number (NEW).
+are the SNES's; four of them have a new recording under another number (NEW).
 
   python3 tools/dev/effect_sounds.py
 """
@@ -12,7 +12,7 @@ import re
 import struct
 
 TABLE, COUNT = 0x3DC894, 221
-NEW = {133: 0x68, 144: 0x29, 146: 0x36}
+NEW = {133: 0x68, 137: 0x50, 144: 0x29, 146: 0x36}
 SONG = 0x8681384                                # (the battle won or lost: no part of it)
 
 if __name__ == '__main__':
