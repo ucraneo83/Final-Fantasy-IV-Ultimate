@@ -98,8 +98,8 @@ def inn():
     g = Game('inn', 'dc02')                                  # 200 Gil a night
     e = g.e
     check(g.until(lambda: e.wram()[0x6DF] == 8) is not None, 'the text opens')
-    e.run(2)
-    blank = g.pic()[89:]
+    e.run(4)                                                 # (Mesen at full speed draws every second picture:
+    blank = g.pic()[89:]                                     #  one can be a frame old, the box still opening)
     s0 = state(e)
     seen = None
     for _ in range(120):
