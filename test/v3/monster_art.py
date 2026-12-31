@@ -111,17 +111,22 @@ def main():
     prop = r0.find(b''.join(bytes(int(x[1:], 16) for x in q.split(',')) for q in rows))
     assert prop > 0
 
-    def start(n, form, load=True):
+    def start(n, form, load=True, alone=None):
         r = bytearray(r0)
         if form:
             r[prop + 4 * form[0]] = 0x80 | form[1]
-        r[at + 64:at + 72] = REC[n]                          # (battle 8 is the one the event starts)
+        rec = bytearray(REC[n])
+        if alone is not None:                                # (who waits hidden until another has fallen)
+            k = 6 - 2 * list(rec[1:4]).index(alone)
+            rec[4] = 1 << k
+        rec[0] &= 0x7F                                       # (nor in an egg)
+        r[at + 64:at + 72] = rec                             # (battle 8 is the one the event starts)
         open(base, 'wb').write(r)
         e = Retro(CORES['.sfc'], base, 'build/test/v3')
         if load:
             e.load_state(state)
         return e
-    e = start(*todo[0], False)
+    e = start(*todo[0], load=False)
     for f in range(1290):
         if f in (900, 1100):
             e.press('start')
@@ -129,13 +134,19 @@ def main():
     e.save_state(state)
     del e
     bad, seen = 0, set()
-    for j, (n, form) in enumerate(todo):
-        e = start(n, form)
+    todo = [(n, form, None) for n, form in todo]
+    j = -1
+    while todo:
+        n, form, alone = todo.pop(0)
+        j += 1
+        e = start(n, form, alone=alone)
         ids = [m for m in REC[n][1:4] if m != 0xFF]
         need = {m: (0,) for m in ids if m < 0xE0 and not kept(m)}
         pics = {m: picture(next(iter(forms(m).values())) if PROP[m][0] & 0x80 and PROP[m][0] & 63 in forms(m) else m) for m in need}
         if form:
             need, pics = {form[0]: (0,)}, {form[0]: picture(forms(form[0])[form[1]])}
+        if alone is not None:
+            need, pics = {alone: need[alone]}, {alone: pics[alone]}
         for f in range(1100):
             if f == 10:
                 e.press('a')
@@ -146,18 +157,22 @@ def main():
                 fl = field(e)
                 for m in need:
                     if need[m][0] < 0.985:
-                        need[m] = max(need[m], best(fl, pics[m]))
+                        need[m] = max(need[m], best(fl, pics[m]), best(fl, pics[m][:, ::-1]))      # (from behind: mirrored)
                 if all(v[0] >= 0.985 for v in need.values()):
                     break
         if SHEET:
             e.frame_png(POOL + 'mart_%s_%02d.png' % (tag, j))
         for m, v in need.items():
+            if v[0] < 0.985 and alone is None:
+                # (where his kind has a place of its own in video memory, if there is such a battle)
+                todo.append((next((i for i in range(512) if m in REC[i][1:4] and REC[i][0] & 7), n), form, m))
+                continue
             if v[0] < 0.985 and (form or m not in seen):
                 bad += 1
                 print('BAD  battle %d, monster %02x form %s: %.1f%% of Advance\'s dots, at %s' % (n, m, form and form[1], 100 * v[0], v[1:]), flush=True)
             seen.add(m)
         del e
-    print('%d monsters in %d battles -> %s' % (len(seen), len(todo), 'ok' if not bad else '%d BAD' % bad))
+    print('%d monsters in %d battles -> %s' % (len(seen), j + 1, 'ok' if not bad else '%d BAD' % bad))
     return bad > 0
 
 

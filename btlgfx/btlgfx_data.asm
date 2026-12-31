@@ -1525,6 +1525,10 @@ _16fff6:
 
 ; ------------------------------------------------------------------------------
 
+.if ULTIMATE
+        .include "../build/u/monster_picv9.asm"     ; the monsters, as Advance has them
+.endif
+
 .segment "battle_char_gfx"
 
 ; 1a/8000

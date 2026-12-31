@@ -370,7 +370,7 @@ BOSSES = {
     0xB6: {37: (182, 0, -16)}, 0xB7: {38: (183, 0, 0)}, 0xB8: {37: (184, 0, -16)}, 0xB9: {29: (185, 0, 0)},
     0xBA: {30: (186, 0, 0)}, 0xBC: {42: (188, 0, 0), 43: (295, 0, 0), 44: (296, 0, 0)},
     0xBD: {46: (189, 0, 0), 45: (297, 0, 0)}, 0xBE: {47: (190, -16, 0), 48: (298, 0, 0)}, 0xC1: {15: (193, 0, 0)},
-    0xC2: {19: (194, 0, 0)}, 0xC5: {56: (197, 0, 0)}, 0xC6: {58: (198, 0, 0)}, 0xC8: {63: (200, 0, 0)},
+    0xC2: {51: (194, 0, 0)}, 0xC5: {56: (197, 0, 0)}, 0xC6: {58: (198, 0, 0)}, 0xC8: {63: (200, 0, 0)},
     0xD4: {39: (212, 0, 0)}, 0xD5: {60: (213, 0, 0)}, 0xD8: {63: (216, 0, 0)}}
 # bosses whose drawings lie otherwise: tiles and tilemaps (BossMapV9) of our own, on the
 # SNES's field of tiles, standing where the SNES's stand: {form: (picture, x, y)}. Those
@@ -385,7 +385,7 @@ REDRAWN = {
     0xC0: {54: (192, 0, 7), 53: (300, 0, 7), 55: (301, 0, 7)}, 0xC7: {62: (199, 0, 29)}, 0xC9: {57: (201, 20, 32)},
     0xCF: {2: (272, 8, 0), 3: (303, 0, 0)}}
 # forms with colours of their own: a picture that has them
-FORM_PAL = {1: 288, 31: 292, 32: 293, 36: 85}
+FORM_PAL = {1: 288, 31: 292, 32: 293, 36: 164}
 # ordinary monsters Advance made smaller: where they stand in the SNES's rectangle (on its
 # ground; the flying ones in its middle)
 PLACED = {0x05: (4, 0), 0x0A: (8, 4), 0x16: (4, 9), 0x34: (4, 8), 0x3E: (4, 9), 0x40: (4, 8), 0x41: (4, 16),
@@ -469,38 +469,52 @@ def old_gfx(g, outdir):
     size = [tuple(b) for b in gba_data.rip_records("btlgfx/data/monster_size.asm", "MonsterGfxSize")]
     bprop = gba_data.rip_records("btlgfx/data/boss_gfx_prop.asm", "BossGfxProp")
     maps = gba_data.rip_records("btlgfx/data/boss_tilemap.asm", "BossTilemap")
-    packs, where = [], {}                       # (bosses share their tile sets: as long as they agree)
+    # Bosses share their tile sets; in some battles only the first one's is loaded, so who
+    # fights together stays together. Others may have a set of their own if they differ.
+    fights = [set(r[1:4]) for r in gba_data.rip_records("battle/data/battle_prop_jp.asm", "BattleProp")]
+    packs, where, apart = [], {}, []
     for m in sorted(BOSSES):
         new, pal = boss_tiles(g, BOSSES[m], size, bprop, maps)
         src = prop[m][2:4]
-        for i, (a, ts) in enumerate(packs):
-            if a == src and all(ts.get(c, t) == t for c, t in new.items()):
-                ts.update(new)
-                break
+        for i, (a, ts, who) in enumerate(packs):
+            if a != src:
+                continue
+            other = {c: t for c, t in new.items() if ts.get(c, t) != t}
+            if other and not any(m in f and f & who for f in fights):
+                continue
+            ts.update({c: t for c, t in new.items() if c not in other})
+            who.add(m)
+            if other:                           # (painted otherwise for this one)
+                assert len(BOSSES[m]) == 1, hex(m)
+                apart.append((next(iter(BOSSES[m])), i, other))
+            break
         else:
             i = len(packs)
-            packs.append((src, new))
+            packs.append((src, new, {m}))
         where[m] = i, pal
-    again, bmaps = [], {}
+    bmaps = {}
+
+    def behind(form, pack, new):
+        """These tiles behind the others of their set, and the form's tilemap with them"""
+        ts = packs[pack][1]
+        at = {c: max(ts) + 1 + n for n, c in enumerate(sorted(new))}
+        tm, k, old = bytearray(), 0, maps[bprop[form][4]]
+        while k < len(old):
+            tm.append(at.get(old[k], old[k]))
+            if old[k] == 0xFE:
+                k += 1
+                tm.append(old[k])
+            k += 1
+        bmaps[form] = tm
+        ts.update({at[c]: t for c, t in new.items()})
+        assert max(ts) <= 0xFD, (form, max(ts))
+    for form, pack, other in apart:
+        assert sum(form in f for f in BOSSES.values()) == 1, form
+        behind(form, pack, other)
     for form, (m, i) in sorted(RECOLOURED.items()):
         dx, dy = next(iter(BOSSES[m].values()))[1:]
         new, pal = boss_tiles(g, {form: (i, dx, dy)}, size, bprop, maps)
-        again.append((form, where[m][0], new, pal))
-    for form, pack, new, pal in again:
-        ts = packs[pack][1]
-        behind = {c: max(ts) + 1 + n for n, c in enumerate(sorted(new))}
-        tm, k = bytearray(), 0
-        old = maps[bprop[form][4]]
-        while k < len(old):
-            if old[k] == 0xFE:
-                tm += old[k:k + 2]
-                k += 1
-            else:
-                tm.append(old[k] if old[k] == 0xFF else behind[old[k]])
-            k += 1
-        bmaps[form] = tm
-        ts.update({behind[c]: t for c, t in new.items()})
-        assert max(ts) <= 0xFD
+        behind(form, where[m][0], new)
     for m, forms in sorted(REDRAWN.items()):
         uniq = []
         for form, (i, dx, dy) in forms.items():
@@ -513,8 +527,8 @@ def old_gfx(g, outdir):
             bmaps[form] = packed(cells)
         assert len(uniq) <= 0xFD, (hex(m), len(uniq))
         where[m] = len(packs), palette(g, gfx_record(g, next(iter(forms.values()))[0])[0])
-        packs.append((None, dict(enumerate(uniq))))
-    packs = [b"".join(snes_4bpp(ts.get(c, [0] * 64)) for c in range(max(ts) + 1)) for _, ts in packs]
+        packs.append((None, dict(enumerate(uniq)), {m}))
+    packs = [b"".join(snes_4bpp(ts.get(c, [0] * 64)) for c in range(max(ts) + 1)) for _, ts, _ in packs]
     banks, at, pals, props, kept = [bytearray() for _ in range(2 * OLD_BANKS)], {}, [], [], []
     for m in range(OLD_COUNT):
         p = prop[m]
@@ -547,11 +561,14 @@ def old_gfx(g, outdir):
             pals.append(pal)
         fpal[form] = pals.index(pal) + 1
     assert len(pals) <= 256, len(pals)
-    lines = ["; the SNES's monsters, Advance's pictures (tools/gba_monsters.py)", ".pushseg"]
+    # (the pictures go into btlgfx: ex.asm has nearly as many segments as ca65 allows, 256)
+    lines = ["; the SNES's monsters, Advance's pictures (tools/gba_monsters.py)", ".pushseg", ".export MonsterGfxV9_0"]
     for n, b in enumerate(banks):
         lines += ['.segment "ex_mgfv%d"' % n, "MonsterGfxV9_%d:" % n]
         lines += ["        .byte   " + ",".join("$%02x" % v for v in b[i:i + 16]) for i in range(0, len(b), 16)]
-    lines += ['.segment "ex_mgfvp"', "MonsterGfxPropV9:"]
+    open(os.path.join(outdir, "monster_picv9.asm"), "w").write("\n".join(lines + [".popseg"]) + "\n")
+    lines = ["; the SNES's monsters as Advance has them: tables (tools/gba_monsters.py)", ".pushseg", ".import MonsterGfxV9_0: far",
+             '.segment "ex_mgfvp"', "MonsterGfxPropV9:"]
     lines += ["        .byte   " + ",".join("$%02x" % v for v in pp) for pp in props]
     lines += ["MonsterPalV9:"] + ["        .word   " + ",".join("$%04x" % c for c in pp) for pp in pals]
     lines += ["BossMapV9:                              ; per form: a tilemap of ours, 0: the SNES's"]

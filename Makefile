@@ -86,8 +86,8 @@ U_DATA = build/u/attack_prop.asm build/u/item_price.asm build/u/item_proxy.asm b
 $(U_DATA) &: $(GBA_ROM) tools/gba_data.py tools/gba_ai.py battle/data/attack_prop_jp.asm menu/data/item_price_jp.asm battle/data/equip_prop_jp.asm
 	$(PYTHON) -I tools/gba_data.py $(GBA_ROM) build/u
 # the new monsters' sprites (tools/gba_monsters.py)
-U_DATA += build/u/monster_gfx9.asm build/u/monster_gfxv9.asm
-build/u/monster_gfx9.asm build/u/monster_gfxv9.asm &: $(GBA_ROM) tools/gba_monsters.py tools/gba_data.py tools/gba_ai.py btlgfx/data/monster_gfx_prop.asm btlgfx/data/monster_size.asm
+U_DATA += build/u/monster_gfx9.asm build/u/monster_gfxv9.asm build/u/monster_picv9.asm
+build/u/monster_gfx9.asm build/u/monster_gfxv9.asm build/u/monster_picv9.asm &: $(GBA_ROM) tools/gba_monsters.py tools/gba_data.py tools/gba_ai.py btlgfx/data/monster_gfx_prop.asm btlgfx/data/monster_size.asm battle/data/battle_prop_jp.asm
 	$(PYTHON) -I tools/gba_monsters.py $(GBA_ROM) build/u
 
 # the Grimoires' summons
