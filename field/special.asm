@@ -14,6 +14,7 @@
 .import SolarSystem1_ext, SolarSystem2_ext, EndCredits_ext
 .if ULTIMATE
 .import ClearedGame9, ClearSave9
+.import Prologue9
 .endif
 
 ; ------------------------------------------------------------------------------
@@ -2332,7 +2333,7 @@ Special_05:
 Special_09:
 @d3f2:  jsr     ScreenOff
 .if ULTIMATE
-        lda     #0                      ; its own (SNES) scenery: no G2 tile
+        lda     #0                      ; its own scenery: no G2 tile
         sta     f:F9_GFX                ; animation over tiles 0-127 (the map
 .endif                                  ; before's, ex/field9.asm TfrBGAnimGfx9)
         lda     #$17
@@ -2341,11 +2342,13 @@ Special_09:
         stz     $2131
         jsl     ClearBGGfx
         stz     $420b
+.if !ULTIMATE
         ldx     #.loword(PrologueBGGfx)
         stx     $4302
         lda     #.bankbyte(PrologueBGGfx)
         sta     $4304
         jsl     TfrBGGfx
+.endif
         ldx     #0
 @d419:  lda     f:ProloguePal,x
         sta     $0cdb,x
@@ -2368,6 +2371,10 @@ Special_09:
 @d43c:  sty     $2118
         dex
         bne     @d43c
+.if ULTIMATE
+        jsl     Prologue9               ; Advance's picture, the moons in it (ex/sky9.asm)
+        jsr     ResetSprites
+.else
         ldx     #$1a00
         stx     $47
         ldx     #$0300
@@ -2406,11 +2413,16 @@ Special_09:
         inx
         cpx     #16
         bne     @d499
+.endif
         ldx     #0
         stx     $5a
         stx     $5c
         stx     $5e
         stx     $60
+.if ULTIMATE
+        dex                             ; its upmost row in the first line
+        stx     $5c
+.endif
         stz     $0fe4
         lda     #$81                    ; enable nmi
         sta     hNMITIMEN

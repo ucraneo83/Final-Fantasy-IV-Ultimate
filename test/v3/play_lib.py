@@ -34,6 +34,8 @@ FACE_FLIP = 0x1AF5A                     # 2: the next page turns with the next n
 
 class Player:
     def __init__(self, name, rom='rom/ff4u.sfc', assist=True, battles=False):
+        self.pre = os.environ.get('FF4_SAVES', '')           # (friends_play.py: a game of its own)
+        name = self.pre + name
         self.name, self.rom = name, rom
         self.rock = {}
         self.crc = '%08x' % zlib.crc32(open(rom, 'rb').read()) + ('m' if os.environ.get('FF4_CORE') == 'mesen' else '')
@@ -1239,10 +1241,12 @@ class Player:
         self.e.run(30)
 
     def save(self, tag):
-        self.e.save_state(OUT + 'play_%s_%s.state' % (self.crc, tag))
+        self.e.save_state(OUT + 'play_%s_%s.state' % (self.crc, self.pre + tag))
 
     def load(self, tag):
-        f = OUT + 'play_%s_%s.state' % (self.crc, tag)
+        f = OUT + 'play_%s_%s.state' % (self.crc, self.pre + tag)
+        if self.pre and not os.path.exists(f):               # (where it leaves the common one)
+            f = OUT + 'play_%s_%s.state' % (self.crc, tag)
         if not os.path.exists(f):
             return False
         self.real(2)

@@ -111,10 +111,15 @@ def main():
             e.run()
     w = TrapWalker(e, panels())
     max_party(e)                                 # (level 99, stats, gear)
+    w.idle()
+    return 0 if legs(e, w, start) else 1
+
+
+def legs(e, w, start=0, keep='tw_'):
+    """the way through (doors_play.py too)"""
     from battle import BLACK, THUNDAGA           # the guide (Lunar Leviathan):
     w.battler.plan['mage'] = (BLACK, THUNDAGA)   # Palom Thundaga, Porom heals
     w.battler.heal_all = True                    # (after Maelstrom one each was not enough: the fight was lost)
-    w.idle()
     for i in range(start, len(LEGS)):
         what, args, want, cell, note = LEGS[i]
         if what == 'go':
@@ -138,17 +143,17 @@ def main():
             ok = ok and sts == [0, 0]
         print('%2d %-48s map $%03x pos %d,%d party %s status %02x -> %s' % (
             i, note, m, x, y, ids, W[0x1003], 'ok' if ok else 'FAIL'), flush=True)
-        e.frame_png(POOL + 'tw_%02d.png' % i)
-        e.save_state(POOL + 'tw_%d.st' % (i + 1))
+        e.frame_png(POOL + keep + '%02d.png' % i)
+        e.save_state(POOL + keep + '%d.st' % (i + 1))
         if not ok:
-            return 1
+            return False
     W = e.wram()
     done = W[0x1280 + SW_DONE_PALOM // 8] >> (SW_DONE_PALOM % 8) & 1
     print('trial done switch: %d' % done)
     if not done:
-        return 1
+        return False
     print('-> ok (%d legs)' % len(LEGS))
-    return 0
+    return True
 
 
 if __name__ == '__main__':

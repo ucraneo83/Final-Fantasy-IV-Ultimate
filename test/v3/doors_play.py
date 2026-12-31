@@ -6,7 +6,11 @@ back, the door shut for good, the run's floors as they were, and on to the next 
 in one go on one save (until 2026-12-29 every trial began on a new game of its own).
 Run from the repo root: python3 -I test/v3/doors_play.py [rom [state]]
 (state: ruins2, or doorsNNN, kept before each hub's door)
+
+With FF4_DOORS=cid,yang,palom (friends_play.py) the doors of others who beat Zeromus,
+and an end after the last of them.
 """
+import os
 import subprocess
 import sys
 sys.path.insert(0, 'test')
@@ -22,13 +26,17 @@ import trial_rosa as tr  # noqa: E402
 ROSA_SW = tc.SW
 import trial_story as ts  # noqa: E402
 import trial_edge_walk as te  # noqa: E402
+import trial_twins_walk as tw  # noqa: E402
+import trial_cid as cid9  # noqa: E402
 from trial_lib import TrapWalker  # noqa: E402
 from walk import Walker  # noqa: E402
 from collections import Counter  # noqa: E402
 import ruins_play as rp  # noqa: E402
 
 p, e, here = rp.p, rp.e, rp.here
-WHO = {416: 'rydia', 361: 'cecil', 413: 'rosa', 384: 'edge', 351: 'kain'}
+DOORS = {416: 'rydia', 361: 'cecil', 413: 'rosa', 384: 'edge', 351: 'kain', 377: 'cid', 390: 'edward', 397: 'palom', 418: 'yang'}
+FRIENDS = os.environ.get('FF4_DOORS', '')
+WHO = {k: w for k, w in DOORS.items() if w in (FRIENDS or 'rydia,cecil,rosa,edge,kain').split(',')}
 
 
 def live(self, k, name, sets=(), at=None, answer='a', first='', wait=True, seed=None):
@@ -173,12 +181,56 @@ def edge(k):
     p.need("Edge's trial", te.legs(e, w, keep='doors_ew_'))
 
 
-PLAY = {'rydia': story, 'kain': story, 'cecil': cecil, 'rosa': rosa, 'edge': edge}
+def twins(k):
+    door(k)
+    w = TrapWalker(e, tw.panels(), assist=True)
+    for _ in range(40):                                      # (the way in, its scene)
+        w.idle()
+        e.run(60)
+        at = w.pos()
+        if here() == 398 and w.idle(60) and at == w.pos():
+            break
+    p.need("the twins' trial begun (%s)" % (w.pos(),), here() == 398)
+    p.need("the twins' trial", tw.legs(e, w, keep='doors_tw_'))
+
+
+class CidLive(cid9.Trial):
+    """trial_cid.py's player on the played game"""
+    def __init__(self, k):
+        self.name, self.shots, self.notes = 'live', 0, []
+        self.p, self.e, self.w = p, e, p.w
+        self.stack = self.way()
+        cid9.VEHICLES = bytes(e.wram()[0x170F:0x172C])       # (as they are now)
+        W = e.wram()
+        self.had = {W[a] | (W[a + 1] >> 7) << 8 for a in range(0x1440, 0x14A0, 2)}
+        door(k)
+
+    def here(self):
+        W = e.wram()
+        return here() if W[0x1700] == 3 else 'world %d' % W[0x1700]
+
+
+def cid(k):
+    room_in_bag(2)
+    was, p.checks = p.checks, False                          # (his world is not the one the checks know)
+    r = CidLive(k)
+    p.need('no Fiery Hammer yet', cid9.FIERY not in r.had)
+    ok = r.start() and all(r.aboard() and r.deliver(*t) for t in cid9.TOWNS) and r.storm(5)
+    p.checks = was
+    p.need("Cid's trial: %s" % '; '.join(r.notes[-9:]), ok)
+
+
+PLAY = {'rydia': story, 'kain': story, 'cecil': cecil, 'rosa': rosa, 'edge': edge, 'edward': story, 'yang': story,
+        'palom': twins, 'cid': cid}
 
 
 def party():
     W = e.wram()
     return [W[0x1000 + 64 * j] & 31 for j in range(5)]
+
+
+def all_done():
+    return all(e.wram()[0x1280 + ev.SW_DONE[w] // 8] >> (ev.SW_DONE[w] & 7) & 1 for w in WHO.values())
 
 
 def visit(k):
@@ -203,13 +255,14 @@ def visit(k):
     p.idle(9000)
     p.need('the door is shut now', here() == k)
     print("%s's trial played, %d frames, %d fights" % (who, p.n - n, p.fights), flush=True)
+    return FRIENDS and all_done()
 
 
 if __name__ == '__main__':
     p.idle()
     rp.floors(visit, False)
-    p.need('all five doors', all(e.wram()[0x1280 + ev.SW_DONE[w] // 8] >> (ev.SW_DONE[w] & 7) & 1 for w in WHO.values()))
-    p.need('at the bottom', here() == 420)
+    p.need('all their doors', all_done())
+    p.need('at the bottom', FRIENDS or here() == 420)
     p.save('doors_end')
     p.flush()
     sys.exit(p.done())

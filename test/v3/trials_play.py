@@ -250,5 +250,6 @@ STAGES = [
     ('trials8', guards, (3, ID[432])),
     ('trials9', out, (0, None)),
 ]
-p.idle()
-sys.exit(p.stages(STAGES, 'trials10', FROM, LAST))
+if __name__ == '__main__':
+    p.idle()
+    sys.exit(p.stages(STAGES, 'trials10', FROM, LAST))

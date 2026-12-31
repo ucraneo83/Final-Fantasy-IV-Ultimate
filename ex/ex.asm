@@ -121,6 +121,7 @@ VwfBlankGfx:
 .include "verse9.asm"
 .include "../build/u/sky9.asm"                  ; the sun, Earth and the moons there
 .include "sky9.asm"
+.include "../build/u/prologue9.asm"             ; the picture as Cecil leaves Baron
 .export Space9
 
 .export PlayMovie_ext

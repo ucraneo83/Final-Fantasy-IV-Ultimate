@@ -592,3 +592,39 @@ SkyZero:
         .byte   0
 
 .export Sky9Init, Sky9Frame
+
+; ------------------------------------------------------------------------------
+
+; the picture of the prologue (special $09), the screen off: tiles at $0000, the
+; map of BG1 at $1800, palettes 2-7 in the field's copy
+
+Prologue9:
+        phb
+        clr_a
+        pha
+        plb
+        lda     #$80
+        sta     hVMAINC
+        lda     #$01
+        sta     $4350
+        lda     #<hVMDATAL
+        sta     $4351
+        ldx     #$0000
+        stx     hVMADDL
+        sky_dma Prologue9Tiles, PROLOGUE9_TILES
+        ldx     #$1800
+        stx     hVMADDL
+        sky_dma Prologue9Map, 32 * 28 * 2
+        plb
+        ldx     #6 * 32 - 1
+@pal:   lda     f:Prologue9Pal,x
+        sta     f:$000cdb + 2 * 32,x
+        dex
+        bpl     @pal
+        lda     #<PROLOGUE9_SKY         ; the text's window: the sky
+        sta     f:$000cdb + 2
+        lda     #>PROLOGUE9_SKY
+        sta     f:$000cdb + 3
+        rtl
+
+.export Prologue9

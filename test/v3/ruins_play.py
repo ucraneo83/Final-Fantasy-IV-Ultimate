@@ -175,8 +175,8 @@ def floors(visit=None, all_chests=True):
         k = here()
         if k == 420:
             return
-        if visit:
-            visit(k)
+        if visit and visit(k):
+            return
         if k in ACTED:
             if k == 462:                                     # (its doors ask for things: its own come first)
                 e.poke(0x1440, bytes(96))

@@ -140,6 +140,10 @@ build/u/verse9.asm: $(GBA_ROM) tools/gba_verse.py tools/gba_font.py tools/gba_te
 U_DATA += build/u/sky9.asm
 build/u/sky9.asm: $(GBA_ROM) tools/gba_sky.py tools/gba_lz.py build/u/verse9.asm ex/verse9.asm
 	$(PYTHON) -I tools/gba_sky.py $(GBA_ROM) build/u
+# the picture of the prologue (tools/gba_prologue.py)
+U_DATA += build/u/prologue9.asm
+build/u/prologue9.asm: $(GBA_ROM) tools/gba_prologue.py tools/gba_sky.py tools/gba_lz.py
+	$(PYTHON) -I tools/gba_prologue.py $(GBA_ROM) build/u
 # the world map's vehicles (tools/gba_vehicle.py, P4G G5)
 U_DATA += build/u/vehicle9.asm
 build/u/vehicle9.asm: $(GBA_ROM) tools/gba_vehicle.py tools/gba_field.py field/gfx/vehicle_gfx.asm
