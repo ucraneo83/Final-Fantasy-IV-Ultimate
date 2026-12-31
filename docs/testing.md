@@ -7,8 +7,8 @@ Advance port changed or added.
 
 ## Files
 
-- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w74, in the making (CRC32
-  `C93CFC46`: the changes below). The name is always this one, so that your
+- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w74 (CRC32
+  `2A157784`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -25,7 +25,8 @@ had the SNES's pictures, only the added monsters were Advance's. Now 217 of the 
 are battle figures of people, one is in no battle that can be reached). Where a boss changes its shape (the Mist
 Dragon, Octomammoth arm by arm, Mombomb, Asura's faces, the king and the queen of Eblan, Rubicante's cloak), every
 shape is Advance's. About 28 are smaller than before, Zeromus and Golbez among them: that is how Advance has them;
-they stand on the same ground as before. The Demon Wall's bricks go on to the ground as on the SNES.
+they stand on the same ground as before. The Demon Wall is Advance's whole picture too, bricks and face down to the
+same corner.
 
 **Rydia's summons** (Chocobo, Shiva, Ifrit, Ramuh, Titan, the dragon, the Sylphs, Odin, Leviathan, Asura, Bahamut and
 the four monsters she can call): the figures are Advance's now, not only the shows around them.

@@ -435,9 +435,6 @@ def on_field(g, i, dx, dy, w, h):
 
     def dot(x, y):
         x, y = x - dx, y - dy
-        if i == 299 and y >= gh * 8:            # (the Demon Wall: its bricks go on to the SNES's height)
-            y -= 32
-            x = x if x < 48 else -1
         return ts[y // 8 * gw + x // 8][y % 8 * 8 + x % 8] if 0 <= x < gw * 8 and 0 <= y < gh * 8 else 0
     return [[dot(k % w * 8 + q % 8, k // w * 8 + q // 8) for q in range(64)] for k in range(w * h)]
 
