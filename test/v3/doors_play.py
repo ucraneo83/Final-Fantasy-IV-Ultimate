@@ -59,8 +59,20 @@ def door(k):
     e.run(200)
 
 
+def room_in_bag(n=6):
+    """n free places in the bag, as anybody would see to: with a full one the trials' things need
+    the treasure screen, and this player leaves them there (w74: the golden apple)"""
+    W = e.wram()
+    bag = [bytes(W[a:a + 2]) for a in range(0x1440, 0x14A0, 2)]
+    drop = [i for i, q in enumerate(bag) if 0 < q[0] < 0x60 and q[0] not in (0x19,)][max(0, sum(q[0] == 0 for q in bag)):n]
+    for i in drop:
+        e.poke(0x1440 + 2 * i, bytes(2))
+    print('bag: %d free, %d weapons left behind' % (sum(q[0] == 0 for q in bag), len(drop)), flush=True)
+
+
 def cecil(k):
     tc.SW = CECIL_SW
+    room_in_bag()
     door(k)
     done = []
     for _ in range(14):

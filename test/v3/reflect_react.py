@@ -18,6 +18,16 @@ FIRE = 0x1D
 
 
 def one(a):
+    """(the dice may throw every one of them onto $af's third, who has no answer: then once more
+    with other dice; seen in w74)"""
+    for turn in range(4):
+        r = fight(a, 37 * turn)
+        if r[2] or r[1] != 'back' or not r[3].startswith('0 fires, thrown back') or ' 0 frames' in r[3]:
+            break
+    return r
+
+
+def fight(a, dice):
     b, kind = a
     p = 'build/test/v3/pool/react_%d.sfc' % os.getpid()
     subprocess.run([sys.executable, '-I', 'test/patch_event.py', ROM, p, 'e70be801fdbde714e710e711fec08c0b00ec%02xff' % b],
@@ -33,6 +43,8 @@ def one(a):
             for k in range(5):
                 e.poke(0x1003 + 0x40 * k, bytes(4))
                 e.poke(0x100F + 0x40 * k, b'\x60' * 10)
+    t = bytes(e.wram()[0x1900:0x1A00])
+    e.poke(0x1900, t[dice:] + t[:dice])
     hits, answers, thrown, acting, fell = 0, 0, 0, False, True
     # (nobody is brought back to life here: only the game can do that)
     for f in range(1, 2500):
