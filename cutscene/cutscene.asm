@@ -20,7 +20,8 @@
 
 .import ExecSound_ext
 .if ULTIMATE
-.import Verse9Init, Verse9Scroll, VERSE_DELAY, VERSE_TIME, EarthPic9
+.import Verse9Init, Verse9Scroll, VERSE_DELAY, VERSE_TIME
+.import Sky9Init, Sky9Frame
 .import Staff9Init, Staff9Scroll, ST_ON, STAFF_DELAY
 .endif
 
@@ -75,10 +76,17 @@ SolarSystem2:
         stx     a:$00a3
         lda     #1                      ; cutscene id: 1
         sta     f:$000064
+.if ULTIMATE
+        lda     #<1896                  ; Advance's: 60 frames of fade before,
+        sta     f:$00006a               ; 60 after
+        lda     #>1896
+        sta     f:$00006b
+.else
         lda     #$80                    ; cutscene duration: $0a80
         sta     f:$00006a
         lda     #$0a
         sta     f:$00006b
+.endif
         bra     _d66b
 
 ; ------------------------------------------------------------------------------
@@ -122,14 +130,19 @@ _d66b:  jsr     InitHWRegs
         stx     $66
         lda     $64
         cmp     #1
+.if ULTIMATE
+        beq     @sky
+.else
         beq     @d6ab
+.endif
         cmp     #2
         beq     @d69d
 
 ; solar system 1 (prophecy)
-.if ULTIMATE                            ; (the Earth's pictures: tools/earth9.py)
+.if ULTIMATE
         ldx     #.loword(-VERSE_DELAY)  ; Advance's flat text (ex/verse9.asm)
         stx     $66
+@sky:   jsl     Sky9Init                ; its planets (ex/sky9.asm)
 .else
         jsr     _13d92d
         jsr     InitHDMA
@@ -223,7 +236,11 @@ FadeOut:
 @d707:  jsr     WaitVBlank
         inc     $9a
         lda     $9a
+.if ULTIMATE
+        jsr     FadeStep9
+.else
         and     #$0f
+.endif
         bne     @d707
         dec     $3303
         bne     @d707
@@ -231,6 +248,27 @@ FadeOut:
 
 ; ------------------------------------------------------------------------------
 
+.if ULTIMATE
+
+; [ frames a step of a fade ]
+
+; Advance's flight as the moon departs is quicker there: 4, not 16
+
+FadeStep9:
+        pha
+        lda     $64
+        cmp     #1
+        beq     :+
+        pla
+        and     #$0f
+        rts
+:       pla
+        and     #$03
+        rts
+
+; ------------------------------------------------------------------------------
+
+.endif
 ; [ fade in screen ]
 
 FadeIn:
@@ -238,7 +276,11 @@ FadeIn:
 @d71a:  jsr     WaitVBlank
         inc     $9a
         lda     $9a
+.if ULTIMATE
+        jsr     FadeStep9
+.else
         and     #$0f
+.endif
         bne     @d71a
         inc     $3303
         lda     $3303
@@ -1452,11 +1494,7 @@ _13e07d:
         stx     $28
         ldx     $57
         ldy     #$4000
-.if ULTIMATE
-        lda     #^EarthPic9
-.else
         lda     #$7e
-.endif
         jsr     _13e058
         longa
         lda     $57
@@ -2019,7 +2057,16 @@ CutsceneNMI:
         sta     f:hM7Y
         lda     $8f
         sta     f:hM7Y
-@e495:  jsr     TfrSprites
+@e495:
+.if ULTIMATE
+        lda     $64                     ; the flights: Advance's (ex/sky9.asm)
+        cmp     #2
+        beq     :+
+        jsl     Sky9Frame
+        jmp     @e4e3
+:
+.endif
+        jsr     TfrSprites
         jsr     TfrPal
         lda     $64
         cmp     #2

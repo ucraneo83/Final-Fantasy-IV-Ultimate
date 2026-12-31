@@ -91,4 +91,4 @@ Verse9Scroll:
         sta     f:hBG3VOFS
         clr_a
         rtl
-.export Verse9Init, Verse9Scroll, VERSE_DELAY, VERSE_TIME, EarthPic9
+.export Verse9Init, Verse9Scroll, VERSE_DELAY, VERSE_TIME

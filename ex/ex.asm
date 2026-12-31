@@ -118,8 +118,9 @@ VwfBlankGfx:
 .include "../build/u/flight9.asm"               ; the flight without a movie
 .include "flight9.asm"
 .include "../build/u/verse9.asm"                ; the legend in the ending
-.include "../build/u/earth9.asm"
 .include "verse9.asm"
+.include "../build/u/sky9.asm"                  ; the sun, Earth and the moons there
+.include "sky9.asm"
 .export Space9
 
 .export PlayMovie_ext

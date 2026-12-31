@@ -14,10 +14,12 @@ import subprocess
 import sys
 
 import numpy as np
+from PIL import Image
 
 sys.path.insert(0, 'test')
 sys.path.insert(0, 'tools')
 import gba_font  # noqa: E402
+import gba_sky  # noqa: E402
 import gba_staff  # noqa: E402
 import gba_text  # noqa: E402
 from retro import CORES, Retro  # noqa: E402
@@ -114,16 +116,60 @@ def verse():
     os.remove(rom)
 
 
+def colour(a, x, y):
+    """what is drawn round a body's middle: the most of its 5 x 5 dots"""
+    q = a[max(0, y - 2):y + 3, max(0, x - 2):x + 3].reshape(-1, 3).astype(int)
+    r, g, b = q.mean(0)
+    if max(r, g, b) < 24:
+        return 'nothing'
+    return 'blue' if b > r + 20 else 'green' if g > r + 20 else 'pale' if r > 90 and b > r * 0.4 else 'fire'
+
+
+def bodies(a, t, leaving):
+    """the sun, Earth and the moons at frame t against Advance's (tools/gba_sky.py):
+    those that stand free: a list of (right, name, seen)"""
+    want = {'earth': ('blue',), 'green': ('green',), 'sun': ('fire', 'pale'), 'planet': ('pale',), 'moon1': ('pale',), 'moon2': ('pale',)}
+    all_ = [(s * (16 if n == 'earth' else 20 if n == 'sun' else 8), n, round(x) + 8, round(y) + 32)
+            for s, _, n, x, y in gba_sky.sky(t, leaving)]
+    out = []
+    for k, (r, n, x, y) in enumerate(all_):
+        if r < 3.5 or not 4 < x < 252 or any((x - u) ** 2 + (y - v) ** 2 < (q + 4) ** 2 for q, _, u, v in all_[:k]):
+            continue
+        c = colour(a, x, y)
+        out.append((c in want[n], n, c, (x, y)))
+    return out
+
+
 def departs():
+    """The moon's departure: every body where Advance has it, the moon as it
+    comes near and passes, 2016 frames (Advance's flight and its fades)."""
     e, rom = boot(0x38, 'moon')
     check(start(e), "the moon's departure begins")
-    big = 0
-    for _ in range(100):
-        e.run(35)
-        a = frame(e).astype(int)
-        moon = (a[..., 0] > 90) & (a[..., 1] > 80) & (a[..., 2] < a[..., 0] - 20)
-        big = max(big, int(moon[:, :100].sum()))
-    check(big > 600, 'the moon comes near (%d pixels)' % big)
+    n, wrong, right, big, was, dark = 0, [], 0, [], 0, 0
+    while n < 2300:
+        e.run()
+        n += 1
+        if n < 1000 and frame(e).max() > 8 and not was:
+            was = n
+        if n > 1900 and frame(e).max() < 9:
+            dark = n
+            break
+        if n % 45 or not 90 < n < 1940:
+            continue
+        a = frame(e)
+        if n < 1520:
+            for ok, name, c, at in bodies(a, n - was + 4, False):
+                right += ok
+                if not ok:
+                    wrong.append((n, name, c, at))
+                    Image.fromarray(a).resize((1024, 896), 0).save(OUT + 'sky_wrong.png')
+        else:
+            pale = (a[..., 0] > 90) & (a[..., 1] > 80) & (a[..., 2] < a[..., 0])
+            big.append(int(pale.sum()))
+    print('    seen', right, 'wrong', wrong, 'the moon', big)
+    check(right > 60 and not wrong, 'Earth, the sun and the moons are where Advance has them (%d looks)' % right)
+    check(max(big) > 15000 and big[0] < 1500, 'the moon comes near (up to %d dots) and passes' % max(big))
+    check(1950 < dark - was < 2030, 'the scene lasts %d frames' % (dark - was))
     os.remove(rom)
 
 
