@@ -887,7 +887,11 @@ StatusSpriteTbl:
         .byte   $10,$08,$68,$3d,$10,$08,$68,$3d,$10,$08,$69,$3d,$10,$08,$69,$3d
         .byte   $10,$10,$7c,$3d,$18,$10,$7c,$7d,$10,$10,$7c,$3d,$18,$10,$7c,$7d
         .byte   $10,$f0,$6a,$3d,$18,$f0,$6b,$3d,$10,$f0,$6b,$fd,$18,$f0,$6a,$fd
+.if ULTIMATE
+        .byte   $18,$f8,$7a,$3d,$20,$f8,$7b,$3d,$18,$f8,$7b,$7d,$20,$f8,$7a,$7d ; (the shadow is at $6e)
+.else
         .byte   $18,$f8,$6e,$3d,$20,$f8,$6f,$3d,$18,$f8,$6f,$7d,$20,$f8,$6e,$7d
+.endif
 .if ULTIMATE
         .byte   $10,$f2,$00,$3d,$18,$f2,$00,$3d,$10,$f2,$00,$3d,$18,$f2,$00,$3d ; (6 higher, as on Advance)
 .else
@@ -1203,7 +1207,11 @@ CharSpriteTileOffsetTbl:
 
 ; first sprite to use for left-handed attack (char below weapon)
 FirstCharSpriteBelowTbl:
+.if ULTIMATE
+        .byte   $69,$79,$59,$71,$61     ; (the last one of the eight is the shadow: ex/shade9.asm)
+.else
 @fd10:  .byte   $6a,$7a,$5a,$72,$62
+.endif
 
 ; first sprite to use for right-handed attack (char above weapon)
 ; or first sprite to use for status sprites

@@ -146,7 +146,7 @@ build/u/vehicle9.asm: $(GBA_ROM) tools/gba_vehicle.py tools/gba_field.py field/g
 
 # the characters' sprites (tools/gba_sprites.py, P4G G5)
 U_DATA += build/u/battle_char_pal9.asm build/u/battle_char_gfx9.asm build/u/portrait9.asm build/u/sprite9.asm build/u/misc_battle_gfx9.asm build/u/misc_gfx9.asm
-build/u/battle_char_pal9.asm build/u/battle_char_gfx9.asm build/u/portrait9.asm build/u/sprite9.asm build/u/misc_battle_gfx9.asm build/u/misc_gfx9.asm &: $(GBA_ROM) tools/gba_sprites.py tools/gba_lz.py tools/gba_field.py menu/gfx/portrait_gfx.asm menu/gfx/portrait_pal.asm field/gfx/map_sprite_gfx_jp.asm field/gfx/map_sprite_pal.asm btlgfx/gfx/misc_sprite_gfx_jp.asm btlgfx/gfx/shadow_gfx.asm btlgfx/gfx/battle_char_gfx.asm
+build/u/battle_char_pal9.asm build/u/battle_char_gfx9.asm build/u/portrait9.asm build/u/sprite9.asm build/u/misc_battle_gfx9.asm build/u/misc_gfx9.asm &: $(GBA_ROM) tools/gba_sprites.py tools/gba_lz.py tools/gba_field.py menu/gfx/portrait_gfx.asm menu/gfx/portrait_pal.asm field/gfx/map_sprite_gfx_jp.asm field/gfx/map_sprite_pal.asm btlgfx/gfx/misc_sprite_gfx_jp.asm btlgfx/gfx/battle_char_gfx.asm
 	$(PYTHON) -I tools/gba_sprites.py $(GBA_ROM) build/u
 # Advance's bestiary (tools/gba_bestiary.py, W3)
 U_DATA += build/u/bestiary9.asm

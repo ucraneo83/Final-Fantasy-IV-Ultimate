@@ -391,7 +391,12 @@ DrawStatusSprites:
         lda     $f07d,y                 ; toggle frame
         inc
         sta     $f07d,y
-@dd26:  txa
+@dd26:
+.if ULTIMATE
+        jsl     SignNote9                   ; (ex/shade9.asm: SignShow9 draws it)
+        jmp     @dd96
+.endif
+        txa
         asl
         tax
         lda     $6cf3,x                 ; use cursor position as base
@@ -1137,6 +1142,9 @@ InitCharEntry:
 ; [ update character sprites ]
 
 UpdateCharSprites:
+.if ULTIMATE
+        jsl     SignOff9                ; the signs of the last frame (ex/shade9.asm)
+.endif
 @e24c:  lda     #$f0
         ldx     #$0160
 @e251:  sta     $0300,x                 ; hide sprites 88-127 (8 per char)
@@ -1390,7 +1398,11 @@ DrawCharSprites:
         sta     $22
         lda     $efc0                   ; use previous 2 sprites
         sec
+.if ULTIMATE
+        sbc     #1                      ; (one: FirstCharSpriteBelowTbl)
+.else
         sbc     #2
+.endif
         jmp     @e474
 @e46d:  lda     #6                      ; draw 6 tiles
         sta     $22
@@ -1470,6 +1482,9 @@ DrawCharSprites:
         lda     $16
         cmp     $22
         bne     @e485
+.if ULTIMATE
+        jsl     Shade9                  ; the shadow at its feet (ex/shade9.asm)
+.endif
         plx
         rts
 
