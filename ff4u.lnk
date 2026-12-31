@@ -537,6 +537,7 @@ segments {
     ex_ai9:   load = bank_9e, type = ro;
     ex_lunar0: load = bank_9c, type = ro;        # the Grimoires' summons (tools/gba_lunar.py)
     ex_lunar1: load = bank_9e, type = ro;
+    ex_lunar2: load = bank_37, type = ro;
     ex_mgfx0: load = bank_b8, type = ro;
     ex_mgfx1: load = bank_b9, type = ro;
     ex_mgfx2: load = bank_ba, type = ro;

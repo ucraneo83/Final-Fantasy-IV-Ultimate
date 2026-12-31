@@ -7,7 +7,7 @@ Advance port changed or added.
 
 ## Files
 
-- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w73 (CRC32
+- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w74, in the making (CRC32
   `C93CFC46`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
@@ -26,6 +26,9 @@ are battle figures of people, one is in no battle that can be reached). Where a 
 Dragon, Octomammoth arm by arm, Mombomb, Asura's faces, the king and the queen of Eblan, Rubicante's cloak), every
 shape is Advance's. About 28 are smaller than before, Zeromus and Golbez among them: that is how Advance has them;
 they stand on the same ground as before. The Demon Wall's bricks go on to the ground as on the SNES.
+
+**Rydia's summons** (Chocobo, Shiva, Ifrit, Ramuh, Titan, the dragon, the Sylphs, Odin, Leviathan, Asura, Bahamut and
+the four monsters she can call): the figures are Advance's now, not only the shows around them.
 
 **Rosa, Cecil and Kain in battle:** Rosa's legs with her left arm up and the paladin's as he runs were in wrong
 colours, and two tiles of Kain's. The SNES game has that too; Advance put it right.

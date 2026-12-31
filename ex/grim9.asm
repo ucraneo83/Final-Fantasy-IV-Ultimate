@@ -415,13 +415,16 @@ Out:    plx
 .a8
 .i16
 .proc LunarGfx9
+        phx
+        phy
         lda     a:$38ed
         bmi     :+
-        rtl
-:       phx
-        phy
-        longa
-        lda     f:GRIM9
+        lda     8,s                     ; Rydia's own: the summon's number (LoadSummonGfx's
+        clc                             ; last pha, over it the way back and x, y)
+        adc     #9 + 1
+        bra     :++
+:       lda     f:GRIM9
+:       longa
         and     #$00ff
         dec
         pha

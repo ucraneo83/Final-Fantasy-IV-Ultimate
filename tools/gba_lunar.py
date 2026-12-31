@@ -1,6 +1,7 @@
-"""The Lunar summons the Grimoires call (FF4 Advance): the SNES's summon
-sprites, tile for tile, with the pictures of Advance's Lunar monsters (they are
-the same drawings in other colours).
+"""The summons (FF4 Advance): the SNES's summon sprites, tile for tile, with
+Advance's pictures: the Lunar ones the Grimoires call (its Lunar monsters: the
+same drawings in other colours) and Rydia's own, which Advance painted anew in 16
+colours (until w73 they were the SNES's, in 8).
 
 Each summon's sprite is the SNES's own layout (btlgfx/data/summon_tilemap.asm,
 summon_frame.asm): 8x8 tiles at places in a 16-tile wide sheet, frames made of
@@ -26,6 +27,14 @@ LUNAR = [(0x0B, None), (0x0C, None), (0x0D, None), (0x05, None), (0x07, None),
 # formations: 729 Bahamut 730 Leviathan 731 Odin 732 Asura 733 Dragon 734 Ifrit 735 Ramuh ..
 NAMES = {0x0B: "Lunar Odin", 0x0C: "Lunar Leviathan", 0x0D: "Lunar Asura", 0x05: "Lunar Shiva",
          0x07: "Lunar Ifrit", 0x06: "Lunar Ramuh", 0x08: "Lunar Titan", 0x10: "Lunar Bahamut", 0x09: "Lunar Dragon"}
+
+
+# Rydia's own summons, by the SNES's number: Advance's pictures (numbers of its graphics
+# table). The three faces of Asura are three summons on one set of tiles.
+OWN = [("Goblin", [0]), ("Bomb", [85]), ("Cockatrice", [36]), ("Mindflayer", [63]), ("Chocobo", [305, 306]),
+       ("Shiva", [307, 308]), ("Ramuh", [311, 312]), ("Ifrit", [309, 310]), ("Titan", [272, 303]), ("Dragon", [325]),
+       ("Sylph", [313, 337, 338]), ("Odin", [188, 295, 296]), ("Leviathan", [189, 297]), ("Asura 1", [192, 300, 301]),
+       ("Asura 2", [192, 300, 301]), ("Asura 3", [192, 300, 301]), ("Bahamut", [190, 298])]
 
 
 def records(path):
@@ -92,15 +101,16 @@ def convert(g):
     size = table(os.path.join(here, "btlgfx", "btlgfx_data.asm"), "SummonSpritePosTbl", 68)
     names = lunar_ids(g)
     out = []
-    for s, _ in LUNAR:
-        m = names[NAMES[s]]
+    for s, name, ids in [(s, NAMES[s], gba_ai.pictures(names[NAMES[s]])) for s, _ in LUNAR] + \
+            [(s, *o) for s, o in enumerate(OWN)]:
         w, h = size[4 * s + 2:4 * s + 4]
         order = [(n, v) for n, v in enumerate([v for v in maps[s] if v < 0x80])]
         at = {v: n for n, v in order}
-        gs = {0x0D: 0x0E, 0x10: 0x0D}.get(s, s)      # (SummonGfxPtrs)
-        old = [tile3(gfx[gs][24 * n:24 * n + 24]) for n in range(len(order))]
+        gs = {0x0D: 0x0E, 0x0F: 0x0E, 0x10: 0x0D}.get(s, s)      # (SummonGfxPtrs)
+        src = [v for k in sorted(gfx) if k >= gs for v in gfx[k]]      # (a set may go on in the next one's)
+        old = [tile3(src[24 * n:24 * n + 24]) for n in range(len(order))]
         pics = []
-        for i in gba_ai.pictures(m):
+        for i in ids:
             rec, kind, pw, ph = gm.gfx_record(g, i)
             pal = gm.palette(g, rec)
             if kind in (2, 3):
@@ -111,7 +121,9 @@ def convert(g):
                 continue
             pics.append({(8 * (k % pw) + q % 8, 8 * (k // pw) + q // 8): pal[16 * ps[k] + ts[k][q]]
                          for k in range(pw * ph) for q in range(64) if ts[k][q]})
-        new = [None] * len(order)
+        if name == "Sylph":                     # (Advance's picture is two of them, one over the other; the
+            pics = [{(x, y + 64): c for (x, y), c in p.items() if y < 16} for p in pics]      # SNES's figure one,
+        new = [None] * len(order)               # shown three times: the last is where its tiles are looked for)
         for f in used(which, s):
             place = {}
             for k, cell in enumerate(frames[f][:w * h]):
@@ -129,7 +141,7 @@ def convert(g):
             p = {(x + dx, y + dy): c for (x, y), c in pics[i].items()}
             cover = {(x + q % 8, y + q // 8) for (x, y) in place.values() for q in range(64)}
             print("%-15s frame %02x picture %d at %d,%d: %d of %d pixels in place, %d lost" % (
-                NAMES[s], f, i, dx, dy, len(full & p.keys()), len(full), len(p.keys() - cover)))
+                name, f, i, dx, dy, len(full & p.keys()), len(full), len(p.keys() - cover)))
             for n, (x, y) in place.items():
                 if new[n] is None:
                     new[n] = [p.get((x + q % 8, y + q // 8)) for q in range(64)]
@@ -165,14 +177,23 @@ def main():
     gba_ai.load(g)
     out = convert(g)
     lines = ["; the summons of the Grimoires (tools/gba_lunar.py)"]
-    seg, room = 0, 0
+    room, seen = 0, {}
     for n, (s, ts, pal, _, _) in enumerate(out):
-        if n in (0, 5):
-            lines.append('.segment "ex_lunar%d"' % (n // 5))
-        lines.append("Lunar9_%d:" % n)
         b = b"".join(gm.snes_4bpp(t) for t in ts)
+        assert len(b) <= 128 * 32
+        room -= len(b) * (b not in seen)
+        if n in (0, 5, 9) or room < 0:
+            seg = 0 if n == 0 else seg + 1
+            lines.append('.segment "ex_lunar%d"' % seg)
+            room = (0x8000) - len(b)
+        if b in seen:                           # (Asura's faces)
+            lines.append("Lunar9_%d := Lunar9_%d" % (n, seen[b]))
+            continue
+        seen[b] = n
+        lines.append("Lunar9_%d:" % n)
         lines += ["        .byte   " + ",".join("$%02x" % v for v in b[i:i + 16]) for i in range(0, len(b), 16)]
-    lines += ['.segment "ex_ai9"', "LunarPal9:"]
+    print("summons: %d, %d KB, segments ex_lunar0-%d" % (len(out), sum(map(len, seen)) // 1024, seg))
+    lines += ['.segment "ex_mgfvp"', "LunarPal9:"]
     lines += ["        .word   " + ",".join("$%04x" % c for c in pal) for _, _, pal, _, _ in out]
     lines += ["LunarNum9:                              ; bytes"]
     lines += ["        .word   " + ",".join(str(32 * len(ts)) for _, ts, _, _, _ in out)]
@@ -180,7 +201,7 @@ def main():
     open(os.path.join(sys.argv[2], "lunar9.asm"), "w").write("\n".join(lines) + "\n")
     if "--png" in sys.argv:
         from PIL import Image
-        im = Image.new("RGB", (9 * 100, 3 * 90), (0, 90, 60))
+        im = Image.new("RGB", (9 * 100, 9 * 90), (0, 90, 60))
         for n, (s, ts, pal, fr, at) in enumerate(out):
             for r, (f, cells, w) in enumerate(fr[:3]):
                 for k, cell in enumerate(cells):
@@ -192,8 +213,8 @@ def main():
                             if c:
                                 x = 16 * (w - 1 - k % w) + 8 * (j & 1) + q % 8
                                 y = 16 * (k // w) + 8 * (j >> 1) + q // 8
-                                im.putpixel((n * 100 + x, r * 90 + y), tuple((pal[c] >> 5 * e & 31) * 8 for e in range(3)))
-        im.resize((1800, 540), 0).save(sys.argv[sys.argv.index("--png") + 1])
+                                im.putpixel((n % 9 * 100 + x, n // 9 * 270 + r * 90 + y), tuple((pal[c] >> 5 * e & 31) * 8 for e in range(3)))
+        im.resize((1800, 1620), 0).save(sys.argv[sys.argv.index("--png") + 1])
 
 
 if __name__ == "__main__":

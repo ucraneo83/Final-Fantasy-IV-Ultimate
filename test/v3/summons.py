@@ -2,15 +2,19 @@
 them on the monster of battle 717, twice. The show's pictures must be seen while the
 figure stands there, the field be as before after it, the party be back, the last object
 tile ($1FF: empty places of the party are drawn with it) be empty, and the next turn come.
+The figure's tiles and colours are Advance's (tools/gba_lunar.py; the SNES's until w73).
 The party's other attacks ($40-$4C): Advance's sounds, when it plays them.
 
   python3 test/v3/summons.py [attack ..] [-j N]      (hexadecimal, 40-5D)
 """
+import contextlib
+import io
 import json
 import os
 import subprocess
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 sys.path[:0] = ['test', 'test/v3', 'tools']
 import effects
 import trial_story as ts
@@ -30,6 +34,19 @@ def want(n):
         return 0
     e = e.get('mon', e)
     return len({k for k, _ in e['time']})
+
+
+@lru_cache(None)
+def figures():
+    """per summon: Advance's tiles in the SNES's order, its 16 colours"""
+    import gba_ai
+    import gba_lunar
+    import gba_monsters as gm
+    g = open('vanilla_gba/ff4a.gba', 'rb').read()
+    gba_ai.load(g)
+    with contextlib.redirect_stdout(io.StringIO()):
+        out = gba_lunar.convert(g)[len(gba_lunar.LUNAR):]
+    return {s: (b''.join(gm.snes_4bpp(t) for t in ts), b''.join(c.to_bytes(2, 'little') for c in pal[1:])) for s, ts, pal, _, _ in out}
 
 
 def one(n):
@@ -52,6 +69,7 @@ def one(n):
         if f > 950 and (W[0x1800] | W[0x1801] << 8) == 717 and W[0x2007] | W[0x2008]:
             break
     heard, first = [], None
+    art = 0                                                  # 1: its tiles, 2: its colours seen
     pics, before, done, stood, was, end, tile, back = set(), None, 0, 0, False, 0, True, 0
     for f in range(1, 4200):
         W = e.wram()
@@ -87,6 +105,9 @@ def one(n):
             before = bytes(W[0xED70:0xEDB0])
         if on and figure:
             stood += 1
+            for k in ((0x0D, 0x0E, 0x0F) if n == 0x5A else (n - 0x4D,)):
+                tiles, pal = figures()[k]
+                art |= (bytes(W[0xDBE6:0xDBE6 + len(tiles)]) == tiles) | (bytes(W[0xEED2:0xEEF0]) == pal) << 1
         if on and W[V + 0x80] and W[V + 9] < 254:
             pics.add(W[V + 9])
         if was and not on:
@@ -109,9 +130,9 @@ def one(n):
     if done == 1 and W[0x2283] & 0xC0:                  # (it is stone: the battle is won)
         done, back, tile = 2, 40, False
     same = bytes(W[0xED70:0xEDB0]) == before
-    ok = done == 2 and same and not tile and back >= 6 and (stood > 60 or n == 0x58) and len(pics) >= need * 0.6
-    return n, ok, '%d times, %d of %d pictures, the figure %d frames, %d sprites of the party, %s%s' % (
-        done, len(pics), need, stood, back, 'the field as before' if same else 'THE FIELD IS OTHER', ', TILE 1FF' if tile else '')
+    ok = done == 2 and art == 3 and same and not tile and back >= 6 and (stood > 60 or n == 0x58) and len(pics) >= need * 0.6
+    return n, ok, '%d times, tiles and colours as Advance: %s, %d of %d pictures, the figure %d frames, %d sprites of the party, %s%s' % (
+        done, art == 3, len(pics), need, stood, back, 'the field as before' if same else 'THE FIELD IS OTHER', ', TILE 1FF' if tile else '')
 
 
 if __name__ == '__main__':
