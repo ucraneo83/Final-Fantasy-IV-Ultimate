@@ -2,6 +2,8 @@
 the SNES's, in 8 colours): each of them once in a battle, and what is in video memory (BG1's
 tiles, the battle's tilemap and palettes) beside Advance's picture, dot by dot. A boss with
 several forms comes in each of them (in the test's copy of the ROM it begins in that form).
+And what they can be turned into, small, a toad, a pig, and an egg: in the 15 colours that
+Advance's four pictures have to share here.
 Run from the repo root: python3 -I test/v3/monster_art.py [part/parts | battle ...] [--sheet]
 (--sheet: pictures of the battles, build/test/v3/pool/mart_NN.png)
 """
@@ -43,7 +45,19 @@ def cover():
         out.append((n, None))
     for m in range(0xE0):                                    # (battle, (boss, form))
         out += [(next(n for n in range(512) if m in REC[n][1:4]), (m, f)) for f in forms(m) if f != PROP[m][0] & 63]
-    return out
+    return out + [(0, ('turned', k)) for k in range(4)]
+
+
+TURNED = {0: (0x2283, 0x10), 1: (0x2283, 0x20), 2: (0x2283, 0x08), 3: (0x2285, 0x20)}      # (the first monster's status)
+
+
+def turned(k):
+    ts, pal = gm.turned(g)
+    at, w = ((0, 2), (4, 2), (8, 4), (24, 4))[k]
+    a = np.array(ts[at:at + w * w]).reshape(w, w, 8, 8).swapaxes(1, 2).reshape(w * 8, w * 8)
+    r, c = np.flatnonzero(a.any(1)), np.flatnonzero(a.any(0))
+    a = a[r[0]:r[-1] + 1, c[0]:c[-1] + 1]
+    return np.where(a > 0, np.array(pal)[a], -1)
 
 
 def picture(i):
@@ -113,7 +127,7 @@ def main():
 
     def start(n, form, load=True, alone=None):
         r = bytearray(r0)
-        if form:
+        if form and form[0] != 'turned':
             r[prop + 4 * form[0]] = 0x80 | form[1]
         rec = bytearray(REC[n])
         if alone is not None:                                # (who waits hidden until another has fallen)
@@ -143,13 +157,18 @@ def main():
         ids = [m for m in REC[n][1:4] if m != 0xFF]
         need = {m: (0,) for m in ids if m < 0xE0 and not kept(m)}
         pics = {m: picture(next(iter(forms(m).values())) if PROP[m][0] & 0x80 and PROP[m][0] & 63 in forms(m) else m) for m in need}
-        if form:
+        if form and form[0] == 'turned':
+            need, pics = {form: (0,)}, {form: turned(form[1])}
+        elif form:
             need, pics = {form[0]: (0,)}, {form[0]: picture(forms(form[0])[form[1]])}
         if alone is not None:
             need, pics = {alone: need[alone]}, {alone: pics[alone]}
         for f in range(1100):
             if f == 10:
                 e.press('a')
+            if form and form[0] == 'turned':
+                a, v = TURNED[form[1]]
+                e.poke(a, bytes((e.wram()[a] | v,)))
             if f == 60:
                 e.poke(0x1007, (9999).to_bytes(2, 'little') * 2)
             e.run()
@@ -163,6 +182,11 @@ def main():
         if SHEET:
             e.frame_png(POOL + 'mart_%s_%02d.png' % (tag, j))
         for m, v in need.items():
+            if form and form[0] == 'turned':
+                if v[0] < 0.985:
+                    bad += 1
+                    print('BAD  turned %d: %.1f%% of its dots' % (form[1], 100 * v[0]), flush=True)
+                continue
             if v[0] < 0.985 and alone is None:
                 # (where his kind has a place of its own in video memory, if there is such a battle)
                 todo.append((next((i for i in range(512) if m in REC[i][1:4] and REC[i][0] & 7), n), form, m))

@@ -457,6 +457,29 @@ def packed(cells):
     return tm
 
 
+# what a monster turns into, in the SNES's order: small, a toad, a pig; an egg
+TURNED = [323, 322, 321, 304]
+
+
+def turned(g):
+    """-> their 40 tiles and 16 colours: the SNES has one palette for all four, Advance one
+    for each (30 colours together). Colour 1 is black: the flying monsters' shadows have it."""
+    from gba_lunar import quantize
+    px, count = [], {}
+    for i in TURNED:
+        rec, _, w, h = gfx_record(g, i)
+        pal = palette(g, rec)
+        ts = [[pal[c] & 0x7FFF if c else None for c in t] for t in tiles(g, rec)[:w * h]]
+        px += ts
+        for c in (c for t in ts for c in t if c is not None):
+            count[c] = count.get(c, 0) + (3 if w == 2 else 1)       # (the small ones have their say)
+    to = quantize(count)
+    dark = min(to.values(), key=lambda c: (c & 31) + (c >> 5 & 31) + (c >> 10 & 31))
+    to = {c: 0 if v == dark else v for c, v in to.items()}
+    pal = [0] + sorted(set(to.values()))
+    return [[0 if c is None else pal.index(to[c], 1) for c in t] for t in px], pal + [0] * (16 - len(pal))
+
+
 def old_gfx(g, outdir):
     """monster_gfxv9.asm: the SNES's own monsters as Advance repainted them (the same
     drawings in 16 colours instead of 8). MonsterGfxPropV9: 4 bytes per monster, as
@@ -571,6 +594,12 @@ def old_gfx(g, outdir):
              '.segment "ex_mgfvp"', "MonsterGfxPropV9:"]
     lines += ["        .byte   " + ",".join("$%02x" % v for v in pp) for pp in props]
     lines += ["MonsterPalV9:"] + ["        .word   " + ",".join("$%04x" % c for c in pp) for pp in pals]
+    ts, pal = turned(g)
+    assert len(ts) == 40
+    data = b"".join(snes_4bpp(t) for t in ts)
+    lines += [".export TurnedGfx9", "TurnedGfx9:                             ; small, toad, pig, egg"]
+    lines += ["        .byte   " + ",".join("$%02x" % v for v in data[i:i + 16]) for i in range(0, len(data), 16)]
+    lines += ["TurnedPal9:", "        .word   " + ",".join("$%04x" % c for c in pal)]
     lines += ["BossMapV9:                              ; per form: a tilemap of ours, 0: the SNES's"]
     lines += ["        .word   " + (".loword(BossMapV9_%d)" % b if b in bmaps else "0") for b in range(64)]
     for b, tm in bmaps.items():

@@ -719,6 +719,12 @@ Used:   phx
         cpx     #64
         bne     :-
         longa
+        ldx     #30                     ; palette 6: monsters small, toads, pigs, eggs (and
+:       lda     f:TurnedPal9,x          ; the shadows); LoadAnimPal has just put the SNES's
+        sta     f:$7eee10,x             ; there (tools/gba_monsters.py turned)
+        dex
+        dex
+        bpl     :-
         pla
         sta     $02
         pla

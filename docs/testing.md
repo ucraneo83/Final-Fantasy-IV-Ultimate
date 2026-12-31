@@ -30,6 +30,8 @@ they stand on the same ground as before. The Demon Wall's bricks go on to the gr
 **Rydia's summons** (Chocobo, Shiva, Ifrit, Ramuh, Titan, the dragon, the Sylphs, Odin, Leviathan, Asura, Bahamut and
 the four monsters she can call): the figures are Advance's now, not only the shows around them.
 
+**Monsters made small, toads, pigs, and eggs** are Advance's too.
+
 **Rosa, Cecil and Kain in battle:** Rosa's legs with her left arm up and the paladin's as he runs were in wrong
 colours, and two tiles of Kain's. The SNES game has that too; Advance put it right.
 

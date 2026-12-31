@@ -87,7 +87,7 @@ $(U_DATA) &: $(GBA_ROM) tools/gba_data.py tools/gba_ai.py battle/data/attack_pro
 	$(PYTHON) -I tools/gba_data.py $(GBA_ROM) build/u
 # the new monsters' sprites (tools/gba_monsters.py)
 U_DATA += build/u/monster_gfx9.asm build/u/monster_gfxv9.asm build/u/monster_picv9.asm
-build/u/monster_gfx9.asm build/u/monster_gfxv9.asm build/u/monster_picv9.asm &: $(GBA_ROM) tools/gba_monsters.py tools/gba_data.py tools/gba_ai.py btlgfx/data/monster_gfx_prop.asm btlgfx/data/monster_size.asm battle/data/battle_prop_jp.asm
+build/u/monster_gfx9.asm build/u/monster_gfxv9.asm build/u/monster_picv9.asm &: $(GBA_ROM) tools/gba_monsters.py tools/gba_data.py tools/gba_ai.py btlgfx/data/monster_gfx_prop.asm btlgfx/data/monster_size.asm battle/data/battle_prop_jp.asm tools/gba_lunar.py
 	$(PYTHON) -I tools/gba_monsters.py $(GBA_ROM) build/u
 
 # the Grimoires' summons

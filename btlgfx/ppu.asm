@@ -145,12 +145,21 @@ InitGfx:
 ; [ load misc. monster graphics ]
 
 LoadMiscMonsterGfx:
+.if ULTIMATE
+@8b44:  ldx     #40 * 32                ; Advance's (its colours: LoadBattleBGPal)
+        stx     $00
+        ldx     #.loword(TurnedGfx9)
+        ldy     #$4290
+        lda     #^TurnedGfx9
+        jsr     TfrVRAM5
+.else
 @8b44:  ldx     #40                     ; 40 tiles
         stx     $00
         ldx     #.loword(MonsterGfx1)   ; mini, toad, pig, egg
         ldy     #$4290
         lda     #^MonsterGfx1
         jsr     Tfr3bppGfx
+.endif
         ldx     #2                      ; 2 tiles
         stx     $00
         ldx     #.loword(ShadowGfx)     ; stationary shadows
