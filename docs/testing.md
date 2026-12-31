@@ -18,7 +18,24 @@ Advance port changed or added.
   plays them (Mesen 2 cannot play this ROM: it has no place for an 8 MB LoROM, black screen;
   bsnes untested). Without them the game plays normally, just without movies.
 
-## Changed since the last ROM (w72, `60A1518E`)
+## Changed since the last ROM (w73, `C93CFC46`)
+
+**The monsters.** Advance painted the SNES's own monsters and bosses anew, in 16 colours instead of 8; ours still
+had the SNES's pictures, only the added monsters were Advance's. Now 217 of the 224 are Advance's (six of the others
+are battle figures of people, one is in no battle that can be reached). Where a boss changes its shape (the Mist
+Dragon, Octomammoth arm by arm, Mombomb, Asura's faces, the king and the queen of Eblan, Rubicante's cloak), every
+shape is Advance's. About 28 are smaller than before, Zeromus and Golbez among them: that is how Advance has them;
+they stand on the same ground as before. The Demon Wall's bricks go on to the ground as on the SNES.
+
+**Rosa, Cecil and Kain in battle:** Rosa's legs with her left arm up and the paladin's as he runs were in wrong
+colours, and two tiles of Kain's. The SNES game has that too; Advance put it right.
+
+**On a real SNES (and the emulator Mesen)** a strip of the map showed through at the left edge of every dialogue box,
+on two lines. In Snes9x that was not to be seen.
+
+**To look at:** every battle, above all the bosses who change their shape and battles with several bosses.
+
+## Changed in w73 (since w72, `60A1518E`)
 
 **The title:** the ribbon with ULTIMATE is gone. The title is the game's own again; its menu stays.
 
