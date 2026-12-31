@@ -1147,7 +1147,10 @@ Fill:   sta     f:$7f5c71,x
                                         ; lost its bedroom's floor)
 Sky:    jsr     Bg2Sky9                 ; BG2: a G2 map's background
         bra     Done
-BG1:    ldx     #10                     ; layout
+BG1:    jsr     B2Ptr                   ; (this map's: the first time, before BG2, it was still the
+                                        ; last map's until 2026-12-31. A state of another build, whose
+                                        ; map lay elsewhere, unpacked 45 KB of nothing over $7f)
+        ldx     #10                     ; layout
         jsr     Lay
         jsr     PatchAll9               ; (a reload: the patches so far)
         lda     f:B2PTR

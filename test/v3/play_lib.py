@@ -369,6 +369,13 @@ class Player:
             self.fights += 1                                 # let through: nothing below was looked at)
         F = self.fight
         self.looks += 1
+        now = bytes(W[0x2000:0x2700]) + bytes(W[0x300:0x500])
+        F['still'] = F.get('still', 0) + 1 if now == F.get('now') else 0
+        F['now'] = now
+        if F['still'] == 1500:                               # (w75's signs, 2026-12-31: a test went on for 100 minutes)
+            self.note('frozen', 0, 'the battle stands still: $%03x' % (W[0x1800] | W[0x1801] << 8))
+            self.done()
+            sys.exit(1)
         t, v = self.n - F['up'], bytes(self.e.vram())
         if t < 36:
             m = [v[k:k + 2] for k in range(0x6800 * 2, 0x6A40 * 2, 2)]   # (what flying monsters scroll in from;

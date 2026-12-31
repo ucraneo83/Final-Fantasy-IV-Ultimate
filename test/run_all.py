@@ -110,6 +110,7 @@ for k in '12345':                                               # (every town, c
     add('places_' + k, PY + ['test/v3/places_play.py', 'rom/ff4u.sfc', 'part', k], arrow, after='grotto_play', secs=12000)
 add('mesen_play', PY + ['test/v3/mesen_play.py', 'rom/ff4u.sfc', '12000'], arrow)     # (another emulator, where there is one)
 add('party_signs', PY + ['test/v3/party_signs.py'], arrow)
+add('signs_busy', PY + ['test/v3/signs_busy.py'], arrow)    # (in frames that take too long)
 add('dmg_numbers', PY + ['test/v3/dmg_numbers.py'], arrow)
 add('telescope', PY + ['test/v3/telescope.py'], arrow)      # (Agart's: the moon as on Advance)
 add('dlg_edge', PY + ['test/v3/dlg_edge.py'], arrow)              # (the box's edges on Mesen, where there is one)
@@ -212,7 +213,10 @@ def run(name):
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=secs)
         out = (r.stdout + r.stderr)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as ex:
+        os.makedirs('build/test/logs', exist_ok=True)
+        with open('build/test/logs/%s.log' % name, 'wb') as f:       # (how far it came)
+            f.writelines(t if isinstance(t, bytes) else t.encode() for t in (ex.stdout, ex.stderr) if t)
         return name, False, 'timeout after %d s' % secs, time.time() - t0
     out = '\n'.join(l for l in out.splitlines() if 'Map_LoROM' not in l and 'Map_JumboLoROM' not in l)
     try:

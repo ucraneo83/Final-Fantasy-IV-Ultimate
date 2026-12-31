@@ -151,7 +151,9 @@ SignOff9:
         sta     $0515
 @out:   rtl
 
-; [ show them ] (at the end of the nmi; a, x, y lost)
+; [ show them ] (in the nmi, after the effects' sprites and before it says that it is done, summon.asm:
+; on 2026-12-31 it came after that, and in a frame that took too long the next nmi changed $0e below;
+; the loop then went on through $0438-$1974, the party and the battle with it; a, x, y lost)
 
 SignShow9:
         lda     f:SG_ID
@@ -257,7 +259,7 @@ SignShow9:
         inc     $0e
         lda     $0e
         cmp     #2
-        bne     @piece
+        bcc     @piece
         pla
         rts
 

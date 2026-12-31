@@ -638,7 +638,6 @@ BattleNMI:
         jsr     DrawDmgNumerals
         jsl     UpdateSummon
 .if ULTIMATE
-        jsl     SignShow9               ; the signs over the figures (ex/shade9.asm)
         jsl     BtlGauge                ; (ex/gauge9.asm)
 .endif
 @83c6:  lda     $7ef47e

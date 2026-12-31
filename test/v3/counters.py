@@ -48,7 +48,8 @@ for mid, parts in gf.rep_plan('.', rom, snes, []):
         conv.legacy = False
     prop, lay = c['tset'][2048:2560], bytes(c['layout'])
     d = [p for p in want if p[0] < c['W'] and p[1] < c['H'] and lay[p[1] * c['W'] + p[0]] and
-         not prop[2 * lay[p[1] * c['W'] + p[0]] + 1] & 0x20]            # (0: outside the picture)
+         not prop[2 * lay[p[1] * c['W'] + p[0]] + 1] & 0x20 and         # (0: outside the picture; and the rows it
+         not (mid in gf.GOES_ON and not any(prop[2 * lay[p[1] * c['W'] + p[0]]:][:2]))]     # goes on in: closed, nobody there)
     cells, maps = cells + len(want), maps + bool(want)
     if d:
         lost[mid] = d

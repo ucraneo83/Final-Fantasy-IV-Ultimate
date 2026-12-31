@@ -120,7 +120,18 @@ def legs(e, w, start=0, keep='tw_'):
     from battle import BLACK, THUNDAGA           # the guide (Lunar Leviathan):
     w.battler.plan['mage'] = (BLACK, THUNDAGA)   # Palom Thundaga, Porom heals
     w.battler.heal_all = True                    # (after Maelstrom one each was not enough: the fight was lost)
-    for i in range(start, len(LEGS)):
+    fell, tick = [], w.battler.tick
+
+    def watched():                               # a fight lost: the three at 0 of their HP
+        W = e.wram()
+        if all((W[0x2009 + 128 * s] or W[0x200A + 128 * s]) and not W[0x2007 + 128 * s] | W[0x2008 + 128 * s]
+               for s in range(3)):
+            fell.append(i)
+        return tick()
+    w.battler.tick = watched
+    i, tries = start - 1, 0
+    while i + 1 < len(LEGS):
+        i += 1
         what, args, want, cell, note = LEGS[i]
         if what == 'go':
             w.go(*args)
@@ -145,6 +156,13 @@ def legs(e, w, start=0, keep='tw_'):
             i, note, m, x, y, ids, W[0x1003], 'ok' if ok else 'FAIL'), flush=True)
         e.frame_png(POOL + keep + '%02d.png' % i)
         e.save_state(POOL + keep + '%d.st' % (i + 1))
+        if not ok and fell and fell[-1] == i and tries < 3:      # (one fight in seven: Maelstrom, then a hit on
+            tries += 1                           # everybody before the cure. Once more, a little later)
+            print('   they fell: try %d' % (tries + 1), flush=True)
+            e.load_state(POOL + keep + '%d.st' % i)
+            e.run(150 + 23 * tries)
+            i -= 1
+            continue
         if not ok:
             return False
     W = e.wram()

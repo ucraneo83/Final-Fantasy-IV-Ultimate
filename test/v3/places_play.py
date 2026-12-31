@@ -48,6 +48,14 @@ def hall():
     p.folk()
 
 
+def inn():
+    """the crossed swords in Baron's inn open the wall to three chests (until 2026-12-31 only when he
+    happened to run into somebody there)"""
+    p.go(0x00B, [(16, 8)])
+    p.talk('up', 9000)
+    p.folk()
+
+
 def shoals():
     """to the cave of Eblan, over the shoals: the Enterprise lifts the hovercraft over to them"""
     W = e.wram()
@@ -84,7 +92,7 @@ def tour(x, y, m):
                 p.talk('up', 9000)
         maps = p.place(m)
         print('maps', ' '.join('%03x' % k for k in maps), flush=True)
-        left = p.explore(maps, 'world', visit={k: {0x049: fabul, 0x02A: hall}.get(k, p.folk) for k in maps})
+        left = p.explore(maps, 'world', visit={k: {0x049: fabul, 0x02A: hall, 0x00B: inn}.get(k, p.folk) for k in maps})
         for c in left:
             if c == (0x102, 25, 5):                          # (its passage is not on Advance: treasures.py)
                 continue

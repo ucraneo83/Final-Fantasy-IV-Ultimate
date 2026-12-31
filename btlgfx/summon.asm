@@ -82,7 +82,11 @@ UpdateSummon:
         cmp     #$30
         bne     @f19a                   ; branch if not holding r and l buttons
         inc     $352d
-@f19a:  stz     $1811
+@f19a:
+.if ULTIMATE
+        jsl     SignShow9               ; the signs over the figures (ex/shade9.asm). Not after the next
+.endif                                  ; two: the nmi may come into the middle of itself from there on
+        stz     $1811
         stz     $1812
         inc     $97
         rtl
