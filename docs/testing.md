@@ -7,8 +7,8 @@ Advance port changed or added.
 
 ## Files
 
-- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w74 (CRC32
-  `2A157784`: the changes below). The name is always this one, so that your
+- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w75 (CRC32
+  `4DDC63E8`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -18,7 +18,27 @@ Advance port changed or added.
   plays them (Mesen 2 cannot play this ROM: it has no place for an 8 MB LoROM, black screen;
   bsnes untested). Without them the game plays normally, just without movies.
 
-## Changed since the last ROM (w73, `C93CFC46`)
+## Changed since the last ROM (w74, `2A157784`)
+
+**Numbers of damage and healing in battle** are Advance's: its drawing, the first digit at once and the others one
+after the other, each in its own small jump, in the middle of the figure; "MISS" comes in one piece.
+
+**The signs over a figure** (blind, mute, asleep, slow, confused, cursed, the counter of doom) are Advance's, in all
+their colours, and every figure of the party has its shadow on the ground, also under who floats.
+
+**The ending without the films:** the sun, Earth, the moons and the green planet are Advance's and go round as there,
+behind the legend's verse and as the moon departs; the leaving moon comes close and passes, as on Advance.
+
+**The text as Cecil leaves Baron for Mist** has Advance's picture behind it: another sky, mountains, forest, castle.
+
+**The telescope of Agart** shows Advance's moon and stars.
+
+All 127 sounds of the game were laid beside Advance's, one by one: the same effects, nothing had to change.
+
+**To look at:** any battle (numbers, signs, shadows), Cecil's way out of Baron, the telescope in Agart; the ending's
+flights only show without the films (the .msu file).
+
+## Changed in w74 (since w73, `C93CFC46`)
 
 **The monsters.** Advance painted the SNES's own monsters and bosses anew, in 16 colours instead of 8; ours still
 had the SNES's pictures, only the added monsters were Advance's. Now 217 of the 224 are Advance's (six of the others
