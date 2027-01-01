@@ -1849,7 +1849,11 @@ DecColor:
 
 ; set green component to zero
 @bd88:  lda     $00
-        and     #$3e1f
+.if ULTIMATE
+        and     #$7c1f                  ; the SNES's mask left a green of 16 and more
+.else                                   ; at 16 and took 16 from blue: green streaks as
+        and     #$3e1f                  ; the last battle's background fades
+.endif
         sta     $00
 
 ; blue

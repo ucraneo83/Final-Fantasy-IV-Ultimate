@@ -63,7 +63,9 @@ def door(k):
     """through the hub's door"""
     x0, y0 = gf.bbox(gf.load_map(tc.ROM, k))[:2]
     p.w.go(12 - x0, 35 - y0)
+    e.poke(0x1CBA5, b'\0')                                   # (ex/field9.asm DOOR9_OPEN)
     e.press('up', 24)
+    p.need("the door of %d is seen open (%02x)" % (k, e.wram()[0x1CBA5]), 0x6C <= e.wram()[0x1CBA5] <= 0x6F)
     e.run(200)
 
 

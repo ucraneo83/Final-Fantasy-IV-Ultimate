@@ -1,11 +1,53 @@
 {
   "_doc": "Per game: test name (test/run_all.py) -> the content units it checks, as kind:ids (ranges a-b, comma lists). tools/progress.py counts a unit as tested when one of its tests last passed (build/test/results.json). The map sweep's per-map results are read directly.",
   "ff4": {
-    "trial_kain_walk": ["new_map:351-360"],
-    "trial_edge_walk": ["new_map:385-389"],
-    "trial_edward_walk": ["new_map:391-396"],
-    "trial_twins_walk": ["new_map:398-412"],
-    "trial_rydia_walk": ["new_map:417"],
-    "trial_yang_walk": ["new_map:419"]
+    "trial_kain": [
+      "new_map:351-360"
+    ],
+    "trial_cecil": [
+      "new_map:361-376"
+    ],
+    "trial_cid": [
+      "new_map:377-383"
+    ],
+    "trial_edge_walk": [
+      "new_map:384-389"
+    ],
+    "trial_edward": [
+      "new_map:390-396"
+    ],
+    "trial_twins_walk": [
+      "new_map:397-412"
+    ],
+    "trial_rosa": [
+      "new_map:413-415"
+    ],
+    "trial_rydia": [
+      "new_map:416-417"
+    ],
+    "trial_yang": [
+      "new_map:418-419"
+    ],
+    "trials_play": [
+      "new_map:110-111,423-432"
+    ],
+    "ruins_play": [
+      "new_map:420-422"
+    ],
+    "floors": [
+      "new_map:440,460,462-463,465-483,489-495"
+    ],
+    "moon_battles": [
+      "formation:704-724,727-753"
+    ],
+    "battle_items": [
+      "new_item:252-324"
+    ],
+    "music_songs": [
+      "music_room:0-45"
+    ],
+    "movie_back": [
+      "movie:1-14"
+    ]
   }
 }

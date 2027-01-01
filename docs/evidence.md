@@ -19,7 +19,7 @@ compared by number. Details, causes and addresses: docs/audit_2026-12-21.md.
 | Monsters (224 + 59) | each in a battle, tiles in video memory | 217 of the SNES's from Advance, the added ones all; 6 are people, 1 in no battle | monster_art |
 | Summons, effects, weapons | filmed on Advance, frame by frame | Advance's | summons, effects, hits |
 | Numbers, MISS, signs of a status | filmed, place by place | Advance's | dmg_numbers, party_signs, signs_busy |
-| Windows, letters, buttons, icons, hand | tiles; every screen looked at with the longest names | Advance's; the SNES's order of the screens | menu_tiles, gradient, menu_all |
+| Windows, letters, buttons, icons, hand | tiles; every screen looked at with the longest names | Advance's; the SNES's order of the screens | menu_tiles, gradient; menu_all makes the pictures to look at (by hand, not in the suite; last looked at on w73, the menus are the same since) |
 | Title and opening film | filmed | Advance's (no ribbon) | intro_film, title_menu |
 | The text as Cecil leaves Baron | dot by dot | Advance's picture | prologue, crawl |
 | The telescope of Agart | dot by dot | Advance's | telescope |

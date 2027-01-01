@@ -7,8 +7,8 @@ Advance port changed or added.
 
 ## Files
 
-- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w75 (CRC32
-  `99CF783F`: the changes below). The name is always this one, so that your
+- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w76 (CRC32
+  `72F6C974`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -18,7 +18,17 @@ Advance port changed or added.
   plays them (Mesen 2 cannot play this ROM: it has no place for an 8 MB LoROM, black screen;
   bsnes untested). Without them the game plays normally, just without movies.
 
-## Changed since the last ROM (w74, `2A157784`)
+## Changed since the last ROM (w75, `99CF783F`)
+
+**The Lunar Ruins' trial doors** (the eight that Zeromus's fall opens; Kain's did already) show Advance's open door as
+the party steps in, with its sound. Until now they stayed shut in the picture.
+
+**The last battle's background** comes and goes without green streaks. That was a slip of the SNES game itself: a wrong
+mask in its fading of the scenery. Bright blues no longer drop too far either while a spell darkens the background.
+
+**To look at:** Zeromus as the Crystal is used (the scenery goes dark and comes back); a trial door in the Ruins.
+
+## Changed in w75 (since w74, `2A157784`)
 
 **Numbers of damage and healing in battle** are Advance's: its drawing, the first digit at once and the others one
 after the other, each in its own small jump, in the middle of the figure; "MISS" comes in one piece.
@@ -40,7 +50,9 @@ no black band there on the river before the waterfall, the airship's deck and in
 
 **The telescope of Agart** shows Advance's moon and stars.
 
-All 127 sounds of the game were laid beside Advance's, one by one: the same effects, nothing had to change.
+All 127 sounds of the game were laid beside Advance's, one by one: the same effects in the same order. The SNES's own
+are kept, as its music is: Advance plays them on other instruments, mostly duller and a little longer. The one that
+differs most is `7D`, two short clicks here and a longer tone there, in two scenes.
 
 **To look at:** any battle (numbers, signs, shadows), Cecil's way out of Baron, the telescope in Agart; the ending's
 flights only show without the films (the .msu file).
@@ -1088,18 +1100,14 @@ Fixed, from the play-test of `ff4u_w36`:
 - Cecil stays visible on the Baron courtyard's central path.
 - Cells outside the rooms can no longer be walked on.
 
-## Known, not fixed yet (no need to report)
+## Known, and meant to be so (no need to report)
 
-- The item selection window that some events open was not moved with
-  the dialogue box: if it reaches into the right-hand black bar, report it.
-- Battle backgrounds keep a little of the SNES limits (two palettes of 15
-  colours, fewer tiles in battles with many kinds of monsters): report any
-  that look clearly worse than Advance.
-- In the Lunar Ruins, the doors that run a script (the hubs' trial doors,
-  Kain's trial town) stay shut in the picture while the party goes through.
-- Rooms drawn after the SNES layout can show a cell with Advance's picture
-  of a similar spot (a wall edge, a corner) where the SNES map differs:
-  report any that look broken.
+- Battle backgrounds keep a little of the SNES's limits (two palettes of 15 colours, fewer tiles in battles with many
+  kinds of monsters): report any that look clearly worse than Advance's.
+- Where a room of the SNES's map differs from Advance's, it is drawn after the SNES's layout in Advance's pictures: a
+  cell can show the picture of a similar spot (a wall's edge, a corner). Report any that look broken.
+- The music and the sounds are the SNES's own. Its battle transition stays, and the monsters' turns keep its pace.
+- Not here: Advance's Quicksave. And, as on Advance, no Sound (stereo / mono) and no Controller row in Config.
 
 ## How to report
 
@@ -1116,10 +1124,10 @@ know it. A save state or a save file next to the spot saves a lot of time.
 | 3 | Menus | Advance item, spell, equipment and class names in full, in the Advance font: items, magic, equipment, status, order, save, shops, Namingway, Fat Chocobo. |
 | 4 | Battle | Advance names and messages; monster names in full. Battle backgrounds are the Advance pictures: look for garbage tiles, seams or wrong colours, mostly in boss battles and battles with several kinds of monsters. |
 | 5 | Shops | The Advance stock and prices. New Advance items show their full names. If a shop's stock looks wrong, say which town. |
-| 6 | Maps | Most maps use the Advance art. 67 still use the SNES art (known); report any map whose tiles look broken or mixed. |
+| 6 | Maps | Every map of the story has Advance's pictures (334; the other 49 of the SNES's numbers are no places one can go to). Report any map whose tiles look broken or mixed. |
 | 7 | Movies (MSU-1) | Each scene below plays its PSP movie instead of the SNES cutscene, then the story goes on. Report a movie that plays at the wrong moment, twice, or not at all, and any scene that is skipped. |
-| 8 | Mysidia, Hall of Prayers, after the Giant of Babil | Stepping into the altar room opens the party menu (Kain, Rosa, Rydia, Edge, Cid, Yang, Edward, Palom, Porom): A moves a character in or out, B leaves. Characters keep their level and equipment. Returning characters who were never with you come back at the SNES levels (Advance's returning levels: not done). |
-| 9 | Towns and dungeons | Dash, on by default as in Advance: the party moves twice as fast without a button (8 frames a tile; Advance 7). Not on the world map, not in scripted moves. Config: B Button Dsh. OFF dashes only while B is held. |
+| 8 | Mysidia, Hall of Prayers, after the Giant of Babil | Who is not in the party waits there and can change places with someone. Everyone comes back with the level and the things he left with. |
+| 9 | Towns and dungeons | Auto-Dash in Config. OFF (a new game): hold B to go twice as fast. ON: always fast, hold B to walk. Not on the world map, not in scripted moves. |
 | 10 | Ending | The ending plays to the end with its two movies (solar system, the moon departs). |
 
 Movies, in story order:
@@ -1138,7 +1146,7 @@ Movies, in story order:
 | To the moon after the Giant | moon |
 | Ending | Misidia (solar system), END (the moon departs) |
 
-## Not done yet (no need to report)
+## Anything else
 
-Nothing that we know of: all of Advance's content, menus, pictures and sounds that belong
-to this project are in. What you find is news to us: please report it.
+All of Advance's content, menus and pictures that belong to this project are in, as far as we know. Apart from the list
+"Known, and meant to be so" above, what you find is news to us: please report it.

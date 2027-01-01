@@ -8,10 +8,10 @@ No copyrighted data is in this repository. You need your own copies:
 
 - Final Fantasy IV 1.1 (J), CRC32 `0xCAA15E97`, in `vanilla/`
 - Final Fantasy IV Advance (USA), in `vanilla_gba/ff4a.gba`
-- Final Fantasy IV: The Complete Collection (PSP), in `vanilla_psp/` (later
-  phases)
+- Final Fantasy IV: The Complete Collection (PSP), in `vanilla_psp/`
+  (only to make the films)
 
-The current build is w75, CRC32 `99CF783F` (what is new: `docs/testing.md`). A build
+The current build is w76, CRC32 `72F6C974` (what is new: `docs/testing.md`). A build
 made on another machine can differ in a few battle backgrounds, whose colours are computed.
 
 Quick start: `npm ci`, `make rip`, `make check` (rebuilds the Japanese 1.1 ROM
@@ -26,9 +26,8 @@ What this project adds was written with Claude, an AI model from Anthropic, unde
 All code this project adds was built with Claude, from Anthropic, under the
 maintainer's supervision. It is under the GNU GPL version 3 (`LICENSE`), like
 the disassembly it is built on: everything8215's work
-(https://github.com/everything8215/ff4), described below. If you use it,
-please tell us and quote the source. Final Fantasy IV and its data belong to
-Square Enix.
+(https://github.com/everything8215/ff4), described below. Final Fantasy IV and
+its data belong to Square Enix.
 
 ---
 

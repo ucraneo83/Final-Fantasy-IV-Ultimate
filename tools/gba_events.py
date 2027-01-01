@@ -263,6 +263,9 @@ HUBS = [
     (416, "rydia", 0x15A6, (417, 29, 57)),
     (418, "yang", 0x15A2, (419, 17, 58)),
 ]
+OPEN_DOORS = set()                          # (map, x, y): an event's door that always opens (the
+                                            # portrait stands in the way of a shut one): it has its
+                                            # open picture as he steps in, as any door
 for hub, who, portrait, entry in HUBS:
     # (since 2026-12-25 Advance's own script runs there, ex/vm9.asm: its pads, its
     # portrait in the way of the door while that is shut; only the way in is here)
@@ -275,6 +278,7 @@ for hub, who, portrait, entry in HUBS:
         if who != "kain":                       # (his script does it: he goes alone)
             TRIGGERS[n + "_door"] = [([], n + "_open")]
             MAP_TILES.setdefault(hub, []).append((12, 34, n + "_door"))
+            OPEN_DOORS.add((hub, 12, 34))
     MAP_PROPS[hub] = {(8, 39): (0x0B, 0x00)}             # save point
     SKIP_EXITS.add((hub, 1))
 # the bottom floor (GBA 420, script 1216): save point (7,26), warp pad (7,38)

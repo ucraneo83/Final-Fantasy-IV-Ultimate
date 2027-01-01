@@ -1493,14 +1493,15 @@ class Converter:
         # doors, as in compose: an exit with a door (GBA exit +8, layer 1 or
         # 2) is $70 + i with its closed picture, $6F - i the open one; on new
         # maps $72 / $73 are always kept for doors (IsDoor9 takes four). A
-        # door cell that runs a translated script (overrides: the Lunar Ruins
-        # hubs' sealed doors, Kain's trial) stays shut: the SNES opens a door
-        # before the script decides (TODO: open those from the script)
+        # door cell that runs a translated script (overrides) stays shut, as the
+        # SNES opens a door before the script decides, but for those that always
+        # lead on (gba_events.py OPEN_DOORS: the Lunar Ruins hubs' trial doors)
+        from gba_events import OPEN_DOORS
         pairs, fixed = [], {}
         for xi, x, y in exit_cells:
             v = m["exits"][xi]["door"] if xi < len(m["exits"]) else 0
             if v >> 8 not in (1, 2) or not isinstance(keys[y][x], tuple) or \
-                    overrides and (x + x0, y + y0) in overrides:
+                    overrides and (x + x0, y + y0) in overrides and (k, x + x0, y + y0) not in OPEN_DOORS:
                 continue
             a, b = A[y + y0][x + x0], B[y + y0][x + x0]
             oq = quads(v & 0xFF, b) if v >> 8 == 1 else quads(a, v & 0xFF)
