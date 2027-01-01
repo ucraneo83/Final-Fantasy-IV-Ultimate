@@ -23,7 +23,7 @@ def ok(c, t):
 
 
 keep = bytes(M.save())                                       # (a game saved by hand, the long names and a full bag)
-home = M.e
+keep = keep[:0x800] * 4 + keep[0x2000:]                      # (four good saves: what is no save the title clears)
 for n in FIGHTS:
     rom = 'build/test/v3/pool/lose_%d.sfc' % os.getpid()
     who = 'e70be801fdbd' + ('' if n in ALONE else 'e714e710e711')
@@ -33,12 +33,11 @@ for n in FIGHTS:
     os.remove(rom)
     e.run(1)
     ctypes.memmove(e.lib.retro_get_memory_data(0), keep, len(keep))
-    e.run(900)
+    e.run(1100)
     e.press('start', 3)
-    e.run(60)
-    for _ in range(3):
-        e.press('up', 3)
-        e.run(12)
+    e.run(40)
+    e.press('up', 3)                                         # (with a save the hand is at Load Game)
+    e.run(20)
     e.press('a', 3)
     up = 0
     for f in range(2600):                                    # (one hit point each, before the fight)
@@ -50,13 +49,16 @@ for n in FIGHTS:
             if W[0x1000 + 64 * k] & 0x1F:
                 e.poke(0x1007 + 64 * k, b'\1\0')
         e.run()
+    if not up:
+        W = e.wram()
+        print('    not begun: battle %04x, map %02x %02x, control %d, event %d, hp %s' % (W[0x1800] | W[0x1801] << 8, W[0x1700], W[0x1702], W[0x6D5], W[0x6B1], bytes(W[0x1007:0x100B]).hex()))
     was, down, title = bytes(e.sram()[:0x2000]), 0, 0
     for f in range(40000):
         e.run()
         if f % 20:
             continue
         W = e.wram()
-        hp = [W[0x2007 + 128 * s] | W[0x2008 + 128 * s] << 8 for s in range(5) if W[0x2009 + 128 * s] | W[0x200A + 128 * s]]
+        hp = [W[0x2007 + 128 * s] | W[0x2008 + 128 * s] << 8 for s in range(5) if W[0x1000 + 64 * s] & 0x1F]
         if not down and hp and not any(hp):
             down = f
         if down and f > down + 200 and f % 60 == 0:          # (its words, page by page)
@@ -64,8 +66,14 @@ for n in FIGHTS:
         if down and f > down + 3000:
             title = 1
             break
+    if not down:
+        W = e.wram()
+        print('    nobody fell: hp %s, monsters %s, mode %02x' % ([W[0x2007 + 128 * s] | W[0x2008 + 128 * s] << 8 for s in range(5)], [W[0x2287 + 128 * s] | W[0x2288 + 128 * s] << 8 for s in range(4)], W[0x1823]))
+        e.frame_png('build/test/v3/pool/lose_%x.png' % n)
     ok(up and down and title, 'battle $%03x: all down after %d frames' % (n, down))
-    ok(bytes(e.sram()[:0x2000]) == was, '  the saves are as they were')
+    now = bytes(e.sram()[:0x2000])
+    d = [i for i in range(0x2000) if now[i] != was[i]]
+    ok(not d, '  the saves are as they were %s' % (['%04x: %02x -> %02x' % (i, was[i], now[i]) for i in d[:8]] if d else ''))
     M.e = e
     e.press('b', 3)
     e.run(900)

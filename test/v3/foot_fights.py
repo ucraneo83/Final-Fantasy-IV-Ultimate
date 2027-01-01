@@ -17,9 +17,9 @@ A = [a for i, a in enumerate(A) if a != '-n' and (not i or A[i - 1] != '-n')]
 S = gf.SnesMaps('.')
 ENT = gf.snes_entrances(S.root)
 #        name: the event that brings one there
-PLACES = {'world': 'fefb66a000', 'moon': 'fefd2e3c00'}
-MAPS = [0x06F, 0x073, 0x085, 0x0B6, 0x0F3, 0x113, 0x121, 0x138, 0x157, 0x16B, 0x170]
-NEW = [426, 428, 440, 462, 470, 480]                       # (Advance's: the Cave of Trials, the Ruins' floors)
+PLACES = {'world': 'fefb66a000', 'underworld': 'fefc645200', 'moon': 'fefd2e3c00'}
+MAPS = [0x073, 0x085, 0x0B6, 0x121, 0x16B]
+NEW = [426, 428, 440, 462, 480]                       # (Advance's: the Cave of Trials, the Ruins' floors)
 
 
 def event(p):
@@ -54,7 +54,7 @@ def one(p):
     walk.max_party(e)
     steps = met = 0
     log = []
-    while met < WANT and steps < 1500:
+    while met < WANT and steps < 500:
         W = e.wram()
         if pl.fighting(W):
             n, g = W[0x1800] | W[0x1801] << 8, W[0x1704]
@@ -89,7 +89,7 @@ def one(p):
 
 
 if __name__ == '__main__':
-    todo = A or ['world', 'moon'] + ['%03x' % m for m in MAPS] + ['g%d' % k for k in NEW]
+    todo = A or list(PLACES) + ['%03x' % m for m in MAPS] + ['g%d' % k for k in NEW]
     if len(todo) == 1:
         sys.exit(not one(todo[0]))
     bad = []

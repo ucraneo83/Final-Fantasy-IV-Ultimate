@@ -3126,7 +3126,7 @@ Hi:     sta     f:THR_HI
 .proc BossTmPtr
         lda     f:GFX9_OWN
         lsr                             ; (carry: a new monster)
-        bcs     :+
+        bcs     New
         beq     Snes
         phx                             ; an old one: has its form ($f49e) a tilemap of ours?
         longa
@@ -3138,9 +3138,9 @@ Hi:     sta     f:THR_HI
         lda     a:$f49e
         and     #$3f
         cmp     f:BossAltForms9
-        beq     :+
+        beq     First
         ldx     #2
-:       longa
+First:  longa
         lda     f:BossMapAlt9,x
         plx
         bra     Ours
@@ -3167,7 +3167,7 @@ Snes:
         lda     #^BossTilemapPtrs
         sta     $28
         rtl
-:       lda     #<BossTilemap9
+New:    lda     #<BossTilemap9
         sta     $26
         lda     #>BossTilemap9
         sta     $27

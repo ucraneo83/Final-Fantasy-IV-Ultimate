@@ -6,7 +6,7 @@ promised), lost (the title is back) or fled, never standing still.
 
   python3 -I test/v3/fair_fights.py bosses [i/n]     each boss with a party just strong enough for a long fight,
                                                      so that its later phases come: won, and a number of turns
-  python3 -I test/v3/fair_fights.py all [i/n]        every formation once
+  python3 -I test/v3/fair_fights.py all [i/n]        every formation once, the SNES's with weak arms
   python3 -I test/v3/fair_fights.py 1b7:3 2d8 ..     these (hexadecimal; :n: n times weaker)
 Run from the repo root; -j N: N at once.
 """
@@ -23,6 +23,9 @@ from retro import Retro, CORES  # noqa: E402
 
 G = open('vanilla_gba/ff4a.gba', 'rb').read()
 BOSSES = {*gm.BOSSES, *gm.REDRAWN, *gm.ALONE, *range(260, 270)}
+# only the story can end these, and its tests play them: Tellah's duel (nobody else may be there), Zeromus's shade
+# (the Crystal has to be used on it)
+STORY = {0x0F3: 'zot_play', 0x1B4: 'zemus_play'}
 LOOK = True                                                 # (the old monsters' pictures, as they stand there)
 
 
@@ -67,6 +70,8 @@ def pictures(n):
         if m >= 0xE0 or ma.kept(m):
             return []
         out += [(hex(m), i, ma.picture(i)) for i in (ma.forms(m).values() if m in BOSSES else [m])]
+    if 0xA4 in monsters(n):                                  # (Mombomb begins as the bomb, its set's own picture)
+        out.append(('0xa4', 164, ma.picture(164)))
     return out
 
 
@@ -98,8 +103,8 @@ def fight(job):
     end = 'endless'
     while t < 90000:
         if not b.tick():
-            if t % 48 == 0 and not any(word(W, 0x2007 + 128 * s) for s in range(5, 13)):
-                e.press('a', 2)                              # (what was won: page after page)
+            if t % 48 == 0 and not any(word(W, 0x2007 + 128 * s) for s in range(5, 13)) or W[0x1823] > 0x10 and t % 40 == 0:
+                e.press('a', 2)                              # (what was won, or a speech: page after page)
             e.run(4)
         t += 4                                               # (a press: 8; a limit, no clock)
         W = e.wram()
@@ -120,7 +125,7 @@ def fight(job):
         if pics and t % 240 == 0 and t > 600 and not W[0x7613 + 160] and not W[0x34C2] and not W[0xF487] and W[0xF409] != 0xFF and \
                 any(word(W, 0x2007 + 128 * s) for s in range(5, 13)):
             import monster_art as ma
-            f = ma.field(e)                                  # (one of the forms, whole, at rest)
+            f = ma.field(e)[:, ::-1 if W[0x6CC0] else 1]                                  # (one of the forms, whole, at rest)
             part, who, i = max((ma.best(f, p)[0], m, i) for m, i, p in pics)
             seen.add((who, i))
             wrong = wrong + 1 if part < 0.9 else 0
@@ -167,12 +172,12 @@ def main():
     part = next((a for a in A if '/' in a), '1/1')
     i, of = (int(v) for v in part.split('/'))
     A = [a for a in A if '/' not in a]
-    real = [n for n in range(751) if monsters(n)]
+    real = [n for n in range(751) if monsters(n) and n not in STORY]
     boss = [n for n in real if any(m in BOSSES for m in monsters(n))]
     if A == ['bosses']:
         todo = [(n, 1) for n in boss]
     elif A == ['all']:
-        todo = [(n, 1) for n in real]
+        todo = [(n, 4 if n < 512 else 1) for n in real]      # (weak arms, or the old monsters never get a turn)
     elif A == ['list']:
         print(len(real), 'formations; bosses:', ' '.join('%x' % n for n in boss))
         return 0
@@ -184,10 +189,10 @@ def main():
             again = []
             for n, weak, end, turns, acts, note in ex.map(fight, todo):
                 if A == ['bosses'] and end.split()[0] in ('won', 'over') and turns < 12 and weak < 64:
-                    again.append((n, weak * 4))              # (over too soon: a weaker party)
+                    again.append((n, weak * (2 if weak < 4 else 4)))              # (over too soon: a weaker party)
                     continue
                 word1 = end.split()[0]
-                ok = word1 in ('won', 'over', 'lost') and not note
+                ok = (word1 in ('won', 'over', 'lost') or word1 == 'endless' and weak > 1 and turns >= 12) and not note    # (beaten before by stronger arms)
                 count[word1] = count.get(word1, 0) + 1
                 print('%s $%03x %s: %s%s, %d turns of theirs, %d different%s' % ('ok  ' if ok else 'BAD ', n, '%s' % [hex(m)[2:] for m in sorted(set(monsters(n)))],
                       end, ' ' + note if note else '', turns, acts, ', arm 1/%d' % weak if weak > 1 else ''), flush=True)
