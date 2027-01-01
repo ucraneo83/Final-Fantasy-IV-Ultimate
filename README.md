@@ -4,12 +4,19 @@ The SNES Final Fantasy IV, rebuilt from the disassembly below, with the
 content and look of Final Fantasy IV Advance, and the PSP movies through MSU-1. Plan: `docs/plan.md`;
 progress: `docs/status.md`.
 
-No copyrighted data is in this repository. You need your own copies:
+What this project adds holds no ROM, picture, sound or dialogue script of the games: they are taken from your own
+copies when you build. It does keep numbers measured or read from Final Fantasy IV Advance, so that the SNES can show
+the same things at the same moments: timings and sprite placements (`tools/gba_effects.json`, `tools/gba_hits.json`,
+`tools/gba_intro.json`) and which sound is played when (`tools/gba_effect_sounds.json`, `tools/gba_hit_sounds.json`),
+beside lists of which line, map or graphic of one game belongs to which of the other. Single words and lines are quoted
+in documents and tests, and the disassembly it is built on has the menus' words (`include/menu_text_*.json`).
+
+You need your own copies:
 
 - Final Fantasy IV 1.1 (J), CRC32 `0xCAA15E97`, in `vanilla/`
 - Final Fantasy IV Advance (USA), in `vanilla_gba/ff4a.gba`
-- Final Fantasy IV: The Complete Collection (PSP), in `vanilla_psp/` (later
-  phases)
+- Final Fantasy IV: The Complete Collection (PSP), in `vanilla_psp/`
+  (only to make the films)
 
 The current build is w75, CRC32 `99CF783F` (what is new: `docs/testing.md`). A build
 made on another machine can differ in a few battle backgrounds, whose colours are computed.
@@ -26,9 +33,8 @@ What this project adds was written with Claude, an AI model from Anthropic, unde
 All code this project adds was built with Claude, from Anthropic, under the
 maintainer's supervision. It is under the GNU GPL version 3 (`LICENSE`), like
 the disassembly it is built on: everything8215's work
-(https://github.com/everything8215/ff4), described below. If you use it,
-please tell us and quote the source. Final Fantasy IV and its data belong to
-Square Enix.
+(https://github.com/everything8215/ff4), described below. Final Fantasy IV and
+its data belong to Square Enix.
 
 ---
 
