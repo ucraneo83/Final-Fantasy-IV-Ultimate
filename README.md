@@ -4,7 +4,14 @@ The SNES Final Fantasy IV, rebuilt from the disassembly below, with the
 content and look of Final Fantasy IV Advance, and the PSP movies through MSU-1. Plan: `docs/plan.md`;
 progress: `docs/status.md`.
 
-No copyrighted data is in this repository. You need your own copies:
+What this project adds holds no ROM, picture, sound or dialogue script of the games: they are taken from your own
+copies when you build. It does keep numbers measured or read from Final Fantasy IV Advance, so that the SNES can show
+the same things at the same moments: timings and sprite placements (`tools/gba_effects.json`, `tools/gba_hits.json`,
+`tools/gba_intro.json`) and which sound is played when (`tools/gba_effect_sounds.json`, `tools/gba_hit_sounds.json`),
+beside lists of which line, map or graphic of one game belongs to which of the other. Single words and lines are quoted
+in documents and tests, and the disassembly it is built on has the menus' words (`include/menu_text_*.json`).
+
+You need your own copies:
 
 - Final Fantasy IV 1.1 (J), CRC32 `0xCAA15E97`, in `vanilla/`
 - Final Fantasy IV Advance (USA), in `vanilla_gba/ff4a.gba`
