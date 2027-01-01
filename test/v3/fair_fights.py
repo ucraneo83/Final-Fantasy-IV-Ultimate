@@ -227,7 +227,9 @@ def fight(job):
         note2 = ' pictures ' + ' '.join(str(i) for _, i in sorted(seen))
     else:
         note2 = ''
-    if deep < 0x260:                                         # (w50 to w78: the nmi within itself, a dozen times; then a crash)
+    # (usual: $275-$280. One nmi more, in a picture that takes too long, is the SNES game's own way: it finds the
+    # marks and goes, 26 bytes. w50 to w78: a dozen, each within the last; then a crash)
+    if deep < 0x24C:
         note += ' THE STACK DOWN TO $%03x' % deep
     if os.environ.get('FF4_DEEP'):
         note2 += ' [stack $%03x]' % deep

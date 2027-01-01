@@ -210,6 +210,8 @@ class Trial:
     def deliver(self, k, cell, done, late=False):
         """The flight to town k and its scene."""
         self.e.run(4)
+        if not hasattr(self, 'had'):                         # (Stardust is also what moon monsters leave)
+            self.had = self.count(STARDUST)
         t0 = self.time()
         if self.e.wram()[0x1704] and not self.fly(*cell):
             self.log('no landing at %d' % k)
@@ -230,6 +232,10 @@ class Trial:
         self.log('%d: %d of %d left, %d in time' % (k, t1, t0, self.healed()))
         return ok and self.healed() == h + (not late) and (t1 == 0) == late
 
+    def count(self, item):
+        W = self.e.wram()
+        return sum(W[a + 1] & 0x7F for a in range(0x1440, 0x14A0, 2) if W[a] | (W[a + 1] >> 7) << 8 == item)
+
     def storm(self, healed):
         """The last flight, the dragon, the fall."""
         self.e.run(700)
@@ -246,8 +252,9 @@ class Trial:
         if self.way() != self.stack:
             self.log('way out %s, was %s' % (self.way().hex(), self.stack.hex()))
             ok = False
-        if (FIERY in bag, STARDUST in bag) != (gift == FIERY, False):
-            self.log('gifts', FIERY in bag, STARDUST in bag)
+        more = self.count(STARDUST) - getattr(self, 'had', 0)
+        if (FIERY in bag, more) != (gift == FIERY, 0):
+            self.log('gifts', FIERY in bag, more)
             ok = False
         if self.e.sram()[CID_ON]:
             self.log('the trial is not over')

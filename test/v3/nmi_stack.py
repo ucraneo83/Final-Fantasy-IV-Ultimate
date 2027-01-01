@@ -47,7 +47,7 @@ for f in range(FRAMES):
         if bytes(W[0x200:0x204]) != jump:
             deep = 0
             break
-ok = deep >= 0x260 and blows >= 3
+ok = deep >= 0x24C and blows >= 3                            # (one nmi within another is the SNES game's own way)
 print('%d blows on all five in %d frames; the stack %s' % (blows, f + 1, 'ran over the nmi\'s jump: the game is gone' if not deep else 'down to $%03x' % deep))
 print('->', 'ok' if ok else 'FAIL')
 sys.exit(not ok)
