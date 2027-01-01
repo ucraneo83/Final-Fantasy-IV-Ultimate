@@ -33,8 +33,8 @@ at Namingway's letters, as on Advance.
 
 **Dash** no longer goes on over the world map when you run out of a town.
 
-**The Lunar Ruins' trial doors** (the eight that Zeromus's fall opens; Kain's did already) show Advance's open door as
-the party steps in, with its sound. Until now they stayed shut in the picture.
+**The Lunar Ruins' trial doors** show Advance's open door as the party steps in, with its sound. Until now they stayed
+shut in the picture. Kain's still does: he goes in alone, in a scene of his own.
 
 **The last battle's background** comes and goes without green streaks. That was a slip of the SNES game itself: a wrong
 mask in its fading of the scenery. Bright blues no longer drop too far either while a spell darkens the background.
@@ -1115,6 +1115,7 @@ Fixed, from the play-test of `ff4u_w36`:
 
 ## Known, and meant to be so (no need to report)
 
+- To be done: the door of Kain's trial stays shut in the picture as he goes in (the trial itself is whole).
 - Battle backgrounds keep a little of the SNES's limits (two palettes of 15 colours, fewer tiles in battles with many
   kinds of monsters): report any that look clearly worse than Advance's.
 - Where a room of the SNES's map differs from Advance's, it is drawn after the SNES's layout in Advance's pictures: a

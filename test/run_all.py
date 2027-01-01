@@ -127,6 +127,7 @@ add('reflect_react', PY + ['test/v3/reflect_react.py'], lambda o: '-> ok' in o)
 add('prayers', PY + ['test/v3/prayers.py'], lambda o: '-> ok' in o)
 add('bg_ground', PY + ['test/v3/bg_ground.py'], lambda o: '-> ok' in o)
 add('monster_flash', PY + ['test/v3/monster_flash.py'], arrow)     # (about to act, and dying: Advance's colours)
+add('hub_doors', PY + ['test/v3/hub_doors.py'], arrow)             # (the trials' doors open in the picture)
 add('bag_scroll', PY + ['test/v3/bag_scroll.py'], arrow)           # (a full bag, scrolled: no letter lost)
 for k in 'ab':
     add('hands_' + k, PY + ['test/v3/hands.py', k], arrow)          # (the pointing hand on every screen, and its blinking)

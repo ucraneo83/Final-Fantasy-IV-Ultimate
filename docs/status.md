@@ -24,24 +24,28 @@ turns keep the SNES's pace (the maintainer's decisions).
 extended LoROM with 32 KB of save memory: it runs on Snes9x; Mesen 2 has no place for that size (black
 screen; tested on a private build with the mapping added, test/v3/mesen_play.py).
 
+The last column counts only units a test names one by one (test/coverage.json), as of the whole run on w77. 0 there does
+not mean untested: maps, shops, lines, monsters and the bestiary are gone through by tests that do not note each unit
+(docs/evidence.md); "seen" is for notes from playing and is not kept.
+
 <!-- progress:begin (make progress) -->
 ## Content progress (ff4, generated)
 
 | kind | what | units | imported | partial | kept SNES | unused | missing | tested / seen |
 |---|---|---|---|---|---|---|---|---|
-| new_map | GBA-only maps (Cave of Trials, Lunar Ruins, ...) | 142 | 142 | 0 | 0 | 0 | 0 | 0 / 0 |
+| new_map | GBA-only maps (Cave of Trials, Lunar Ruins, ...) | 142 | 142 | 0 | 0 | 0 | 0 | 114 / 0 |
 | map_art | vanilla maps drawn with their GBA art | 383 | 334 | 0 | 0 | 49 | 0 | 0 / 0 |
 | map_string | GBA strings shown by the new maps' events | 813 | 813 | 0 | 0 | 0 | 0 | 0 / 0 |
-| new_item | the GBA's new items | 73 | 73 | 0 | 0 | 0 | 0 | 0 / 0 |
+| new_item | the GBA's new items | 73 | 73 | 0 | 0 | 0 | 0 | 73 / 0 |
 | new_monster | the GBA's new monsters | 59 | 59 | 0 | 0 | 0 | 0 | 0 / 0 |
-| formation | the GBA's formations 512-750 | 242 | 242 | 0 | 0 | 0 | 0 | 0 / 0 |
+| formation | the GBA's formations 512-750 | 242 | 242 | 0 | 0 | 0 | 0 | 48 / 0 |
 | shop | GBA shops | 46 | 46 | 0 | 0 | 0 | 0 | 0 / 0 |
 | battle_bg | GBA battle backgrounds | 22 | 21 | 0 | 0 | 1 | 0 | 0 / 0 |
-| movie | PSP movies (MSU-1) | 15 | 15 | 0 | 0 | 0 | 0 | 0 / 0 |
+| movie | PSP movies (MSU-1) | 15 | 15 | 0 | 0 | 0 | 0 | 14 / 0 |
 | gba_string | every GBA string (dialogue, names, battle, menus) | 6287 | 5426 | 0 | 30 | 831 | 0 | 0 / 0 |
 | event_script | GBA event scripts a player can start: their lines | 549 | 549 | 0 | 0 | 0 | 0 | 0 / 0 |
 | bestiary | bestiary entries | 253 | 253 | 0 | 0 | 0 | 0 | 0 / 0 |
-| music_room | Music Player titles | 46 | 46 | 0 | 0 | 0 | 0 | 0 / 0 |
+| music_room | Music Player titles | 46 | 46 | 0 | 0 | 0 | 0 | 46 / 0 |
 
 - map_art unused: 27, 34-35, 41, 107, 109-110, 124-125, 130, 149, 155, 174-175, 177-180, 184, ... (no door, event or code leads there; $07C, $09B: a black screen)
 - battle_bg unused: 21 (a house: no map, tile or battle of Advance has it (0x0F6780, 0x0FC740))
