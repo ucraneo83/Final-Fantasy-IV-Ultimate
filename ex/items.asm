@@ -3130,7 +3130,21 @@ Hi:     sta     f:THR_HI
         beq     Snes
         phx                             ; an old one: has its form ($f49e) a tilemap of ours?
         longa
+        lda     f:GFXBUF+2              ; (the Elemental Lord: forms others have too)
+        cmp     #BossAlt9
+        bne     Shared
+        shorta
+        ldx     #0
         lda     a:$f49e
+        and     #$3f
+        cmp     f:BossAltForms9
+        beq     :+
+        ldx     #2
+:       longa
+        lda     f:BossMapAlt9,x
+        plx
+        bra     Ours
+Shared: lda     a:$f49e
         and     #$003f
         asl
         tax
@@ -3138,7 +3152,7 @@ Hi:     sta     f:THR_HI
         plx
         cmp     #0
         beq     None
-        sta     $26
+Ours:   sta     $26
         lda     #0
         shorta
         lda     #^BossMapV9

@@ -369,7 +369,7 @@ BOSSES = {
     0xAD: {24: (173, 0, 0)}, 0xAE: {25: (174, 0, 0)}, 0xAF: {26: (175, 0, 0)}, 0xB1: {21: (177, 0, 0), 22: (291, 0, 0)},
     0xB6: {37: (182, 0, -16)}, 0xB7: {38: (183, 0, 0)}, 0xB8: {37: (184, 0, -16)}, 0xB9: {29: (185, 0, 0)},
     0xBA: {30: (186, 0, 0)}, 0xBC: {42: (188, 0, 0), 43: (295, 0, 0), 44: (296, 0, 0)},
-    0xBD: {46: (189, 0, 0), 45: (297, 0, 0)}, 0xBE: {47: (190, -16, 0), 48: (298, 0, 0)}, 0xC1: {15: (193, 0, 0)},
+    0xBD: {46: (189, 0, 0), 45: (297, 0, 0)}, 0xBE: {47: (190, -16, 0), 48: (298, 0, 0)},
     0xC2: {51: (194, 0, 0)}, 0xC5: {56: (197, 0, 0)}, 0xC6: {58: (198, 0, 0)}, 0xC8: {63: (200, 0, 0)},
     0xD4: {39: (212, 0, 0)}, 0xD5: {60: (213, 0, 0)}, 0xD8: {63: (216, 0, 0)}}
 # bosses whose drawings lie otherwise: tiles and tilemaps (BossMapV9) of our own, on the
@@ -384,8 +384,15 @@ REDRAWN = {
     0xBB: {16: (187, 4, 16), 17: (294, 4, 16)}, 0xBF: {28: (299, 0, 0)},
     0xC0: {54: (192, 0, 7), 53: (300, 0, 7), 55: (301, 0, 7)}, 0xC7: {62: (199, 0, 29)}, 0xC9: {57: (201, 20, 32)},
     0xCF: {2: (272, 8, 0), 3: (303, 0, 0)}}
-# forms with colours of their own: a picture that has them
-FORM_PAL = {1: 288, 31: 292, 32: 293, 36: 164}
+# the Elemental Lord (Scarmiglione, then Rubicante): his forms are others' too (Scarmiglione's 15,
+# Rubicante's 17), with tiles at other places: a set and tilemaps for him alone (BossMapAlt9).
+# Until w77 Rubicante's own tilemap lay over his old tiles: scraps (found 2026-12-31).
+ALONE = {0xC1: {15: (193, 0, 0), 17: (294, 4, 16)}}
+# the other Lord (Cagnazzo) turns into Barbariccia's whirl: her tiles, of the same set as his; her colours
+# by FORM_PAL (until w77 she had his)
+BORROWED = {0xC2: {52: (291, 0xB1)}}
+# forms with colours of their own: a picture that has them (17: Rubicante's own row is the same)
+FORM_PAL = {1: 288, 17: 294, 31: 292, 32: 293, 36: 164, 40: 326, 52: 291}
 # ordinary monsters Advance made smaller: where they stand in the SNES's rectangle (on its
 # ground; the flying ones in its middle)
 PLACED = {0x05: (4, 0), 0x0A: (8, 4), 0x16: (4, 9), 0x34: (4, 8), 0x3E: (4, 9), 0x40: (4, 8), 0x41: (4, 16),
@@ -393,8 +400,10 @@ PLACED = {0x05: (4, 0), 0x0A: (8, 4), 0x16: (4, 9), 0x34: (4, 8), 0x3E: (4, 9), 
           0x76: (8, 4), 0x77: (4, 0), 0x91: (4, 8), 0xDD: (4, 16)}
 # the same two in their own colours again (Eblan's king and queen; forms 31, 32, the
 # SNES's palettes 224, 225): Advance painted them anew, so their tiles lie behind the
-# others of the set and their tilemaps are ours (BossMapV9)
-RECOLOURED = {31: (0xB9, 292), 32: (0xBA, 293)}
+# others of the set and their tilemaps are ours (BossMapV9). And Dr. Lugae's second form (40), another
+# picture altogether (until w77 it had no tiles of its own: scraps)
+RECOLOURED = {31: (0xB9, 292), 32: (0xBA, 293), 40: (0xB8, 326)}
+RECOLOURED_AT = {40: (0, 0)}            # (the others stand where their first form stands)
 OLD_BANKS = 8                           # segments ex_mgfv0-7, the bosses' ex_mgfv8-15
 
 
@@ -512,6 +521,8 @@ def old_gfx(g, outdir):
             i = len(packs)
             packs.append((src, new, {m}))
         where[m] = i, pal
+    for m, f in BORROWED.items():
+        assert all(where[m][0] == where[b][0] for _, b in f.values()), hex(m)
     bmaps = {}
 
     def behind(form, pack, new):
@@ -532,10 +543,11 @@ def old_gfx(g, outdir):
         assert sum(form in f for f in BOSSES.values()) == 1, form
         behind(form, pack, other)
     for form, (m, i) in sorted(RECOLOURED.items()):
-        dx, dy = next(iter(BOSSES[m].values()))[1:]
+        dx, dy = RECOLOURED_AT.get(form) or next(iter(BOSSES[m].values()))[1:]
         new, pal = boss_tiles(g, {form: (i, dx, dy)}, size, bprop, maps)
         behind(form, where[m][0], new)
-    for m, forms in sorted(REDRAWN.items()):
+    amaps = {}
+    for m, forms in sorted(REDRAWN.items()) + sorted(ALONE.items()):
         uniq = []
         for form, (i, dx, dy) in forms.items():
             w, h = size[bprop[form][1] & 63]
@@ -544,7 +556,7 @@ def old_gfx(g, outdir):
                 if any(t) and t not in uniq:
                     uniq.append(t)
                 cells.append(uniq.index(t) if any(t) else None)
-            bmaps[form] = packed(cells)
+            (amaps if m in ALONE else bmaps)[form] = packed(cells)
         assert len(uniq) <= 0xFD, (hex(m), len(uniq))
         where[m] = len(packs), palette(g, gfx_record(g, next(iter(forms.values()))[0])[0])
         packs.append((None, dict(enumerate(uniq)), {m}))
@@ -599,6 +611,14 @@ def old_gfx(g, outdir):
     lines += ["TurnedPal9:", "        .word   " + ",".join("$%04x" % c for c in pal)]
     lines += ["BossMapV9:                              ; per form: a tilemap of ours, 0: the SNES's"]
     lines += ["        .word   " + (".loword(BossMapV9_%d)" % b if b in bmaps else "0") for b in range(64)]
+    (alone,) = ALONE
+    word = props[alone][2] | props[alone][3] << 8
+    lines += ["BossAlt9 = $%04x                        ; whose tiles are his alone, his forms and their tilemaps" % word,
+              "BossAltForms9:  .byte   " + ",".join(map(str, amaps)),
+              "BossMapAlt9:    .word   " + ",".join(".loword(BossMapAlt9_%d)" % b for b in amaps)]
+    for b, tm in amaps.items():
+        lines += ["BossMapAlt9_%d:" % b, "        .byte   " + ",".join("$%02x" % v for v in tm)]
+    assert len(amaps) == 2
     for b, tm in bmaps.items():
         lines += ["BossMapV9_%d:" % b, "        .byte   " + ",".join("$%02x" % v for v in tm)]
     lines += ["BossPalV9:                              ; per form: a palette of its own + 1, 0: the monster's",

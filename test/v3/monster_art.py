@@ -27,14 +27,35 @@ SHEET = '--sheet' in sys.argv
 def kept(m):
     """The SNES's figure: a battle character, or a number without a picture"""
     p, (rec, kind, w, h) = PROP[m], gm.gfx_record(g, m)
-    return not (m in gm.BOSSES or m in gm.REDRAWN or m in gm.PLACED) and (p[0] & 0xC0 or kind == 0xFF or m == 0xDF)
+    return not (m in gm.BOSSES or m in gm.REDRAWN or m in gm.ALONE or m in gm.PLACED) and (p[0] & 0xC0 or kind == 0xFF or m == 0xDF)
 
 
 def forms(m):
     """{form: Advance's picture} of a boss, its own first"""
-    f = {k: v[0] for k, v in {**gm.BOSSES.get(m, {}), **gm.REDRAWN.get(m, {})}.items()}
+    f = {k: v[0] for k, v in {**gm.BOSSES.get(m, {}), **gm.REDRAWN.get(m, {}), **gm.ALONE.get(m, {})}.items()}
     f.update({k: i for k, (b, i) in gm.RECOLOURED.items() if b == m})
+    f.update({k: i for k, (i, _) in gm.BORROWED.get(m, {}).items()})
     return dict(sorted(f.items(), key=lambda x: x[0] != PROP[m][0] & 63))
+
+
+def turns():
+    """every change of form in the monsters' scripts ($F0: type << 6 | form) that no table above has: {(monster, form)}"""
+    import gba_ai as ai
+    ai.load(g)
+    moon, out = bytes(ai.moon_table(g)), set()
+    for m in range(0xE0):
+        try:
+            scripts = ai.snes_scripts(m, 1 if moon[m] else 0)
+        except IndexError:                                   # (the other actions' numbers: not his)
+            continue
+        todo = [a[i + 1] for s in scripts for _, a in s for i in range(len(a) - 1) if a[i] == 0xF0]
+        for r in REC:
+            if m in r[1:4]:
+                for v in todo:
+                    t = r[1:4][v >> 6] if v >> 6 < 3 else 0xFF
+                    if t < 0xE0 and v & 63 not in forms(t) and v & 63 != PROP[t][0] & 63:
+                        out.add((hex(t), v & 63))
+    return out
 
 
 def cover():
@@ -108,6 +129,10 @@ def best(f, p):
 
 
 def main():
+    lost = turns()
+    if lost:                                                 # (Lugae's and the Lords', until w77: scraps)
+        print('no picture for these forms: %s -> FAIL' % sorted(lost))
+        sys.exit(1)
     todo = cover()
     if args and '/' in args[0]:
         k, n = map(int, args[0].split('/'))
