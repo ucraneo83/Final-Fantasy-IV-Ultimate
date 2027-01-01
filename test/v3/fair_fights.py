@@ -142,10 +142,11 @@ def fight(job):
         if still > (2600 if W[0xF409] == 0xFF else 900):
             end = 'STANDS STILL'
             break
-        if pics and t % 240 == 0 and t > 600 and not W[0x7613 + 160] and not W[0x34C2] and not W[0xF487] and W[0xF409] != 0xFF and \
+        if pics and t % 240 == 0 and t > 600 and not W[0x7613 + 160] and not W[0x34C2] and not W[0xF487] and W[0xF409] != 0xFF and not W[0xF411] and \
                 any(word(W, 0x2007 + 128 * s) for s in range(5, 13)):
             import monster_art as ma
-            f = ma.field(e)[:, ::-1 if W[0x6CC0] else 1]                                  # (one of the forms, whole, at rest)
+            f = ma.field(e)[:, ::-1 if W[0x6CC0] else 1]                                  # (one of the forms, whole, at rest; $f411: the
+                                                             # Demon Wall, still partly outside the picture)
             part, who, i = max((ma.best(f, p)[0], m, i) for m, i, p in pics)
             seen.add((who, i))
             wrong = wrong + 1 if part < 0.9 else 0
