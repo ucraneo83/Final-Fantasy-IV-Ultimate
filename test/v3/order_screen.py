@@ -86,7 +86,7 @@ for n, name, waits in ((1, 'Magic', 1), (3, 'Status', 1), (2, 'Equipment', 1), (
     press('down', n)
     press('a')
     s = series(CMD, 0xA8)
-    ok(blinks(s) and e.wram()[CMD + 1] in (8 + 16 * n, 0xE0), '%s: the command hand blinks %s' % (name, s))
+    ok(blinks(s) and e.wram()[CMD + 1] in (7 + 16 * n, 0xE0), '%s: the command hand blinks %s' % (name, s))
     press('b')
     ok(not any(shown(CMD, 0xA8) for _ in range(6) if e.run() is None) and shown(CUR, 0xA8), '%s, B: one hand, at the command' % name)
     press('up', n)
@@ -108,9 +108,9 @@ for _ in range(24):
     p.append(shown(PICK, 4))
 ok(c == p and blinks(''.join('01'[x] for x in c)), 'both waiting hands blink together')
 press('down', 2)
-ok(e.wram()[0x301] == 3 * 40 + 16, 'the cursor moves on')
+ok(e.wram()[0x301] == 3 * 40 + 24, 'the cursor moves on')
 press('b')
-ok(e.wram()[0x301] == 1 * 40 + 16 and shown(CUR, 2), 'B: back at the pick')
+ok(e.wram()[0x301] == 1 * 40 + 24 and shown(CUR, 2), 'B: back at the pick')
 ok(not any(shown(PICK, 4) for _ in range(6) if e.run() is None) and blinks(series(CMD, 0xA8)), "B: the pick's hand gone, still in Order")
 press('b')
 ok(shown(CUR, 0xA8) and hp() == before, 'B again: the command; nobody moved')
@@ -136,7 +136,7 @@ for k in range(120):
     if k == 30:
         e.frame_png('build/test/v3/order9.png')
 ok(45 < n < 70 and front == 0, 'the hands wait behind the characters (%d frames)' % n)
-ok({h[0] for h in hands} == {3 * 40 + 16} and {h[1] for h in hands} == {1 * 40 + 20, 0xE0}, 'the cursor steady, the pick blinking')
+ok({h[0] for h in hands} == {3 * 40 + 24} and {h[1] for h in hands} == {1 * 40 + 28, 0xE0}, 'the cursor steady, the pick blinking')
 ok(not (e.wram()[0x519] & 0x0A) and not shown(B1, 2) and not shown(B2, 4) and not shown(PICK, 4), 'no hand left after it')
 a, b = ORDER[1], ORDER[3]
 want = list(before)
@@ -145,7 +145,7 @@ ok(hp() == want, 'records %s -> %s' % (before, hp()))
 ctl = [0, 1, 0, 1, 0]
 ctl[a], ctl[b] = ctl[b], ctl[a]
 ok(list(e.wram()[0x16B9:0x16BE]) == ctl, 'controllers too')
-ok(shown(CUR, 0xA8) and e.wram()[0x301] == 8 + 16 * 4, 'the cursor on Order')
+ok(shown(CUR, 0xA8) and e.wram()[0x301] == 7 + 16 * 4, 'the cursor on Order')
 
 # Items: a screen of its own
 press('up', 4)

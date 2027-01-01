@@ -1633,7 +1633,7 @@ ShBow:  ldy     #$0033
 ShSprites:
         lda     #$30
         sta     $3f
-        lda     SH_BAR                  ; the bar's hand: waits blinking
+        lda     SH_BAR                  ; the bar's hand (none blinks here, as on Advance)
         longa
         and     #$00ff
         asl
@@ -1645,8 +1645,6 @@ ShSprites:
         lda     SH_MODE
         beq     :+
         ldy     #$0304
-        jsr     ShBlink
-        beq     @list
 :       jsr01   DrawCursor
 @list:  lda     SH_MODE
         bne     :+
@@ -1659,11 +1657,11 @@ ShSprites:
         sta     SH_LEFT
         asl4
         clc
-        adc     #64
+        adc     #63
         xba                             ; b: y
         lda     SH_MODE
         cmp     #SHM_SELL
-        lda     #14
+        lda     #16
         bcc     :+
         lda     SH_POS
         lsr
@@ -1679,18 +1677,16 @@ ShSprites:
         cmp     #2
         bcs     @panel
         ldy     #$0308
-        jsr     ShBlink
-        beq     @panel
 :       jsr01   DrawCursor
 @panel: lda     SH_MODE
         lsr
         bcs     @more                   ; (1, 3: a list)
         cmp     #1                      ; the panel's hand, the d-pad
         bne     :+
-        ldx     #(64 << 8) | 14
+        ldx     #(63 << 8) | 16
         lda     #96
         bra     :++
-:       ldx     #(112 << 8) | 14
+:       ldx     #(111 << 8) | 16
         lda     #144
 :       sta     $04b1
         sta     $04b5
@@ -1826,6 +1822,17 @@ ShBlink:
         and     #$02
         rts
 
+; the same where Advance has 3 on, 3 off (the Fat Chocobo, Namingway)
+ShBlink3:
+        lda     SH_T
+        sec
+:       sbc     #6
+        bcs     :-
+        adc     #3                      ; (-6..-1: carry set from the fourth)
+        lda     #0
+        rol
+        rts
+
 ; [ an arrow at line a (x: its attribute << 8, y: the sprite): light 16 of 24
 ;   frames ]
 
@@ -1855,7 +1862,7 @@ ShArrow:
 
 ShMarkY:        .byte   10, 0, 16               ; =, up, down
 ShMarkTile:     .byte   $7b, $79, $7a
-ShBarPos:       .word   $2010, $2058, $2858     ; (y << 8) | x
+ShBarPos:       .word   $1f10, $1f58, $2758     ; (y << 8) | x: 16 left of the word, level with its top
 
 ; the signs drawn for this port: a line, up, down, "=", the d-pad (four tiles)
 ShGfx:

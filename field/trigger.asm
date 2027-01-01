@@ -898,6 +898,9 @@ CheckTriggerWorld:
         rts
 @9d49:  lda     #1                      ; enable player control
         sta     $d5
+.if ULTIMATE
+        jsl     DashOff9                ; (out of a town at a run: here he walks)
+.endif
         jsr     UpdateLocalTiles
         stz     $1a02
         lda     $1704

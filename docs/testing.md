@@ -7,8 +7,8 @@ Advance port changed or added.
 
 ## Files
 
-- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w76 (CRC32
-  `72F6C974`: the changes below). The name is always this one, so that your
+- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w77 (CRC32
+  `20772386`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -20,13 +20,26 @@ Advance port changed or added.
 
 ## Changed since the last ROM (w75, `99CF783F`)
 
+**An enemy that dies** takes Advance's purples, in all 16 colours; half of them were some magic's blues and white.
+
+**An enemy about to act** keeps its colours and only its outline lights up, twice, as on Advance (it turned into a
+black figure).
+
+**The pointing hand** stands on every menu screen as on Advance: 16 dots left of the word, level with the top of its
+letters, and by the face where you choose a person. It stood a little too low, too high or too far left.
+
+**The hand that waits** does not blink in shops any more, and blinks a little slower in Config, at the Fat Chocobo and
+at Namingway's letters, as on Advance.
+
+**Dash** no longer goes on over the world map when you run out of a town.
+
 **The Lunar Ruins' trial doors** (the eight that Zeromus's fall opens; Kain's did already) show Advance's open door as
 the party steps in, with its sound. Until now they stayed shut in the picture.
 
 **The last battle's background** comes and goes without green streaks. That was a slip of the SNES game itself: a wrong
 mask in its fading of the scenery. Bright blues no longer drop too far either while a spell darkens the background.
 
-**To look at:** Zeromus as the Crystal is used (the scenery goes dark and comes back); a trial door in the Ruins.
+**To look at:** an enemy as it acts and as it dies; the hand in every menu; the way out of a town at a run; Zeromus as the Crystal is used (the scenery goes dark and comes back); a trial door in the Ruins.
 
 ## Changed in w75 (since w74, `2A157784`)
 

@@ -484,6 +484,7 @@ MgSprites:
 :       lda     $1b81                   ; at the kind: lines 2, 4, 6
         inc
         asl4
+        dec                             ; (level with the letters' top, as on Advance)
         xba
         lda     #8
         tax
@@ -536,7 +537,7 @@ MgSprites:
         bcs     @out
         asl4
         clc
-        adc     #80
+        adc     #79
         xba
         phy
         lda     1,s
@@ -872,12 +873,12 @@ MgTSprites:
 @one:   lda     MG_K
         cmp     $1b8a
         bne     @n
-@draw:  lda     MG_K                    ; y = 16 + 40 k
+@draw:  lda     MG_K                    ; y = 24 + 40 k
         asl3
         sta     E9_TMP
         asl2
         adc     E9_TMP
-        adc     #16
+        adc     #24
         xba
         lda     #2
         tax

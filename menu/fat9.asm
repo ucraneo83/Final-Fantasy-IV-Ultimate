@@ -387,7 +387,7 @@ FtSprites:
         lda     SH_BAR
         asl4                            ; lines 8, 10
         clc
-        adc     #64
+        adc     #63
         xba
         lda     #8
         tax
@@ -395,7 +395,7 @@ FtSprites:
         lda     FT_LIST
         beq     :+
         ldy     #$0304
-        jsr     ShBlink
+        jsr     ShBlink3
         beq     @list
 :       jsr01   DrawCursor
 @list:  lda     FT_LIST
@@ -406,7 +406,7 @@ FtSprites:
         sbc     SH_TOP
         asl4
         clc
-        adc     #14 * 8
+        adc     #14 * 8 - 1
         xba
         lda     SH_POS
         lsr
@@ -863,7 +863,7 @@ NmSprites:
         jsr01   DrawCursor
         rts
 @keys:  ldy     #$0304
-        jsr     ShBlink
+        jsr     ShBlink3
         beq     :+
         jsr01   DrawCursor
 :       lda     NM_ROW                  ; at the letter
@@ -871,7 +871,7 @@ NmSprites:
         sbc     NM_TOP
         asl4
         clc
-        adc     #15 * 8
+        adc     #15 * 8 - 1
         xba
         lda     NM_COL
         asl4

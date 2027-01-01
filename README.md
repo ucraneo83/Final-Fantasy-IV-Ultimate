@@ -18,7 +18,7 @@ You need your own copies:
 - Final Fantasy IV: The Complete Collection (PSP), in `vanilla_psp/`
   (only to make the films)
 
-The current build is w76, CRC32 `72F6C974` (what is new: `docs/testing.md`). A build
+The current build is w77, CRC32 `20772386` (what is new: `docs/testing.md`). A build
 made on another machine can differ in a few battle backgrounds, whose colours are computed.
 
 Quick start: `npm ci`, `make rip`, `make check` (rebuilds the Japanese 1.1 ROM

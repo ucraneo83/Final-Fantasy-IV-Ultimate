@@ -118,7 +118,7 @@ Cfg9Loop:
 @loop:  lda     CFG9_ROW                ; cursor: x 8, on the row's main row
         asl4
         clc
-        adc     #$36
+        adc     #$37
         xba
         lda     #$08
         tax
@@ -211,22 +211,27 @@ Cfg9Value:
 @loop:  lda     CFG9_ROW                ; the hand before the value
         asl4
         clc
-        adc     #$36
+        adc     #$37
         xba
         lda     CFG9_SEL
         ldy     CFG9_ROW                ; (its low byte: rows 1 and 2 have six)
         jsr     @where
         ldy     #$0300
         jsr     Cfg9Hand
-        inc     CFG9_BLINK              ; .. and the row's
+        lda     CFG9_BLINK              ; .. and the row's: 3 frames on, 3 off
+        inc
+        cmp     #6
+        bcc     :+
+        lda     #0
+:       sta     CFG9_BLINK
         lda     CFG9_ROW
         asl4
         clc
-        adc     #$36
+        adc     #$37
         xba
         lda     CFG9_BLINK
-        and     #$02
-        beq     :+
+        cmp     #3
+        bcc     :+
         lda     #$f0
         xba
 :       lda     #$08
@@ -259,7 +264,7 @@ Cfg9Value:
         beq     @loop
         inc     CFG9_SEL
         jsr     Cfg9ValHelp
-        bra     @loop
+        jmp     @loop
 @keep:  jsr     Cfg9Set
 @out:   lda     #$f0
         sta     $0305
@@ -493,7 +498,7 @@ Cfg9Color:
 @loop:  lda     CFG9_COMP               ; cursor: before R, G or B (x 16)
         asl5                            ; y 70, 102, 134
         clc
-        adc     #70
+        adc     #71
         xba
         lda     #$10
         tax

@@ -342,13 +342,13 @@ I9Cursors:
 :       lda     $1b23
         asl4
         clc
-        adc     #38
+        adc     #39
         xba
         lda     $1b22
         beq     :+
-        lda     #$70 - 4
+        lda     #$70
 :       clc
-        adc     #4
+        adc     #8
         tax
         ldy     #$0300
         jsr01   DrawCursor
@@ -361,13 +361,13 @@ I9Cursors:
         bcs     @nopick
         asl4
         clc
-        adc     #38
+        adc     #39
         xba
         lda     $1b24
         beq     :+
-        lda     #$70 - 4
+        lda     #$70
 :       clc
-        adc     #8
+        adc     #12
         tax
         ldy     #$0310
         jsr01   DrawCursor
@@ -383,7 +383,7 @@ I9Cursors:
         ldy     #$0304
         jsr01   HideCursor
         bra     @arrow
-:       lda     #6
+:       lda     #7
         xba
         lda     #0
         ldx     #0
@@ -922,7 +922,7 @@ I9Arrows:
         jsr01   TfrVRAM
         rts
 
-I9BarX: .byte   12, 52, 92             ; the bar's cursor
+I9BarX: .byte   16, 56, 96             ; the bar's cursor
 
 ; the items Trash refuses, as Advance (tried with every id): first, last + 1
 I9Keep: .word   $0019,$001a, $00c8,$00c9, $00ee,$00fc, $0116,$0126

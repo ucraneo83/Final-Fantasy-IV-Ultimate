@@ -111,8 +111,7 @@ B9Hand: longa
         clc
         adc     #B9_Y0
         asl3
-        sec
-        sbc     #2
+        dec
         shorta
         xba
         lda     #24

@@ -1285,13 +1285,13 @@ E9Cursors:
         ldy     #$0300
         jsr01   HideCursor
         bra     @slot
-:       lda     #6
+:       lda     #7
         xba
         lda     E9_BAR
         beq     :+
-        lda     #76 - 12
+        lda     #80 - 16
 :       clc
-        adc     #12
+        adc     #16
         tax
         ldy     #$0300
         jsr01   DrawCursor
@@ -1305,9 +1305,9 @@ E9Cursors:
 :       lda     $1b37                   ; line 4 + 2 * slot
         asl4
         clc
-        adc     #30
+        adc     #31
         xba
-        lda     #68
+        lda     #72
         tax
         ldy     #$0304
         jsr01   DrawCursor
@@ -1329,12 +1329,12 @@ E9Cursors:
         sbc     E9_TOP
         asl4
         clc
-        adc     #17 * 8 - 2
+        adc     #17 * 8 - 1
         xba
         plp
-        lda     #12
+        lda     #8
         bcc     :+
-        lda     #116
+        lda     #112
 :       tax
         ldy     #$0308
         jsr01   DrawCursor

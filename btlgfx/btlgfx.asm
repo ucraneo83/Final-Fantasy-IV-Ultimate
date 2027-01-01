@@ -40,6 +40,7 @@
 .import TurnedGfx9: far
 .import MiscGfx9: far, MiscGfx9Size, DmgNum9: far, SignNote9: far, SignOff9: far, SignShow9: far, Shade9: far
 .export StatusSpriteTbl
+.import FlashPre9: far, FlashMonster9: far, DeathPal9: far
 .import GfxPropBuf, FrameProp9, NameHiSlot, MonNameByte, BattlePropByte, GfxSize9, GfxBank9, GfxPal9
 .import BossByte0, BossByte1, BossByte2, BossTmPtr, GfxSize06, GfxSize00
 GFXBUF = $7fcb8c                        ; (ex/items.asm)
@@ -1731,6 +1732,7 @@ SwapMonsterScreen:
 
 ; ------------------------------------------------------------------------------
 
+.if !ULTIMATE                           ; (ex/flash9.asm)
 ; [ set monster animation palette to black and white ]
 
 ; used for flashing active monster
@@ -1767,6 +1769,7 @@ FlashMonster:
         bne     @bced
         clr_a
         jmp     SwapMonsterScreen
+.endif
 
 ; ------------------------------------------------------------------------------
 
@@ -2105,15 +2108,25 @@ ExecGfxScript:
         jsr     _02e8dd
         jsr     UpdateBG1Tiles
         jsr     _02e8e2
+.if ULTIMATE
+        jsl     FlashPre9               ; its own colours (ex/flash9.asm)
+        bcs     @bf40                   ; (a boss with several palettes)
+.endif
         lda     $48         ; attacker
         sta     $f109
         lda     #$07
         sta     $f10a
         jsr     _028a89
+.if ULTIMATE
+@bf40:  jsr     ModifyBG1Tiles_near
+        jsr     TfrLeftMonsterTiles
+        jsl     FlashMonster9
+.else
         jsr     ModifyBG1Tiles_near
         jsr     LoadMonsterFlashPal
         jsr     TfrLeftMonsterTiles
         jsr     FlashMonster
+.endif
 @bf4f:  lda     ($3f)
         cmp     #$a9
         bcc     @bf7f
@@ -3374,7 +3387,11 @@ _03f4d8:
 LoadMonsterDeathPal:
 @f541:  stz     $4e
         clr_axy
+.if ULTIMATE
+@f546:  lda     f:DeathPal9,x           ; (ex/flash9.asm)
+.else
 @f546:  lda     f:AnimPal+5*16,x
+.endif
         sta     $ee30,y
         inx
         iny

@@ -41,7 +41,7 @@ W9Start:
         cmp     #5
         bcs     :+                      ; Row, Config, Achievements, Save: no character
         asl4
-        adc     #$08
+        adc     #$07
         sta     f:W9_ON
 :       rtl
 

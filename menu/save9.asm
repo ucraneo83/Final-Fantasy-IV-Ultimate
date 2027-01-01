@@ -259,7 +259,7 @@ SvAsk:
         lda     f:SV_NO                 ; the hand
         asl4
         clc
-        adc     #$68
+        adc     #$67
         sta     $46
         lda     #$b8
         sta     $45

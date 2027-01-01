@@ -215,6 +215,7 @@ VwfBlankGfx:
 .include "par9.asm"                    ; BG2's scroll: a floor far below
 .include "dmg9.asm"                     ; the numbers of damage and healing
 .include "shade9.asm"                   ; the shadows and signs of the party
+.include "flash9.asm"                   ; a monster about to act, and one that dies
 .include "gauge9.asm"                  ; the battle's time gauges
 .include "effpal9.asm"                 ; the colours of the SNES-drawn effects
 .include "pose9.asm"                    ; the new monsters' pictures and scenes

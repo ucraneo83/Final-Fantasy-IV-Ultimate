@@ -508,7 +508,7 @@ TrSprites:
         clc
         adc     #8
         pha
-        lda     #8
+        lda     #7
         xba
         pla
         bra     TrHand
@@ -517,7 +517,7 @@ TrSprites:
         lda     TR_ASK                  ; YES, NO
         asl4
         clc
-        adc     #TR_BAG * 8 + 8
+        adc     #TR_BAG * 8 + 7
         xba
         lda     #23 * 8 - 16
         bra     TrHand
@@ -530,7 +530,7 @@ TrSprites:
         lsr
         asl4
         clc
-        adc     #5 * 8
+        adc     #5 * 8 - 1
         xba
         pla
         jsr     TrCol
@@ -545,7 +545,7 @@ TrSprites:
         sbc     SH_TOP
         asl4
         clc
-        adc     #TR_BAG * 8
+        adc     #TR_BAG * 8 - 1
         xba
         lda     SH_POS
         jsr     TrCol

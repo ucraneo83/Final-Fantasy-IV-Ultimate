@@ -23,7 +23,10 @@ STATE = OUT + 'dash_start.state'
 CFG = 0x470E                    # DASH9_CFG: SRAM $70:470E (EXT9 + $70E), bit 0 Auto-Dash
 MEM_SAVE_RAM = 0
 os.makedirs(OUT, exist_ok=True)
-e = Retro(CORES['.sfc'], 'rom/ff4u.sfc', OUT)
+ROM = next((a for a in sys.argv[1:] if a.endswith('.sfc')), '')
+if ROM:
+    sys.argv.remove(ROM)
+e = Retro(CORES['.sfc'], ROM or 'rom/ff4u.sfc', OUT)
 
 
 def control(W):
@@ -106,5 +109,29 @@ for d2 in ('left', 'right'):
         print(f"OFF, {d2}, B frames {pattern}: scroll {W[0x65a]:02x},{W[0x65c]:02x} stopped {W[0x6ab] == 0} "
               f"control {W[0x6d5]} {'ok' if aligned else 'FAIL'}")
 e.frame_png(OUT + 'dash_end.png')
+# out of Baron town at a run, onto the world map: there he walks, 16 frames a step (until w76
+# the town's speed stayed on for as long as B was held: seen by the user, 2026-12-31)
+OPENING = bytes.fromhex('fa2ce91cfd00fec08c0b00')
+r = bytearray(open('rom/ff4u.sfc' if not ROM else ROM, 'rb').read())
+i = r.find(OPENING)
+r[i:i + 6] = bytes([0xFE, 0, 16, 28, 0, 0xFF])
+open(OUT + 'pool/dash_out.sfc', 'wb').write(r)
+e = Retro(CORES['.sfc'], OUT + 'pool/dash_out.sfc', OUT)
+for f in range(1800):
+    if f in (900, 1100, 1300):
+        e.press('start' if f < 1300 else 'a')
+    e.run()
+e.held, at, fast = {BUTTONS['b'], BUTTONS['down']}, [], False
+for f in range(330):
+    e.run()
+    W = e.wram()
+    fast |= W[0x1700] == 3 and W[0x6ac] == 1
+    if W[0x1700] == 0 and (not at or at[-1][1] != W[0x1707]):
+        at.append((f, W[0x1707]))
+e.held = set()
+steps = [b[0] - a[0] for a, b in zip(at[1:], at[2:])]
+good = fast and len(steps) >= 4 and set(steps) == {16} and e.wram()[0x6ac] == 0
+ok &= good
+print('out of the town at a run: frames a step on the world map', steps, 'ok' if good else 'FAIL')
 print('->', 'ok' if ok else 'FAIL')
 sys.exit(0 if ok else 1)

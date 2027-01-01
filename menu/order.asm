@@ -37,7 +37,7 @@ ChangeOrderMain:
         sta     $45
         asl2
         adc     $45
-        adc     #$14
+        adc     #$1c
         sta     f:W9_PICK               ; (W9Blink draws the hand)
         lda     $e8
         sta     $d9         ; 1st selected character
@@ -75,7 +75,11 @@ ChangeOrderMain:
         sta     $45
         asl2
         adc     $45
+.if ULTIMATE
+        adc     #$1c                    ; (as on Advance: menu.asm)
+.else
         adc     #$14
+.endif
         sta     $46
         lda     #$04
         sta     $45

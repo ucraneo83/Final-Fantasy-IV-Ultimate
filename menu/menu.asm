@@ -1771,7 +1771,7 @@ MainMenuMain:
 @8813:  lda     $1a76
         asl4
 .if ULTIMATE
-        adc     #$08                    ; (nine commands: from the first line)
+        adc     #$07                    ; (nine commands: from the first line)
 .else
         adc     #$10
 .endif
@@ -2298,7 +2298,11 @@ SelectChar:
         sta     $45         ; y position = slot * 40 + 16
         asl2
         adc     $45
+.if ULTIMATE
+        adc     #$18                    ; (8 below the face's top, as on Advance)
+.else
         adc     #$10
+.endif
         sta     $46
         lda     #$02        ; x position = 2
         sta     $45

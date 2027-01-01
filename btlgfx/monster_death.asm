@@ -143,6 +143,7 @@ MonsterDeathAnim:
         jsr     PlaySfx
 @e9be:  stz     $f483
         jsr     WaitFrame
+.if !ULTIMATE                           ; (Advance: the purple stays as it is)
         clr_ax
 @e9c6:  lda     $ee30,x
         sta     $00
@@ -157,6 +158,7 @@ MonsterDeathAnim:
         inx2
         cpx     #$0020
         bne     @e9c6
+.endif
         jsl     UpdateMonsterDeathAnim
         inc     $4e
         lda     $4e
