@@ -6,6 +6,7 @@ fills; a fallen character's is empty; palette 3 is nobody else's; the memory
 it keeps ($7FFE00) is written by nothing else. Shots gauge_*.png.
 Run from the repo root: python3 -I test/v3/gauge.py [rom]
 """
+import os
 import subprocess
 import sys
 sys.path.insert(0, 'test')
@@ -143,7 +144,8 @@ for f in range(6000):
                  same(a, x, y0 + 12 * r, g) for r, g in enumerate(want))
         looks[where] += 1
         late[where] = 0 if ok else late.get(where, 0) + 1
-        if late[where] == 7:                                 # (a row waits its turn, then for time in a
+        if late[where] == (11 if os.environ.get('FF4_CORE') == 'mesen' else 7):      # (Mesen: 9 at most, 27 frames,
+                                                             # then right: its vblank has less time. A row waits its turn, then for time in a
                                                              # vblank: 21 frames at most; 1120 pictures)
             note(t, '%s window: not %s' % (where, want))
         if ok and looks[where] in (40, 200):

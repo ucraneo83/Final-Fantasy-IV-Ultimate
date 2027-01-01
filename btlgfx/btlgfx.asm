@@ -637,10 +637,10 @@ BattleNMI:
         jsr     UpdateAnimSprites
         jsr     UpdateTargetPal
         jsr     DrawDmgNumerals
-        jsl     UpdateSummon
 .if ULTIMATE
-        jsl     BtlGauge                ; (ex/gauge9.asm)
-.endif
+        jsl     BtlGauge                ; (ex/gauge9.asm; before UpdateSummon, which clears the marks that the nmi
+.endif                                  ; is at work: after it the next nmi began inside it, and a dozen in a row
+        jsl     UpdateSummon            ; of them ran out of the stack)
 @83c6:  lda     $7ef47e
         beq     @83d5
         lda     $38d9

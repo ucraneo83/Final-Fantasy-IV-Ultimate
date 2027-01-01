@@ -22,7 +22,6 @@ S = gf.SnesMaps('.')
 ENT = gf.snes_entrances(S.root)
 #        name: the event that brings one there
 PLACES = {'world': 'fefb66a000', 'underworld': 'fefc645200', 'moon': 'fefd2e3c00'}
-MAPS = [0x073, 0x085, 0x0B6, 0x121, 0x16B]
 NEW = [426, 428, 440, 462, 480]                       # (Advance's: the Cave of Trials, the Ruins' floors)
 
 
@@ -232,7 +231,7 @@ if __name__ == '__main__':
     if A[:1] == ['every']:
         sys.exit(every(next((a for a in A if '/' in a), '1/1'), int(A[A.index('-j') + 1]) if '-j' in A else 1,
                        [a for a in A[1:] if len(a) > 2 and '/' not in a]))
-    todo = A or list(PLACES) + ['%03x' % m for m in MAPS] + ['g%d' % k for k in NEW]
+    todo = A or list(PLACES) + ['g%d' % k for k in NEW]      # (the SNES's maps: `every`)
     if len(todo) == 1:
         sys.exit(not one(todo[0]))
     bad = []

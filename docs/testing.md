@@ -7,8 +7,8 @@ Advance port changed or added.
 
 ## Files
 
-- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w78 (CRC32
-  `0974CDE1`: the changes below). The name is always this one, so that your
+- `Final Fantasy IV - Ultimate.sfc`: the ROM, version w79 (CRC32
+  `AB3165F2`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -18,7 +18,14 @@ Advance port changed or added.
   plays them (Mesen 2 cannot play this ROM: it has no place for an 8 MB LoROM, black screen;
   bsnes untested). Without them the game plays normally, just without movies.
 
-## Changed since the last ROM (w77, `20772386`)
+## Changed since the last ROM (w78, `0974CDE1`)
+
+**A crash in battle** is gone. In a crowded moment (an enemy's attack on all five, most of them nearly down, a large
+enemy) the game could hang with a black screen, in every build since w50.
+
+Nothing else. **To look at:** fights with attacks on everybody; the time bars, which are drawn a moment earlier now.
+
+## Changed in w78 (since w77, `20772386`)
 
 **Dr. Lugae's second form** (Tower of Babil) and **the Elemental Lord as Rubicante** (Giant of Babil) have their pictures
 again: from w74 to w77 only scraps of them were to be seen. Barbariccia has her own colours in that fight.

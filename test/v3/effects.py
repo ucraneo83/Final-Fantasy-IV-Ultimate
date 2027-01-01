@@ -77,8 +77,9 @@ def one(a, wall=False):
             break
     walls, sides, lists, heard, seen = 0, set(), set(), [], None
     pics, most, before, after, late, calm = set(), 0, None, None, 0, False
-    for n in range(4600):
-        if n >= 2600 and not pics:                      # (a cast begun late is seen to its end)
+    limit = 12000 if bare else 2600                     # (Pig hits once in ten times)
+    for n in range(limit + 2000):
+        if n >= limit and not pics:                      # (a cast begun late is seen to its end)
             break
         e.run()
         W = e.wram()
