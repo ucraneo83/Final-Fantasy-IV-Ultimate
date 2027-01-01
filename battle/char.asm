@@ -358,7 +358,12 @@ GetCharAttack:
         cmp     #$b7
         bne     @a382
         lda     $1801
+.if ULTIMATE                            ; (Advance's $02b6, $02b7 are no story battles)
+        cmp     #1
+        bne     @a382
+.else
         beq     @a382       ; branch if not battle $01b7 (zeromus)
+.endif
         lda     $38f7
         beq     @a3e2
 @a382:  lda     $38f3

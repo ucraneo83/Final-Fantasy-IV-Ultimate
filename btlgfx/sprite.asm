@@ -1011,7 +1011,12 @@ InitCharSprites:
         bra     @e178
 @e149:  jsr     GetObjPtr
         lda     $1801
+.if ULTIMATE                            ; (Advance's $02b6, $02b7 are no story battles)
+        cmp     #1
+        bne     @e173
+.else
         beq     @e173
+.endif
         lda     $1800
         cmp     #$b6
         bne     @e173

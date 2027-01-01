@@ -33,6 +33,28 @@ def at(m, x, y, limit=9000):
     p.idle(limit)
 
 
+def grove():
+    """up to the black chocobo, who wanders: a word into the air is no try (until w78 three were all he had, and one
+    run in four ended in the wood); on a yellow one by mistake: off and in again"""
+    for _ in range(4):
+        p.meet(0x21, (10, 11), tries=120, talks=40)
+        W = e.wram()
+        if W[0x1700] == 0 and W[0x1704] == 2:
+            return
+        if W[0x1700] == 0:
+            if W[0x1704]:
+                e.press('a', 3)
+                e.run(300)
+            if e.wram()[0x1706:0x1708] == bytes((41, 53)):   # (he stands at the wood: off its cell first)
+                for d in ('down', 'left', 'right', 'up'):
+                    e.press(d, 18)
+                    e.run(20)
+                    if e.wram()[0x1700] or e.wram()[0x1706:0x1708] != bytes((41, 53)):
+                        break
+            if e.wram()[0x1700] == 0:
+                p.world(41, 53)
+
+
 # stage: what to do from there, then (world, map or None) it must end in
 STAGES = [
     ('enterprise', lambda: p.fly(35, 82) and p.world(35, 82), (3, 0x27)),
@@ -48,7 +70,7 @@ STAGES = [
     ('hall7', lambda: p.go(0x55, [(9, 18)]), (3, 0x27)),
     ('garden2', lambda: p.go(0x27, [(15, 30)]), (0, None)),
     ('outside', lambda: p.world(41, 53), (3, 0x21)),
-    ('grove', lambda: p.meet(0x21, (10, 11)), (0, None)),     # the black chocobo
+    ('grove', grove, (0, None)),                            # the black chocobo
     ('chocobo', lambda: p.fly(74, 53) and p.world(74, 53), (3, 0x8C)),
     ('cavern', lambda: p.go(0x8C, [(6, 19)]), (3, 0x8D)),
     ('cavern2', lambda: p.go(0x8D, [(5, 10)]), (3, 0x8F)),

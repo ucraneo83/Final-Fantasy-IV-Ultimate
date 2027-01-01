@@ -1293,7 +1293,12 @@ EndBattle:
         cmp     #$b7
         bne     @87a1
         lda     $1801
+.if ULTIMATE                            ; (Advance's $02b6, $02b7 are no story battles)
+        cmp     #1
+        beq     @87ab
+.else
         bne     @87ab       ; branch if battle $01b7 (zeromus)
+.endif
 @87a1:  lda     $35f3       ; sound command (either $85 or $8b)
         sta     $1e00
         jsl     ExecSound_ext

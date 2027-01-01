@@ -22,14 +22,34 @@ from battle import Battler  # noqa: E402
 from retro import Retro, CORES  # noqa: E402
 
 G = open('vanilla_gba/ff4a.gba', 'rb').read()
+REC = gd.rip_records('battle/data/battle_prop_jp.asm', 'BattleProp')
 BOSSES = {*gm.BOSSES, *gm.REDRAWN, *gm.ALONE, *range(260, 270)}
-# only the story can end these, and its tests play them: Tellah's duel (nobody else may be there), Zeromus's shade
-# (the Crystal has to be used on it)
-STORY = {0x0F3: 'zot_play', 0x1B4: 'zemus_play'}
+
+
+def solo():
+    """the battles of one alone: without him (or her) in the party nothing begins (field/event.asm)"""
+    import re
+    t = open('field/event.asm').read()
+    t = t[t.index('\nSoloBattleTbl:'):]
+    n = []
+    for line in t.splitlines()[2:]:
+        if '.word' not in line and '.byte' not in line:
+            if n:
+                break
+            continue
+        n += [int(v, 16) for v in re.findall(r'\$([0-9a-f]{4})\b', line)] if '.word' in line else []
+    return n
+
+
+# only the story can begin or end these, and its tests play them: one alone; Zeromus's shade (the Crystal has to be
+# used on it); Edward's ghosts (his song)
+STORY = {*solo(), 0x1B4, 725, 726}
 LOOK = True                                                 # (the old monsters' pictures, as they stand there)
 
 
 def monsters(n):
+    if n < 512:                                              # (the SNES's own: some of Advance's numbers are others)
+        return [m for m in REC[n][1:4] if m != 0xFF]
     try:
         return [q[1] for q in gd.gba_formation(G, n)]
     except Exception:

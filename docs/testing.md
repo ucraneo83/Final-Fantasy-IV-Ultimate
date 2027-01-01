@@ -8,7 +8,7 @@ Advance port changed or added.
 ## Files
 
 - `Final Fantasy IV - Ultimate.sfc`: the ROM, version w78 (CRC32
-  `942442D6`: the changes below). The name is always this one, so that your
+  `0974CDE1`: the changes below). The name is always this one, so that your
   saves stay with it. It was `ff4-ult.sfc` from w45 to 2026-12-26: rename a
   save made with that ROM the same way (`ff4-ult.srm` -> `Final Fantasy IV - Ultimate.srm`).
   It is an 8 MB ROM: snes9x runs it; tell us if another emulator does not.
@@ -23,7 +23,10 @@ Advance port changed or added.
 **Dr. Lugae's second form** (Tower of Babil) and **the Elemental Lord as Rubicante** (Giant of Babil) have their pictures
 again: from w74 to w77 only scraps of them were to be seen. Barbariccia has her own colours in that fight.
 
-Nothing else. **To look at:** these two fights.
+**Two encounters of the Lunar Ruins** (the Palace Guard with the Behemoth, and the next one in the list) could not be won:
+every blow missed, and Rydia was not there. They can be now.
+
+Nothing else. **To look at:** these fights.
 
 ## Changed in w77 (since w75, `99CF783F`)
 

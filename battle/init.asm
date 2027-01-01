@@ -20,7 +20,12 @@ InitObjects:
         cmp     #$b7
         bne     @893c
 @8934:  lda     $1801
+.if ULTIMATE                            ; (Advance's $02b6, $02b7 are no story battles)
+        cmp     #1
+        bne     @893c
+.else
         beq     @893c       ; branch if not battle $01b7 (zeromus)
+.endif
         inc     $3881
 @893c:  jsr     LoadCharProp
         jsr     InitPoison

@@ -1615,7 +1615,12 @@ MagicEffect_0d:
         cmp     #$b7
         bne     @d855
         lda     $1801
+.if ULTIMATE                            ; (Advance's $02b6, $02b7 are no story battles)
+        cmp     #1
+        beq     @d862
+.else
         bne     @d862       ; branch if battle $01b7 (zeromus)
+.endif
 @d855:  clc
         lda     $272a
         adc     #$05
@@ -1637,7 +1642,12 @@ MagicEffect_0e:
         cmp     #$b7
         bne     @d879
         lda     $1801
+.if ULTIMATE                            ; (Advance's $02b6, $02b7 are no story battles)
+        cmp     #1
+        beq     @d886
+.else
         bne     @d886       ; branch if battle $01b7 (zeromus)
+.endif
 @d879:  clc
         lda     $2724
         adc     #$03
@@ -1740,7 +1750,12 @@ MagicEffect_12:
         cmp     #$b7
         bne     @d926
         lda     $1801
+.if ULTIMATE                            ; (Advance's $02b6, $02b7 are no story battles)
+        cmp     #1
+        bne     @d926
+.else
         beq     @d926       ; branch if not battle $01b7 (zeromus)
+.endif
         jmp     RemoveTarget
 @d926:  longa
         lda     $2707
