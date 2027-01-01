@@ -92,6 +92,13 @@ def _limit():
 _limit()
 
 
+def pool(jobs, each=4):
+    """a pool whose workers end after a few jobs (an emulator's memory goes only with its process). Not
+    ProcessPoolExecutor's max_tasks_per_child: that one stood still when its first worker was to be replaced."""
+    import multiprocessing
+    return multiprocessing.get_context('forkserver').Pool(min(jobs, int(os.environ.get('FF4_JOBS', 0)) or jobs), maxtasksperchild=each)
+
+
 class Retro:
     def __init__(self, core, rom, sysdir="build/test", system=None):
         os.makedirs(sysdir, exist_ok=True)

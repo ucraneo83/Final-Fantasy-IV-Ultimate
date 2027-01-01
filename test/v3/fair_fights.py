@@ -1,8 +1,9 @@
 """Fights nobody helps: a party at level 99 with its gear (set before the fight) goes through the battle's own menus
 (test/battle.py), and nothing is written while it lasts: the monsters have all their HP, act by their whole scripts,
 can hurt, kill and be fled from. Every other played test keeps the party up and the monsters at 1 HP (found open by
-the final audit of 2026-12-31). A fight passes when it ends by itself: won (the field is back, experience and gil as
-promised), lost (the title is back) or fled, never standing still.
+the final audit of 2026-12-31). A fight passes when it is WON, by the game's own word ($1803) and with monsters
+slain: one not won with weak arms is fought again with the best, and one not won then is a fault, unless its reason
+stands in ENDS (until 2027-01-01 lost, fled and endless ones passed: found by the audit of w78).
 
   python3 -I test/v3/fair_fights.py bosses [i/n]     each boss with a party just strong enough for a long fight,
                                                      so that its later phases come: won, and a number of turns
@@ -13,13 +14,12 @@ Run from the repo root; -j N: N at once.
 import os
 import subprocess
 import sys
-from concurrent.futures import ProcessPoolExecutor
 sys.path[:0] = ['test', 'test/v3', 'tools']
 import gba_data as gd  # noqa: E402
 import gba_monsters as gm  # noqa: E402
 import walk  # noqa: E402
 from battle import Battler  # noqa: E402
-from retro import Retro, CORES  # noqa: E402
+from retro import Retro, CORES, pool  # noqa: E402
 
 G = open('vanilla_gba/ff4a.gba', 'rb').read()
 REC = gd.rip_records('battle/data/battle_prop_jp.asm', 'BattleProp')
@@ -44,6 +44,8 @@ def solo():
 # only the story can begin or end these, and its tests play them: one alone; Zeromus's shade (the Crystal has to be
 # used on it); Edward's ghosts (his song)
 STORY = {*solo(), 0x1B4, 725, 726}
+# not won and right so: battle -> (how it ends, why)
+ENDS = {}
 LOOK = True                                                 # (the old monsters' pictures, as they stand there)
 
 
@@ -72,14 +74,6 @@ def strength(e, weak):
                 e.poke(b + 20, bytes((max(1, 99 // weak),)))
                 if weak >= 4:
                     e.poke(b + 0x33, bytes(4))               # (bare hands)
-
-
-def gold(W):
-    return int.from_bytes(bytes(W[0x16A0:0x16A3]), 'little')
-
-
-def exp(W):
-    return sum(int.from_bytes(bytes(W[0x1037 + 64 * k:0x103A + 64 * k]), 'little') for k in range(5))
 
 
 def pictures(n):
@@ -115,7 +109,8 @@ def fight(job):
             break
     else:
         return n, weak, 'never', 0, 0, ''
-    before, had = exp(W), gold(W)
+    e.poke(0x1803, bytes(1))                                 # (battle.asm EndBattle: how it ended)
+    slain = 0
     pics, wrong, seen = pictures(n) if LOOK else [], 0, set()
     b = Battler(e)
     b.heal_all = True
@@ -128,6 +123,7 @@ def fight(job):
             e.run(4)
         t += 4                                               # (a press: 8; a limit, no clock)
         W = e.wram()
+        slain = max(slain, sum(W[0x3585 + j] for j in range(3)) if W[0x29CD] < 9 else 0)
         if W[0x6D5] and not W[0x6B1] and t > 300:
             end = 'back'
             break
@@ -169,7 +165,10 @@ def fight(job):
         w, h, d = e.rgb()
         if max(d) < 60:
             note = 'BLACK'
-        end = 'won' if exp(W) > before or gold(W) > had else 'over'
+        how = W[0x1803]
+        end = 'won' if how & 0x20 else 'fled' if how & 0x40 else 'over' if how & 4 else 'lost' if how else 'over ($1803 = 0)'
+        if end == 'won' and not slain:
+            end = 'all-gone'                                 # (none was slain: they left, or blew up)
     elif end == 'lost':
         for f in range(1500):
             e.run()
@@ -204,16 +203,27 @@ def main():
         return 0
     else:
         todo = [(int(a.split(':')[0], 16), int((a + ':1').split(':')[1])) for a in A]
-    todo, bad, count = todo[i - 1::of], [], {}
-    with ProcessPoolExecutor(jobs) as ex:
+    todo, bad, count, beaten = todo[i - 1::of], [], {}, set()
+    with pool(jobs) as ex:
         while todo:
             again = []
-            for n, weak, end, turns, acts, note in ex.map(fight, todo):
-                if A == ['bosses'] and end.split()[0] in ('won', 'over') and turns < 12 and weak < 64:
+            for n, weak, end, turns, acts, note in ex.imap(fight, todo):
+                if A == ['bosses'] and end.split()[0] == 'won' and not note and turns < 12 and weak < 64:
+                    beaten |= {n} if weak == 1 else set()
                     again.append((n, weak * (2 if weak < 4 else 4)))              # (over too soon: a weaker party)
                     continue
                 word1 = end.split()[0]
-                ok = (word1 in ('won', 'over', 'lost') or word1 == 'endless' and weak > 1 and turns >= 12) and not note    # (beaten before by stronger arms)
+                if word1 == 'won' and weak == 1:
+                    beaten.add(n)
+                if word1 in ('lost', 'endless', 'fled', 'over', 'all-gone') and weak > 1 and n not in beaten and not note:
+                    print('     $%03x %s with arms 1/%d after %d turns: again with the best' % (n, word1, weak, turns), flush=True)
+                    again.append((n, 1))
+                    continue
+                why = ENDS.get(n, ('', ''))
+                ok = (word1 == 'won' or word1 == why[0] or n in beaten and word1 in ('lost', 'endless')) and not note
+                if ok and word1 != 'won':
+                    note2 = why[1] if word1 == why[0] else 'won before with the best arms'
+                    end += ' (%s)' % note2
                 count[word1] = count.get(word1, 0) + 1
                 print('%s $%03x %s: %s%s, %d turns of theirs, %d different%s' % ('ok  ' if ok else 'BAD ', n, '%s' % [hex(m)[2:] for m in sorted(set(monsters(n)))],
                       end, ' ' + note if note else '', turns, acts, ', arm 1/%d' % weak if weak > 1 else ''), flush=True)

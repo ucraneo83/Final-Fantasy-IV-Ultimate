@@ -10,10 +10,9 @@ import os
 import re
 import subprocess
 import sys
-from concurrent.futures import ProcessPoolExecutor
 sys.path[:0] = ['test', 'test/v3', 'tools']
 import trial_story as ts
-from retro import Retro, CORES
+from retro import Retro, CORES, pool
 JS = json.load(open('tools/gba_effects.json'))
 SOUNDS = json.load(open('tools/gba_effect_sounds.json'))
 SNDTAB = [int(v) for v in re.findall(r'\.word\s+(\d+)', open('build/u/eff9.asm').read().split('Eff9SndTab:')[1].split('Eff9Snd:')[0])]
@@ -51,8 +50,12 @@ def reflected():
     return one((0x1D, True), True)
 
 
+# never to be seen in a fight: why
+UNSEEN = {}
+
+
 def one(a, wall=False):
-    attack, on_self = a
+    attack, on_self, bare = (*a, False)[:3]                 # (bare: nobody is proof against anything)
     p = 'build/test/v3/pool/eff_%d.sfc' % os.getpid()
     open(p + '0', 'wb').write(rom_with(attack, on_self))
     subprocess.run([sys.executable, '-I', 'test/patch_event.py', p + '0', p, 'e70be801fdbde714e710e711fec08c0b00fdf0eccdff'],
@@ -69,7 +72,8 @@ def one(a, wall=False):
                 e.poke(0x1010 + 0x40 * k, b'\2')
                 e.poke(0x1015 + 0x40 * k, b'\2')
         W = e.wram()
-        if f > 950 and (W[0x1800] | W[0x1801] << 8) == 717 and W[0x2007] | W[0x2008]:
+        # (any of them: the first place is empty, and until 2027-01-01 the first casts went unseen: some work but once)
+        if f > 950 and (W[0x1800] | W[0x1801] << 8) == 717 and any(W[0x2007 + 128 * s] | W[0x2008 + 128 * s] for s in range(5)):
             break
     walls, sides, lists, heard, seen = 0, set(), set(), [], None
     pics, most, before, after, late, calm = set(), 0, None, None, 0, False
@@ -87,6 +91,13 @@ def one(a, wall=False):
                 if W[b + 9] | W[b + 10]:
                     e.poke(b + 7, (9999).to_bytes(2, 'little') * 2)
                     e.poke(b + 3, bytes(4))
+                if bare:
+                    e.poke(b + 0x22, bytes(2))              # (no magic defence, immune to nothing)
+                    e.poke(b + 0x2B, bytes(2))
+            if bare:
+                e.poke(0x22A2, bytes(2))
+                e.poke(0x22AB, bytes(2))
+                e.poke(0x22F0, bytes([W[0x22F0] & 0x7F]))    # (no boss)
             e.poke(0x2287, (60000).to_bytes(2, 'little'))
         bg, pic = bytes(W[0xED70:0xEDB0]), W[V + 9]     # (E9_PIC: $ff before and after)
         busy = W[V + 0x0C] not in (0, 255)              # (E9_LLEFT: the scenery's list runs)
@@ -146,14 +157,26 @@ if __name__ == '__main__':
         _, _, ok, note = reflected()
         print('%s reflected: %s' % ('ok  ' if ok else 'FAIL', note), flush=True)
         bad += [] if ok else ['reflect']
-    with ProcessPoolExecutor(jobs) as ex:
-        for n, s, ok, note in ex.map(one, [(n, s) for n in todo for s in (False, True)]):
+    with pool(jobs) as ex:
+        for n, s, ok, note in ex.imap(one, [(n, s) for n in todo for s in (False, True)]):
             if ok is None:
                 never.append(n)
                 continue
             if not ok or ids:
                 print('%s %02x %s: %s' % ('ok  ' if ok else 'FAIL', n, 'on himself' if s else 'on the party', note), flush=True)
             bad += [] if ok else ['%02x' % n]
+        # (those that missed, until 2027-01-01 let pass: at people without any defence)
+        again = sorted({n for n in never if never.count(n) == 2})
+        never = []
+        for n, s, ok, note in ex.imap(one, [(n, s, True) for n in again for s in (False, True)]):
+            if ok is None:
+                never.append(n)
+                continue
+            print('%s %02x %s, without defence: %s' % ('ok  ' if ok else 'FAIL', n, 'on himself' if s else 'on the party', note), flush=True)
+            bad += [] if ok else ['%02x' % n]
     never = sorted({'%02x' % n for n in never if never.count(n) == 2})
+    for n in [n for n in never if n in UNSEEN]:
+        print('ok   %s not shown: %s' % (n, UNSEEN[n]), flush=True)
+    never = [n for n in never if n not in UNSEEN]
     print('effects: %d of %d attacks, %d played, not shown (they miss): %s, wrong: %s -> %s' % (
-        len(have), len(JS), len(todo), ' '.join(never), bad, 'FAILED' if bad or len(never) > 25 else 'ok'))
+        len(have), len(JS), len(todo), ' '.join(never), bad, 'FAILED' if bad or never else 'ok'))
