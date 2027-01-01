@@ -59,13 +59,14 @@ ROOMS = {365: tc.errand, 366: tc.monster, 367: tc.apple, 368: tc.thief, 369: tc.
          372: tc.pan, 373: tc.chocobos, 374: tc.wall, 375: tc.guard, 376: tc.drowning}
 
 
-def door(k):
-    """through the hub's door"""
+def door(k, shut=False):
+    """through the hub's door; after the trial it is shut: nothing opens, its portrait is in the way"""
     x0, y0 = gf.bbox(gf.load_map(tc.ROM, k))[:2]
     p.w.go(12 - x0, 35 - y0)
     e.poke(0x1CBA5, b'\0')                                   # (ex/field9.asm DOOR9_OPEN)
     e.press('up', 24)
-    p.need("the door of %d is seen open (%02x)" % (k, e.wram()[0x1CBA5]), 0x6C <= e.wram()[0x1CBA5] <= 0x6F)
+    seen = e.wram()[0x1CBA5]
+    p.need("the door of %d is seen %s (%02x)" % (k, 'shut' if shut else 'open', seen), seen == 0 if shut else 0x6C <= seen <= 0x6F)
     e.run(200)
 
 
@@ -253,7 +254,7 @@ def visit(k):
     p.need("%s's trial is done" % who, done())
     p.need('the party as before: %s, was %s' % (party(), was), party() == was)
     p.need("the run's floors as before", bytes(e.sram()[0x4610:0x4639]) == run)
-    door(k)
+    door(k, shut=True)
     p.idle(9000)
     p.need('the door is shut now', here() == k)
     print("%s's trial played, %d frames, %d fights" % (who, p.n - n, p.fights), flush=True)
