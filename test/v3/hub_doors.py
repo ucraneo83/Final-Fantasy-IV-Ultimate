@@ -1,7 +1,7 @@
 """The trial doors of the Lunar Ruins' hubs, entered by who beat Zeromus: as the party steps in, the door has
 Advance's open picture (ex/field9.asm DOOR9_OPEN, and the door's place on the screen changes), and behind it is the
 trial. The five whose trials trial_story.py plays; the other four doors are seen in doors_play.py and friends_play.py
-on the way in. Until w75 they stayed shut in the picture. Kain's still does (KNOWN): his scene sends him in alone.
+on the way in. Until w75 they stayed shut in the picture. Kain's does on Advance too (KNOWN): his scene sends him in alone.
 Run from the repo root: python3 -I test/v3/hub_doors.py [who ..] [-sheet]
 """
 import sys
@@ -32,7 +32,7 @@ for who in [a for a in ARGS if a in ts.WHO] or ts.WHO:
             pics.append((w, h, bytes(d)))
     e.run(500)
     ok = hub == ts.WHO[who]['hub'] and 0x6C <= seen <= 0x6F and changed and r.here() not in (None, hub)
-    print('%s: hub %s, the door %02x, then map %s %s' % (who, hub, seen, r.here(), 'ok' if ok else 'known: shut' if who in KNOWN else 'BAD'), flush=True)
+    print('%s: hub %s, the door %02x, then map %s %s' % (who, hub, seen, r.here(), 'ok' if ok else 'shut, as on Advance' if who in KNOWN else 'BAD'), flush=True)
     if not ok and who not in KNOWN:
         bad.append(who)
 if '-sheet' in ARGS:
